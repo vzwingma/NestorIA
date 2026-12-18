@@ -1,0 +1,12 @@
+# Architecture Decision Records
+
+Chaque décision structurante de NestorIA est consignée ici (format : contexte, décision, alternatives, conséquences). Un ADR accepté ne se modifie pas : une nouvelle décision le remplace par un nouvel ADR.
+
+| N° | Décision | Statut | Date |
+|---|---|---|---|
+| [0001](0001-langage-go.md) | Go pour le hub et les services cloud | Accepté | 2026-12-18 |
+| [0002](0002-zigbee2mqtt-bascule-unique.md) | Zigbee2MQTT, bascule en une fois sur la ConBee III | Accepté | 2026-12-18 |
+| [0003](0003-signal-bidirectionnel-signal-cli.md) | Signal bidirectionnel via signal-cli sur AWS | Accepté | 2026-12-18 |
+| [0004](0004-hub-local-et-plan-de-controle-aws.md) | Hub local + AWS comme plan de contrôle | Accepté | 2026-12-18 |
+
+Référence : [architecture cible](../architecture.md).
