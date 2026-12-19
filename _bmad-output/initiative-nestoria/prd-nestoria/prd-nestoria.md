@@ -122,7 +122,10 @@ Les notions que plusieurs epics manipulent. Le **hub** détient l'état de réf�
 
 | Nom | Ce que c'est | États principaux | Détenu par |
 |---|---|---|---|
-| **Équipement** | Lumière, prise, volet, thermostat, capteur, ou équipement technique (Freebox, TV, Raspberry Pi, box Tydom) | Disponible, injoignable, muet, pile faible, lien faible | Hub |
+| **Équipement** | Objet de domotique : lumière, prise, volet, thermostat, capteur (température et humidité, ouverture) | Disponible, injoignable, muet, pile faible, lien faible | Hub |
+| **Mesure technique** | Mesure d'un système, pas d'un objet domotique : température, CPU, mémoire du Raspberry Pi ; connexion de la Freebox, de la TV, de la box Tydom, du NAS | Normale, dégradée, injoignable | Hub |
+| **Statut** | Information calculée par le hub : présence, mode, phase, nombre d'équipements connectés (dispositifs dans Domoticz par limitation de l'outil, pas ici) | — | Hub |
+| **Mesure de pièce** | Température et humidité d'une pièce, déduites de deux mesures Zigbee distinctes d'un même capteur, regroupées par le hub | — | Hub |
 | **Capacité** | Ce qu'un équipement sait faire ou mesurer : marche/arrêt, niveau, position, consigne, température, humidité, ouverture | — | Hub |
 | **Pièce** | Lieu qui regroupe des équipements ; base du tableau de bord et de la carte | — | Hub |
 | **Groupe** | Ensemble d'équipements ou de groupes piloté d'un coup (« volets du salon ») | — | Hub |
@@ -215,7 +218,7 @@ stateDiagram-v2
 | CAP-5 | **Supervision** : capteurs (disponibilité, pile, lien), équipements techniques, cartes par pièce et technique | E01, E04, E06, E12 | OKR-5 |
 | CAP-6 | **Accès distant et identités** : sans port ouvert, comptes, rôles, pass invité | E05, E07 | OKR-3 |
 | CAP-7 | **Application** : tableau de bord par pièce, commandes, réglages, notifications | E06 | OKR-3, OKR-4 |
-| CAP-8 | **Historique et énergie** : mesures dans le temps, Linky | E05, E08 | OKR-7 |
+| CAP-8 | **Historique et énergie** : mesures dans le temps, graphes d'historique consultables comme dans Domoticz (équipements, mesures techniques, Linky) | E05, E06, E08 | OKR-1, OKR-7 |
 | CAP-9 | **Assistant IA** : langage naturel, questions, suggestions, anticipation | E09, E10 | OKR-6, OKR-7 |
 | CAP-10 | **Messagerie Signal** : notifications, commandes, conversation | E11 | OKR-6 |
 | CAP-11 | **Exploitation** : CI signée, retour arrière, sauvegardes, suivi de l'obsolescence | E01, E12 | OKR-2 |
@@ -230,7 +233,7 @@ Découpage validé par VinZ & Caro le 19/12/2026. **Premier epic : E01, le socle
 | E03 : Scénarios, mode et présence | Les phases de la journée, le mode du domicile et la présence reproduisent les scripts dzVents, avec tests | E01 (E02, E04 pour les équipements réels) |
 | E04 : Bascule Zigbee2MQTT | Tous les équipements Zigbee réappairés et pilotés par le hub (jour J) | E01 |
 | E05 : Accès distant sécurisé | Commande depuis l'extérieur via AWS, sans port ouvert, avec comptes et journal | E01 |
-| E06 : Application v1 | Tableau de bord, commandes, scénarios et notifications push sur Android et web | E01, E05 |
+| E06 : Application v1 | Tableau de bord, commandes, scénarios, notifications push et graphes d'historique des mesures sur Android et web | E01, E05 |
 | E07 : Pass invité | Un invité pilote un périmètre choisi via un lien ou un QR code, et compte comme présent | E05, E06 |
 | E08 : Énergie Linky | Historique de consommation et production consultable dans l'application | E05 |
 | E09 : Assistant IA | Questions et commandes directes en langage naturel exécutées par le hub ; toute décision prise par l'IA seule attend la confirmation d'un administrateur | E05, E06 |
@@ -252,7 +255,7 @@ Découpage validé par VinZ & Caro le 19/12/2026. **Premier epic : E01, le socle
 | OQ-4 | **Règle de saisonnalité** : bascule été / hiver par date, par température extérieure ou par durée du jour | E03 | Avant E03 |
 | OQ-5 | **Calendrier familial** : lequel, et quels événements comptent pour proposer un mode | VinZ & Caro, avec E10 | Avant E10 |
 | OQ-6 | **Non-objectifs définitifs** : confirmer « jamais multi-logement ni plateforme généraliste » | VinZ & Caro | Avant E06 |
-| OQ-7 | **Inventaire de parité** : **proposé le 19/12/2026**, voir [inventaire-parite.md](inventaire-parite.md) (22 équipements, 5 groupes, 9 familles, 32 scripts) ; reste à valider la liste et à placer l'historique des 56 métriques (E08 ne couvre que Linky) | VinZ & Caro | Avant E01 |
+| OQ-7 | **Inventaire de parité** : **validé le 19/12/2026** (voir [inventaire-parite.md](inventaire-parite.md)) ; historique des 56 métriques conservé, avec graphes d'historique comme dans Domoticz (E05 pour le stockage, E06 pour l'affichage) | VinZ & Caro | Fait |
 | OQ-8 | **Référence de latence** : mesurer la latence actuelle de Domoticz (appui, puis état changé) pour ancrer les seuils d'OKR-3 ; fixer aussi la tolérance d'« à l'heure » d'OKR-2 (ex. ±30 s) ; mesure à faire sur le NAS, hors du dépôt | VinZ | Avant E01 |
 | OQ-9 | **Retour arrière de la bascule Zigbee** : **tranché le 19/12/2026** : un retour est acceptable si la bascule échoue (réappairage sous deCONZ) ; dans ce cas le hub pilote les équipements par l'API REST de deCONZ, sans repasser par Domoticz. À reporter dans ADR-0002 ; reste à fixer combien de temps garder deCONZ installé, et le sens de « rouvrir Domoticz » dans OKR-4 | VinZ & Caro | Avant E04 |
 | OQ-10 | **Identité hors ligne** : **tranché le 19/12/2026** : le hub émet et vérifie lui-même des jetons, chaque téléphone étant appairé une fois (QR code en local possible) ; la révocation passe par le cloud quand il est joignable. Reste un ADR à rédiger (format des jetons, durée, révocation) | ARCos, nouvel ADR | Avant E05 |

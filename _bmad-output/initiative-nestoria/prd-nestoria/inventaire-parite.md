@@ -1,6 +1,6 @@
 ---
 title: "NestorIA : inventaire de parité Domoticz (OQ-7)"
-status: draft
+status: validé
 created: "2026-12-19"
 sources:
   - https://github.com/vzwingma/domotique (domoticz/scripts/dzVents/global_data.lua, docs/ARCHITECTURE.md, docs/RETROCONCEPTION_dzVents.md)
@@ -8,7 +8,17 @@ sources:
 
 # Inventaire de parité Domoticz
 
-Reconstruit le 19/12/2026 depuis le dépôt `vzwingma/domotique`. **À valider par VinZ & Caro.** Sert de liste à cocher pour OKR-1 : chaque ligne doit être reproduite et testée dans le hub avant l'arrêt de Domoticz. Le PRD parlait de « 9 familles » sans les nommer ; ce découpage en est la proposition.
+Reconstruit le 19/12/2026 depuis le dépôt `vzwingma/domotique`. **Validé par VinZ le 19/12/2026**, avec les trois catégories ci-dessous. Sert de liste à cocher pour OKR-1 : chaque ligne doit être reproduite et testée dans le hub avant l'arrêt de Domoticz. Le PRD parlait de « 9 familles » sans les nommer ; ce découpage en est la proposition.
+
+## Trois catégories
+
+Domoticz mélange tout dans des dispositifs ; le hub les sépare :
+
+- **Équipements de domotique** : volets, lumières, prises, thermostat, capteurs.
+- **Mesures techniques** : température, CPU et mémoire du Raspberry Pi ; connexion de la Freebox, de la TV, de la box Tydom et du NAS.
+- **Statuts** : présence, mode, phase, nombre d'équipements connectés. Dispositifs dans Domoticz par limitation de l'outil.
+
+Les mesures de température et d'humidité d'une pièce sont déduites de mesures Zigbee distinctes d'un même capteur, que le hub regroupe (comme le font les scripts Lua). Les capteurs Aqara fournissent aussi la pression : à garder ou non (à confirmer).
 
 ## Équipements (22)
 
@@ -51,8 +61,8 @@ Tous volets, Volets chambres, Volets salon, Lumières salon, Toutes lumières. N
 
 Paramètres à reprendre (OQ-2) : températures matin et soir, niveaux de volets réveil, matin et soir, niveau de la lampe du salon le soir ; chaque paramètre existe en variantes normal, absent, vacances et été.
 
-## Hors parité immédiate (à trancher)
+## Hors équipements
 
-- **Historique et graphes des 56 métriques** : rattachés à aucun epic (E08 = Linky seul). À placer dans E05 ou E06, ou à déclarer hors périmètre.
+- **Historique et graphes des 56 métriques** : conservés, graphes consultables comme dans Domoticz. Stockage dans E05, affichage dans E06 (Linky : E08).
 - **Interface web Domoticz** (menu Custom, cartes) : remplacée par l'application (E06).
 - **CallMeBot** : remplacé par Signal (E11).
