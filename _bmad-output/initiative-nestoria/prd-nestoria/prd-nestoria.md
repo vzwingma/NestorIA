@@ -91,7 +91,7 @@ Les seuils ci-dessous sont **mes propositions**, à réagir et corriger. Passabl
 **Dans le périmètre** :
 - Les types d'équipements actuels, sans extension : volets, lumières, thermostats, capteurs de température et d'humidité, capteurs d'ouverture.
 - Tous les scénarios actuels continuent de vivre ; ils pourront être adaptés, voire modifiés, après analyse de l'usage par l'IA.
-- Supervision renforcée des équipements « techniques » et de l'état des capteurs eux-mêmes (disponibilité, pile, qualité de lien), à partir de la carte Zigbee par pièce et de la carte Zigbee technique (maillage) actuelles, et de l'écran des mesures.
+- Supervision renforcée des équipements « techniques » et de l'état des capteurs eux-mêmes (disponibilité, pile, qualité de lien), à partir de la carte Zigbee par pièce et de la carte Zigbee technique (maillage) actuelles, et de l'écran des mesures ; plus la supervision de la connexion de la Freebox, de la TV, du Raspberry Pi et de la box Tydom.
 - Tableau de bord amélioré et rendu par pièce.
 - Puis application, accès distant, pass invité, Linky, IA et Signal, selon la [feuille de route](../../../docs/architecture.md#10-feuille-de-route).
 
@@ -108,7 +108,19 @@ Les seuils ci-dessous sont **mes propositions**, à réagir et corriger. Passabl
 ## Invariants
 <!-- open -->
 
-_À définir avec vous : ce qui doit toujours, ou jamais, se produire._
+Vos règles absolues : « même sans internet, cela doit fonctionner en local » ; « jamais de possibilité d'attaque cyber » ; « une industrialisation du développement / déploiement et surtout gestion d'obsolescence ». Traduites en règles vérifiables (formulation à valider) :
+
+- **INV-1 — Local d'abord :** Le hub shall exécuter chaque commande locale, chaque règle et chaque scénario sans accès à internet.
+- **INV-2 — Aucun port entrant :** Le domicile shall n'exposer aucun port entrant sur internet.
+- **INV-3 — Identité obligatoire :** IF une requête arrive au hub ou au cloud sans identité valide, THEN NestorIA shall refuser la requête.
+- **INV-4 — IA sous contrôle :** L'agent IA shall agir uniquement par les outils du hub.
+- **INV-5 — Confirmation des actions sensibles :** IF l'agent IA demande une action sensible, THEN le hub shall attendre la confirmation d'un administrateur.
+- **INV-6 — Journal complet :** Le hub shall journaliser chaque commande avec son auteur, son origine et sa nature (humain ou IA).
+- **INV-7 — Déploiement industrialisé :** Le hub shall exécuter uniquement des versions construites, testées et signées par la CI.
+- **INV-8 — Retour arrière :** IF une nouvelle version échoue à son contrôle de démarrage, THEN le hub shall revenir à la version précédente.
+- **INV-9 — Gestion de l'obsolescence :** IF un composant (système, Zigbee2MQTT, firmware, bibliothèque) a une vulnérabilité connue ou n'est plus maintenu, THEN NestorIA shall le signaler aux administrateurs. `[HYPOTHÈSE : délai de signalement 7 jours]`
+- **INV-10 — Invité présent :** WHILE un pass invité est actif, le hub shall refuser le passage en mode Absent.
+- **INV-11 — Règles critiques déterministes :** Le hub shall exécuter les règles et scénarios sans dépendre d'une décision de l'agent IA.
 
 ## Noms partagés et interfaces
 <!-- open -->
@@ -118,7 +130,45 @@ _À rédiger après le cadrage du périmètre._
 ## Parcours
 <!-- open -->
 
-_À recueillir avec vous : les quelques scénarios de bout en bout de la vie de la maison._
+Ma compréhension, tirée des scripts dzVents et de [docs/ARCHITECTURE.md](https://github.com/vzwingma/domotique/blob/master/docs/ARCHITECTURE.md#3-orchestration-des-scènes--cycle-journalier) du dépôt domotique, **à valider**. Deux états pilotent tout : la **présence** (Présents / Absents, d'après les téléphones sur la Freebox) et le **mode du domicile** (Normal / Été / Vacances, choisi par un administrateur). Les niveaux de volets et consignes sont des paramètres par combinaison (ex. consigne matin « présent » ou « absent »).
+
+```mermaid
+flowchart LR
+  P0["Préparation chauffage<br/>7h00 / 8h00"] --> P1["Réveil<br/>7h45 / 9h50"] --> P2["Journée<br/>8h05 / 10h00<br/>(Été, Vacances : 10h00)"] --> P3["Soirée<br/>coucher du soleil + 45 min"] --> P4["Nuit<br/>1h00 / 3h00"]
+```
+_Horaires : semaine / week-end et jours fériés._
+
+**UJ-1 — Journée ordinaire, présents, mode Normal** (E03) :
+1. Préparation chauffage : consigne « matin ».
+2. Réveil : volet de la chambre parentale entrouvert (niveau réveil, sans refermer s'il est plus ouvert).
+3. Journée : volets du salon et de la chambre parentale ouverts au niveau matin ; volet de la chambre de l'enfant au niveau réveil ; consigne journée.
+4. 30 min après le lever du soleil : toutes les lumières s'éteignent.
+5. Soirée : volets fermés au plus au niveau soir, un par un, sans jamais en rouvrir un ; lampes du salon (TV) allumées.
+6. Nuit : consigne nuit, toutes les lumières éteintes.
+Les jours fériés suivent les horaires du week-end (calendrier officiel chargé chaque mois).
+
+**UJ-2 — Départ et retour** (E01, E03) :
+1. Le dernier téléphone quitte le Wi-Fi : la maison passe en Absents.
+2. Toutes les lumières s'éteignent ; la phase en cours est rejouée avec les paramètres « absent » (consigne, volets) ; notification.
+3. Un téléphone revient : retour en Présents, la phase en cours est rejouée ; si c'est la soirée, les lampes du salon s'allument.
+
+**UJ-3 — Vacances et été** (E03, E06) :
+1. Un administrateur passe en mode Vacances ou Été ; notification.
+2. Vacances, absents : volets du salon et de la chambre parentale ouverts à 10h au niveau vacances, chambre de l'enfant non pilotée. Présents : comme en mode Normal.
+3. Été : ouverture limitée (chaleur) ; la chambre de l'enfant n'est jamais plus ouverte qu'elle ne l'est ; fermeture du soir au niveau été.
+4. Retour en Normal : la phase en cours est rejouée, consigne journée.
+
+**UJ-4 — Ouverture oubliée** (E03, E06, E11) : la porte, un balcon ou la fenêtre de la chambre de l'enfant reste ouvert plus de 30 s : alerte, puis rappels de plus en plus espacés jusqu'à la fermeture.
+
+**UJ-5 — Panne d'un équipement** (E01, E04, E06) : un capteur devient muet, injoignable, à pile faible ou à lien faible ; ou la Freebox perd internet, la TV, le Raspberry Pi ou la box Tydom ne répond plus : alerte, et l'équipement apparaît sur la carte par pièce et la carte technique.
+
+**UJ-6 — Redémarrage** (E01, E03) : après une coupure, le hub retrouve la phase en cours et l'état présence / mode, sans rejouer d'action inutile.
+
+**UJ-7 — Commande à distance en langage naturel** (E05, E09, E11) : depuis l'application ou Signal, « ferme tous les volets sauf la chambre » : l'IA traduit, le hub exécute, la réponse confirme ; action sensible : confirmation demandée.
+
+**UJ-8 — Invité** (E07) : un administrateur crée un pass (lien ou QR code) ; l'invité pilote le périmètre choisi ; tant que le pass est actif, la maison ne passe pas en Absents.
+
+**UJ-9 — Suggestion de l'IA** (E10) : « vous fermez les volets vers 21 h chaque soir : je l'automatise ? » ; l'administrateur accepte, la règle entre dans le hub.
 
 ## Matrice des capacités
 <!-- open -->
