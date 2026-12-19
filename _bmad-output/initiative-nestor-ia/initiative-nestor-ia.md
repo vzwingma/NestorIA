@@ -3,10 +3,10 @@ type: initiative
 title: "NestorIA remplace Domoticz sans regret"
 okrs: [OKR-1, OKR-2, OKR-3, OKR-4, OKR-5, OKR-6, OKR-7]
 sources:
-  - _bmad-output/initiative-nestoria/prd-nestoria/prd-nestoria.md
+  - _bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md
   - docs/architecture.md
 companions:
-  - _bmad-output/initiative-nestoria/prd-nestoria/prd-nestoria.md
+  - _bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md
 risk: high
 ---
 
@@ -14,7 +14,7 @@ risk: high
 
 ## Description
 
-NestorIA remplace Domoticz et ses 5 briques par un hub local en Go, un plan de contrôle AWS, une application Android et web, une IA (Claude) et Signal. Contrat repris du [PRD](prd-nestoria/prd-nestoria.md) (final, 19/12/2026) et de l'[architecture](../../docs/architecture.md).
+NestorIA remplace Domoticz et ses 5 briques par un hub local en Go, un plan de contrôle AWS, une application Android et web, une IA (Claude) et Signal. Contrat repris du [PRD](prd-nestor-ia/prd-nestor-ia.md) (final, 19/12/2026) et de l'[architecture](../../docs/architecture.md).
 
 ## Outcome
 
@@ -22,7 +22,7 @@ La famille bascule de Domoticz vers NestorIA sans regret : mêmes équipements e
 
 ## OKRs
 
-Seuils validés par VinZ & Caro le 19/12/2026 ; détail des mesures dans le [PRD, section OKR](prd-nestoria/prd-nestoria.md#okr).
+Seuils validés par VinZ & Caro le 19/12/2026 ; détail des mesures dans le [PRD, section OKR](prd-nestor-ia/prd-nestor-ia.md#okr).
 
 | ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Children |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -81,10 +81,10 @@ Contre-mesures : coût AWS + IA ≤ 5 €/mois ; ≤ 3 notifications non sollici
 
 ## References
 
-- prd — _bmad-output/initiative-nestoria/prd-nestoria/prd-nestoria.md, sections Carte des epics, Matrice des capacités
+- prd — _bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md, sections Carte des epics, Matrice des capacités
 - architecture — docs/architecture.md, sections 4 et 10
 - adr — docs/adr/README.md
-- prd — _bmad-output/initiative-nestoria/prd-nestoria/inventaire-parite.md (liste à cocher d'OKR-1)
+- prd — _bmad-output/initiative-nestor-ia/prd-nestor-ia/inventaire-parite.md (liste à cocher d'OKR-1)
 
 ## Notes
 
