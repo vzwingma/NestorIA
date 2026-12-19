@@ -194,7 +194,7 @@ Un événement `added` relance la relecture. Une erreur REST (ressource absente,
 - **Prevents:** des tests qui dépendent du vrai deCONZ.
 - **Rule:** `nestor-ia-sim deconz` sert l'API REST et le WebSocket de deCONZ avec des données fixes. Le faux deCONZ journalise chaque requête reçue. Les tests d'intégration démarrent le même code en mémoire.
 
-Vérification : AD-3 seul touche OKR-3. Le hub mesuré en story 1.1 ajoute 6,6 ms au p95 ; le reste dépend de deCONZ, mesuré à 161 ms par Domoticz. Bien (≤ 160 ms) n'est donc pas garanti et se mesure sur le Pi ; Passable (< 500 ms) est tenu. Aucun AD n'ouvre de port entrant ni n'exige internet.
+Vérification : AD-3 seul touche OKR-3. Le hub mesuré en story 1.1 ajoute 6,6 ms au p95 ; le reste dépend de deCONZ, mesuré à 161 ms par Domoticz. Bien (≤ 160 ms) n'est donc pas garanti et se mesure sur le Pi, sur la Prise Veilleuse Bébé, l'équipement de la mesure Domoticz (dit par VinZ & Caro le 19/12/2026) ; Passable (< 500 ms) est tenu. Aucun AD n'ouvre de port entrant ni n'exige internet.
 
 ## Stack
 
@@ -217,6 +217,5 @@ Laissé aux autres stories : groupes (story 2), Freebox et présence (story 3), 
 
 ## Open questions
 
-- Quelle lampe a servi à la mesure Domoticz (OQ-8) ? Elle sert au relevé p95. (VinZ & Caro)
 - Données du faux deCONZ : rédigées d'après la documentation deCONZ, puis calées sur un `GET /lights` et `/sensors` du Pi lancé une fois, sans la clé ? (VinZ & Caro)
 - Retirer Mosquitto du Pi jusqu'à E04 : d'accord ? (VinZ & Caro)
