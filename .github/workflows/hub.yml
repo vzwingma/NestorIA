@@ -9,6 +9,15 @@ on:
 permissions:
   contents: read
 
+# Sur main, un seul run à la fois, dans l'ordre des commits : un run en
+# attente est remplacé par celui du commit plus récent, qui publiera donc en
+# dernier (un run plus ancien s'abstient d'écrire ses empreintes, voir
+# « Empreintes dans la pile »). Sur une PR, un nouveau push annule le run en
+# cours.
+concurrency:
+  group: hub-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 env:
   IMAGE_HUB: docker.io/vzwingmann/nestor-ia-hub
   IMAGE_SIM: docker.io/vzwingmann/nestor-ia-sim
@@ -156,8 +165,6 @@ jobs:
     # workflow_dispatch : relance après une fusion automatique de Dependabot
     # (.github/workflows/dependances.yml).
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
-    # Une publication à la fois : chacune pousse ses empreintes sur main.
-    concurrency: publication
     permissions:
       contents: write # commit des empreintes dans deploy/docker-compose.yml
       id-token: write # signature cosign sans clé (identité OIDC du workflow)
