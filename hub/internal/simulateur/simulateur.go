@@ -240,8 +240,13 @@ func (s *Simulateur) mesures() {
 			if !a.disponible || a.Type != modele.CapteurClimat {
 				continue
 			}
-			a.etat["temperature"] = arrondi(borne(a.etat["temperature"].(float64)+rand.Float64()*0.4-0.2, 15, 26))
-			a.etat["humidity"] = arrondi(borne(a.etat["humidity"].(float64)+rand.Float64()*2-1, 30, 70))
+			t, ok1 := a.etat["temperature"].(float64)
+			h, ok2 := a.etat["humidity"].(float64)
+			if !ok1 || !ok2 {
+				t, h = 19.5, 48.0 // valeur imposée par le canal de contrôle illisible
+			}
+			a.etat["temperature"] = arrondi(borne(t+rand.Float64()*0.4-0.2, 15, 26))
+			a.etat["humidity"] = arrondi(borne(h+rand.Float64()*2-1, 30, 70))
 			s.publierEtat(a)
 		}
 		s.mu.Unlock()

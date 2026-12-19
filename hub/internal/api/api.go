@@ -228,6 +228,10 @@ func (s *Serveur) commander(w http.ResponseWriter, r *http.Request, rev *jeton.R
 	case errors.Is(err, z2m.ErrInjoignable):
 		refuser(http.StatusServiceUnavailable, "injoignable", "L'équipement est injoignable.")
 		return
+	case errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded):
+		// Le client est parti : ce n'est pas l'équipement qui est en cause.
+		refuser(http.StatusServiceUnavailable, "annulee", "Requête annulée par le client avant l'accusé.")
+		return
 	case errors.Is(err, z2m.ErrSansAccuse):
 		refuser(http.StatusGatewayTimeout, "sans_accuse", "L'équipement n'a pas confirmé la commande.")
 		return

@@ -101,15 +101,18 @@ jobs:
         env:
           CLE: ${{ secrets.NESTORIA_CLE_SIGNATURE }}
         run: |
-          if [ -z "$CLE" ]; then echo "::error::secret NESTORIA_CLE_SIGNATURE absent (voir scripts/generer-cle-signature.sh)"; exit 1; fi
+          if [ -z "$CLE" ] || [ ! -f deploy/cle-publique-ci.pem ]; then
+            echo "::error::secret NESTORIA_CLE_SIGNATURE ou deploy/cle-publique-ci.pem absent (voir docs/hub/installation-pi.md)"; exit 1
+          fi
           A="$RUNNER_TEMP/nestoria-hub-$VERSION-linux-arm64.tar.gz"
           umask 077
           printf '%s\n' "$CLE" > "$RUNNER_TEMP/cle.pem"
           openssl pkeyutl -sign -inkey "$RUNNER_TEMP/cle.pem" -rawin -in "$A" -out "$A.sig"
           shred -u "$RUNNER_TEMP/cle.pem"
           deploy/installer-hub.sh --verifier-seulement "$A"
-          mkdir -p "$RUNNER_TEMP/livraison/deploy"
+          mkdir -p "$RUNNER_TEMP/livraison/deploy" "$RUNNER_TEMP/livraison/scripts"
           cp "$A" "$A.sig" "$RUNNER_TEMP/livraison/"
+          cp scripts/mesure_latence_hub.py "$RUNNER_TEMP/livraison/scripts/"
           cp -r deploy/installer-hub.sh deploy/cle-publique-ci.pem deploy/systemd deploy/mosquitto-nestoria.conf deploy/hub.env.exemple "$RUNNER_TEMP/livraison/deploy/"
       - uses: actions/upload-artifact@v4
         with:

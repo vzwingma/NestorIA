@@ -48,7 +48,8 @@ Les erreurs suivent RFC 9457 (`application/problem+json`) avec un champ `motif` 
 | 404 | `introuvable` | équipement ou route inconnus |
 | 422 | `capacite_absente` | l'équipement n'a pas cette capacité commandable |
 | 422 | `valeur_invalide` | valeur hors bornes |
-| 503 | `injoignable` | équipement hors ligne |
+| 503 | `injoignable` | équipement hors ligne, broker MQTT perdu |
+| 503 | `annulee` | le client a abandonné la requête avant l'accusé |
 | 504 | `sans_accuse` | aucun accusé de l'équipement sous 2 s |
 
 ## Règles de développement (toutes les stories)

@@ -240,7 +240,10 @@ func verifierContrat(t *testing.T, req *http.Request, res *http.Response, corps 
 	if err != nil {
 		t.Fatalf("CONTRAT : %s %s absente du document OpenAPI : %v", req.Method, req.URL.Path, err)
 	}
-	couvertes.Store(req.Method+" "+route.Path, true)
+	// Un refus d'identité ne prouve pas que la route est testée.
+	if res.StatusCode != http.StatusUnauthorized {
+		couvertes.Store(req.Method+" "+route.Path, true)
+	}
 	in := &openapi3filter.ResponseValidationInput{
 		RequestValidationInput: &openapi3filter.RequestValidationInput{
 			Request: req, PathParams: params, Route: route,

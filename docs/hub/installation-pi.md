@@ -17,7 +17,7 @@ Sans ce secret, la tâche « Binaire ARM64 signé » de la CI échoue sur `main`
 
 ## 1. Récupérer la version signée
 
-Après une fusion sur `main`, l'action **Hub** publie l'artefact `nestoria-hub-<version>-linux-arm64` (archive, signature et dossier `deploy/`). Depuis un PC :
+Après une fusion sur `main`, l'action **Hub** publie l'artefact `nestoria-hub-<version>-linux-arm64` (archive, signature, dossier `deploy/` et script de mesure `scripts/mesure_latence_hub.py`). Depuis un PC :
 
 ```bash
 gh run download --repo vzwingma/nestoria --name nestoria-hub-<version>-linux-arm64 --dir nestoria

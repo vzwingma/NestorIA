@@ -4,7 +4,10 @@
 package journal
 
 import (
+	"bufio"
 	"encoding/json"
+	"errors"
+	"io/fs"
 	"os"
 	"sync"
 	"time"
@@ -62,10 +65,14 @@ type Journal struct {
 }
 
 // Ouvrir ouvre (ou crée) le fichier de journal en ajout, lisible par le seul
-// service (0600). Un chemin vide garde le journal en mémoire seulement.
+// service (0600), et relit ses dernières entrées : l'API montre l'historique
+// d'avant un redémarrage. Un chemin vide garde le journal en mémoire seulement.
 func Ouvrir(chemin string, max int) (*Journal, error) {
 	j := &Journal{max: max}
 	if chemin != "" {
+		if err := j.relire(chemin); err != nil {
+			return nil, err
+		}
 		f, err := os.OpenFile(chemin, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o600)
 		if err != nil {
 			return nil, err
@@ -73,6 +80,33 @@ func Ouvrir(chemin string, max int) (*Journal, error) {
 		j.f = f
 	}
 	return j, nil
+}
+
+func (j *Journal) relire(chemin string) error {
+	f, err := os.Open(chemin)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+	for sc.Scan() {
+		var e Entree
+		if json.Unmarshal(sc.Bytes(), &e) != nil {
+			continue // ligne tronquée (coupure de courant) : ignorée
+		}
+		j.recents = append(j.recents, e)
+		if len(j.recents) > 2*j.max {
+			j.recents = append([]Entree(nil), j.recents[len(j.recents)-j.max:]...)
+		}
+	}
+	if len(j.recents) > j.max {
+		j.recents = j.recents[len(j.recents)-j.max:]
+	}
+	return sc.Err()
 }
 
 // Ecrire ajoute une entrée. Une erreur d'écriture est renvoyée : l'appelant

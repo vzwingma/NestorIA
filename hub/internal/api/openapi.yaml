@@ -111,7 +111,7 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Probleme" }
         "503":
-          description: Équipement injoignable (motif injoignable)
+          description: Équipement injoignable (motif injoignable) ou requête annulée par le client (annulee)
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Probleme" }
@@ -275,5 +275,5 @@ components:
         status: { type: integer }
         motif:
           type: string
-          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse]
+          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee]
         detail: { type: string }

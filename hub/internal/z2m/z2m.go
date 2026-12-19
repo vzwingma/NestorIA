@@ -88,7 +88,8 @@ func Nouveau(opts Options, equipements []modele.Equipement, log *slog.Logger) (*
 		SetOrderMatters(false).
 		SetOnConnectHandler(func(c mqtt.Client) { a.abonner(c) }).
 		SetConnectionLostHandler(func(_ mqtt.Client, err error) {
-			log.Warn("connexion MQTT perdue", "erreur", err)
+			log.Warn("connexion MQTT perdue : équipements injoignables jusqu'à la reconnexion", "erreur", err)
+			a.toutInjoignable()
 		})
 	a.client = mqtt.NewClient(co)
 	tok := a.client.Connect()
@@ -151,6 +152,16 @@ func lireDispo(p []byte) modele.Disponibilite {
 		return modele.Injoignable
 	}
 	return modele.Inconnue
+}
+
+// toutInjoignable marque chaque équipement injoignable (broker perdu) ; les
+// messages de disponibilité retenus les rétablissent à la reconnexion.
+func (a *Adaptateur) toutInjoignable() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for id := range a.dispo {
+		a.dispo[id] = modele.Injoignable
+	}
 }
 
 func (a *Adaptateur) majDispo(id string, d modele.Disponibilite) {
@@ -221,6 +232,8 @@ func (a *Adaptateur) Commander(ctx context.Context, id string, c modele.Capacite
 	a.mu.Unlock()
 
 	defer a.retirer(id, at)
+	// Un seul délai couvre la publication et l'accusé.
+	fin := time.Now().Add(a.delaiAccuse)
 	tok := a.client.Publish(Racine+"/"+eq.Adresse+"/set", 0, false, charge)
 	if !tok.WaitTimeout(a.delaiAccuse) {
 		return nil, ErrSansAccuse
@@ -228,7 +241,7 @@ func (a *Adaptateur) Commander(ctx context.Context, id string, c modele.Capacite
 	if err := tok.Error(); err != nil {
 		return nil, fmt.Errorf("%w : publication MQTT impossible : %v", ErrInjoignable, err)
 	}
-	minuterie := time.NewTimer(a.delaiAccuse)
+	minuterie := time.NewTimer(time.Until(fin))
 	defer minuterie.Stop()
 	select {
 	case etat := <-at.fin:
