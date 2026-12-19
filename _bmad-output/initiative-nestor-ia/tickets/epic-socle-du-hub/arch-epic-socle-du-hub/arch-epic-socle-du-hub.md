@@ -184,10 +184,10 @@ Un événement `added` relance la relecture. Une erreur REST (ressource absente,
 - **Prevents:** des équipements `sim_` injoignables sur le Pi, ou des équipements réels dans la CI.
 - **Rule:** L'image contient `config/` (la maison) et `tests/config/` (simulée). `NESTOR_IA_CONFIG` choisit le dossier. La pile du Pi utilise `config/` ; la pile e2e utilise `tests/config/`.
 
-### AD-8 — Pile du Pi réduite au hub
+### AD-8 — Pile du Pi réduite au hub [ADOPTED]
 - **Binds:** INV-1, INV-2
 - **Prevents:** des conteneurs inutiles sur un Pi 3 à 1 Go.
-- **Rule:** Jusqu'à E04, la pile `nestor-ia` du Pi contient seulement le hub. Mosquitto et le simulateur restent dans la surcharge e2e. Le hub joint deCONZ par `NESTOR_IA_DECONZ_URL`, valeur par défaut `http://192.168.1.83:9102`.
+- **Rule:** Jusqu'à E04, la pile `nestor-ia` du Pi contient seulement le hub (validé par VinZ & Caro le 19/12/2026). Mosquitto et le simulateur restent dans la surcharge e2e. Le hub joint deCONZ par `NESTOR_IA_DECONZ_URL`, valeur par défaut `http://192.168.1.83:9102`.
 
 ### AD-9 — Faux deCONZ dans le simulateur
 - **Binds:** E01-REQ-46 à 48, vérifications de la story
@@ -218,4 +218,3 @@ Laissé aux autres stories : groupes (story 2), Freebox et présence (story 3), 
 ## Open questions
 
 - Données du faux deCONZ : rédigées d'après la documentation deCONZ, puis calées sur un `GET /lights` et `/sensors` du Pi lancé une fois, sans la clé ? (VinZ & Caro)
-- Retirer Mosquitto du Pi jusqu'à E04 : d'accord ? (VinZ & Caro)
