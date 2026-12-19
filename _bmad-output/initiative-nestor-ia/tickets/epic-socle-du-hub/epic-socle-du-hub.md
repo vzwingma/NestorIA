@@ -118,8 +118,8 @@ Supervision et Raspberry Pi :
 
 Industrialisation :
 
-- **E01-REQ-32 — Version signée :** WHEN une modification arrive sur main, la CI shall construire, tester et signer le binaire ARM64 du hub.
-- **E01-REQ-33 — Version non signée :** IF un binaire du hub n'a pas de signature valide de la CI, THEN l'installation sur le Raspberry Pi shall le refuser.
+- **E01-REQ-32 — Version signée :** WHEN une modification arrive sur main, la CI shall construire, tester et signer les images Docker ARM64 du hub.
+- **E01-REQ-33 — Version non signée :** IF une image du hub n'a pas de signature valide de la CI, THEN la CI shall refuser d'écrire son empreinte dans la pile déployée sur le Raspberry Pi.
 - **E01-REQ-34 (OKR-1) — Parité tracée :** WHEN le hub reproduit le comportement d'un script dzVents, la suite de tests shall contenir un test qui cite ce script.
 
 ## Story Coverage Matrix
@@ -140,7 +140,7 @@ Industrialisation :
 - La carte par pièce et la carte du maillage (LQI) sont publiées par le hub d'après deCONZ.
 - Une panne provoquée par type (silence, hors ligne, pile, lien, Freebox muette, deCONZ muet, NAS muet) ouvre une alerte en moins de 1 h puis se résout (OKR-5).
 - Le relevé mémoire sur 24 h (hub, Mosquitto, deCONZ) est publié avec une conclusion : le Pi 3 suffit, ou le repli vers un Raspberry plus récent est décidé.
-- Seul un binaire signé par la CI s'installe sur le Pi (INV-7) ; la sauvegarde quotidienne vers le NAS se restaure sur un Pi vierge.
+- Seule une image signée par la CI est déployée sur le Pi (INV-7) ; la sauvegarde quotidienne vers le NAS se restaure sur un Pi vierge.
 
 ## Boundaries
 
@@ -185,5 +185,6 @@ Industrialisation :
 - Decision: 2026-12-19 (VinZ & Caro) — pilotage transitoire des vrais équipements Zigbee par l'API REST de deCONZ (fork vzwingma/deCONZ-rest-plugin, GET /topology), jusqu'à la bascule E04 ; story 5 ajoutée, ADR-0006 accepté.
 - Decision: 2026-12-19 — seuils de supervision repris de Zigbee_health.lua : pile < 20 % ; muet 24 h (capteurs périodiques : température, humidité, pression) ou 7 j (contacts, boutons) ; lumière hors réseau 24 h ; meilleur lien LQI < 100 ; lumières murales exclues.
 - Decision: 2026-12-19 (VinZ & Caro) — l'API locale permet de tout piloter « à la main » et est documentée en OpenAPI (E01-REQ-44, 45).
+- Decision: 2026-12-19 (VinZ & Caro, revue de la PR 4 ; REPLAN Sofia) — déploiement par images Docker Hub signées par cosign et pile Portainer dont la CI écrit les empreintes ; binaire signé par openssl, script d'installation et systemd abandonnés. E01-REQ-32 et 33 réécrits en gardant leurs identifiants : la signature est vérifiée par la CI avant l'écriture de l'empreinte, plus par le Pi lui-même.
 - Decision: 2026-12-19 (VinZ & Caro) — chaque story qui ajoute ou change une route de l'API livre, pendant le développement, sa requête Bruno, ses tests d'intégration d'API et son parcours Playwright ; la story 1 met en place les trois (E01-REQ-46 à 48).
 - Assumption: les autres seuils (alertes du Pi) reprennent les valeurs des scripts dzVents, relevées pendant la story concernée.

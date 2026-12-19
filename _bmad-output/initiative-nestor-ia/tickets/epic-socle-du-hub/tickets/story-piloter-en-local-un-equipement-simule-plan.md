@@ -3,7 +3,7 @@ title: 'Piloter en local un équipement simulé'
 type: feature
 ticket: '1'
 created: '2026-12-19'
-status: built
+status: done
 baseline_revision: '6fd6fb0b8318c0102e219c7982efa8233b8a38be'
 route: full
 route_source: auto

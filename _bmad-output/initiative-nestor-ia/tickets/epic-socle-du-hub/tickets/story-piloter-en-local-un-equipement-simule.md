@@ -6,7 +6,7 @@ parent: epic-socle-du-hub
 covers: [E01-REQ-01, E01-REQ-02, E01-REQ-03, E01-REQ-04, E01-REQ-05, E01-REQ-06, E01-REQ-07, E01-REQ-08, E01-REQ-09, E01-REQ-10, E01-REQ-11, E01-REQ-32, E01-REQ-33, E01-REQ-34, E01-REQ-44, E01-REQ-45, E01-REQ-46, E01-REQ-47, E01-REQ-48]
 okrs: [OKR-1, OKR-3]
 invariants: [INV-1, INV-3, INV-6, INV-7]
-context: [_bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md, docs/architecture.md, docs/adr/0001-langage-go.md, docs/adr/0005-jetons-identite-emis-par-le-hub.md]
+context: [_bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md, docs/architecture.md, docs/adr/0001-langage-go.md, docs/adr/0005-jetons-identite-emis-par-le-hub.md, docs/modele-donnees.md, docs/api.md, docs/deploiement.md]
 after: []
 refined: true
 hitl: true
@@ -17,7 +17,7 @@ risk: high
 
 ## Description
 
-Première tranche de bout en bout : un administrateur allume une lumière simulée depuis l'API locale du hub, sur le Raspberry Pi et sans internet ; la commande est journalisée et l'API est décrite en OpenAPI. Elle pose le dépôt Go, la CI signée, Mosquitto et le simulateur. Étape humaine : installer le binaire signé, Mosquitto et le simulateur sur le Pi (avec le constructeur).
+Première tranche de bout en bout : un administrateur allume une lumière simulée depuis l'API locale du hub, sur le Raspberry Pi et sans internet ; la commande est journalisée et l'API est décrite en OpenAPI. Elle pose le dépôt Go, la CI qui publie des images Docker signées, Mosquitto et le simulateur. Étape humaine : créer la pile Portainer sur le Pi et les secrets Docker Hub de la CI (avec le constructeur).
 
 ## Requirements
 
@@ -39,8 +39,8 @@ Première tranche de bout en bout : un administrateur allume une lumière simul�
 - **E01-REQ-46 — Requêtes Bruno :** Le dépôt shall contenir une collection Bruno avec une requête `.bru` exécutable pour chaque route de l'API locale.
 - **E01-REQ-47 — Tests d'intégration d'API :** WHEN la CI construit le hub, la CI shall exécuter les tests d'intégration de chaque route contre un hub démarré avec le simulateur.
 - **E01-REQ-48 — Parcours Playwright :** WHEN la CI construit le hub, la CI shall exécuter les parcours Playwright de bout en bout contre l'API locale.
-- **E01-REQ-32 — Version signée :** WHEN une modification arrive sur main, la CI shall construire, tester et signer le binaire ARM64 du hub.
-- **E01-REQ-33 — Version non signée :** IF un binaire n'a pas de signature valide de la CI, THEN le script d'installation sur le Pi shall le refuser.
+- **E01-REQ-32 — Version signée :** WHEN une modification arrive sur main, la CI shall construire, tester et signer (cosign) les images Docker ARM64 du hub et du simulateur.
+- **E01-REQ-33 — Version non signée :** IF une image n'a pas de signature valide de la CI, THEN la CI shall refuser d'écrire son empreinte dans `deploy/docker-compose.yml`, la pile que Portainer déploie sur le Pi.
 - **E01-REQ-34 (OKR-1) — Parité tracée :** WHEN un test reproduit le comportement d'un script dzVents, le test shall citer ce script dans son nom ou sa description.
 
 ## Invariants & Boundaries
@@ -61,7 +61,7 @@ Première tranche de bout en bout : un administrateur allume une lumière simul�
 | E01-REQ-44, 45 | Route ajoutée sans mise à jour du document OpenAPI | CI en échec | Test de contrat en CI |
 | E01-REQ-46 | Collection Bruno lancée avec la CLI Bruno contre le hub démarré | Chaque requête répond avec le statut attendu | CLI Bruno |
 | E01-REQ-47, 48 | Une route sans test d'intégration ; un parcours Playwright en échec | CI en échec dans les deux cas | CI |
-| E01-REQ-32, 33 | Binaire de la CI ; binaire modifié d'un octet | Le premier s'installe ; le second est refusé | Sur le Pi |
+| E01-REQ-32, 33 | Image publiée par la CI ; signature absente ou d'une autre identité | La première est vérifiée par `cosign verify` et son empreinte écrite dans la pile ; la seconde bloque la publication | CI, puis `cosign verify` (docs/deploiement.md) |
 | E01-REQ-11, 09 (OKR-3) | Pi sans route internet, 100 commandes | 100 confirmations, p95 ≤ 160 ms | Relevé sur le Pi |
 
 Verify: sur le Raspberry Pi, câble internet de la Freebox débranché, 100 commandes sur la lumière simulée sont confirmées avec un p95 ≤ 160 ms, et une requête sans jeton est refusée.
@@ -72,7 +72,11 @@ Verify: sur le Raspberry Pi, câble internet de la Freebox débranché, 100 comm
 - architecture — docs/architecture.md, sections 3, 4, 7
 - adr — docs/adr/0001-langage-go.md
 - adr — docs/adr/0005-jetons-identite-emis-par-le-hub.md, sections Jeton d'appareil, Appairage (voie c), Mise en œuvre
+- modèle et API — docs/modele-donnees.md, docs/api.md (identifiants UUID et alias, revus avec VinZ & Caro)
+- déploiement — docs/deploiement.md
 
 ## Notes
 
 - Decision: 2026-12-19 — jetons au format de l'ADR-0005 (JWT EdDSA, `kid`, clé Ed25519 propre au hub, lisible par le seul service) émis par une commande sur le hub ; le reste du module d'identité (appairage, renouvellement, registre et rejeu, révocation, TLS local) est construit en E05.
+- Decision: 2026-12-19 (VinZ & Caro, revue de la PR 4 ; REPLAN Sofia) — images Docker Hub signées par cosign et pile Portainer à la place du binaire signé, du script d'installation et de systemd ; identifiants UUID avec alias facultatif ; modèle, API et déploiement documentés dans docs/. E01-REQ-32 et 33 réécrits, identifiants conservés.
+- Decision: 2026-12-19 (VinZ & Caro) — story terminée : déployée sur le Pi par Portainer, 100 commandes sur 100 confirmées, p95 14 ms côté client (cible ≤ 160 ms).
