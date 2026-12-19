@@ -66,3 +66,20 @@ Paramètres à reprendre (OQ-2) : températures matin et soir, niveaux de volets
 - **Historique et graphes des 56 métriques** : conservés, graphes consultables comme dans Domoticz. Stockage dans E05, affichage dans E06 (Linky : E08).
 - **Interface web Domoticz** (menu Custom, cartes) : remplacée par l'application (E06).
 - **CallMeBot** : remplacé par Signal (E11).
+
+## Paramètres actuels des scénarios
+
+Relevés dans les variables utilisateur de Domoticz le 19/12/2026. Suffixes : aucun = présents en mode Normal, `_abs` = absents, `_vacs` = vacances, `_ete` = été.
+
+| Paramètre | Normal | Absents | Vacances | Été | Été + absents |
+|---|---|---|---|---|---|
+| Consigne chauffage matin | 21 °C | 17 °C | — | — | — |
+| Consigne chauffage soir | 19 °C | 17 °C | — | — | — |
+| Volet, niveau réveil | 5 % | — | — | — | — |
+| Volet, niveau matin | 100 % | 100 % | 20 % | 10 % | 10 % |
+| Volet, niveau soir | 0 % | — | — | 10 % | — |
+| Lampe salon, niveau soir | 20 % | — | — | — | — |
+
+Les cases « — » n'existent pas dans Domoticz : le script retombe sur la valeur sans suffixe. À confirmer pour chaque cas si c'est voulu (OQ-2).
+
+Variables de connexion (hôtes, jetons, clés) : à ne pas recopier ici ; elles iront dans la configuration secrète du hub.

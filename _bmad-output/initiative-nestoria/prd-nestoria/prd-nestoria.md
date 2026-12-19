@@ -93,7 +93,7 @@ Seuils validés par VinZ & Caro le 19/12/2026.
 
 **Plus tard** : nouveaux types d'équipements (ce qui les fera entrer : un besoin concret après la bascule) ; rôle enfant actif ; iOS.
 
-**Jamais** (à confirmer, OQ-6) : produit pour d'autres foyers ou multi-logement ; plateforme domotique généraliste.
+**Jamais** (confirmé, OQ-6) : produit pour d'autres foyers ou multi-logement ; plateforme domotique généraliste.
 
 **Ce qui change par rapport à Domoticz** :
 
@@ -153,8 +153,8 @@ Les notions que plusieurs epics manipulent. Le **hub** détient l'état de réf�
 | API Anthropic | Requêtes de l'agent IA | Anthropic |
 | Signal (signal-cli) | Messages entrants et sortants | Projet signal-cli (non officiel) |
 | calendrier.api.gouv.fr | Jours fériés | État |
-| Service météo | Prévisions et alertes de canicule, lues par l'IA pour proposer le mode Été | OpenWeatherMap One Call 3.0 déjà essayé dans le dépôt domotique (OQ-17) |
-| Calendrier familial | Événements (vacances, absences) lus par l'IA pour proposer un mode | Fournisseur à choisir (OQ-5) |
+| Service météo | Prévisions et alertes de canicule, lues par l'IA pour proposer le mode Été | OpenWeatherMap (OQ-17) |
+| Google Calendar | Événements (vacances, absences) lus par l'IA pour proposer un mode | Google (OQ-5) |
 | AWS (IoT Core, Cognito, S3) | État, commandes distantes, identités, historique | AWS |
 
 ## Parcours
@@ -250,11 +250,11 @@ Découpage validé par VinZ & Caro le 19/12/2026. **Premier epic : E01, le socle
 | Id | Question | Qui tranche | Pour quand |
 |---|---|---|---|
 | OQ-1 | **Numéro Signal** : numéro dédié au compte maison | VinZ & Caro | Avant E11 |
-| OQ-2 | **Paramètres des scénarios** : niveaux de volets, consignes, horaires, dispositifs virtuels | Epic E03 (inventaire) | Avant E03 |
+| OQ-2 | **Paramètres des scénarios** : **valeurs actuelles relevées le 19/12/2026**, voir [inventaire-parite.md](inventaire-parite.md#paramètres-actuels-des-scénarios) ; reste à fixer les décalages par rapport au lever et au coucher du soleil, distincts été / hiver, et les variantes absentes de Domoticz | VinZ & Caro | Avant E03 |
 | OQ-3 | **Autres usages de l'API Freebox** (au-delà de la présence, de la connexion et de la TV joignable) : à proposer plus tard | E12 ou après la bascule | Après E06 |
-| OQ-4 | **Règle de saisonnalité** : bascule été / hiver par date, par température extérieure ou par durée du jour | E03 | Avant E03 |
-| OQ-5 | **Calendrier familial** : lequel, et quels événements comptent pour proposer un mode | VinZ & Caro, avec E10 | Avant E10 |
-| OQ-6 | **Non-objectifs définitifs** : confirmer « jamais multi-logement ni plateforme généraliste » | VinZ & Caro | Avant E06 |
+| OQ-4 | **Règle de saisonnalité** : **tranché le 19/12/2026** : volets et lumières se calent sur le lever et le coucher du soleil calculés en local, avec un **décalage propre à l'été et à l'hiver** (la luminosité varie au-delà de l'heure officielle) ; préparation chauffage : chauffe-eau seul en mode Été, chauffage et chauffe-eau en mode Normal ; le mode Été reste choisi par un administrateur ou proposé par l'IA sur canicule, sans bascule automatique par date. Reste : valeurs des décalages et dates de bascule entre les deux jeux | VinZ & Caro | Avant E03 |
+| OQ-5 | **Calendrier familial** : **Google Calendar** (tranché le 19/12/2026) ; reste : quels événements comptent pour proposer un mode | VinZ & Caro, avec E10 | Avant E10 |
+| OQ-6 | **Non-objectifs définitifs** : **confirmé le 19/12/2026** : jamais multi-logement ni plateforme généraliste | VinZ & Caro | Fait |
 | OQ-7 | **Inventaire de parité** : **validé le 19/12/2026** (voir [inventaire-parite.md](inventaire-parite.md)) ; historique des 56 métriques conservé, avec graphes d'historique comme dans Domoticz (E05 pour le stockage, E06 pour l'affichage) | VinZ & Caro | Fait |
 | OQ-8 | **Référence de latence** : mesurer la latence actuelle de Domoticz (appui, puis état changé) pour ancrer les seuils d'OKR-3 ; fixer aussi la tolérance d'« à l'heure » d'OKR-2 (ex. ±30 s) ; mesure à faire sur le NAS, hors du dépôt | VinZ | Avant E01 |
 | OQ-9 | **Retour arrière de la bascule Zigbee** : **tranché le 19/12/2026** : un retour est acceptable si la bascule échoue (réappairage sous deCONZ) ; dans ce cas le hub pilote les équipements par l'API REST de deCONZ, sans repasser par Domoticz. À reporter dans ADR-0002 ; reste à fixer combien de temps garder deCONZ installé, et le sens de « rouvrir Domoticz » dans OKR-4 | VinZ & Caro | Avant E04 |
@@ -262,8 +262,8 @@ Découpage validé par VinZ & Caro le 19/12/2026. **Premier epic : E01, le socle
 | OQ-11 | **Présence fiable** : **tranché le 19/12/2026** : présence = connexions Wi-Fi vues par la Freebox ; passage en Absents quasi immédiat, sur le statut de connexion Freebox (30 s) ; si la Freebox est injoignable, le hub garde l'état courant ; pas de bouton manuel, car l'enfant n'est jamais seul (invité présent, INV-10) ; à l'expiration d'un pass invité, le hub réévalue la présence et passe en Absents s'il ne reste aucun téléphone, avec notification | E03 | Avant E03 |
 | OQ-12 | **Actions IA** : **tranché le 19/12/2026** : une commande directe d'un administrateur vaut confirmation ; la confirmation ne vaut que pour ce que l'IA décide seule (suggestions, mode proposé, anticipation) ; les lectures se font sans confirmation. Reste : délai de réponse avant refus (recommandation : refus par défaut) | VinZ & Caro, avec E09 | Avant E09 |
 | OQ-13 | **Arbitrage des commandes** : **tranché le 19/12/2026** : une commande manuelle ou IA tient jusqu'à la phase planifiée suivante ; Vacances prime sur Été | E03 | Avant E03 |
-| OQ-17 | **Météo** : fournisseur et seuil de « canicule » pour proposer le mode Été ; données reçues sans quitter le principe INV-1 (hors ligne, pas d'alerte, pas de blocage) | VinZ & Caro, avec E10 | Avant E10 |
-| OQ-14 | **Obsolescence (INV-9)** : source de veille (CVE, dépôts) et critère « plus maintenu » | E12 | Avant E12 |
+| OQ-17 | **Météo** : **tranché le 19/12/2026** : OpenWeatherMap ; l'IA propose le mode Été quand la température maximale prévue atteint 30 °C ou plus trois jours de suite, et le retour en Normal de la même façon ; hors ligne, pas de proposition | VinZ & Caro, avec E10 | Fait |
+| OQ-14 | **Obsolescence (INV-9)** : **tranché le 19/12/2026** : Renovate et un contrôle de vulnérabilités en CI pour le code du hub ; mises à jour de sécurité automatiques de l'OS ; suivi des versions de Zigbee2MQTT et de signal-cli ; un composant est « non maintenu » s'il est archivé, sans version depuis 12 mois ou en fin de vie sur endoflife.date | E12 | Fait |
 | OQ-15 | **Temps et alertes hors ligne** : **tranché le 19/12/2026** : le hub s'appuie sur l'horloge Linux synchronisée (pas de module RTC) ; si l'horloge n'est pas synchronisée au démarrage, il ne rejoue aucune phase et alerte ; horaires en heure locale, testés aux deux changements d'heure ; jours fériés : dernier jeu gardé, fériés fixes calculés en local, fériés mobiles chargés un an à l'avance ; sans internet, alerte par notification sur le Wi-Fi local, rattrapage à la reconnexion (Signal jamais seul) ; rappels d'ouverture : 3 rappels espacés (30 s, 5 min, 30 min), puis arrêt, avec bouton « laisser ouvert » | E01, E03, E06 | Avant E03 |
 | OQ-16 | **Vie privée et budget** : **tranché le 19/12/2026** : seuls l'état des équipements et les alertes partent vers AWS ; l'IA ne reçoit que ce qu'une requête demande ; jamais d'identités, de numéros de téléphone, d'adresses MAC, de mots de passe ni de jetons ; budget ≤ 5 €/mois avec plafond d'appels IA par jour, **hypothèse provisoire de 100 appels/jour**, à réévaluer sur le coût réel ; au plafond, l'IA se coupe et le hub continue | VinZ & Caro, ARCos | Hypothèse à revoir après E09 |
 
