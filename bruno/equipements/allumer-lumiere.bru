@@ -1,0 +1,23 @@
+meta {
+  name: Allumer la lumière du salon
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/equipements/lumiere-salon/commandes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  { "capacite": "marche", "valeur": true }
+}
+
+assert {
+  res.status: eq 200
+}

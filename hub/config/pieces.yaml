@@ -1,0 +1,6 @@
+# Pièces de la maison (E01-REQ-01). Identifiants : minuscules, chiffres, - et _.
+pieces:
+  - id: salon
+    nom: Salon
+  - id: chambre
+    nom: Chambre

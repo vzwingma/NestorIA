@@ -1,0 +1,23 @@
+meta {
+  name: Éteindre la lumière du salon
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/equipements/lumiere-salon/commandes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  { "capacite": "marche", "valeur": false }
+}
+
+assert {
+  res.status: eq 200
+}

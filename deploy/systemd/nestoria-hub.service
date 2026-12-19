@@ -1,0 +1,23 @@
+[Unit]
+Description=NestorIA, hub local
+After=network.target mosquitto.service
+Wants=mosquitto.service
+
+[Service]
+Type=simple
+User=nestoria
+Group=nestoria
+EnvironmentFile=-/etc/nestoria/hub.env
+ExecStartPre=/opt/nestoria/courant/bin/nestoria-hub config verifier
+ExecStart=/opt/nestoria/courant/bin/nestoria-hub serve
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/nestoria
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

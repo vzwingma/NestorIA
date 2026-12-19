@@ -1,0 +1,23 @@
+meta {
+  name: Consigne sur la lumière (refus capacite_absente)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/v1/equipements/lumiere-salon/commandes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  { "capacite": "consigne", "valeur": 20 }
+}
+
+assert {
+  res.status: eq 422
+}

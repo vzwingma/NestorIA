@@ -1,0 +1,279 @@
+openapi: 3.0.3
+info:
+  title: NestorIA, API locale du hub
+  version: 0.1.0
+  description: |
+    API REST locale du hub NestorIA, servie sur le réseau de la maison et
+    utilisable sans internet (INV-1). Toute route exige un jeton d'appareil
+    JWT signé EdDSA émis par le hub (ADR-0005, INV-3). Chaque commande est
+    journalisée (INV-6).
+
+    Capacités communes : marche, niveau, position, consigne (commandables) ;
+    temperature, humidite, ouverture (lecture seule).
+servers:
+  - url: http://localhost:8080
+    description: Hub local
+security:
+  - jeton: []
+tags:
+  - name: equipements
+  - name: journal
+  - name: contrat
+paths:
+  /api/v1/pieces:
+    get:
+      tags: [equipements]
+      operationId: listerPieces
+      summary: Liste les pièces déclarées
+      responses:
+        "200":
+          description: Pièces
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pieces]
+                additionalProperties: false
+                properties:
+                  pieces:
+                    type: array
+                    items: { $ref: "#/components/schemas/Piece" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+  /api/v1/equipements:
+    get:
+      tags: [equipements]
+      operationId: listerEquipements
+      summary: Liste les équipements, leur état et leur disponibilité
+      responses:
+        "200":
+          description: Équipements
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [equipements]
+                additionalProperties: false
+                properties:
+                  equipements:
+                    type: array
+                    items: { $ref: "#/components/schemas/Equipement" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+  /api/v1/equipements/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdEquipement"
+    get:
+      tags: [equipements]
+      operationId: lireEquipement
+      summary: Lit un équipement
+      responses:
+        "200":
+          description: Équipement
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Equipement" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "404": { $ref: "#/components/responses/Probleme" }
+  /api/v1/equipements/{id}/commandes:
+    parameters:
+      - $ref: "#/components/parameters/IdEquipement"
+    post:
+      tags: [equipements]
+      operationId: commanderEquipement
+      summary: Commande une capacité et renvoie l'état confirmé par l'équipement
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Commande" }
+            examples:
+              allumer: { value: { capacite: marche, valeur: true } }
+              niveau: { value: { capacite: niveau, valeur: 40 } }
+      responses:
+        "200":
+          description: Commande confirmée par l'équipement
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [equipement, delaiMs]
+                additionalProperties: false
+                properties:
+                  equipement: { $ref: "#/components/schemas/Equipement" }
+                  delaiMs:
+                    type: number
+                    description: Délai entre la réception de la commande et l'accusé de l'équipement (OKR-3)
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "404": { $ref: "#/components/responses/Probleme" }
+        "422":
+          description: Capacité absente (motif capacite_absente) ou valeur invalide (valeur_invalide)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Équipement injoignable (motif injoignable)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "504":
+          description: Aucun accusé de l'équipement dans le délai (motif sans_accuse)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/journal:
+    get:
+      tags: [journal]
+      operationId: lireJournal
+      summary: Dernières entrées du journal, la plus récente en premier
+      parameters:
+        - name: limite
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 500, default: 50 }
+      responses:
+        "200":
+          description: Entrées
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entrees]
+                additionalProperties: false
+                properties:
+                  entrees:
+                    type: array
+                    items: { $ref: "#/components/schemas/EntreeJournal" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+  /api/v1/openapi.yaml:
+    get:
+      tags: [contrat]
+      operationId: lireOpenAPI
+      summary: Ce document OpenAPI, publié avec chaque version (E01-REQ-44)
+      responses:
+        "200":
+          description: Document OpenAPI
+          content:
+            application/yaml:
+              schema:
+                type: object
+                description: Document OpenAPI 3 (YAML)
+                required: [openapi, info, paths]
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+components:
+  securitySchemes:
+    jeton:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT (alg EdDSA, kid)
+  parameters:
+    IdEquipement:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[a-z0-9][a-z0-9_-]{0,63}$" }
+  responses:
+    NonAuthentifie:
+      description: Jeton absent ou invalide (motif non_authentifie) ; aucune action exécutée
+      headers:
+        WWW-Authenticate:
+          schema: { type: string }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Probleme" }
+    Probleme:
+      description: Erreur (requete_invalide, introuvable)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Probleme" }
+  schemas:
+    Capacite:
+      type: string
+      enum: [marche, niveau, position, consigne, temperature, humidite, ouverture]
+    Piece:
+      type: object
+      required: [id, nom]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        nom: { type: string }
+    Etat:
+      type: object
+      description: Valeur connue de chaque capacité
+      additionalProperties: false
+      properties:
+        marche: { type: boolean }
+        niveau: { type: integer, minimum: 0, maximum: 100 }
+        position: { type: integer, minimum: 0, maximum: 100 }
+        consigne: { type: number }
+        temperature: { type: number }
+        humidite: { type: number }
+        ouverture: { type: boolean }
+    Equipement:
+      type: object
+      required: [id, nom, piece, type, protocole, capacites, disponibilite, etat]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        nom: { type: string }
+        piece: { type: string }
+        type: { type: string, enum: [lumiere, prise, capteur_climat, capteur_ouverture] }
+        protocole: { type: string, enum: [zigbee2mqtt] }
+        capacites:
+          type: array
+          items: { $ref: "#/components/schemas/Capacite" }
+        disponibilite: { type: string, enum: [disponible, injoignable, inconnue] }
+        etat: { $ref: "#/components/schemas/Etat" }
+    Commande:
+      type: object
+      required: [capacite, valeur]
+      additionalProperties: false
+      properties:
+        capacite: { $ref: "#/components/schemas/Capacite" }
+        valeur:
+          description: booléen (marche), entier 0-100 (niveau, position), nombre 5-30 (consigne)
+          oneOf:
+            - type: boolean
+            - type: number
+    EntreeJournal:
+      type: object
+      required: [heure, type, origine, nature, action, resultat]
+      additionalProperties: false
+      properties:
+        heure: { type: string, format: date-time }
+        type: { type: string, enum: [commande, securite] }
+        auteur:
+          type: object
+          required: [sujet, role]
+          additionalProperties: false
+          properties:
+            sujet: { type: string }
+            role: { type: string }
+        origine:
+          type: object
+          required: [canal]
+          additionalProperties: false
+          properties:
+            canal: { type: string, enum: [locale, distante, ia, signal, regle] }
+            appareil: { type: string }
+            adresse: { type: string }
+        nature: { type: string, enum: [humain, ia, regle] }
+        action: { type: string }
+        equipement: { type: string }
+        capacite: { type: string }
+        valeur: {}
+        resultat: { type: string, enum: [succes, refus, echec] }
+        motif: { type: string }
+        delaiMs: { type: number }
+    Probleme:
+      type: object
+      required: [type, title, status, motif, detail]
+      additionalProperties: false
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        motif:
+          type: string
+          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse]
+        detail: { type: string }

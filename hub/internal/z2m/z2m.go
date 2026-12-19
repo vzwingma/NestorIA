@@ -1,0 +1,309 @@
+// Package z2m pilote les équipements Zigbee2MQTT par le broker MQTT local
+// (Mosquitto) : suivi de l'état et de la disponibilité, commande par le sujet
+// `/set` et attente de l'accusé (E01-REQ-05, E01-REQ-06, E01-REQ-09).
+package z2m
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"math"
+	"strings"
+	"sync"
+	"time"
+
+	mqtt "github.com/eclipse/paho.mqtt.golang"
+
+	"github.com/vzwingma/nestoria/hub/internal/modele"
+)
+
+// Racine des sujets Zigbee2MQTT (base_topic par défaut).
+const Racine = "zigbee2mqtt"
+
+// Erreurs de commande.
+var (
+	ErrInjoignable = errors.New("équipement injoignable")
+	ErrSansAccuse  = errors.New("aucun accusé de l'équipement dans le délai")
+)
+
+type attente struct {
+	capacite modele.Capacite
+	valeur   any
+	fin      chan modele.Etat
+}
+
+// Adaptateur relie les équipements Zigbee2MQTT déclarés au broker MQTT.
+type Adaptateur struct {
+	client      mqtt.Client
+	delaiAccuse time.Duration
+	log         *slog.Logger
+
+	mu         sync.Mutex
+	equipement map[string]modele.Equipement // par id
+	parAdresse map[string]string            // adresse -> id
+	etats      map[string]modele.Etat
+	dispo      map[string]modele.Disponibilite
+	attentes   map[string][]*attente
+}
+
+// Options de connexion.
+type Options struct {
+	Broker      string        // ex. tcp://127.0.0.1:1883
+	ClientID    string        // ex. nestoria-hub
+	Utilisateur string        // facultatif
+	MotDePasse  string        // facultatif
+	DelaiAccuse time.Duration // attente de l'accusé d'une commande
+}
+
+// Nouveau crée l'adaptateur et se connecte au broker.
+func Nouveau(opts Options, equipements []modele.Equipement, log *slog.Logger) (*Adaptateur, error) {
+	if opts.DelaiAccuse <= 0 {
+		opts.DelaiAccuse = 2 * time.Second
+	}
+	a := &Adaptateur{
+		delaiAccuse: opts.DelaiAccuse,
+		log:         log,
+		equipement:  map[string]modele.Equipement{},
+		parAdresse:  map[string]string{},
+		etats:       map[string]modele.Etat{},
+		dispo:       map[string]modele.Disponibilite{},
+		attentes:    map[string][]*attente{},
+	}
+	for _, e := range equipements {
+		a.equipement[e.ID] = e
+		a.parAdresse[e.Adresse] = e.ID
+		a.etats[e.ID] = modele.Etat{}
+		a.dispo[e.ID] = modele.Inconnue
+	}
+	co := mqtt.NewClientOptions().
+		AddBroker(opts.Broker).
+		SetClientID(opts.ClientID).
+		SetUsername(opts.Utilisateur).
+		SetPassword(opts.MotDePasse).
+		SetAutoReconnect(true).
+		SetConnectRetry(true).
+		SetConnectRetryInterval(2 * time.Second).
+		SetOrderMatters(false).
+		SetOnConnectHandler(func(c mqtt.Client) { a.abonner(c) }).
+		SetConnectionLostHandler(func(_ mqtt.Client, err error) {
+			log.Warn("connexion MQTT perdue", "erreur", err)
+		})
+	a.client = mqtt.NewClient(co)
+	tok := a.client.Connect()
+	if !tok.WaitTimeout(10 * time.Second) {
+		return nil, fmt.Errorf("broker MQTT %s : délai de connexion dépassé", opts.Broker)
+	}
+	if err := tok.Error(); err != nil {
+		return nil, fmt.Errorf("broker MQTT %s : %w", opts.Broker, err)
+	}
+	return a, nil
+}
+
+// Fermer coupe la connexion au broker.
+func (a *Adaptateur) Fermer() { a.client.Disconnect(250) }
+
+func (a *Adaptateur) abonner(c mqtt.Client) {
+	filtres := map[string]byte{}
+	for adr := range a.parAdresse {
+		filtres[Racine+"/"+adr] = 0
+		filtres[Racine+"/"+adr+"/availability"] = 0
+	}
+	if tok := c.SubscribeMultiple(filtres, a.recevoir); tok.WaitTimeout(5*time.Second) && tok.Error() != nil {
+		a.log.Error("abonnement MQTT impossible", "erreur", tok.Error())
+	}
+	a.log.Info("connecté au broker MQTT", "equipements", len(a.parAdresse))
+}
+
+func (a *Adaptateur) recevoir(_ mqtt.Client, m mqtt.Message) {
+	sujet := strings.TrimPrefix(m.Topic(), Racine+"/")
+	if adr, ok := strings.CutSuffix(sujet, "/availability"); ok {
+		if id, ok := a.parAdresse[adr]; ok {
+			a.majDispo(id, lireDispo(m.Payload()))
+		}
+		return
+	}
+	id, ok := a.parAdresse[sujet]
+	if !ok {
+		return
+	}
+	var brut map[string]any
+	if err := json.Unmarshal(m.Payload(), &brut); err != nil {
+		a.log.Warn("message Zigbee2MQTT illisible", "sujet", m.Topic(), "erreur", err)
+		return
+	}
+	a.majEtat(id, brut)
+}
+
+func lireDispo(p []byte) modele.Disponibilite {
+	s := strings.TrimSpace(string(p))
+	var v struct {
+		State string `json:"state"`
+	}
+	if json.Unmarshal(p, &v) == nil && v.State != "" {
+		s = v.State
+	}
+	switch s {
+	case "online":
+		return modele.Disponible
+	case "offline":
+		return modele.Injoignable
+	}
+	return modele.Inconnue
+}
+
+func (a *Adaptateur) majDispo(id string, d modele.Disponibilite) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.dispo[id] = d
+}
+
+func (a *Adaptateur) majEtat(id string, brut map[string]any) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	eq := a.equipement[id]
+	recu := DepuisZ2M(eq, brut)
+	etat := a.etats[id]
+	for c, v := range recu {
+		etat[c] = v
+	}
+	// Un message d'état prouve que l'équipement répond.
+	if a.dispo[id] == modele.Inconnue {
+		a.dispo[id] = modele.Disponible
+	}
+	restantes := a.attentes[id][:0]
+	for _, at := range a.attentes[id] {
+		if v, ok := recu[at.capacite]; ok && modele.MemeValeur(at.valeur, v) {
+			at.fin <- copie(etat)
+			continue
+		}
+		restantes = append(restantes, at)
+	}
+	a.attentes[id] = restantes
+}
+
+func copie(e modele.Etat) modele.Etat {
+	c := make(modele.Etat, len(e))
+	for k, v := range e {
+		c[k] = v
+	}
+	return c
+}
+
+// Etat renvoie l'état connu et la disponibilité d'un équipement.
+func (a *Adaptateur) Etat(id string) (modele.Etat, modele.Disponibilite) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return copie(a.etats[id]), a.dispo[id]
+}
+
+// Commander envoie la commande et attend l'état confirmé par l'équipement.
+// La valeur doit être normalisée (modele.NormaliserValeur).
+func (a *Adaptateur) Commander(ctx context.Context, id string, c modele.Capacite, v any) (modele.Etat, error) {
+	a.mu.Lock()
+	eq, ok := a.equipement[id]
+	if !ok {
+		a.mu.Unlock()
+		return nil, fmt.Errorf("équipement %q inconnu", id)
+	}
+	if a.dispo[id] == modele.Injoignable {
+		a.mu.Unlock()
+		return nil, ErrInjoignable
+	}
+	charge, err := VersZ2M(c, v)
+	if err != nil {
+		a.mu.Unlock()
+		return nil, err
+	}
+	at := &attente{capacite: c, valeur: v, fin: make(chan modele.Etat, 1)}
+	a.attentes[id] = append(a.attentes[id], at)
+	a.mu.Unlock()
+
+	defer a.retirer(id, at)
+	tok := a.client.Publish(Racine+"/"+eq.Adresse+"/set", 0, false, charge)
+	if !tok.WaitTimeout(a.delaiAccuse) {
+		return nil, ErrSansAccuse
+	}
+	if err := tok.Error(); err != nil {
+		return nil, fmt.Errorf("%w : publication MQTT impossible : %v", ErrInjoignable, err)
+	}
+	minuterie := time.NewTimer(a.delaiAccuse)
+	defer minuterie.Stop()
+	select {
+	case etat := <-at.fin:
+		return etat, nil
+	case <-minuterie.C:
+		return nil, ErrSansAccuse
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func (a *Adaptateur) retirer(id string, cible *attente) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	l := a.attentes[id]
+	for i, at := range l {
+		if at == cible {
+			a.attentes[id] = append(l[:i], l[i+1:]...)
+			return
+		}
+	}
+}
+
+// VersZ2M traduit une commande commune en charge Zigbee2MQTT.
+func VersZ2M(c modele.Capacite, v any) ([]byte, error) {
+	var m map[string]any
+	switch c {
+	case modele.Marche:
+		etat := "OFF"
+		if v.(bool) {
+			etat = "ON"
+		}
+		m = map[string]any{"state": etat}
+	case modele.Niveau:
+		m = map[string]any{"brightness": int(math.Round(float64(v.(int)) * 254 / 100))}
+	case modele.Position:
+		m = map[string]any{"position": v.(int)}
+	case modele.Consigne:
+		m = map[string]any{"current_heating_setpoint": v.(float64)}
+	default:
+		return nil, fmt.Errorf("capacité %q non commandable", c)
+	}
+	return json.Marshal(m)
+}
+
+// DepuisZ2M traduit un message d'état Zigbee2MQTT en capacités communes,
+// limitées à celles de l'équipement. Ainsi un capteur qui publie la
+// température et l'humidité donne une seule mesure (Devices_TempHumidity.lua).
+func DepuisZ2M(eq modele.Equipement, brut map[string]any) modele.Etat {
+	e := modele.Etat{}
+	pose := func(c modele.Capacite, v any) {
+		if eq.A(c) {
+			e[c] = v
+		}
+	}
+	if s, ok := brut["state"].(string); ok && (s == "ON" || s == "OFF") {
+		pose(modele.Marche, s == "ON")
+	}
+	if f, ok := brut["brightness"].(float64); ok {
+		pose(modele.Niveau, int(math.Round(f*100/254)))
+	}
+	if f, ok := brut["position"].(float64); ok {
+		pose(modele.Position, int(math.Round(f)))
+	}
+	if f, ok := brut["current_heating_setpoint"].(float64); ok {
+		pose(modele.Consigne, f)
+	}
+	if f, ok := brut["temperature"].(float64); ok {
+		pose(modele.Temperature, f)
+	}
+	if f, ok := brut["humidity"].(float64); ok {
+		pose(modele.Humidite, f)
+	}
+	if b, ok := brut["contact"].(bool); ok {
+		pose(modele.Ouverture, !b)
+	}
+	return e
+}
