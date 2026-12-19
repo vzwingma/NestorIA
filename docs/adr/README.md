@@ -8,5 +8,6 @@ Chaque décision structurante de NestorIA est consignée ici (format : contexte,
 | [0002](0002-zigbee2mqtt-bascule-unique.md) | Zigbee2MQTT, bascule en une fois sur la ConBee III | Accepté | 2026-12-18 |
 | [0003](0003-signal-bidirectionnel-signal-cli.md) | Signal bidirectionnel via signal-cli sur AWS | Accepté | 2026-12-18 |
 | [0004](0004-hub-local-et-plan-de-controle-aws.md) | Hub local + AWS comme plan de contrôle | Accepté | 2026-12-18 |
+| [0005](0005-deconz-transitoire.md) | Pilotage transitoire des équipements Zigbee par l'API REST de deCONZ | Proposé | 2026-12-19 |
 
 Référence : [architecture cible](../architecture.md).

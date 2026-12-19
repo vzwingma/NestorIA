@@ -22,11 +22,11 @@ risk: high
 
 ## Description
 
-Premier epic de NestorIA (E01) : le hub Go tourne sur le Raspberry Pi 3, porte le modèle d'équipement unifié, les pièces et les groupes natifs, pilote des équipements Zigbee simulés par MQTT, lit la Freebox (présence, connexion internet, TV) et supervise ses équipements et le Pi. Tous les autres epics en dépendent ; il lève aussi le risque mémoire du Pi 3 (1 Go) avant la bascule Zigbee ([PRD, Carte des epics](../../prd-nestoria/prd-nestoria.md#carte-des-epics), [ADR-0002, étape 3](../../../../docs/adr/0002-zigbee2mqtt-bascule-unique.md)).
+Premier epic de NestorIA (E01) : le hub Go tourne sur le Raspberry Pi 3, porte le modèle d'équipement unifié, les pièces et les groupes natifs, pilote des équipements Zigbee simulés par MQTT et, en transition jusqu'à la bascule E04, les vrais équipements Zigbee par l'API REST de deCONZ ([ADR-0005](../../../../docs/adr/0005-deconz-transitoire.md)), lit la Freebox (présence, connexion internet, TV) et supervise ses équipements et le Pi. Tous les autres epics en dépendent ; il lève aussi le risque mémoire du Pi 3 (1 Go) avant la bascule Zigbee ([PRD, Carte des epics](../../prd-nestoria/prd-nestoria.md#carte-des-epics), [ADR-0002, étape 3](../../../../docs/adr/0002-zigbee2mqtt-bascule-unique.md)).
 
 ## Outcome
 
-Les administrateurs pilotent en local, sans internet, des équipements simulés et leurs groupes en moins de 300 ms (OKR-3, Bien), voient la présence déduite de la Freebox et sont alertés d'une panne sous 1 h (OKR-5, Bien).
+Les administrateurs pilotent en local, sans internet, les équipements Zigbee (simulés et réels via deCONZ) et leurs groupes en moins de 300 ms (OKR-3, Bien), voient la présence déduite de la Freebox et sont alertés d'une panne sous 1 h (OKR-5, Bien).
 
 ## OKRs
 
@@ -34,7 +34,7 @@ Les administrateurs pilotent en local, sans internet, des équipements simulés 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | OKR-1 | Part des équipements, groupes et règles Domoticz reproduits et testés | 0 % | 100 % | Passable + 0 régression | Bien + simplification IA | Inventaire coché ; E01 couvre les familles Groupes, Capteurs, Freebox, Zigbee (supervision) | S1, S2, S3, S4 |
 | OKR-3 | Délai appui → action en local (p95) | Non mesuré | < 500 ms | < 300 ms | < 150 ms | Horodatage commande → accusé, relevé par le hub | S1 |
-| OKR-5 | Délai de signalement d'un équipement muet, injoignable, à pile ou lien faible | Contrôle quotidien | Sous 24 h | Sous 1 h | Pile avant 20 % | Pannes provoquées sur le simulateur, journal des alertes | S3, S4 |
+| OKR-5 | Délai de signalement d'un équipement muet, injoignable, à pile ou lien faible | Contrôle quotidien (Zigbee_health, 13h50) | Sous 24 h | Sous 1 h | Pile avant 20 % | Pannes provoquées sur le simulateur et sur deCONZ, journal des alertes | S3, S4 |
 
 ## Invariants
 
@@ -83,12 +83,25 @@ Freebox et présence :
 Supervision et Raspberry Pi :
 
 - **E01-REQ-25 (OKR-5) — Équipement muet :** IF un équipement n'émet aucun message pendant sa durée de silence, THEN le hub shall le marquer muet et ouvrir une alerte.
-- **E01-REQ-26 (OKR-5) — Équipement injoignable :** IF Zigbee2MQTT signale un équipement hors ligne, THEN le hub shall le marquer injoignable et ouvrir une alerte.
+- **E01-REQ-26 (OKR-5) — Équipement injoignable :** IF la passerelle Zigbee signale un équipement hors ligne, THEN le hub shall le marquer injoignable et ouvrir une alerte.
 - **E01-REQ-27 (OKR-5) — Pile faible :** IF la pile d'un équipement passe sous le seuil, THEN le hub shall marquer l'équipement à pile faible et ouvrir une alerte.
-- **E01-REQ-28 (OKR-5) — Lien faible :** IF la qualité de lien d'un équipement passe sous le seuil, THEN le hub shall marquer l'équipement à lien faible et ouvrir une alerte.
+- **E01-REQ-28 (OKR-5) — Lien faible :** IF le meilleur lien d'un équipement dans le maillage passe sous le seuil, THEN le hub shall marquer l'équipement à lien faible et ouvrir une alerte.
 - **E01-REQ-29 — Santé du Pi :** Le hub shall relever la mémoire, le processeur, la température et le disque du Raspberry Pi.
 - **E01-REQ-30 — Pi saturé :** IF une mesure du Raspberry Pi dépasse son seuil, THEN le hub shall ouvrir une alerte.
 - **E01-REQ-31 — Mesure mémoire :** WHEN le hub, Mosquitto et le simulateur tournent 24 h sur le Raspberry Pi, le relevé shall donner le pic de mémoire de chaque service.
+
+- **E01-REQ-37 — deCONZ muet :** IF l'API de deCONZ ne répond plus, THEN le hub shall ouvrir une alerte.
+- **E01-REQ-40 — Carte du maillage :** WHEN deCONZ fournit la topologie du réseau, le hub shall publier les liens entre équipements avec leur qualité (LQI).
+- **E01-REQ-41 — Carte par pièce :** Le hub shall publier, par pièce, chaque équipement Zigbee avec sa disponibilité, sa pile et son meilleur lien.
+- **E01-REQ-42 — Topologie absente :** IF deCONZ ne fournit pas la topologie, THEN le hub shall publier la carte par pièce seule.
+- **E01-REQ-43 — Lumière murale :** WHILE une lumière déclarée murale est hors réseau, le hub shall l'afficher coupée au mur sans ouvrir d'alerte.
+
+Équipements Zigbee réels par deCONZ (transitoire jusqu'à E04) :
+
+- **E01-REQ-35 — Commande par deCONZ :** WHEN un client commande un équipement Zigbee réel, le hub shall transmettre la commande par l'API REST de deCONZ.
+- **E01-REQ-36 — Événements deCONZ :** WHEN deCONZ publie un changement d'état sur son flux d'événements, le hub shall mettre à jour l'état de l'équipement.
+- **E01-REQ-38 — deCONZ inchangé :** Le hub shall utiliser deCONZ sans modifier sa configuration, ses appairages ni ses groupes.
+- **E01-REQ-39 — Inventaire Zigbee :** Le hub shall associer chaque identifiant unique deCONZ à un équipement, une pièce et un libellé déclarés.
 
 Industrialisation :
 
@@ -101,23 +114,27 @@ Industrialisation :
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
 | **S1** | Piloter en local un équipement simulé, du dépôt Go signé par la CI jusqu'au Raspberry Pi | E01-REQ-01 à 11, 32 à 34 | INV-1, INV-3, INV-6, INV-7 | OKR-1, OKR-3 |
+| **S5** | Piloter les vrais équipements Zigbee par deCONZ, à côté de Domoticz | E01-REQ-35, 36, 38, 39 | INV-1, INV-3, INV-6 | OKR-1, OKR-3 |
 | **S2** | Piloter des groupes natifs, groupes de groupes compris | E01-REQ-12 à 15 | INV-1, INV-6 | OKR-1 |
 | **S3** | Déduire la présence et l'état de la connexion depuis la Freebox, avec alertes et redémarrage | E01-REQ-16 à 24 | INV-1, INV-2, INV-11 | OKR-1, OKR-5 |
-| **S4** | Superviser les équipements et le Raspberry Pi, et mesurer sa mémoire sur 24 h | E01-REQ-25 à 31 | INV-1, INV-7 | OKR-5 |
+| **S4** | Superviser les équipements, la carte Zigbee et le Raspberry Pi, et mesurer sa mémoire sur 24 h | E01-REQ-25 à 31, 37, 40 à 43 | INV-1, INV-7 | OKR-5 |
 
 ## Done when
 
-- Sur le Raspberry Pi, internet coupé, une lumière simulée et un groupe imbriqué répondent depuis l'API locale ; p95 < 300 ms sur 100 commandes (OKR-3, INV-1).
+- Sur le Raspberry Pi, internet coupé, une lumière simulée, une vraie lumière via deCONZ et un groupe imbriqué répondent depuis l'API locale ; p95 < 300 ms sur 100 commandes (OKR-3, INV-1).
 - Une requête sans jeton est refusée et chaque commande apparaît au journal avec auteur, origine et nature (INV-3, INV-6).
 - Le téléphone d'un administrateur quitte le Wi-Fi puis revient : la présence passe à Absents puis Présents ; un redémarrage du hub la conserve.
-- Une panne provoquée par type (silence, hors ligne, pile, lien, Freebox muette) ouvre une alerte en moins de 1 h puis se résout (OKR-5).
-- Le relevé mémoire sur 24 h est publié avec une conclusion : le Pi 3 suffit, ou le repli vers un Raspberry plus récent est décidé.
+- La carte par pièce et la carte du maillage (LQI) sont publiées par le hub d'après deCONZ.
+- Une panne provoquée par type (silence, hors ligne, pile, lien, Freebox muette, deCONZ muet) ouvre une alerte en moins de 1 h puis se résout (OKR-5).
+- Le relevé mémoire sur 24 h (hub, Mosquitto, deCONZ) est publié avec une conclusion : le Pi 3 suffit, ou le repli vers un Raspberry plus récent est décidé.
 - Seul un binaire signé par la CI s'installe sur le Pi (INV-7).
 
 ## Boundaries
 
 - Non-goal : volets, thermostats et box Tydom (E02) ; scénarios, phases, mode du domicile et rejeu de la phase (E03).
-- Non-goal : Zigbee2MQTT sur la vraie ConBee III et réappairage (E04) ; la clé ConBee n'est pas touchée dans cet epic.
+- Non-goal : Zigbee2MQTT sur la vraie ConBee III et réappairage (E04) ; la clé ConBee reste à deCONZ dans cet epic.
+- Non-goal : règles et scénarios sur les vrais équipements (E03) ; Domoticz reste le seul à automatiser pendant E01.
+- Touch point : affichage des cartes Zigbee (par pièce, maillage) et de l'écran des mesures ; owner: epic-application-v1.
 - Non-goal : accès distant, comptes Cognito, application (E05, E06) ; l'API locale sert aux tests et à la future application.
 - Non-goal : retour arrière automatique (INV-8) et suivi de l'obsolescence (INV-9), portés par E12.
 - Touch point : présence des invités — états prévus, logique dans E07 ; owner: epic-pass-invite.
@@ -129,6 +146,10 @@ Industrialisation :
 - prd — _bmad-output/initiative-nestoria/prd-nestoria/prd-nestoria.md, sections Noms partagés et interfaces, Parcours (UJ-2, UJ-5, UJ-6), Carte des epics
 - architecture — docs/architecture.md, sections 2 (familles Groupes, Capteurs, Freebox, Zigbee), 4, 7, 8
 - adr — docs/adr/0002-zigbee2mqtt-bascule-unique.md, Plan de migration étape 3
+- adr — docs/adr/0005-deconz-transitoire.md
+- existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Zigbee_health.lua (seuils de supervision)
+- existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Zigbee_map.lua (carte par pièce et carte technique)
+- existant — https://github.com/vzwingma/deCONZ-rest-plugin (branche deploy, GET /topology)
 
 ## Notes
 
@@ -137,6 +158,9 @@ Industrialisation :
 - Decision: 2026-12-19 — les stories 2 et 3 peuvent avancer en parallèle après la story 1 ; la story 4 attend la story 3, qui crée les alertes (proposition Sofia, à valider).
 - Assumption: les équipements simulés publient au format Zigbee2MQTT sur Mosquitto, pour que la bascule E04 ne change que la source des messages.
 - Assumption: l'API locale utilise un jeton par administrateur, en attendant les identités Cognito d'E05.
-- Assumption: les seuils (délai anti faux positif, durée de silence, pile, lien, alertes du Pi) reprennent les valeurs des scripts dzVents, relevées pendant la story concernée.
-- Open question: la TV éteinte le soir est normale ; quand son état injoignable doit-il déclencher une alerte ? (VinZ & Caro, avant S3)
-- Open question: comment mesurer la mémoire de Zigbee2MQTT sans toucher la ConBee, utilisée par deCONZ jusqu'à E04 ? (VinZ & Caro, avant S4)
+- Decision: 2026-12-19 (VinZ & Caro) — découpage validé.
+- Decision: 2026-12-19 (VinZ & Caro) — TV injoignable : aucune alerte, seulement un statut dans la supervision.
+- Decision: 2026-12-19 (VinZ & Caro) — mémoire : hub et Mosquitto mesurés pour de vrai à côté de deCONZ ; la mémoire de deCONZ sert d'approximation de Zigbee2MQTT.
+- Decision: 2026-12-19 (VinZ & Caro, à confirmer) — pilotage transitoire des vrais équipements Zigbee par l'API REST de deCONZ (fork vzwingma/deCONZ-rest-plugin, GET /topology), jusqu'à la bascule E04 ; story 5 ajoutée, ADR-0005 proposé.
+- Decision: 2026-12-19 — seuils de supervision repris de Zigbee_health.lua : pile < 20 % ; muet 24 h (capteurs périodiques : température, humidité, pression) ou 7 j (contacts, boutons) ; lumière hors réseau 24 h ; meilleur lien LQI < 100 ; lumières murales exclues.
+- Assumption: les autres seuils (délai anti faux positif de présence, alertes du Pi) reprennent les valeurs des scripts dzVents, relevées pendant la story concernée.
