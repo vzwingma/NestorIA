@@ -1,0 +1,223 @@
+---
+title: "Conception technique de l'epic E01 : socle du hub (story deCONZ d'abord)"
+template: arch-epic
+status: draft
+created: "2026-12-19"
+updated: "2026-12-19"
+sources:
+  - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md
+  - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-piloter-les-vrais-equipements-zigbee-par-deconz.md
+  - _bmad-output/initiative-nestor-ia/initiative-nestor-ia.md
+  - docs/api.md
+  - docs/modele-donnees.md
+  - docs/deploiement.md
+  - docs/adr/0006-deconz-transitoire.md
+  - hub/internal/api/api.go
+  - hub/internal/z2m/z2m.go
+  - hub/internal/config/config.go
+  - deploy/docker-compose.yml
+  - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/global_data.lua
+  - https://github.com/vzwingma/domotique/blob/master/_docker/envs/pi/domotique-compose.yml
+---
+
+# Conception technique de l'epic E01 : socle du hub
+
+## Table of Contents
+
+- [Context and inherited spine](#context-and-inherited-spine) : epic, story, OKR, invariants
+- [Codebase grounding](#codebase-grounding) : modules Go livrés en story 1.1
+- [Story seam contracts](#story-seam-contracts) : interface `Pilote`, routes, adresse `deconz`
+- [Data schema and migrations](#data-schema-and-migrations) : YAML, inventaire réel
+- [Component and state flows](#component-and-state-flows) : démarrage, commande, flux coupé
+- [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-9
+- [Stack](#stack) : dépendance WebSocket
+- [Spine impact and deferred](#spine-impact-and-deferred) : ce qui reste aux autres stories
+- [Assumptions](#assumptions)
+- [Open questions](#open-questions)
+
+## Context and inherited spine
+
+- Epic : [Le hub pilote en local des équipements simulés et la Freebox](../epic-socle-du-hub.md) (E01).
+- Story détaillée ici : [Piloter les vrais équipements Zigbee par deCONZ](../tickets/story-piloter-les-vrais-equipements-zigbee-par-deconz.md), exigences E01-REQ-35, 36, 38, 39, 51, 52. Les stories groupes, Freebox et supervision recevront leur section avant leur build.
+- OKR : délai local (OKR-3), Passable < 500 ms, Bien ≤ 160 ms au p95 ; parité Domoticz (OKR-1).
+- Invariants : local d'abord (INV-1), identité obligatoire (INV-3), journal complet (INV-6), déploiement industrialisé (INV-7).
+- Pas d'`arch-spine` parent : l'architecture de référence est [docs/architecture.md](../../../../../docs/architecture.md) et les ADR. Décision liée : pilotage transitoire par deCONZ ([ADR-0006](../../../../../docs/adr/0006-deconz-transitoire.md)). Les `AD-n` de ce document commencent donc à AD-1.
+
+## Codebase grounding
+
+| Module livré | Rôle aujourd'hui | Ce que l'epic en fait |
+| --- | --- | --- |
+| `hub/internal/api` | Routes `/api/v1`, interface `Pilote` (`Etat`, `Commander`), erreurs RFC 9457 | Même interface pour deCONZ ; 2 routes ajoutées |
+| `hub/internal/z2m` | Adaptateur MQTT : état, disponibilité, accusé par message d'état, remplacement (409) | Modèle à suivre pour `deconz` ; ses erreurs passent dans `modele` |
+| `hub/internal/modele` | Types, capacités, `Etat`, `Instantane`, règle du niveau mémorisé | Inchangé, sauf erreurs de pilotage partagées |
+| `hub/internal/config` | YAML `pieces`, `equipements`, protocole `zigbee2mqtt` seul, adresse `nom` | Protocole `deconz`, adresse `uniqueid` |
+| `hub/internal/simulateur`, `cmd/nestor-ia-sim` | Équipements `sim_` sur MQTT | Mode faux deCONZ (REST + WebSocket) |
+| `hub/internal/journal`, `jeton` | Journal des commandes, JWT EdDSA | Inchangés |
+| `tests/bruno`, `tests/playwright`, `hub/internal/integration` | Une requête, un test d'intégration, un parcours par route | Même règle pour les routes ajoutées |
+| `deploy/docker-compose.yml` | hub + Mosquitto + simulateur sur le Pi | Hub seul sur le Pi |
+
+Existant à côté : deCONZ tourne sur le Pi dans le conteneur `deconz`, REST sur `192.168.1.83:9102`, WebSocket sur `9143` ([domotique-compose.yml](https://github.com/vzwingma/domotique/blob/master/_docker/envs/pi/domotique-compose.yml)).
+
+## Story seam contracts
+
+**Interface de pilotage.** `api.Pilote` reste le contrat entre l'API et les passerelles. Un aiguilleur `pilotage.Multi` choisit l'adaptateur par le `protocole` de l'équipement. Les erreurs `ErrInjoignable`, `ErrSansAccuse`, `ErrRemplacee` passent de `z2m` à `modele` ; chaque adaptateur renvoie ces mêmes erreurs.
+
+**Hors inventaire.** Chaque adaptateur expose `HorsInventaire() []modele.Inconnu`. `Inconnu` contient `protocole`, `uniqueid`, `nomPasserelle`, `modele`, `fabricant`, `vuLe`.
+
+**Routes ajoutées** (le détail entre dans `openapi.yaml` et [docs/api.md](../../../../../docs/api.md)) :
+
+| Méthode | Route | Contrat | Réponses |
+| --- | --- | --- | --- |
+| GET | `/api/v1/pieces` | Champ `mesure` ajouté si la pièce a un `capteur_climat` : `{equipementId, temperature, humidite, misAJour}` | 200, 401 |
+| GET | `/api/v1/equipements/hors-inventaire` | `{elements: [Inconnu]}` ; aucune commande possible | 200, 401 |
+
+Les routes équipements et commandes ne changent pas ; `protocole` peut valoir `deconz`. Pas de `contract.yaml` : `openapi.yaml` est déjà le contrat machine.
+
+**Contrat avec deCONZ** (lecture et état seulement) :
+
+| Appel | Usage |
+| --- | --- |
+| `GET /api/<clé>/config` | lire `websocketport` |
+| `GET /api/<clé>/lights`, `GET /api/<clé>/sensors` | correspondance `uniqueid` → id, état initial, hors inventaire |
+| `PUT /api/<clé>/lights/<id>/state` | `{on}` ou `{on, bri}` |
+| WebSocket `ws://<hôte>:<websocketport>` | événements `changed` et `added` |
+
+## Data schema and migrations
+
+Pas de base de données : les YAML de `config/` restent la source de vérité ([modele-donnees.md](../../../../../docs/modele-donnees.md)).
+
+| Champ | Valeurs possibles | Règle |
+| --- | --- | --- |
+| `protocole` | `zigbee2mqtt`, `deconz` | `deconz` reste le repli après E04 (OQ-9) |
+| `adresse.uniqueid` | `^([0-9a-f]{2}:){7}[0-9a-f]{2}-[0-9a-f]{2}$` | MAC + endpoint, sans cluster, unique |
+
+Correspondance des valeurs :
+
+| Capacité | Ressource deCONZ | Conversion |
+| --- | --- | --- |
+| `marche` | `/lights` `state.on` | identique |
+| `niveau` | `/lights` `state.bri` 1 à 254 | % = arrondi(bri × 100 / 254), minimum 1 ; bri = arrondi(% × 254 / 100) |
+| `temperature` | ZHATemperature `state.temperature` | centièmes de °C ÷ 100 |
+| `humidite` | ZHAHumidity `state.humidity` | centièmes de % ÷ 100 |
+| `ouvert` | ZHAOpenClose `state.open` | identique, lecture seule |
+| (pression) | ZHAPressure | ignorée (E01-REQ-52) |
+| disponibilité | `state.reachable` (lumières), `config.reachable` (capteurs) | `true` disponible, `false` injoignable |
+
+**Inventaire réel**, repris de `ZIGBEE_DEVICES` et `ZIGBEE_LUMIERES_MURALES` ([global_data.lua](https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/global_data.lua)) : 6 pièces (Salon, Cuisine, Chambre Nous, Chambre Bébé, Salle de bain, Entrée) et 16 équipements.
+
+| Type | Équipements |
+| --- | --- |
+| `lumiere` | Lumière Salon (murale), Lumière TV G., Lumière Cuisine (murale), Lumière Nous, Lumière Bébé |
+| `prise` | Prise Lumière TV D., Prise Veilleuse Bébé |
+| `capteur_climat` | Temp+H Salon, Cuisine, Chambre Nous, Chambre Bébé, Salle de bain |
+| `capteur_ouverture` | Balcon D, Balcon G, Fenêtre bébé, Porte |
+
+Le bouton « Interrupteur Veilleuse Bébé » (cluster Multistate Input) reste hors inventaire : il n'a pas d'état pilotable.
+
+**Migration.** Les 5 équipements `sim_` et leurs 2 pièces passent de `config/` à `tests/config/`. `config/` reçoit l'inventaire réel avec de nouveaux UUID v7. Retour arrière : revert du commit, sans donnée à migrer.
+
+## Component and state flows
+
+```mermaid
+sequenceDiagram
+  participant C as Client (Bruno, appli)
+  participant A as API du hub
+  participant D as Adaptateur deCONZ
+  participant Z as deCONZ (REST + WebSocket)
+  C->>A: POST /equipements/{id}/commandes
+  A->>D: Commander(id, capacité, valeur)
+  D->>Z: PUT /lights/<n>/state {on, bri}
+  Z-->>D: 200 success
+  Z-->>D: WebSocket changed {state}
+  D-->>A: état confirmé
+  A-->>C: 200 {equipement, delaiMs}
+  Note over D: pas d'événement en 2 s : 504 sans_accuse
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> Connexion
+  Connexion --> Relecture: WebSocket ouvert
+  Relecture --> Connecte: GET /lights et /sensors lus
+  Connecte --> Coupe: WebSocket fermé
+  Coupe --> Connexion: attente 1 s, 2 s, 4 s... 30 s
+  note right of Coupe: équipements deconz injoignables
+```
+
+Un événement `added` relance la relecture. Une erreur REST (ressource absente, `reachable: false`) donne `503 injoignable`.
+
+## Invariants and decisions
+
+### AD-1 — Une passerelle, un adaptateur
+- **Binds:** E01-REQ-35, E01-REQ-36, OQ-9
+- **Prevents:** un code d'API qui dépend de deCONZ ou de Zigbee2MQTT.
+- **Rule:** Le paquet `deconz` implémente `api.Pilote`. L'aiguilleur `pilotage.Multi` route chaque commande par le `protocole`. Le hub démarre un adaptateur seulement si un équipement déclaré utilise son protocole.
+
+### AD-2 — Adresse deCONZ sans cluster
+- **Binds:** E01-REQ-39, E01-REQ-51
+- **Prevents:** trois entrées YAML pour un seul capteur climat.
+- **Rule:** `adresse.uniqueid` contient la MAC et l'endpoint. L'adaptateur rattache chaque ressource dont le `uniqueid` vaut cette valeur ou commence par cette valeur suivie de `-`.
+
+### AD-3 — Accusé par le flux d'événements
+- **Binds:** E01-REQ-35, OKR-3
+- **Prevents:** une confirmation donnée avant que l'ampoule change d'état.
+- **Rule:** L'adaptateur confirme une commande à la réception de l'événement WebSocket qui porte la valeur demandée. Le délai maximal est 2 s. `delaiMs` mesure la réception de la commande jusqu'à cet événement.
+- **Why:** la réponse `success` du PUT dit seulement que deCONZ a accepté la requête. [ASSUMPTION: l'événement arrive sous 160 ms au p95 sur le Pi ; à mesurer.]
+
+### AD-4 — Flux coupé, équipements injoignables
+- **Binds:** E01-REQ-36
+- **Prevents:** une commande confirmée sur un état périmé.
+- **Rule:** IF le WebSocket se ferme, THEN l'adaptateur marque chaque équipement `deconz` injoignable. L'adaptateur se reconnecte avec une attente de 1 s doublée jusqu'à 30 s. Après reconnexion, l'adaptateur relit `/lights` et `/sensors` avant de rétablir la disponibilité.
+
+### AD-5 — deCONZ en lecture et état seulement
+- **Binds:** E01-REQ-38
+- **Prevents:** une modification de la configuration, des appairages ou des groupes de deCONZ.
+- **Rule:** Le client deCONZ expose uniquement `GET` et `PUT .../lights/<id>/state`. Un test d'intégration vérifie le journal des requêtes du faux deCONZ en fin de session.
+
+### AD-6 — Clé deCONZ jamais visible
+- **Binds:** story, limite « clé jamais au journal », INV-6
+- **Prevents:** une fuite de la clé par un message d'erreur Go qui recopie l'URL.
+- **Rule:** Le client remplace la clé par `***` dans chaque erreur et chaque log. La clé vient de `NESTOR_IA_DECONZ_CLE`, définie dans Portainer, jamais dans le dépôt.
+
+### AD-7 — Deux configurations dans l'image
+- **Binds:** INV-7, E01-REQ-39
+- **Prevents:** des équipements `sim_` injoignables sur le Pi, ou des équipements réels dans la CI.
+- **Rule:** L'image contient `config/` (la maison) et `tests/config/` (simulée). `NESTOR_IA_CONFIG` choisit le dossier. La pile du Pi utilise `config/` ; la pile e2e utilise `tests/config/`.
+
+### AD-8 — Pile du Pi réduite au hub
+- **Binds:** INV-1, INV-2
+- **Prevents:** des conteneurs inutiles sur un Pi 3 à 1 Go.
+- **Rule:** Jusqu'à E04, la pile `nestor-ia` du Pi contient seulement le hub. Mosquitto et le simulateur restent dans la surcharge e2e. Le hub joint deCONZ par `NESTOR_IA_DECONZ_URL`, valeur par défaut `http://192.168.1.83:9102`.
+
+### AD-9 — Faux deCONZ dans le simulateur
+- **Binds:** E01-REQ-46 à 48, vérifications de la story
+- **Prevents:** des tests qui dépendent du vrai deCONZ.
+- **Rule:** `nestor-ia-sim deconz` sert l'API REST et le WebSocket de deCONZ avec des données fixes. Le faux deCONZ journalise chaque requête reçue. Les tests d'intégration démarrent le même code en mémoire.
+
+Vérification : AD-3 seul touche OKR-3. Le hub mesuré en story 1.1 ajoute 6,6 ms au p95 ; le reste dépend de deCONZ, mesuré à 161 ms par Domoticz. Bien (≤ 160 ms) n'est donc pas garanti et se mesure sur le Pi ; Passable (< 500 ms) est tenu. Aucun AD n'ouvre de port entrant ni n'exige internet.
+
+## Stack
+
+| Nom | Version |
+| --- | --- |
+| `github.com/coder/websocket` | v1.8.17 (proxy.golang.org, 18/12/2026) |
+
+## Spine impact and deferred
+
+Pas d'`arch-spine` : impact sur [docs/modele-donnees.md](../../../../../docs/modele-donnees.md), [docs/api.md](../../../../../docs/api.md), [docs/deploiement.md](../../../../../docs/deploiement.md) et `openapi.yaml`, mis à jour par la story.
+
+Laissé à `bmad-build` : noms des fichiers et des fonctions, format exact des données fixes du faux deCONZ, découpage des commits.
+
+Laissé aux autres stories : groupes (story 2), Freebox et présence (story 3), supervision, `/topology` et cartes Zigbee (story 4). Chacune reçoit sa section ici avant son build.
+
+## Assumptions
+
+- L'événement WebSocket de deCONZ arrive dans le budget de 160 ms au p95 (AD-3) ; à mesurer sur le Pi.
+- Les 5 lumières Hue sont variables (`lumiere`), Lumière TV G. comprise.
+
+## Open questions
+
+- Périmètre : les 16 équipements, ou les 5 lumières d'abord ? (VinZ & Caro)
+- Quelle lampe a servi à la mesure Domoticz (OQ-8) ? Elle sert au relevé p95. (VinZ & Caro)
+- Données du faux deCONZ : rédigées d'après la documentation deCONZ, puis calées sur un `GET /lights` et `/sensors` du Pi lancé une fois, sans la clé ? (VinZ & Caro)
+- Retirer Mosquitto du Pi jusqu'à E04 : d'accord ? (VinZ & Caro)

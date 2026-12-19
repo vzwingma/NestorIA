@@ -12,7 +12,7 @@ sources:
   - docs/adr/0001-langage-go.md
   - docs/adr/0002-zigbee2mqtt-bascule-unique.md
   - docs/adr/0004-hub-local-et-plan-de-controle-aws.md
-companions: []
+companions: [arch-epic-socle-du-hub/arch-epic-socle-du-hub.md]
 after: []
 refined: true
 risk: high
