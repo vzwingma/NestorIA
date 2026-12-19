@@ -109,7 +109,7 @@ Règles absolues du foyer : « même sans internet, cela doit fonctionner en loc
 - **INV-2 — Aucun port entrant :** Le domicile ne doit exposer aucun port entrant sur internet.
 - **INV-3 — Identité obligatoire :** IF une requête arrive au hub ou au cloud sans identité valide, THEN NestorIA doit refuser la requête.
 - **INV-4 — IA sous contrôle :** L'agent IA doit agir uniquement par les outils du hub.
-- **INV-5 — Confirmation des actions sensibles :** IF l'agent IA demande une action sensible, THEN le hub doit attendre la confirmation d'un administrateur ; sans réponse dans le délai fixé, l'action est refusée (liste des actions sensibles et délai : OQ-12).
+- **INV-5 — Confirmation des actions actives :** IF l'agent IA propose une action active (toute commande ou changement d'état), THEN le hub doit attendre la confirmation d'un administrateur ; sans réponse dans le délai fixé, l'action est refusée. L'IA peut lire sans confirmation les états, mesures, alertes et l'historique (délai : OQ-12).
 - **INV-6 — Journal complet :** Le hub doit journaliser chaque commande avec son auteur, son origine et sa nature (humain ou IA).
 - **INV-7 — Déploiement industrialisé :** Le hub doit exécuter uniquement des versions construites, testées et signées par la CI.
 - **INV-8 — Retour arrière :** IF une nouvelle version échoue à son contrôle de démarrage, THEN le hub doit revenir à la version précédente.
@@ -150,6 +150,7 @@ Les notions que plusieurs epics manipulent. Le **hub** détient l'état de réf�
 | API Anthropic | Requêtes de l'agent IA | Anthropic |
 | Signal (signal-cli) | Messages entrants et sortants | Projet signal-cli (non officiel) |
 | calendrier.api.gouv.fr | Jours fériés | État |
+| Service météo | Prévisions et alertes de canicule, lues par l'IA pour proposer le mode Été | Fournisseur à choisir (OQ-17) |
 | Calendrier familial | Événements (vacances, absences) lus par l'IA pour proposer un mode | Fournisseur à choisir (OQ-5) |
 | AWS (IoT Core, Cognito, S3) | État, commandes distantes, identités, historique | AWS |
 
@@ -187,10 +188,10 @@ stateDiagram-v2
 ```
 
 **UJ-3 — Vacances et été** (E03, E06) :
-1. Un administrateur passe en mode Vacances ou Été ; notification. Plus tard, l'IA peut le proposer d'après le calendrier, avec confirmation : « Vacances scolaires » au calendrier ne veut pas dire vacances à la maison (une semaine peut rester normale, travail compris).
+1. Un administrateur passe en mode Vacances ou Été ; notification. Plus tard, l'IA peut le proposer d'après le calendrier (Vacances) ou la météo (Été, en cas de canicule), avec confirmation : « Vacances scolaires » au calendrier ne veut pas dire vacances à la maison (une semaine peut rester normale, travail compris).
 2. Vacances, absents : volets du salon et de la chambre parentale ouverts à 10h au niveau vacances, chambre de l'enfant non pilotée. Présents : comme en mode Normal.
 3. Été : ouverture limitée (chaleur) ; la chambre de l'enfant n'est jamais plus ouverte qu'elle ne l'est ; fermeture du soir au niveau été.
-4. Retour en Normal : la phase en cours est rejouée, consigne journée.
+4. Vacances et Été ne se cumulent pas : **Vacances prime sur Été**. Retour en Normal : la phase en cours est rejouée, consigne journée.
 
 **UJ-4 — Ouverture oubliée** (E03, E06, E11) : la porte, un balcon ou la fenêtre de la chambre de l'enfant reste ouvert plus de 30 s : alerte, puis rappels de plus en plus espacés jusqu'à la fermeture.
 
@@ -198,7 +199,7 @@ stateDiagram-v2
 
 **UJ-6 — Redémarrage** (E01, E03) : après une coupure, le hub retrouve la phase en cours et l'état présence / mode, sans rejouer d'action inutile.
 
-**UJ-7 — Commande à distance en langage naturel** (E05, E09, E11) : depuis l'application ou Signal, « ferme tous les volets sauf la chambre » : l'IA traduit, le hub exécute, la réponse confirme ; action sensible : confirmation demandée.
+**UJ-7 — Commande à distance en langage naturel** (E05, E09, E11) : depuis l'application ou Signal, « ferme tous les volets sauf la chambre » : l'IA traduit et propose l'action, l'administrateur confirme, le hub exécute, la réponse confirme. Une simple question (« quelle température au salon ? ») est lue sans confirmation.
 
 **UJ-8 — Invité** (E07) : un administrateur crée un pass (lien ou QR code) ; l'invité pilote le périmètre choisi ; tant que le pass est actif, la maison ne passe pas en Absents.
 
@@ -232,8 +233,8 @@ Découpage validé par VinZ & Caro le 19/12/2026. **Premier epic : E01, le socle
 | E06 : Application v1 | Tableau de bord, commandes, scénarios et notifications push sur Android et web | E01, E05 |
 | E07 : Pass invité | Un invité pilote un périmètre choisi via un lien ou un QR code, et compte comme présent | E05, E06 |
 | E08 : Énergie Linky | Historique de consommation et production consultable dans l'application | E05 |
-| E09 : Assistant IA | Commandes et questions en langage naturel, avec confirmation des actions sensibles | E05, E06 |
-| E10 : Suggestions et anticipation | L'IA propose des règles à partir des habitudes ; l'humain valide | E03, E09 |
+| E09 : Assistant IA | Questions en lecture libre ; commandes en langage naturel proposées par l'IA puis confirmées par un administrateur | E05, E06 |
+| E10 : Suggestions et anticipation | L'IA propose des règles à partir des habitudes, et le mode Été en cas de canicule annoncée ; l'humain valide | E03, E09 |
 | E11 : Signal | Notifications, commandes et conversation IA par Signal | E09 |
 | E12 : Exploitation et arrêt de Domoticz | Déploiement signé, sauvegardes, supervision ; Domoticz arrêté | E01 à E04 (sauvegardes et signature dès E01) |
 
@@ -255,9 +256,10 @@ Découpage validé par VinZ & Caro le 19/12/2026. **Premier epic : E01, le socle
 | OQ-8 | **Référence de latence** : mesurer la latence actuelle de Domoticz pour ancrer les seuils d'OKR-3 ; fixer aussi la tolérance d'« à l'heure » d'OKR-2 (ex. ±30 s) | VinZ | Avant E01 |
 | OQ-9 | **Retour arrière de la bascule Zigbee** : **tranché le 19/12/2026** : un retour est acceptable si la bascule échoue (réappairage sous deCONZ) ; dans ce cas le hub pilote les équipements par l'API REST de deCONZ, sans repasser par Domoticz. À reporter dans ADR-0002 ; reste à fixer combien de temps garder deCONZ installé, et le sens de « rouvrir Domoticz » dans OKR-4 | VinZ & Caro | Avant E04 |
 | OQ-10 | **Identité hors ligne** : **tranché le 19/12/2026** : le hub émet et vérifie lui-même des jetons, chaque téléphone étant appairé une fois (QR code en local possible) ; la révocation passe par le cloud quand il est joignable. Reste un ADR à rédiger (format des jetons, durée, révocation) | ARCos, nouvel ADR | Avant E05 |
-| OQ-11 | **Présence fiable** : **tranché le 19/12/2026** : la présence reste la détection des connexions Wi-Fi par la Freebox, jugée suffisamment fiable ; pas de bouton manuel, car l'enfant n'est jamais seul (un invité est présent, donc INV-10 le couvre). Reste à décider le délai anti-rebond avant Absents, l'état conservé si la Freebox tombe, et la réévaluation à l'expiration d'un pass | E03 | Avant E03 |
-| OQ-12 | **Actions sensibles** : liste, délai de réponse de l'administrateur, refus par défaut | VinZ & Caro, avec E09 | Avant E09 |
-| OQ-13 | **Arbitrage des commandes** : priorité entre commande manuelle ou IA et phase planifiée suivante ; Vacances prime-t-il sur Été ? | E03 | Avant E03 |
+| OQ-11 | **Présence fiable** : **tranché le 19/12/2026** : présence = connexions Wi-Fi vues par la Freebox ; passage en Absents quasi immédiat, sur le statut de connexion Freebox (30 s) ; si la Freebox est injoignable, le hub garde l'état courant ; pas de bouton manuel, car l'enfant n'est jamais seul (un invité est présent, INV-10). Reste : réévaluation de la présence à l'expiration d'un pass invité | E03 | Avant E03 |
+| OQ-12 | **Actions IA** : **tranché le 19/12/2026** : toute action active est proposée par l'IA et confirmée par un administrateur ; les lectures (états, mesures, alertes, historique) se font sans confirmation. Reste : délai de réponse avant refus (recommandation : refus par défaut) | VinZ & Caro, avec E09 | Avant E09 |
+| OQ-13 | **Arbitrage des commandes** : **tranché le 19/12/2026** : une commande manuelle ou IA tient jusqu'à la phase planifiée suivante ; Vacances prime sur Été | E03 | Avant E03 |
+| OQ-17 | **Météo** : fournisseur et seuil de « canicule » pour proposer le mode Été ; données reçues sans quitter le principe INV-1 (hors ligne, pas d'alerte, pas de blocage) | VinZ & Caro, avec E10 | Avant E10 |
 | OQ-14 | **Obsolescence (INV-9)** : source de veille (CVE, dépôts) et critère « plus maintenu » | E12 | Avant E12 |
 | OQ-15 | **Temps et alertes hors ligne** : source d'heure du Raspberry Pi 3 sans horloge, changement d'heure, jours fériés si le chargement échoue ; canal d'alerte quand internet est coupé ; rappels d'ouverture bornés (plafond, snooze) | E01, E03, E06 | Avant E03 |
 | OQ-16 | **Vie privée et budget** : données qui quittent le domicile (cloud, API Anthropic) ; estimation du coût mensuel et plafond d'appels IA | VinZ & Caro, ARCos | Avant E05 |
