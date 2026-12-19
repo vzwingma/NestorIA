@@ -1,11 +1,12 @@
 # Pile NestorIA sur le Raspberry Pi, déployée par Portainer depuis ce dépôt
-# (pile « depuis Git », branche main, mise à jour automatique).
+# (pile « depuis Git », branche deploy, mise à jour automatique).
 # Documentation : deploy/pi/README.md et docs/exploitation/deploiement.md.
 #
-# Les images du hub et du simulateur sont référencées par leur empreinte
-# (@sha256) : la CI l'écrit ici après avoir construit, testé et signé l'image
-# (INV-7). Ne pas la modifier à la main ; un retour arrière = revenir au commit
-# précédent de ce fichier.
+# Sur main, les images du hub et du simulateur sont en « latest ». Sur la
+# branche deploy, la CI les remplace par leur empreinte (@sha256) après avoir
+# construit, testé et signé l'image (INV-7). Ne pas modifier la branche deploy
+# à la main ; un retour arrière = revenir au commit précédent de ce fichier sur
+# deploy.
 name: nestor-ia
 
 services:
@@ -18,8 +19,8 @@ services:
     networks: [nestor-ia]
 
   hub:
-    # nestor-ia-hub (empreinte écrite par la CI)
-    image: docker.io/vzwingmann/nestor-ia-hub:0.1.0-20261219-2e96d9b9@sha256:f09c504077fb2e5a92f9297091863c34ba56b1b22091b0b1dd9d2e99435ff362
+    # nestor-ia-hub (empreinte écrite par la CI sur la branche deploy)
+    image: docker.io/vzwingmann/nestor-ia-hub:latest
     container_name: nestor-ia-hub
     restart: unless-stopped
     depends_on: [mosquitto]
@@ -39,8 +40,8 @@ services:
   # Simulateur des équipements sim_ : retiré de la pile du Pi en story 1.5,
   # gardé pour la CI.
   sim:
-    # nestor-ia-sim (empreinte écrite par la CI)
-    image: docker.io/vzwingmann/nestor-ia-sim:0.1.0-20261219-2e96d9b9@sha256:06d580a4c5eea9374483c23f19fb6f0d6f7be7d26d296d40ea469be4469a9231
+    # nestor-ia-sim (empreinte écrite par la CI sur la branche deploy)
+    image: docker.io/vzwingmann/nestor-ia-sim:latest
     restart: unless-stopped
     depends_on: [mosquitto]
     read_only: true
