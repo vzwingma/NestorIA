@@ -47,7 +47,7 @@ Contre-mesures : coût AWS + IA ≤ 5 €/mois ; ≤ 3 notifications non sollici
 | CAP-5 | Supervision : capteurs (disponibilité, pile, lien), équipements techniques, cartes | E01, E04, E06, E12 | OKR-5 |
 | CAP-6 | Accès distant et identités : sans port ouvert, comptes, rôles, pass invité | E05, E07 | OKR-3 |
 | CAP-7 | Application : tableau de bord par pièce, commandes, réglages, notifications | E06 | OKR-3, OKR-4 |
-| CAP-8 | Historique et énergie : mesures dans le temps, Linky | E05, E08 | OKR-7 |
+| CAP-8 | Historique et énergie : mesures dans le temps, graphes d'historique comme dans Domoticz (équipements, mesures techniques, Linky) | E05, E06, E08 | OKR-1, OKR-7 |
 | CAP-9 | Assistant IA : langage naturel, questions, suggestions, anticipation | E09, E10 | OKR-6, OKR-7 |
 | CAP-10 | Messagerie Signal : notifications, commandes, conversation | E11 | OKR-6 |
 | CAP-11 | Exploitation : CI signée, retour arrière, sauvegardes, suivi de l'obsolescence | E01, E12 | OKR-2 |
@@ -58,7 +58,7 @@ Contre-mesures : coût AWS + IA ≤ 5 €/mois ; ≤ 3 notifications non sollici
 - **INV-2 — Aucun port entrant :** Le domicile shall n'exposer aucun port entrant sur internet.
 - **INV-3 — Identité obligatoire :** IF une requête arrive au hub ou au cloud sans identité valide, THEN NestorIA shall refuser la requête.
 - **INV-4 — IA sous contrôle :** L'agent IA shall agir uniquement par les outils du hub.
-- **INV-5 — Confirmation des actions sensibles :** IF l'agent IA demande une action sensible, THEN le hub shall attendre la confirmation d'un administrateur.
+- **INV-5 — Confirmation des décisions de l'IA :** IF l'agent IA décide seul d'une action active (suggestion, mode proposé, anticipation), THEN le hub shall attendre la confirmation d'un administrateur, et refuser l'action sans réponse dans le délai fixé. Une commande directe d'un administrateur vaut confirmation ; les lectures n'en demandent pas.
 - **INV-6 — Journal complet :** Le hub shall journaliser chaque commande avec son auteur, son origine et sa nature (humain ou IA).
 - **INV-7 — Déploiement industrialisé :** Le hub shall exécuter uniquement des versions construites, testées et signées par la CI.
 - **INV-8 — Retour arrière :** IF une nouvelle version échoue à son contrôle de démarrage, THEN le hub shall revenir à la version précédente.
@@ -77,16 +77,19 @@ Contre-mesures : coût AWS + IA ≤ 5 €/mois ; ≤ 3 notifications non sollici
 ## Boundaries
 
 - Non-goal : nouveaux types d'équipements, rôle enfant actif, iOS (plus tard).
-- Non-goal : produit pour d'autres foyers, multi-logement, plateforme domotique généraliste (à confirmer, OQ-6).
+- Non-goal : produit pour d'autres foyers, multi-logement, plateforme domotique généraliste (confirmé le 19/12/2026, OQ-6).
 
 ## References
 
 - prd — _bmad-output/initiative-nestoria/prd-nestoria/prd-nestoria.md, sections Carte des epics, Matrice des capacités
 - architecture — docs/architecture.md, sections 4 et 10
 - adr — docs/adr/README.md
+- prd — _bmad-output/initiative-nestoria/prd-nestoria/inventaire-parite.md (liste à cocher d'OKR-1)
 
 ## Notes
 
-- Decision: 2026-12-19 — les 12 epics sont repris tels quels de la carte des epics du PRD ; les dépendances entre epics (`after`) sont proposées par Sofia d'après la feuille de route de l'architecture.
+- Decision: 2026-12-19 — les 12 epics et leurs dépendances sont repris tels quels de la carte des epics du PRD (colonne « Dépend de », revue du 19/12/2026).
+- Decision: 2026-12-19 (revue du PRD) — OQ-4, 5, 6, 7, 9, 10, 11, 13, 14, 15, 16, 17 tranchées ; voir le PRD, section Décisions reportées et risques. Trois catégories : équipements, mesures techniques, statuts.
+- Open question: OQ-8 — latence actuelle de Domoticz et tolérance « à l'heure » d'OKR-2, à mesurer par VinZ avant E01.
+- Open question: OQ-2 (paramètres des scénarios, avant E03), OQ-12 (délai de confirmation IA, avant E09), OQ-1 (numéro Signal, avant E11), OQ-3 (laissé ouvert).
 - Decision: 2026-12-19 (VinZ & Caro) — règle de développement pour tous les epics : l'API est documentée en OpenAPI ; chaque route a sa requête Bruno (`.bru`) écrite pendant le développement, ses tests d'intégration d'API et des parcours Playwright (API, puis interface dès E06).
-- Open question: questions OQ-1 à OQ-6 du PRD, chacune avant l'epic indiqué (PRD, section Décisions reportées et risques).

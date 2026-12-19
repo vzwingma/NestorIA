@@ -24,7 +24,7 @@ Dès l'epic E01, le hub pilote et supervise les vrais équipements Zigbee **par 
 ## Conséquences
 
 - Le hub est testé sur les vrais équipements des semaines avant la bascule, ce qui réduit le risque du jour J.
-- Un adaptateur de passerelle de plus à écrire et à retirer en E04 ; l'interface d'adaptateur doit rester mince.
+- Un adaptateur de passerelle de plus, à garder en état de marche après E04 : si la bascule Zigbee échoue, le retour se fait sous deCONZ et le hub pilote par son API REST, sans repasser par Domoticz (PRD, OQ-9, 19/12/2026). Combien de temps garder deCONZ installé reste à fixer avant E04 ; l'interface d'adaptateur doit rester mince.
 - Après la bascule, la carte du maillage vient de la requête `bridge/request/networkmap` de Zigbee2MQTT (format `raw`, LQI par lien, profondeur). Ce relevé ralentit le réseau de 10 s à 2 min : il reste manuel ou quotidien, comme `Zigbee_map.lua` aujourd'hui. La qualité de lien de chaque message (`linkquality`) alimente la supervision en continu.
 - La mémoire mesurée en E01 (hub, Mosquitto, deCONZ) sert d'approximation pour Zigbee2MQTT.
 - Les commandes du hub et les scripts Domoticz peuvent agir sur les mêmes équipements pendant la transition : le hub ne porte aucune règle avant l'arrêt de Domoticz.

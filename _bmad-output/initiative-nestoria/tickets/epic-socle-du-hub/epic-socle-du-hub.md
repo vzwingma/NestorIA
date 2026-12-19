@@ -76,13 +76,16 @@ Groupes natifs :
 Freebox et présence :
 
 - **E01-REQ-16 — Autorisation Freebox :** WHEN un administrateur valide l'autorisation sur la Freebox, le hub shall conserver le jeton d'application dans un fichier chiffré.
-- **E01-REQ-17 — Départ :** WHEN aucun téléphone déclaré n'est vu sur le réseau pendant le délai anti faux positif, le hub shall passer la présence à Absents.
+- **E01-REQ-17 — Départ :** WHEN la Freebox ne voit plus aucun téléphone déclaré connecté au Wi-Fi, le hub shall passer la présence à Absents sous 30 s.
 - **E01-REQ-18 — Retour :** WHEN un téléphone déclaré réapparaît sur le réseau, le hub shall passer la présence à Présents.
 - **E01-REQ-19 — Connexion internet :** IF la Freebox signale une perte de la connexion internet, THEN le hub shall ouvrir une alerte.
 - **E01-REQ-20 — TV joignable :** Le hub shall publier l'état joignable ou injoignable de la TV d'après la Freebox.
 - **E01-REQ-21 — Freebox muette :** IF l'API de la Freebox ne répond plus, THEN le hub shall conserver la dernière présence connue.
 - **E01-REQ-22 — Alerte Freebox muette :** IF l'API de la Freebox ne répond plus, THEN le hub shall ouvrir une alerte.
 - **E01-REQ-23 — Redémarrage :** WHEN le hub redémarre, le hub shall restaurer la présence et les états connus sans envoyer de commande aux équipements.
+- **E01-REQ-49 — Mesures techniques :** Le hub shall décrire chaque mesure technique (Raspberry Pi, Freebox, TV, box Tydom, NAS) par un état normale, dégradée ou injoignable, distinct des équipements.
+- **E01-REQ-50 — Statuts :** Le hub shall publier ses statuts calculés, dont la présence et le nombre d'équipements connectés, distincts des équipements.
+- **E01-REQ-54 — Horloge non synchronisée :** IF l'horloge du Raspberry Pi n'est pas synchronisée au démarrage, THEN le hub shall ouvrir une alerte.
 - **E01-REQ-24 — Fin d'alerte :** WHEN la condition d'une alerte disparaît, le hub shall passer l'alerte à résolue.
 
 Supervision et Raspberry Pi :
@@ -91,6 +94,8 @@ Supervision et Raspberry Pi :
 - **E01-REQ-26 (OKR-5) — Équipement injoignable :** IF la passerelle Zigbee signale un équipement hors ligne, THEN le hub shall le marquer injoignable et ouvrir une alerte.
 - **E01-REQ-27 (OKR-5) — Pile faible :** IF la pile d'un équipement passe sous le seuil, THEN le hub shall marquer l'équipement à pile faible et ouvrir une alerte.
 - **E01-REQ-28 (OKR-5) — Lien faible :** IF le meilleur lien d'un équipement dans le maillage passe sous le seuil, THEN le hub shall marquer l'équipement à lien faible et ouvrir une alerte.
+- **E01-REQ-53 — NAS joignable :** Le hub shall publier l'état joignable ou injoignable du NAS.
+- **E01-REQ-55 — Sauvegarde :** Le hub shall copier chaque jour vers le NAS sa configuration et ses états persistants, secrets toujours chiffrés.
 - **E01-REQ-29 — Santé du Pi :** Le hub shall relever la mémoire, le processeur, la température et le disque du Raspberry Pi.
 - **E01-REQ-30 — Pi saturé :** IF une mesure du Raspberry Pi dépasse son seuil, THEN le hub shall ouvrir une alerte.
 - **E01-REQ-31 — Mesure mémoire :** WHEN le hub, Mosquitto et le simulateur tournent 24 h sur le Raspberry Pi, le relevé shall donner le pic de mémoire de chaque service.
@@ -106,6 +111,8 @@ Supervision et Raspberry Pi :
 - **E01-REQ-35 — Commande par deCONZ :** WHEN un client commande un équipement Zigbee réel, le hub shall transmettre la commande par l'API REST de deCONZ.
 - **E01-REQ-36 — Événements deCONZ :** WHEN deCONZ publie un changement d'état sur son flux d'événements, le hub shall mettre à jour l'état de l'équipement.
 - **E01-REQ-38 — deCONZ inchangé :** Le hub shall utiliser deCONZ sans modifier sa configuration, ses appairages ni ses groupes.
+- **E01-REQ-51 — Mesure de pièce :** WHEN deCONZ publie la température et l'humidité d'un même capteur, le hub shall les regrouper en une mesure de pièce.
+- **E01-REQ-52 — Pression ignorée :** Le hub shall ignorer la pression publiée par les capteurs.
 - **E01-REQ-39 — Inventaire Zigbee :** Le hub shall associer chaque identifiant unique deCONZ à un équipement, une pièce et un libellé déclarés.
 
 Industrialisation :
@@ -119,10 +126,10 @@ Industrialisation :
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
 | **S1** | Piloter en local un équipement simulé, du dépôt Go signé par la CI jusqu'au Raspberry Pi | E01-REQ-01 à 11, 32 à 34, 44 à 48 | INV-1, INV-3, INV-6, INV-7 | OKR-1, OKR-3 |
-| **S5** | Piloter les vrais équipements Zigbee par deCONZ, à côté de Domoticz | E01-REQ-35, 36, 38, 39 | INV-1, INV-3, INV-6 | OKR-1, OKR-3 |
+| **S5** | Piloter les vrais équipements Zigbee par deCONZ, à côté de Domoticz | E01-REQ-35, 36, 38, 39, 51, 52 | INV-1, INV-3, INV-6 | OKR-1, OKR-3 |
 | **S2** | Piloter des groupes natifs, groupes de groupes compris | E01-REQ-12 à 15 | INV-1, INV-6 | OKR-1 |
-| **S3** | Déduire la présence et l'état de la connexion depuis la Freebox, avec alertes et redémarrage | E01-REQ-16 à 24 | INV-1, INV-2, INV-11 | OKR-1, OKR-5 |
-| **S4** | Superviser les équipements, la carte Zigbee et le Raspberry Pi, et mesurer sa mémoire sur 24 h | E01-REQ-25 à 31, 37, 40 à 43 | INV-1, INV-7 | OKR-5 |
+| **S3** | Déduire la présence et l'état de la connexion depuis la Freebox, avec alertes et redémarrage | E01-REQ-16 à 24, 49, 50, 54 | INV-1, INV-2, INV-11 | OKR-1, OKR-5 |
+| **S4** | Superviser les équipements, la carte Zigbee et le Raspberry Pi, et mesurer sa mémoire sur 24 h | E01-REQ-25 à 31, 37, 40 à 43, 53, 55 | INV-1, INV-7 | OKR-5 |
 
 ## Done when
 
@@ -132,7 +139,7 @@ Industrialisation :
 - La carte par pièce et la carte du maillage (LQI) sont publiées par le hub d'après deCONZ.
 - Une panne provoquée par type (silence, hors ligne, pile, lien, Freebox muette, deCONZ muet) ouvre une alerte en moins de 1 h puis se résout (OKR-5).
 - Le relevé mémoire sur 24 h (hub, Mosquitto, deCONZ) est publié avec une conclusion : le Pi 3 suffit, ou le repli vers un Raspberry plus récent est décidé.
-- Seul un binaire signé par la CI s'installe sur le Pi (INV-7).
+- Seul un binaire signé par la CI s'installe sur le Pi (INV-7) ; la sauvegarde quotidienne vers le NAS se restaure sur un Pi vierge.
 
 ## Boundaries
 
@@ -152,6 +159,7 @@ Industrialisation :
 - architecture — docs/architecture.md, sections 2 (familles Groupes, Capteurs, Freebox, Zigbee), 4, 7, 8
 - adr — docs/adr/0002-zigbee2mqtt-bascule-unique.md, Plan de migration étape 3
 - adr — docs/adr/0005-deconz-transitoire.md
+- prd — _bmad-output/initiative-nestoria/prd-nestoria/inventaire-parite.md (équipements, groupes, lumières murales)
 - existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Zigbee_health.lua (seuils de supervision)
 - existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Zigbee_map.lua (carte par pièce et carte technique)
 - existant — https://github.com/vzwingma/deCONZ-rest-plugin (branche deploy, GET /topology)
@@ -162,7 +170,12 @@ Industrialisation :
 - Decision: 2026-12-19 — le hub est installé sur le Raspberry Pi dès la story 1, pour tester tôt le binaire ARM64 et la mémoire (validé par VinZ & Caro).
 - Decision: 2026-12-19 — les stories 2 et 3 peuvent avancer en parallèle après la story 1 ; la story 4 attend la story 3, qui crée les alertes (proposition Sofia, à valider).
 - Assumption: les équipements simulés publient au format Zigbee2MQTT sur Mosquitto, pour que la bascule E04 ne change que la source des messages.
-- Assumption: l'API locale utilise un jeton par administrateur, en attendant les identités Cognito d'E05.
+- Decision: 2026-12-19 (revue du PRD, OQ-10) — le hub émet et vérifie lui-même ses jetons, sans dépendre du cloud ; l'appairage des téléphones par QR code et la révocation par le cloud viennent avec l'ADR prévu avant E05.
+- Decision: 2026-12-19 (revue du PRD, OQ-11) — passage en Absents sous 30 s sur le statut de connexion de la Freebox ; Freebox injoignable : la présence ne change pas.
+- Decision: 2026-12-19 (revue du PRD) — trois catégories : équipements, mesures techniques, statuts ; température et humidité regroupées en mesure de pièce ; pression des capteurs non reprise.
+- Decision: 2026-12-19 (revue du PRD, OQ-9) — si la bascule Zigbee échoue, le hub revient à deCONZ par son API REST : l'adaptateur deCONZ de la story 5 est conservé après E04.
+- Assumption: le NAS est supervisé comme la TV, par un statut sans alerte.
+- Open question: latence actuelle de Domoticz (appui, puis état changé) à mesurer par VinZ pour ancrer OKR-3, avant la fin de la story 1 (OQ-8).
 - Decision: 2026-12-19 (VinZ & Caro) — découpage validé.
 - Decision: 2026-12-19 (VinZ & Caro) — TV injoignable : aucune alerte, seulement un statut dans la supervision.
 - Decision: 2026-12-19 (VinZ & Caro) — mémoire : hub et Mosquitto mesurés pour de vrai à côté de deCONZ ; la mémoire de deCONZ sert d'approximation de Zigbee2MQTT.
@@ -170,4 +183,4 @@ Industrialisation :
 - Decision: 2026-12-19 — seuils de supervision repris de Zigbee_health.lua : pile < 20 % ; muet 24 h (capteurs périodiques : température, humidité, pression) ou 7 j (contacts, boutons) ; lumière hors réseau 24 h ; meilleur lien LQI < 100 ; lumières murales exclues.
 - Decision: 2026-12-19 (VinZ & Caro) — l'API locale permet de tout piloter « à la main » et est documentée en OpenAPI (E01-REQ-44, 45).
 - Decision: 2026-12-19 (VinZ & Caro) — chaque story qui ajoute ou change une route de l'API livre, pendant le développement, sa requête Bruno, ses tests d'intégration d'API et son parcours Playwright ; la story 1 met en place les trois (E01-REQ-46 à 48).
-- Assumption: les autres seuils (délai anti faux positif de présence, alertes du Pi) reprennent les valeurs des scripts dzVents, relevées pendant la story concernée.
+- Assumption: les autres seuils (alertes du Pi) reprennent les valeurs des scripts dzVents, relevées pendant la story concernée.
