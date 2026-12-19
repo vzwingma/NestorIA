@@ -6,7 +6,7 @@ parent: epic-socle-du-hub
 covers: [E01-REQ-35, E01-REQ-36, E01-REQ-38, E01-REQ-39, E01-REQ-51, E01-REQ-52]
 okrs: [OKR-1, OKR-3]
 invariants: [INV-1, INV-3, INV-6]
-context: [_bmad-output/initiative-nestoria/tickets/epic-socle-du-hub/epic-socle-du-hub.md, docs/adr/0005-deconz-transitoire.md]
+context: [_bmad-output/initiative-nestoria/tickets/epic-socle-du-hub/epic-socle-du-hub.md, docs/adr/0006-deconz-transitoire.md]
 after: [1]
 refined: true
 hitl: true
@@ -17,7 +17,7 @@ risk: medium
 
 ## Description
 
-Le hub pilote et suit les vrais équipements Zigbee par l'API REST et le flux d'événements de deCONZ, à côté de Domoticz, en transition jusqu'à la bascule Zigbee2MQTT (ADR-0005). Étape humaine : créer une clé API deCONZ dédiée au hub et fournir l'inventaire Zigbee (identifiant unique, libellé, pièce, lumière murale), repris de `ZIGBEE_DEVICES` dans `global_data.lua`.
+Le hub pilote et suit les vrais équipements Zigbee par l'API REST et le flux d'événements de deCONZ, à côté de Domoticz, en transition jusqu'à la bascule Zigbee2MQTT (ADR-0006). Étape humaine : créer une clé API deCONZ dédiée au hub et fournir l'inventaire Zigbee (identifiant unique, libellé, pièce, lumière murale), repris de `ZIGBEE_DEVICES` dans `global_data.lua`.
 
 ## Requirements
 
@@ -55,7 +55,7 @@ Verify: depuis l'API locale du hub, une vraie lumière s'allume, avec un p95 ≤
 ## References
 
 - parent — _bmad-output/initiative-nestoria/tickets/epic-socle-du-hub/epic-socle-du-hub.md, section Requirements
-- adr — docs/adr/0005-deconz-transitoire.md
+- adr — docs/adr/0006-deconz-transitoire.md
 - existant — https://github.com/vzwingma/deCONZ-rest-plugin (branche deploy)
 - prd — _bmad-output/initiative-nestoria/prd-nestoria/inventaire-parite.md, sections Équipements, Groupes
 

@@ -22,7 +22,7 @@ risk: high
 
 ## Description
 
-Premier epic de NestorIA (E01) : le hub Go tourne sur le Raspberry Pi 3, porte le modèle d'équipement unifié, les pièces et les groupes natifs, pilote des équipements Zigbee simulés par MQTT et, en transition jusqu'à la bascule E04, les vrais équipements Zigbee par l'API REST de deCONZ ([ADR-0005](../../../../docs/adr/0005-deconz-transitoire.md)), lit la Freebox (présence, connexion internet, TV) et supervise ses équipements et le Pi. Tous les autres epics en dépendent ; il lève aussi le risque mémoire du Pi 3 (1 Go) avant la bascule Zigbee ([PRD, Carte des epics](../../prd-nestoria/prd-nestoria.md#carte-des-epics), [ADR-0002, étape 3](../../../../docs/adr/0002-zigbee2mqtt-bascule-unique.md)).
+Premier epic de NestorIA (E01) : le hub Go tourne sur le Raspberry Pi 3, porte le modèle d'équipement unifié, les pièces et les groupes natifs, pilote des équipements Zigbee simulés par MQTT et, en transition jusqu'à la bascule E04, les vrais équipements Zigbee par l'API REST de deCONZ ([ADR-0006](../../../../docs/adr/0006-deconz-transitoire.md)), lit la Freebox (présence, connexion internet, TV) et supervise ses équipements et le Pi. Tous les autres epics en dépendent ; il lève aussi le risque mémoire du Pi 3 (1 Go) avant la bascule Zigbee ([PRD, Carte des epics](../../prd-nestoria/prd-nestoria.md#carte-des-epics), [ADR-0002, étape 3](../../../../docs/adr/0002-zigbee2mqtt-bascule-unique.md)).
 
 ## Outcome
 
@@ -159,7 +159,8 @@ Industrialisation :
 - prd — _bmad-output/initiative-nestoria/prd-nestoria/prd-nestoria.md, sections Noms partagés et interfaces, Parcours (UJ-2, UJ-5, UJ-6), Carte des epics
 - architecture — docs/architecture.md, sections 2 (familles Groupes, Capteurs, Freebox, Zigbee), 4, 7, 8
 - adr — docs/adr/0002-zigbee2mqtt-bascule-unique.md, Plan de migration étape 3
-- adr — docs/adr/0005-deconz-transitoire.md
+- adr — docs/adr/0006-deconz-transitoire.md
+- adr — docs/adr/0005-jetons-identite-emis-par-le-hub.md (format des jetons)
 - prd — _bmad-output/initiative-nestoria/prd-nestoria/inventaire-parite.md (équipements, groupes, lumières murales)
 - existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Zigbee_health.lua (seuils de supervision)
 - existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Zigbee_map.lua (carte par pièce et carte technique)
@@ -171,7 +172,7 @@ Industrialisation :
 - Decision: 2026-12-19 — le hub est installé sur le Raspberry Pi dès la story 1, pour tester tôt le binaire ARM64 et la mémoire (validé par VinZ & Caro).
 - Decision: 2026-12-19 — les stories 2 et 3 peuvent avancer en parallèle après la story 1 ; la story 4 attend la story 3, qui crée les alertes (proposition Sofia, à valider).
 - Assumption: les équipements simulés publient au format Zigbee2MQTT sur Mosquitto, pour que la bascule E04 ne change que la source des messages.
-- Decision: 2026-12-19 (revue du PRD, OQ-10) — le hub émet et vérifie lui-même ses jetons, sans dépendre du cloud ; l'appairage des téléphones par QR code et la révocation par le cloud viennent avec l'ADR prévu avant E05.
+- Decision: 2026-12-19 (revue du PRD, OQ-10, ADR-0005) — le hub émet et vérifie lui-même ses jetons. En E01, l'API locale n'est pas exposée aux téléphones : jetons au format de l'ADR-0005 (JWT `alg: EdDSA`, `kid`, clé propre au hub) émis par commande sur le hub (voie de secours de l'ADR) ; appairage Cognito et QR code, renouvellement, révocation, pass et TLS local par autorité privée viennent en E05.
 - Decision: 2026-12-19 (revue du PRD, OQ-11) — passage en Absents sous 30 s sur le statut de connexion de la Freebox ; Freebox injoignable : la présence ne change pas.
 - Decision: 2026-12-19 (revue du PRD) — trois catégories : équipements, mesures techniques, statuts ; température et humidité regroupées en mesure de pièce ; pression des capteurs non reprise.
 - Decision: 2026-12-19 (revue du PRD, OQ-9) — si la bascule Zigbee échoue, le hub revient à deCONZ par son API REST : l'adaptateur deCONZ de la story 5 est conservé après E04.
@@ -181,7 +182,7 @@ Industrialisation :
 - Decision: 2026-12-19 (VinZ & Caro) — découpage validé.
 - Decision: 2026-12-19 (VinZ & Caro) — TV injoignable : aucune alerte, seulement un statut dans la supervision.
 - Decision: 2026-12-19 (VinZ & Caro) — mémoire : hub et Mosquitto mesurés pour de vrai à côté de deCONZ ; la mémoire de deCONZ sert d'approximation de Zigbee2MQTT.
-- Decision: 2026-12-19 (VinZ & Caro) — pilotage transitoire des vrais équipements Zigbee par l'API REST de deCONZ (fork vzwingma/deCONZ-rest-plugin, GET /topology), jusqu'à la bascule E04 ; story 5 ajoutée, ADR-0005 accepté.
+- Decision: 2026-12-19 (VinZ & Caro) — pilotage transitoire des vrais équipements Zigbee par l'API REST de deCONZ (fork vzwingma/deCONZ-rest-plugin, GET /topology), jusqu'à la bascule E04 ; story 5 ajoutée, ADR-0006 accepté.
 - Decision: 2026-12-19 — seuils de supervision repris de Zigbee_health.lua : pile < 20 % ; muet 24 h (capteurs périodiques : température, humidité, pression) ou 7 j (contacts, boutons) ; lumière hors réseau 24 h ; meilleur lien LQI < 100 ; lumières murales exclues.
 - Decision: 2026-12-19 (VinZ & Caro) — l'API locale permet de tout piloter « à la main » et est documentée en OpenAPI (E01-REQ-44, 45).
 - Decision: 2026-12-19 (VinZ & Caro) — chaque story qui ajoute ou change une route de l'API livre, pendant le développement, sa requête Bruno, ses tests d'intégration d'API et son parcours Playwright ; la story 1 met en place les trois (E01-REQ-46 à 48).

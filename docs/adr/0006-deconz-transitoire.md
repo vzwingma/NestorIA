@@ -1,8 +1,8 @@
-# ADR-0005 : pilotage transitoire des équipements Zigbee par l'API REST de deCONZ
+# ADR-0006 : pilotage transitoire des équipements Zigbee par l'API REST de deCONZ
 
 - Statut : Accepté
 - Date : 2026-12-19
-- Complète : [ADR-0002](0002-zigbee2mqtt-bascule-unique.md) (ne le remplace pas)
+- Complète : [ADR-0002](0002-zigbee2mqtt-bascule-unique.md) (ne le remplace pas ; son retour arrière renvoie au même adaptateur deCONZ)
 
 ## Contexte
 

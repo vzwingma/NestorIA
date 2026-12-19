@@ -19,12 +19,12 @@ Remplacer deCONZ par Zigbee2MQTT (avec un broker Mosquitto local) sur la ConBee 
 4. **Jour J** (demi-journée) : arrêter deCONZ, démarrer Zigbee2MQTT, réappairer fiche par fiche, d'abord les équipements sur secteur (routeurs), puis les capteurs sur pile. Validation : chaque équipement répond depuis le hub, ses mesures remontent, ses groupes fonctionnent.
 5. **Observation** : deux semaines d'usage normal, Domoticz arrêté mais conservé sur le NAS.
 
-**Retour arrière** : arrêter Zigbee2MQTT, restaurer la sauvegarde deCONZ, réappairer dans deCONZ. Coûteux, d'où l'importance des étapes 1 à 3.
+**Retour arrière** (précisé le 2026-12-19, OQ-9 du PRD) : acceptable si la bascule échoue. Arrêter Zigbee2MQTT, restaurer la sauvegarde deCONZ, réappairer dans deCONZ. Le hub pilote alors les équipements par l'**API REST de deCONZ**, sans repasser par Domoticz. deCONZ, sa configuration et sa base sont conservés jusqu'à l'arrêt de Domoticz, un mois après la bascule. Coûteux (réappairage de tous les équipements), d'où l'importance des étapes 1 à 3.
 
 ## Alternatives
 
 - **Migration progressive avec une seconde clé** : moins risquée, écartée par l'utilisateur (pas de second matériel).
-- **Garder deCONZ** : le hub s'y connecterait par son API REST/WebSocket ; écarté au profit de l'écosystème et de la supervision de Zigbee2MQTT.
+- **Garder deCONZ** : le hub s'y connecterait par son API REST/WebSocket ; écarté au profit de l'écosystème et de la supervision de Zigbee2MQTT ; reste le **repli** en cas d'échec de la bascule (voir Retour arrière).
 
 ## Conséquences
 
