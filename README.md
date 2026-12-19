@@ -6,5 +6,6 @@ Application domotique familiale qui remplace Domoticz : un hub local en Go pilot
 
 ## Documentation
 
+- [Cahier des besoins (PRD)](_bmad-output/initiative-nestoria/prd-nestoria/prd-nestoria.md) : prêt à découper en epics.
 - [Architecture cible](docs/architecture.md) : document de référence, point d'entrée de la méthode BMAD.
 - [Décisions d'architecture (ADR)](docs/adr/README.md)
