@@ -1,4 +1,0 @@
-Dockerfile
-.dockerignore
-*_test.go
-internal/integration
