@@ -50,11 +50,10 @@ sources:
 **Non-utilisateurs** : personne hors du foyer et de ses invités ; pas de multi-logement.
 
 ## OKR
-<!-- open -->
 
 **Critère de réussite (vos mots)** : « que je ne regrette pas la bascule » : les mêmes fonctionnalités utilisées dans Domoticz, tous les équipements pilotés avec les mêmes règles ; en plus, une nouvelle ergonomie limitée aux fonctions strictement nécessaires, augmentée par l'IA. **Juges** : vous deux et l'usage au quotidien.
 
-Les seuils ci-dessous sont **mes propositions**, à réagir et corriger. Passable = seuil minimal pour basculer (en dessous, on garde Domoticz) ; Bien = cible de cette livraison ; Excellent = horizon long, qui montre où laisser de la place.
+Passable = seuil minimal pour basculer (en dessous, on garde Domoticz) ; Bien = cible de cette livraison ; Excellent = horizon long, qui montre où laisser de la place.
 
 **Objectif 1 : basculer sans regret.**
 
@@ -83,7 +82,7 @@ Les seuils ci-dessous sont **mes propositions**, à réagir et corriger. Passabl
 - **Bruit des notifications** ≤ 3 notifications non sollicitées par jour en moyenne (garde OKR-5, OKR-7).
 - **Actions IA annulées à la main** ≤ 5 % (garde OKR-6).
 
-`[HYPOTHÈSE : tous les seuils ci-dessus sont des propositions non validées]`
+Seuils validés par VinZ & Caro le 19/12/2026.
 
 ## Périmètre et non-objectifs
 <!-- open -->
@@ -125,18 +124,59 @@ Vos règles absolues : « même sans internet, cela doit fonctionner en local »
 ## Noms partagés et interfaces
 <!-- open -->
 
-_À rédiger après le cadrage du périmètre._
+Proposition, à corriger : les notions que plusieurs epics manipulent. Le **hub** détient l'état de référence ; le cloud en garde une copie et l'historique.
+
+| Nom | Ce que c'est | États principaux | Détenu par |
+|---|---|---|---|
+| **Équipement** | Lumière, prise, volet, thermostat, capteur, ou équipement technique (Freebox, TV, Raspberry Pi, box Tydom) | Disponible, injoignable, muet, pile faible, lien faible | Hub |
+| **Capacité** | Ce qu'un équipement sait faire ou mesurer : marche/arrêt, niveau, position, consigne, température, humidité, ouverture | — | Hub |
+| **Pièce** | Lieu qui regroupe des équipements ; base du tableau de bord et de la carte | — | Hub |
+| **Groupe** | Ensemble d'équipements ou de groupes piloté d'un coup (« volets du salon ») | — | Hub |
+| **Présence** | La maison est-elle occupée (téléphones, invités) | Présents, Absents | Hub |
+| **Mode du domicile** | Contexte choisi par un administrateur | Normal, Été, Vacances | Hub |
+| **Phase de la journée** | Étape du cycle quotidien | Préparation chauffage, Réveil, Journée, Soirée, Nuit | Hub |
+| **Scénario** | Actions d'une phase selon présence, mode et saison | Actif, inactif | Hub (fichiers versionnés) |
+| **Règle** | Automatisme déclenché par un événement (ouverture, départ, heure) | Active, suspendue, proposée par l'IA | Hub |
+| **Paramètre** | Valeur réglable d'un scénario ou d'une règle (niveau de volet, consigne, horaire) | — | Hub |
+| **Alerte** | Signalement d'un problème (ouverture oubliée, panne, obsolescence) | Ouverte, acquittée, résolue | Hub, relayée par le cloud |
+| **Commande** | Demande d'action, avec auteur, origine, nature (humain, IA, règle) | Demandée, à confirmer, exécutée, refusée | Hub (journal) |
+| **Utilisateur** | Personne et son rôle | Administrateur, invité, enfant (inactif) | Cloud (Cognito) |
+| **Pass invité** | Accès temporaire par lien ou QR code | Actif, expiré, révoqué | Cloud |
+| **Suggestion** | Règle proposée par l'IA | Proposée, acceptée, refusée | Cloud, puis hub une fois acceptée |
+
+```mermaid
+stateDiagram-v2
+  [*] --> Présents
+  Présents --> Absents: dernier téléphone parti, aucun pass invité actif
+  Absents --> Présents: un téléphone ou un invité revient
+  note right of Absents: chaque changement rejoue la phase en cours
+```
+
+**Interfaces externes** :
+
+| Système | Ce qui transite | Qui gère l'autre côté |
+|---|---|---|
+| Zigbee2MQTT (+ ConBee III) | États, commandes, disponibilité, piles, carte du réseau | Projet Zigbee2MQTT (logiciel libre) |
+| Box Tydom (Delta Dore) | Volets, thermostats, consignes | Delta Dore (protocole non officiel) |
+| Freebox OS | Appareils connectés (présence), état de la connexion internet, joignabilité de la TV | Free |
+| Conso API (Enedis) | Consommation et production à J-1, 3 appels par jour | Conso API, Enedis |
+| API Anthropic | Requêtes de l'agent IA | Anthropic |
+| Signal (signal-cli) | Messages entrants et sortants | Projet signal-cli (non officiel) |
+| calendrier.api.gouv.fr | Jours fériés | État |
+| AWS (IoT Core, Cognito, S3) | État, commandes distantes, identités, historique | AWS |
 
 ## Parcours
 <!-- open -->
 
-Ma compréhension, tirée des scripts dzVents et de [docs/ARCHITECTURE.md](https://github.com/vzwingma/domotique/blob/master/docs/ARCHITECTURE.md#3-orchestration-des-scènes--cycle-journalier) du dépôt domotique, **à valider**. Deux états pilotent tout : la **présence** (Présents / Absents, d'après les téléphones sur la Freebox) et le **mode du domicile** (Normal / Été / Vacances, choisi par un administrateur). Les niveaux de volets et consignes sont des paramètres par combinaison (ex. consigne matin « présent » ou « absent »).
+Tirés des scripts dzVents (lecture validée par VinZ & Caro le 19/12/2026) et de [docs/ARCHITECTURE.md](https://github.com/vzwingma/domotique/blob/master/docs/ARCHITECTURE.md#3-orchestration-des-scènes--cycle-journalier) du dépôt domotique, **à valider**. Deux états pilotent tout : la **présence** (Présents / Absents, d'après les téléphones sur la Freebox) et le **mode du domicile** (Normal / Été / Vacances, choisi par un administrateur). Les niveaux de volets et consignes sont des paramètres par combinaison (ex. consigne matin « présent » ou « absent »).
 
 ```mermaid
 flowchart LR
   P0["Préparation chauffage<br/>7h00 / 8h00"] --> P1["Réveil<br/>7h45 / 9h50"] --> P2["Journée<br/>8h05 / 10h00<br/>(Été, Vacances : 10h00)"] --> P3["Soirée<br/>coucher du soleil + 45 min"] --> P4["Nuit<br/>1h00 / 3h00"]
 ```
-_Horaires : semaine / week-end et jours fériés._
+_Horaires actuels : semaine / week-end et jours fériés._
+
+**Ce qui doit évoluer** (vos mots) : les horaires actuels sont liés aux limites de Domoticz ; « après le lever du soleil » n'est « pas toujours très adapté suivant si on est en été ou en hiver ». La préparation chauffage doit s'adapter : « en été c'est surtout pour être prêt pour le chauffe-eau de la douche (donc pas forcément besoin de toucher au thermostat) ; alors qu'en hiver c'est important de chauffer l'appartement pour le matin ». La « Nuit 2 » était une seconde passe : la fonctionnalité à garder est « être sûr que tout est éteint à partir de 1h ».
 
 **UJ-1 — Journée ordinaire, présents, mode Normal** (E03) :
 1. Préparation chauffage : consigne « matin ».
@@ -144,7 +184,7 @@ _Horaires : semaine / week-end et jours fériés._
 3. Journée : volets du salon et de la chambre parentale ouverts au niveau matin ; volet de la chambre de l'enfant au niveau réveil ; consigne journée.
 4. 30 min après le lever du soleil : toutes les lumières s'éteignent.
 5. Soirée : volets fermés au plus au niveau soir, un par un, sans jamais en rouvrir un ; lampes du salon (TV) allumées.
-6. Nuit : consigne nuit, toutes les lumières éteintes.
+6. Nuit : consigne nuit, toutes les lumières éteintes ; à partir de 1h, tout est garanti éteint.
 Les jours fériés suivent les horaires du week-end (calendrier officiel chargé chaque mois).
 
 **UJ-2 — Départ et retour** (E01, E03) :
@@ -173,7 +213,19 @@ Les jours fériés suivent les horaires du week-end (calendrier officiel chargé
 ## Matrice des capacités
 <!-- open -->
 
-_Construite une fois la carte des epics validée._
+| ID | Capacité | Epics | OKR |
+|---|---|---|---|
+| CAP-1 | **Modèle d'équipement et groupes** : un seul modèle pour tous les équipements, pièces et groupes natifs | E01, E02, E04 | OKR-1, OKR-3 |
+| CAP-2 | **Intégrations locales** : Zigbee2MQTT, Tydom, Freebox | E01, E02, E04 | OKR-1 |
+| CAP-3 | **Présence et mode** : présence par téléphones et invités, mode du domicile, rejeu de la phase | E01, E03, E07 | OKR-1, OKR-2 |
+| CAP-4 | **Scénarios et règles** : phases de la journée, saisons, alertes d'ouverture, garantie « tout éteint » la nuit | E03, E10 | OKR-1, OKR-2, OKR-7 |
+| CAP-5 | **Supervision** : capteurs (disponibilité, pile, lien), équipements techniques, cartes par pièce et technique | E01, E04, E06, E12 | OKR-5 |
+| CAP-6 | **Accès distant et identités** : sans port ouvert, comptes, rôles, pass invité | E05, E07 | OKR-3 |
+| CAP-7 | **Application** : tableau de bord par pièce, commandes, réglages, notifications | E06 | OKR-3, OKR-4 |
+| CAP-8 | **Historique et énergie** : mesures dans le temps, Linky | E05, E08 | OKR-7 |
+| CAP-9 | **Assistant IA** : langage naturel, questions, suggestions, anticipation | E09, E10 | OKR-6, OKR-7 |
+| CAP-10 | **Messagerie Signal** : notifications, commandes, conversation | E11 | OKR-6 |
+| CAP-11 | **Exploitation** : CI signée, retour arrière, sauvegardes, suivi de l'obsolescence | E01, E12 | OKR-2 |
 
 ## Carte des epics
 <!-- open -->
@@ -198,6 +250,7 @@ Découpage jugé correct « pour l'instant » par VinZ & Caro (19/12/2026), à f
 **Gardé pour plus tard dans les epics** :
 - E04 / E06 : « renforcer la supervision des équipements techniques et du statut des capteurs eux-mêmes (cf. la Zigbee map et la Zigbee map technique) et l'écran mesure ».
 - E06 : « améliorer le tableau de bord et le rendu par pièces ».
+- E03 : horaires et actions adaptés à la saison (lever du soleil été / hiver ; préparation chauffage : chauffe-eau en été, chauffage en hiver) ; « être sûr que tout est éteint à partir de 1h ».
 - E03 / E10 : « les scénarios doivent continuer à vivre (peut-être à adapter, voire à modifier après analyse de l'usage par l'IA) ».
 
 ## Décisions reportées et risques
@@ -207,3 +260,14 @@ Découpage jugé correct « pour l'instant » par VinZ & Caro (19/12/2026), à f
 |---|---|---|---|
 | OQ-1 | **Numéro Signal** : numéro dédié au compte maison | VinZ & Caro | Avant E11 |
 | OQ-2 | **Paramètres des scénarios** : niveaux de volets, consignes, horaires, dispositifs virtuels | Epic E03 (inventaire) | Avant E03 |
+| OQ-3 | **Autres usages de l'API Freebox** (au-delà de la présence, de la connexion et de la TV joignable) : à proposer plus tard | E12 ou après la bascule | Après E06 |
+| OQ-4 | **Règle de saisonnalité** : bascule été / hiver par date, par température extérieure ou par durée du jour | E03 | Avant E03 |
+
+**Risques pour l'ensemble** :
+
+| Risque | Parade |
+|---|---|
+| Bascule Zigbee en une fois sans seconde clé : tout le risque le jour J | Préparation vérifiée avant (ADR-0002) : compatibilité, fiches d'appairage, hub testé |
+| Raspberry Pi 3, 1 Go de RAM, pour le hub, Mosquitto et Zigbee2MQTT | Mesure dès E01 ; repli : Raspberry plus récent |
+| Protocoles non officiels (Tydom, signal-cli) cassés par une mise à jour du fournisseur | Suivi de l'obsolescence (INV-9) ; Signal jamais seul canal d'alerte |
+| Régression invisible de comportement par rapport à Domoticz | Les règles actuelles deviennent des tests (OKR-1) ; 2 semaines d'observation avant l'arrêt de Domoticz |
