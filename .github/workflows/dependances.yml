@@ -1,0 +1,71 @@
+name: Dépendances
+
+# Fusion automatique des mises à jour Dependabot mineures et correctives
+# (INV-9, docs/obsolescence.md), en deux temps :
+# 1. à l'ouverture de la PR, on la marque « fusion-auto » si c'est une version
+#    mineure ou corrective (les majeures restent à relire à la main) ;
+# 2. quand le workflow Hub a réussi sur cette PR (tests, vulnérabilités, pile
+#    sans internet), on la fusionne puis on relance Hub sur main pour publier :
+#    une fusion faite avec GITHUB_TOKEN ne déclenche pas le push.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_run:
+    workflows: [Hub]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  marquer:
+    name: Marquer les mises à jour mineures
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    permissions:
+      pull-requests: write
+      issues: write # création de l'étiquette
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - name: Étiquette fusion-auto
+        if: steps.meta.outputs.update-type != 'version-update:semver-major'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
+        run: |
+          gh label create fusion-auto --repo "$GITHUB_REPOSITORY" --color 0e8a16 \
+            --description "Mise à jour mineure fusionnée si la CI est verte" 2> /dev/null || true
+          gh pr edit "$PR" --add-label fusion-auto
+
+  fusionner:
+    name: Fusionner et publier
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_run'
+      && github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.actor.login == 'dependabot[bot]'
+    concurrency: fusion-dependances
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - name: Fusion si marquée et toujours à jour
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCHE: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          PR=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCHE" --state open \
+            --json number,headRefOid,author,labels \
+            --jq ".[] | select(.author.login == \"app/dependabot\" and .headRefOid == \"$SHA\"
+                   and any(.labels[]; .name == \"fusion-auto\")) | .number")
+          if [ -z "$PR" ]; then
+            echo "Rien à fusionner (majeure, PR déjà fusionnée ou commit plus récent)."
+            exit 0
+          fi
+          gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --match-head-commit "$SHA"
+          gh workflow run hub.yml --repo "$GITHUB_REPOSITORY" --ref main
