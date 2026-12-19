@@ -1,0 +1,77 @@
+# Gestion de l'obsolescence (INV-9) : mises à jour hebdomadaires de toutes
+# les dépendances. Les versions mineures et correctives sont regroupées en une
+# PR par écosystème et fusionnées automatiquement si toute la CI est verte
+# (.github/workflows/dependances.yml) ; les versions majeures arrivent en PR
+# séparées, à relire à la main. Règle : docs/obsolescence.md.
+version: 2
+
+updates:
+  - package-ecosystem: gomod
+    directory: /hub
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    commit-message:
+      prefix: "deps"
+    groups:
+      go-mineures:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /tests/playwright
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    commit-message:
+      prefix: "deps"
+    groups:
+      npm-mineures:
+        update-types: [minor, patch]
+
+  # Images de base du Dockerfile (Go, distroless).
+  - package-ecosystem: docker
+    directory: /hub
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    commit-message:
+      prefix: "deps"
+    groups:
+      docker-mineures:
+        update-types: [minor, patch]
+
+  # Images tierces de la pile (Mosquitto). Les images du hub et du simulateur
+  # sont écrites par la CI à chaque publication : Dependabot ne les touche pas.
+  - package-ecosystem: docker-compose
+    directory: /deploy
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    commit-message:
+      prefix: "deps"
+    ignore:
+      - dependency-name: "*nestor-ia-*"
+    groups:
+      pile-mineures:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    commit-message:
+      prefix: "deps"
+    groups:
+      actions-mineures:
+        update-types: [minor, patch]

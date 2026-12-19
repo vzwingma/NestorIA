@@ -15,6 +15,7 @@ Application domotique familiale qui remplace Domoticz : un hub local en Go pilot
 - [Modèle de données](docs/modele-donnees.md) : pièces, équipements, groupes, capacités et valeurs possibles.
 - [API locale](docs/api.md) : routes, commandes, erreurs, journal.
 - [Déploiement](docs/deploiement.md) : images Docker Hub signées, pile Portainer sur le Raspberry Pi.
+- [Gestion de l'obsolescence](docs/obsolescence.md) : mises à jour hebdomadaires fusionnées automatiquement, contrôles de vulnérabilités.
 
 ## Arborescence
 
