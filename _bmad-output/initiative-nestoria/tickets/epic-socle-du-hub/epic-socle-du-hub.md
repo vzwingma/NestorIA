@@ -61,6 +61,9 @@ Modèle d'équipement et commande locale :
 - **E01-REQ-10 — Équipements simulés :** Le simulateur shall reproduire, sur le broker MQTT local, les messages Zigbee2MQTT d'une lumière, d'une prise, d'un capteur température/humidité et d'un capteur d'ouverture.
 - **E01-REQ-44 — Contrat OpenAPI :** Le hub shall publier, avec chaque version, un document OpenAPI qui décrit toute son API locale.
 - **E01-REQ-45 — Contrat respecté :** IF une réponse de l'API locale s'écarte de son document OpenAPI, THEN la CI shall refuser la version.
+- **E01-REQ-46 — Requêtes Bruno :** Le dépôt shall contenir une requête Bruno (`.bru`) exécutable pour chaque route de l'API locale.
+- **E01-REQ-47 — Tests d'intégration d'API :** WHEN la CI construit le hub, la CI shall exécuter les tests d'intégration de chaque route contre un hub démarré avec le simulateur.
+- **E01-REQ-48 — Parcours Playwright :** WHEN la CI construit le hub, la CI shall exécuter les parcours Playwright de bout en bout contre l'API locale.
 - **E01-REQ-11 — Sans internet :** WHILE l'accès à internet est coupé, le hub shall exécuter les commandes locales.
 
 Groupes natifs :
@@ -115,7 +118,7 @@ Industrialisation :
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
-| **S1** | Piloter en local un équipement simulé, du dépôt Go signé par la CI jusqu'au Raspberry Pi | E01-REQ-01 à 11, 32 à 34, 44, 45 | INV-1, INV-3, INV-6, INV-7 | OKR-1, OKR-3 |
+| **S1** | Piloter en local un équipement simulé, du dépôt Go signé par la CI jusqu'au Raspberry Pi | E01-REQ-01 à 11, 32 à 34, 44 à 48 | INV-1, INV-3, INV-6, INV-7 | OKR-1, OKR-3 |
 | **S5** | Piloter les vrais équipements Zigbee par deCONZ, à côté de Domoticz | E01-REQ-35, 36, 38, 39 | INV-1, INV-3, INV-6 | OKR-1, OKR-3 |
 | **S2** | Piloter des groupes natifs, groupes de groupes compris | E01-REQ-12 à 15 | INV-1, INV-6 | OKR-1 |
 | **S3** | Déduire la présence et l'état de la connexion depuis la Freebox, avec alertes et redémarrage | E01-REQ-16 à 24 | INV-1, INV-2, INV-11 | OKR-1, OKR-5 |
@@ -166,4 +169,5 @@ Industrialisation :
 - Decision: 2026-12-19 (VinZ & Caro) — pilotage transitoire des vrais équipements Zigbee par l'API REST de deCONZ (fork vzwingma/deCONZ-rest-plugin, GET /topology), jusqu'à la bascule E04 ; story 5 ajoutée, ADR-0005 accepté.
 - Decision: 2026-12-19 — seuils de supervision repris de Zigbee_health.lua : pile < 20 % ; muet 24 h (capteurs périodiques : température, humidité, pression) ou 7 j (contacts, boutons) ; lumière hors réseau 24 h ; meilleur lien LQI < 100 ; lumières murales exclues.
 - Decision: 2026-12-19 (VinZ & Caro) — l'API locale permet de tout piloter « à la main » et est documentée en OpenAPI (E01-REQ-44, 45).
+- Decision: 2026-12-19 (VinZ & Caro) — chaque story qui ajoute ou change une route de l'API livre, pendant le développement, sa requête Bruno, ses tests d'intégration d'API et son parcours Playwright ; la story 1 met en place les trois (E01-REQ-46 à 48).
 - Assumption: les autres seuils (délai anti faux positif de présence, alertes du Pi) reprennent les valeurs des scripts dzVents, relevées pendant la story concernée.
