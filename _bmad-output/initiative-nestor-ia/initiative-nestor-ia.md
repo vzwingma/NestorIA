@@ -4,7 +4,7 @@ title: "NestorIA remplace Domoticz sans regret"
 okrs: [OKR-1, OKR-2, OKR-3, OKR-4, OKR-5, OKR-6, OKR-7]
 sources:
   - _bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md
-  - docs/architecture.md
+  - docs/architecture/architecture.md
 companions:
   - _bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md
 risk: high
@@ -14,7 +14,7 @@ risk: high
 
 ## Description
 
-NestorIA remplace Domoticz et ses 5 briques par un hub local en Go, un plan de contrôle AWS, une application Android et web, une IA (Claude) et Signal. Contrat repris du [PRD](prd-nestor-ia/prd-nestor-ia.md) (final, 19/12/2026) et de l'[architecture](../../docs/architecture.md).
+NestorIA remplace Domoticz et ses 5 briques par un hub local en Go, un plan de contrôle AWS, une application Android et web, une IA (Claude) et Signal. Contrat repris du [PRD](prd-nestor-ia/prd-nestor-ia.md) (final, 19/12/2026) et de l'[architecture](../../docs/architecture/architecture.md).
 
 ## Outcome
 
@@ -82,8 +82,8 @@ Contre-mesures : coût AWS + IA ≤ 5 €/mois ; ≤ 3 notifications non sollici
 ## References
 
 - prd — _bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md, sections Carte des epics, Matrice des capacités
-- architecture — docs/architecture.md, sections 4 et 10
-- adr — docs/adr/README.md
+- architecture — docs/architecture/architecture.md, sections 4 et 10
+- adr — docs/architecture/adr/README.md
 - prd — _bmad-output/initiative-nestor-ia/prd-nestor-ia/inventaire-parite.md (liste à cocher d'OKR-1)
 
 ## Notes

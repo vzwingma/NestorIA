@@ -2,12 +2,12 @@
 # les dépendances. Les versions mineures et correctives sont regroupées en une
 # PR par écosystème et fusionnées automatiquement si toute la CI est verte
 # (.github/workflows/dependances.yml) ; les versions majeures arrivent en PR
-# séparées, à relire à la main. Règle : docs/obsolescence.md.
+# séparées, à relire à la main. Règle : docs/exploitation/obsolescence.md.
 version: 2
 
 updates:
   - package-ecosystem: gomod
-    directory: /hub
+    directory: /composants/hub
     schedule:
       interval: weekly
       day: monday
@@ -34,7 +34,7 @@ updates:
 
   # Images de base du Dockerfile (Go, distroless).
   - package-ecosystem: docker
-    directory: /hub
+    directory: /composants/hub
     schedule:
       interval: weekly
       day: monday
@@ -49,7 +49,7 @@ updates:
   # Images tierces de la pile (Mosquitto). Les images du hub et du simulateur
   # sont écrites par la CI à chaque publication : Dependabot ne les touche pas.
   - package-ecosystem: docker-compose
-    directory: /deploy
+    directory: /deploy/pi
     schedule:
       interval: weekly
       day: monday

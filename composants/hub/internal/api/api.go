@@ -1,0 +1,312 @@
+// Package api expose l'API REST locale du hub (/api/v1), décrite par le
+// contrat OpenAPI embarqué (E01-REQ-44). Toute route exige un jeton
+// d'appareil valide (E01-REQ-07, INV-3) ; chaque commande et chaque refus
+// d'identité sont journalisés (E01-REQ-08, INV-6).
+package api
+
+import (
+	"context"
+	_ "embed"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/z2m"
+)
+
+// enTeteContentType est l'en-tête HTTP du type de contenu des réponses.
+const enTeteContentType = "Content-Type"
+
+// OpenAPI est le contrat de l'API locale, publié avec chaque version.
+//
+//go:embed openapi.yaml
+var OpenAPI []byte
+
+// Pilote commande les équipements et donne leur état.
+type Pilote interface {
+	Etat(id string) modele.Instantane
+	Commander(ctx context.Context, id string, c modele.Capacite, v any) (modele.Etat, error)
+}
+
+// Serveur de l'API locale.
+type Serveur struct {
+	Config      *config.Config
+	Pieces      []modele.Piece
+	Equipements []modele.Equipement
+	Pilote      Pilote
+	Jetons      *jeton.Emetteur
+	Journal     *journal.Journal
+	Log         *slog.Logger
+	Version     string
+}
+
+// Route de l'API : méthode, chemin au format OpenAPI et ServeMux.
+type Route struct {
+	Methode string
+	Chemin  string
+	h       func(http.ResponseWriter, *http.Request, *jeton.Revendications)
+}
+
+// Routes renvoie la table des routes ; elle sert à l'enregistrement et aux
+// tests de contrat (toute route doit figurer dans l'OpenAPI, dans Bruno et
+// dans les tests d'intégration).
+func (s *Serveur) Routes() []Route {
+	return []Route{
+		{"GET", "/api/v1/pieces", s.listerPieces},
+		{"GET", "/api/v1/equipements", s.listerEquipements},
+		{"GET", "/api/v1/equipements/{id}", s.lireEquipement},
+		{"POST", "/api/v1/equipements/{id}/commandes", s.commander},
+		{"GET", "/api/v1/configuration", s.lireConfiguration},
+		{"GET", "/api/v1/journal", s.lireJournal},
+		{"GET", "/api/v1/openapi.yaml", s.lireOpenAPI},
+	}
+}
+
+// Handler construit le routeur HTTP.
+func (s *Serveur) Handler() http.Handler {
+	mux := http.NewServeMux()
+	for _, r := range s.Routes() {
+		mux.Handle(r.Methode+" "+r.Chemin, s.authentifier(r.h))
+	}
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		probleme(w, http.StatusNotFound, "introuvable", "Route inconnue.")
+	})
+	return mux
+}
+
+type cleRecu struct{}
+
+// authentifier refuse toute requête sans jeton valide, sans rien exécuter, et
+// journalise le refus.
+func (s *Serveur) authentifier(h func(http.ResponseWriter, *http.Request, *jeton.Revendications)) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		recu := time.Now()
+		brut, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+		var rev *jeton.Revendications
+		var err error
+		if !ok || brut == "" {
+			err = errors.New("jeton absent")
+		} else {
+			rev, err = s.Jetons.Verifier(strings.TrimSpace(brut))
+		}
+		if err != nil {
+			s.journaliser(journal.Entree{
+				Heure: recu, Type: "securite", Origine: origine(r, nil), Nature: journal.NatureHumain,
+				Action: "requete_refusee " + r.Method + " " + r.URL.Path, Resultat: journal.ResultatRefus, Motif: err.Error(),
+			})
+			w.Header().Set("WWW-Authenticate", `Bearer realm="nestor-ia"`)
+			probleme(w, http.StatusUnauthorized, "non_authentifie", "Jeton absent ou invalide.")
+			return
+		}
+		h(w, r.WithContext(context.WithValue(r.Context(), cleRecu{}, recu)), rev)
+	})
+}
+
+func origine(r *http.Request, rev *jeton.Revendications) journal.Origine {
+	o := journal.Origine{Canal: "locale"}
+	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		o.Adresse = host
+	}
+	if rev != nil {
+		o.Appareil = rev.Appareil
+	}
+	return o
+}
+
+func (s *Serveur) journaliser(e journal.Entree) {
+	if err := s.Journal.Ecrire(e); err != nil {
+		s.Log.Error("écriture du journal impossible", "erreur", err, "action", e.Action)
+	}
+}
+
+// Vues JSON.
+
+type vueEquipement struct {
+	ID            string               `json:"id"`
+	Alias         string               `json:"alias,omitempty"`
+	Nom           string               `json:"nom"`
+	PieceID       string               `json:"pieceId"`
+	Type          modele.Type          `json:"type"`
+	Protocole     string               `json:"protocole"`
+	Capacites     []modele.Capacite    `json:"capacites"`
+	Disponibilite modele.Disponibilite `json:"disponibilite"`
+	Etat          modele.Etat          `json:"etat"`
+	MisAJour      *time.Time           `json:"misAJour,omitempty"`
+}
+
+func (s *Serveur) vue(e modele.Equipement) vueEquipement {
+	inst := s.Pilote.Etat(e.ID)
+	if inst.Etat == nil {
+		inst.Etat = modele.Etat{}
+	}
+	v := vueEquipement{e.ID, e.Alias, e.Nom, e.PieceID, e.Type, e.Protocole, e.Capacites, inst.Disponibilite, inst.Etat, nil}
+	if !inst.MisAJour.IsZero() {
+		t := inst.MisAJour.UTC()
+		v.MisAJour = &t
+	}
+	return v
+}
+
+func (s *Serveur) trouver(id string) (modele.Equipement, bool) {
+	for _, e := range s.Equipements {
+		if e.ID == id {
+			return e, true
+		}
+	}
+	return modele.Equipement{}, false
+}
+
+// Gestionnaires.
+
+func (s *Serveur) listerPieces(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
+	ecrireJSON(w, http.StatusOK, map[string]any{"pieces": s.Pieces})
+}
+
+func (s *Serveur) listerEquipements(w http.ResponseWriter, r *http.Request, _ *jeton.Revendications) {
+	piece := r.URL.Query().Get("pieceId")
+	if piece != "" && !modele.EstUUID(piece) {
+		probleme(w, http.StatusBadRequest, "requete_invalide", "« pieceId » attend un UUID.")
+		return
+	}
+	out := make([]vueEquipement, 0, len(s.Equipements))
+	for _, e := range s.Equipements {
+		if piece == "" || e.PieceID == piece {
+			out = append(out, s.vue(e))
+		}
+	}
+	ecrireJSON(w, http.StatusOK, map[string]any{"equipements": out})
+}
+
+func (s *Serveur) lireEquipement(w http.ResponseWriter, r *http.Request, _ *jeton.Revendications) {
+	e, ok := s.trouver(r.PathValue("id"))
+	if !ok {
+		probleme(w, http.StatusNotFound, "introuvable", "Équipement inconnu.")
+		return
+	}
+	ecrireJSON(w, http.StatusOK, s.vue(e))
+}
+
+type demandeCommande struct {
+	Capacite modele.Capacite `json:"capacite"`
+	Valeur   any             `json:"valeur"`
+}
+
+func (s *Serveur) commander(w http.ResponseWriter, r *http.Request, rev *jeton.Revendications) {
+	recu, _ := r.Context().Value(cleRecu{}).(time.Time)
+	id := r.PathValue("id")
+	entree := journal.Entree{
+		Heure: recu, Type: "commande", Auteur: &journal.Auteur{Sujet: rev.Subject, Role: rev.Role},
+		Origine: origine(r, rev), Nature: journal.NatureHumain, Action: "commande", EquipementID: id,
+	}
+	refuser := func(statut int, motif, detail string) {
+		entree.Resultat, entree.Motif = journal.ResultatRefus, motif
+		if statut >= 500 {
+			entree.Resultat = journal.ResultatEchec
+		}
+		s.journaliser(entree)
+		probleme(w, statut, motif, detail)
+	}
+
+	e, ok := s.trouver(id)
+	if !ok {
+		refuser(http.StatusNotFound, "introuvable", "Équipement inconnu.")
+		return
+	}
+	var d demandeCommande
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&d); err != nil || d.Valeur == nil {
+		refuser(http.StatusBadRequest, "requete_invalide", "Corps attendu : {\"capacite\": ..., \"valeur\": ...}.")
+		return
+	}
+	entree.Capacite, entree.Valeur = string(d.Capacite), d.Valeur
+	if !d.Capacite.Connue() {
+		refuser(http.StatusBadRequest, "requete_invalide", "Capacité inconnue.")
+		return
+	}
+	if !e.Commandable(d.Capacite) {
+		refuser(http.StatusUnprocessableEntity, "capacite_absente", "L'équipement n'a pas cette capacité commandable.")
+		return
+	}
+	v, err := modele.NormaliserValeur(d.Capacite, d.Valeur)
+	if err != nil {
+		refuser(http.StatusUnprocessableEntity, "valeur_invalide", err.Error())
+		return
+	}
+	entree.Valeur = v
+	etat, err := s.Pilote.Commander(r.Context(), e.ID, d.Capacite, v)
+	switch {
+	case errors.Is(err, z2m.ErrInjoignable):
+		refuser(http.StatusServiceUnavailable, "injoignable", "L'équipement est injoignable.")
+		return
+	case errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded):
+		// Le client est parti : ce n'est pas l'équipement qui est en cause.
+		refuser(http.StatusServiceUnavailable, "annulee", "Requête annulée par le client avant l'accusé.")
+		return
+	case errors.Is(err, z2m.ErrRemplacee):
+		refuser(http.StatusConflict, "remplacee", "Une commande plus récente a remplacé celle-ci.")
+		return
+	case errors.Is(err, z2m.ErrSansAccuse):
+		refuser(http.StatusGatewayTimeout, "sans_accuse", "L'équipement n'a pas confirmé la commande.")
+		return
+	case err != nil:
+		refuser(http.StatusServiceUnavailable, "injoignable", "Commande impossible.")
+		s.Log.Error("commande en échec", "equipement", e.ID, "erreur", err)
+		return
+	}
+	delai := float64(time.Since(recu).Microseconds()) / 1000
+	entree.Resultat, entree.DelaiMs = journal.ResultatSucces, &delai
+	s.journaliser(entree)
+	vue := s.vue(e)
+	vue.Etat = etat
+	ecrireJSON(w, http.StatusOK, map[string]any{"equipement": vue, "delaiMs": delai})
+}
+
+func (s *Serveur) lireConfiguration(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
+	ecrireJSON(w, http.StatusOK, map[string]any{"empreinte": s.Config.Empreinte, "fichiers": s.Config.Fichiers})
+}
+
+func (s *Serveur) lireJournal(w http.ResponseWriter, r *http.Request, _ *jeton.Revendications) {
+	n := 50
+	if q := r.URL.Query().Get("limite"); q != "" {
+		v, err := strconv.Atoi(q)
+		if err != nil || v < 1 || v > 500 {
+			probleme(w, http.StatusBadRequest, "requete_invalide", "« limite » attend un entier de 1 à 500.")
+			return
+		}
+		n = v
+	}
+	ecrireJSON(w, http.StatusOK, map[string]any{"entrees": s.Journal.Dernieres(n)})
+}
+
+func (s *Serveur) lireOpenAPI(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
+	w.Header().Set(enTeteContentType, "application/yaml")
+	_, _ = w.Write(OpenAPI)
+}
+
+// Réponses.
+
+func ecrireJSON(w http.ResponseWriter, statut int, v any) {
+	w.Header().Set(enTeteContentType, "application/json")
+	w.WriteHeader(statut)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+// probleme écrit une erreur au format Problem Details (RFC 9457).
+func probleme(w http.ResponseWriter, statut int, motif, detail string) {
+	w.Header().Set(enTeteContentType, "application/problem+json")
+	w.WriteHeader(statut)
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"type": "https://github.com/vzwingma/NestorIA/blob/main/docs/hub/api.md#erreurs", "title": http.StatusText(statut),
+		"status": statut, "motif": motif, "detail": detail,
+	})
+}

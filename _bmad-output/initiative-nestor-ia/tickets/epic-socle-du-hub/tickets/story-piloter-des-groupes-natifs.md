@@ -6,7 +6,7 @@ parent: epic-socle-du-hub
 covers: [E01-REQ-12, E01-REQ-13, E01-REQ-14, E01-REQ-15]
 okrs: [OKR-1]
 invariants: [INV-1, INV-6]
-context: [_bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md, docs/architecture.md]
+context: [_bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md, docs/architecture/architecture.md]
 after: [1]
 refined: true
 hitl: false
@@ -49,4 +49,4 @@ Verify: « Toutes les lumières » éteint les 3 lumières simulées ; une lumi�
 ## References
 
 - parent — _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md, section Requirements
-- architecture — docs/architecture.md, section 2 (famille Groupes)
+- architecture — docs/architecture/architecture.md, section 2 (famille Groupes)

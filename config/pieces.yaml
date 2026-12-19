@@ -1,4 +1,4 @@
-# Pièces de la maison. Modèle et valeurs possibles : docs/modele-donnees.md.
+# Pièces de la maison. Modèle et valeurs possibles : docs/hub/modele-donnees.md.
 # id : UUID immuable (« nestor-ia-hub id » en génère un) ; alias : facultatif.
 pieces:
   - id: 01a28e1d-9f65-79de-990e-9a89139f2dbb

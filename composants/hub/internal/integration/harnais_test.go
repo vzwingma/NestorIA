@@ -1,0 +1,313 @@
+// Package integration teste chaque route de l'API locale contre un hub démarré
+// avec le simulateur et un broker MQTT (E01-REQ-47), et vérifie chaque réponse
+// contre le document OpenAPI (E01-REQ-45).
+//
+// Deux modes :
+//   - interne (par défaut) : broker MQTT, simulateur et hub démarrés dans le
+//     processus de test ;
+//   - externe : NESTOR_IA_URL désigne un hub déjà démarré (binaire), avec
+//     NESTOR_IA_BROKER, NESTOR_IA_DONNEES (dossier de la clé) et NESTOR_IA_HUB_ID.
+//
+// À la fin, toute opération du document OpenAPI non appelée fait échouer la
+// suite : une route sans test d'intégration casse la CI.
+package integration
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"io"
+	"log/slog"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	mqtt "github.com/eclipse/paho.mqtt.golang"
+	"github.com/getkin/kin-openapi/openapi3"
+	"github.com/getkin/kin-openapi/openapi3filter"
+	"github.com/getkin/kin-openapi/routers"
+	"github.com/getkin/kin-openapi/routers/gorillamux"
+	mochi "github.com/mochi-mqtt/server/v2"
+	"github.com/mochi-mqtt/server/v2/hooks/auth"
+	"github.com/mochi-mqtt/server/v2/listeners"
+
+	"github.com/vzwingma/NestorIA/composants/hub/internal/api"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/simulateur"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/z2m"
+)
+
+const dossierConfig = "../../../../config"
+
+var (
+	baseURL   string
+	emetteur  *jeton.Emetteur
+	controle  mqtt.Client
+	doc       *openapi3.T
+	routeur   routers.Router
+	couvertes sync.Map // "METHODE /chemin/{modele}" -> true
+	jetonOK   string
+)
+
+func TestMain(m *testing.M) {
+	flag.Parse()
+	arreter, err := demarrer()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "démarrage impossible :", err)
+		os.Exit(1)
+	}
+	code := m.Run()
+	if code == 0 && flag.Lookup("test.run").Value.String() == "" {
+		if manquantes := operationsNonCouvertes(); len(manquantes) > 0 {
+			fmt.Fprintf(os.Stderr, "routes sans test d'intégration (E01-REQ-47) : %s\n", strings.Join(manquantes, ", "))
+			code = 1
+		}
+	}
+	arreter()
+	os.Exit(code)
+}
+
+func demarrer() (func(), error) {
+	var err error
+	doc, err = openapi3.NewLoader().LoadFromData(api.OpenAPI)
+	if err != nil {
+		return nil, err
+	}
+	if err := doc.Validate(context.Background()); err != nil {
+		return nil, fmt.Errorf("OpenAPI invalide : %w", err)
+	}
+	var arrets []func()
+	arreter := func() {
+		for i := len(arrets) - 1; i >= 0; i-- {
+			arrets[i]()
+		}
+	}
+
+	broker := os.Getenv("NESTOR_IA_BROKER")
+	if url := os.Getenv("NESTOR_IA_URL"); url != "" {
+		baseURL = strings.TrimSuffix(url, "/")
+		cle, err := jeton.Charger(filepath.Join(os.Getenv("NESTOR_IA_DONNEES"), "cle-jetons.pem"))
+		if err != nil {
+			return nil, err
+		}
+		emetteur = &jeton.Emetteur{HubID: envOu("NESTOR_IA_HUB_ID", "hub-maison"), Cle: cle}
+	} else {
+		log := slog.New(slog.NewTextHandler(io.Discard, nil))
+		// Broker MQTT en mémoire.
+		port, err := portLibre()
+		if err != nil {
+			return nil, err
+		}
+		b := mochi.New(&mochi.Options{Logger: log})
+		_ = b.AddHook(new(auth.AllowHook), nil)
+		if err := b.AddListener(listeners.NewTCP(listeners.Config{ID: "t", Address: fmt.Sprintf("127.0.0.1:%d", port)})); err != nil {
+			return nil, err
+		}
+		go func() { _ = b.Serve() }()
+		arrets = append(arrets, func() { _ = b.Close() })
+		broker = fmt.Sprintf("tcp://127.0.0.1:%d", port)
+
+		cfg, err := config.Charger(dossierConfig)
+		if err != nil {
+			return nil, err
+		}
+		var sims []simulateur.Equipement
+		for _, e := range cfg.Equipements {
+			sims = append(sims, simulateur.Equipement{Nom: e.Adresse, Type: e.Type})
+		}
+		sim, err := simulateur.Demarrer(broker, sims, 0, log)
+		if err != nil {
+			arreter()
+			return nil, err
+		}
+		arrets = append(arrets, sim.Arreter)
+		pilote, err := z2m.Nouveau(z2m.Options{Broker: broker, ClientID: "hub-test", DelaiAccuse: 2 * time.Second}, cfg.Equipements, log)
+		if err != nil {
+			arreter()
+			return nil, err
+		}
+		arrets = append(arrets, pilote.Fermer)
+		dir, _ := os.MkdirTemp("", "nestor-ia-test")
+		arrets = append(arrets, func() { _ = os.RemoveAll(dir) })
+		cle, err := jeton.Generer(filepath.Join(dir, "cle.pem"))
+		if err != nil {
+			arreter()
+			return nil, err
+		}
+		emetteur = &jeton.Emetteur{HubID: "hub-test", Cle: cle}
+		jl, _ := journal.Ouvrir("", 1000)
+		srv := &api.Serveur{Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
+		ts := httptest.NewServer(srv.Handler())
+		arrets = append(arrets, ts.Close)
+		baseURL = ts.URL
+	}
+
+	doc.Servers = openapi3.Servers{{URL: baseURL}}
+	if routeur, err = gorillamux.NewRouter(doc); err != nil {
+		arreter()
+		return nil, err
+	}
+	if broker == "" {
+		broker = "tcp://127.0.0.1:1883"
+	}
+	controle = mqtt.NewClient(mqtt.NewClientOptions().AddBroker(broker).SetClientID("nestor-ia-tests-controle"))
+	if tok := controle.Connect(); !tok.WaitTimeout(5*time.Second) || tok.Error() != nil {
+		arreter()
+		return nil, fmt.Errorf("broker de contrôle %s : %v", broker, tok.Error())
+	}
+	arrets = append(arrets, func() { controle.Disconnect(100) })
+	jetonOK, err = emetteur.Emettre(jeton.Demande{Sujet: "admin-test", Role: jeton.RoleAdmin, Appareil: "tests-integration"})
+	if err != nil {
+		arreter()
+		return nil, err
+	}
+	return arreter, nil
+}
+
+func envOu(nom, defaut string) string {
+	if v := os.Getenv(nom); v != "" {
+		return v
+	}
+	return defaut
+}
+
+func portLibre() (int, error) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return 0, err
+	}
+	defer l.Close()
+	return l.Addr().(*net.TCPAddr).Port, nil
+}
+
+// reponse d'un appel à l'API.
+type reponse struct {
+	statut int
+	corps  []byte
+	entete http.Header
+}
+
+func (r reponse) json(t *testing.T) map[string]any {
+	t.Helper()
+	var m map[string]any
+	if err := json.Unmarshal(r.corps, &m); err != nil {
+		t.Fatalf("réponse non JSON (%d) : %s", r.statut, r.corps)
+	}
+	return m
+}
+
+// appeler exécute une requête, vérifie la réponse contre l'OpenAPI et note la
+// route comme couverte. jeton vide = sans en-tête Authorization.
+func appeler(t *testing.T, methode, chemin string, corps any, j string) reponse {
+	t.Helper()
+	var lecteur io.Reader
+	if corps != nil {
+		b, _ := json.Marshal(corps)
+		lecteur = bytes.NewReader(b)
+	}
+	req, _ := http.NewRequest(methode, baseURL+chemin, lecteur)
+	if corps != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if j != "" {
+		req.Header.Set("Authorization", "Bearer "+j)
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	data, _ := io.ReadAll(res.Body)
+	verifierContrat(t, req, res, data)
+	return reponse{res.StatusCode, data, res.Header}
+}
+
+// verifierContrat valide la réponse contre le document OpenAPI (E01-REQ-45).
+func verifierContrat(t *testing.T, req *http.Request, res *http.Response, corps []byte) {
+	t.Helper()
+	route, params, err := routeur.FindRoute(req)
+	if err != nil {
+		t.Fatalf("CONTRAT : %s %s absente du document OpenAPI : %v", req.Method, req.URL.Path, err)
+	}
+	// Un refus d'identité ne prouve pas que la route est testée.
+	if res.StatusCode != http.StatusUnauthorized {
+		couvertes.Store(req.Method+" "+route.Path, true)
+	}
+	in := &openapi3filter.ResponseValidationInput{
+		RequestValidationInput: &openapi3filter.RequestValidationInput{
+			Request: req, PathParams: params, Route: route,
+			Options: &openapi3filter.Options{AuthenticationFunc: openapi3filter.NoopAuthenticationFunc},
+		},
+		Status: res.StatusCode, Header: res.Header, Body: io.NopCloser(bytes.NewReader(corps)),
+		Options: &openapi3filter.Options{IncludeResponseStatus: true, MultiError: true},
+	}
+	if err := openapi3filter.ValidateResponse(context.Background(), in); err != nil {
+		t.Fatalf("CONTRAT : réponse %d de %s %s non conforme à l'OpenAPI : %v\n%s", res.StatusCode, req.Method, req.URL.Path, err, corps)
+	}
+}
+
+func operationsNonCouvertes() []string {
+	var manquantes []string
+	for chemin, item := range doc.Paths.Map() {
+		for methode := range item.Operations() {
+			if _, ok := couvertes.Load(methode + " " + chemin); !ok {
+				manquantes = append(manquantes, methode+" "+chemin)
+			}
+		}
+	}
+	sort.Strings(manquantes)
+	return manquantes
+}
+
+// ecouterSet observe les commandes publiées vers les équipements.
+func ecouterSet(t *testing.T) func() []string {
+	t.Helper()
+	var mu sync.Mutex
+	var recus []string
+	tok := controle.Subscribe("zigbee2mqtt/+/set", 0, func(_ mqtt.Client, m mqtt.Message) {
+		mu.Lock()
+		recus = append(recus, m.Topic())
+		mu.Unlock()
+	})
+	tok.Wait()
+	t.Cleanup(func() { controle.Unsubscribe("zigbee2mqtt/+/set").Wait() })
+	return func() []string {
+		time.Sleep(300 * time.Millisecond)
+		mu.Lock()
+		defer mu.Unlock()
+		return append([]string(nil), recus...)
+	}
+}
+
+func piloterSimulateur(t *testing.T, adresse string, ordre map[string]any) {
+	t.Helper()
+	b, _ := json.Marshal(ordre)
+	if tok := controle.Publish(simulateur.PrefixeControle+"/"+adresse+"/controle", 1, false, b); !tok.WaitTimeout(2*time.Second) || tok.Error() != nil {
+		t.Fatalf("contrôle du simulateur : %v", tok.Error())
+	}
+}
+
+// attendreDispo attend qu'un équipement atteigne la disponibilité voulue.
+func attendreDispo(t *testing.T, id, dispo string) {
+	t.Helper()
+	fin := time.Now().Add(5 * time.Second)
+	for time.Now().Before(fin) {
+		r := appeler(t, "GET", "/api/v1/equipements/"+id, nil, jetonOK)
+		if r.statut == 200 && r.json(t)["disponibilite"] == dispo {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Fatalf("%s n'est pas passé à %s", id, dispo)
+}

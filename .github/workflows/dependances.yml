@@ -1,7 +1,7 @@
 name: Dépendances
 
 # Fusion automatique des mises à jour Dependabot mineures et correctives
-# (INV-9, docs/obsolescence.md), en deux temps :
+# (INV-9, docs/exploitation/obsolescence.md), en deux temps :
 # 1. à l'ouverture de la PR, on la marque « fusion-auto » si c'est une version
 #    mineure ou corrective (les majeures restent à relire à la main) ;
 # 2. quand le workflow Hub a réussi sur cette PR (tests, vulnérabilités, pile

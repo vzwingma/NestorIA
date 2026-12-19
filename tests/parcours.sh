@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Parcours de bout en bout contre la pile Docker démarrée sans internet
-# (deploy/docker-compose.e2e.yml) : tests d'intégration Go en mode externe,
+# (deploy/pi/docker-compose.e2e.yml) : tests d'intégration Go en mode externe,
 # collection Bruno, parcours Playwright (E01-REQ-46, 47, 48).
 # Lancé dans le conteneur « tests » ; dépendances npm déjà installées dans
 # tests/playwright.
@@ -21,7 +21,7 @@ NESTOR_IA_JETON="$("$NESTOR_IA_BIN/nestor-ia-hub" jeton emettre --sujet admin-e2
 export NESTOR_IA_JETON
 
 echo "== Tests d'intégration (hub démarré) =="
-(cd hub/internal/integration && "$NESTOR_IA_BIN/integration.test" -test.count=1)
+(cd composants/hub/internal/integration && "$NESTOR_IA_BIN/integration.test" -test.count=1)
 
 echo "== Collection Bruno =="
 (cd tests/playwright && npm run --silent bruno)

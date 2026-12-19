@@ -8,10 +8,10 @@ invariants: [INV-1, INV-2, INV-3, INV-6, INV-7, INV-11]
 sources:
   - _bmad-output/initiative-nestor-ia/initiative-nestor-ia.md
   - _bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md
-  - docs/architecture.md
-  - docs/adr/0001-langage-go.md
-  - docs/adr/0002-zigbee2mqtt-bascule-unique.md
-  - docs/adr/0004-hub-local-et-plan-de-controle-aws.md
+  - docs/architecture/architecture.md
+  - docs/architecture/adr/0001-langage-go.md
+  - docs/architecture/adr/0002-zigbee2mqtt-bascule-unique.md
+  - docs/architecture/adr/0004-hub-local-et-plan-de-controle-aws.md
 companions: []
 after: []
 refined: true
@@ -22,7 +22,7 @@ risk: high
 
 ## Description
 
-Premier epic de NestorIA (E01) : le hub Go tourne sur le Raspberry Pi 3, porte le modèle d'équipement unifié, les pièces et les groupes natifs, pilote des équipements Zigbee simulés par MQTT et, en transition jusqu'à la bascule E04, les vrais équipements Zigbee par l'API REST de deCONZ ([ADR-0006](../../../../docs/adr/0006-deconz-transitoire.md)), lit la Freebox (présence, connexion internet, TV) et supervise ses équipements et le Pi. Tous les autres epics en dépendent ; il lève aussi le risque mémoire du Pi 3 (1 Go) avant la bascule Zigbee ([PRD, Carte des epics](../../prd-nestor-ia/prd-nestor-ia.md#carte-des-epics), [ADR-0002, étape 3](../../../../docs/adr/0002-zigbee2mqtt-bascule-unique.md)).
+Premier epic de NestorIA (E01) : le hub Go tourne sur le Raspberry Pi 3, porte le modèle d'équipement unifié, les pièces et les groupes natifs, pilote des équipements Zigbee simulés par MQTT et, en transition jusqu'à la bascule E04, les vrais équipements Zigbee par l'API REST de deCONZ ([ADR-0006](../../../../docs/architecture/adr/0006-deconz-transitoire.md)), lit la Freebox (présence, connexion internet, TV) et supervise ses équipements et le Pi. Tous les autres epics en dépendent ; il lève aussi le risque mémoire du Pi 3 (1 Go) avant la bascule Zigbee ([PRD, Carte des epics](../../prd-nestor-ia/prd-nestor-ia.md#carte-des-epics), [ADR-0002, étape 3](../../../../docs/architecture/adr/0002-zigbee2mqtt-bascule-unique.md)).
 
 ## Outcome
 
@@ -157,10 +157,10 @@ Industrialisation :
 
 - parent — _bmad-output/initiative-nestor-ia/initiative-nestor-ia.md, sections Capabilities, Invariants
 - prd — _bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md, sections Noms partagés et interfaces, Parcours (UJ-2, UJ-5, UJ-6), Carte des epics
-- architecture — docs/architecture.md, sections 2 (familles Groupes, Capteurs, Freebox, Zigbee), 4, 7, 8
-- adr — docs/adr/0002-zigbee2mqtt-bascule-unique.md, Plan de migration étape 3
-- adr — docs/adr/0006-deconz-transitoire.md
-- adr — docs/adr/0005-jetons-identite-emis-par-le-hub.md (format des jetons)
+- architecture — docs/architecture/architecture.md, sections 2 (familles Groupes, Capteurs, Freebox, Zigbee), 4, 7, 8
+- adr — docs/architecture/adr/0002-zigbee2mqtt-bascule-unique.md, Plan de migration étape 3
+- adr — docs/architecture/adr/0006-deconz-transitoire.md
+- adr — docs/architecture/adr/0005-jetons-identite-emis-par-le-hub.md (format des jetons)
 - prd — _bmad-output/initiative-nestor-ia/prd-nestor-ia/inventaire-parite.md (équipements, groupes, lumières murales)
 - existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Zigbee_health.lua (seuils de supervision)
 - existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Zigbee_map.lua (carte par pièce et carte technique)
