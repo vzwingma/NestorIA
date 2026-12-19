@@ -29,7 +29,7 @@ sources:
 - [Story seam contracts](#story-seam-contracts) : interface `Pilote`, routes, adresse `deconz`
 - [Data schema and migrations](#data-schema-and-migrations) : YAML, inventaire réel
 - [Component and state flows](#component-and-state-flows) : démarrage, commande, flux coupé
-- [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-9
+- [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-10
 - [Stack](#stack) : dépendance WebSocket
 - [Spine impact and deferred](#spine-impact-and-deferred) : ce qui reste aux autres stories
 - [Assumptions](#assumptions)
@@ -193,6 +193,15 @@ Un événement `added` relance la relecture. Une erreur REST (ressource absente,
 - **Binds:** E01-REQ-46 à 48, vérifications de la story
 - **Prevents:** des tests qui dépendent du vrai deCONZ.
 - **Rule:** `nestor-ia-sim deconz` sert l'API REST et le WebSocket de deCONZ avec des données fixes. Le faux deCONZ journalise chaque requête reçue. Les tests d'intégration démarrent le même code en mémoire.
+
+### AD-10 — Adaptateur deCONZ isolé, retirable d'un bloc [ADOPTED]
+- **Binds:** ADR-0006, OQ-9, exigence de VinZ & Caro du 19/12/2026
+- **Prevents:** du code deCONZ dispersé dans l'API, la configuration ou le modèle, difficile à retirer après la bascule Zigbee2MQTT.
+- **Rule:** Tout le code propre à deCONZ vit dans `hub/internal/deconz/` et `hub/internal/deconz/faux/`.
+- **Rule:** Aucun autre paquet n'importe `deconz`, sauf `cmd/nestor-ia-hub` et `cmd/nestor-ia-sim` pour l'enregistrement.
+- **Rule:** Le paquet `deconz` enregistre son protocole et la validation de son adresse auprès de `config` ; `config` ne connaît pas le format `uniqueid`.
+- **Rule:** Les requêtes Bruno et parcours propres à deCONZ sont dans des sous-dossiers `deconz/`.
+- **Why:** retirer deCONZ revient à supprimer ces dossiers, une ligne d'enregistrement par commande et les entrées `deconz` des YAML. Un test d'architecture (`go list -deps`) vérifie la règle d'import. Le retrait a lieu à l'arrêt de deCONZ, un mois après la bascule (OQ-9), pas à la bascule elle-même.
 
 Vérification : AD-3 seul touche OKR-3. Le hub mesuré en story 1.1 ajoute 6,6 ms au p95 ; le reste dépend de deCONZ, mesuré à 161 ms par Domoticz. Bien (≤ 160 ms) n'est donc pas garanti et se mesure sur le Pi, sur la Prise Veilleuse Bébé, l'équipement de la mesure Domoticz (dit par VinZ & Caro le 19/12/2026) ; Passable (< 500 ms) est tenu. Aucun AD n'ouvre de port entrant ni n'exige internet.
 
