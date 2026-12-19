@@ -12,7 +12,7 @@ Documentation : [modèle de données](../docs/modele-donnees.md), [API locale](.
 |---|---|
 | `cmd/nestoria-hub` | Binaire du hub : `serve`, `config verifier`, `cle generer`, `jeton emettre`, `id`, `version` |
 | `cmd/nestoria-sim` | Simulateur Zigbee2MQTT des équipements dont l'adresse commence par `sim_` |
-| `Dockerfile` | Images `hub` et `sim` (distroless, non root, multi-architecture) |
+| `Dockerfile` | Images `hub` et `sim` (distroless, non root, multi-architecture, avec `config/`) ; contexte = racine du dépôt |
 | `internal/modele` | Capacités communes, types d'équipement, UUID |
 | `internal/config` | Chargement et validation de [`config/`](../config) (YAML strict, fichier et ligne en cas d'erreur) |
 | `internal/z2m` | Adaptateur Zigbee2MQTT (état, disponibilité, niveau mémorisé, commande `/set`, accusé) |

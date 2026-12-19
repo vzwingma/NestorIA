@@ -57,8 +57,8 @@ jobs:
       # images publiées.
       - name: Images
         run: |
-          docker buildx build --load --target hub -t nestoria-hub:e2e hub
-          docker buildx build --load --target sim -t nestoria-sim:e2e hub
+          docker buildx build --load -f hub/Dockerfile --target hub -t nestoria-hub:e2e .
+          docker buildx build --load -f hub/Dockerfile --target sim -t nestoria-sim:e2e .
       - name: Binaires de test
         working-directory: hub
         run: |
@@ -110,7 +110,8 @@ jobs:
         id: hub
         uses: docker/build-push-action@v6
         with:
-          context: hub
+          context: .
+          file: hub/Dockerfile
           target: hub
           platforms: linux/arm64,linux/amd64
           build-args: VERSION=${{ env.VERSION }}
@@ -122,7 +123,8 @@ jobs:
         id: sim
         uses: docker/build-push-action@v6
         with:
-          context: hub
+          context: .
+          file: hub/Dockerfile
           target: sim
           platforms: linux/arm64,linux/amd64
           build-args: VERSION=${{ env.VERSION }}

@@ -12,8 +12,9 @@ services:
   mosquitto:
     image: eclipse-mosquitto:2.0.23@sha256:6a332cc7a8dbe011cbc076180cbb76b37c6f0f55809682ea08e7980ef0112ad9
     restart: unless-stopped
-    volumes:
-      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    configs:
+      - source: mosquitto
+        target: /mosquitto/config/mosquitto.conf
     networks: [nestoria]
 
   hub:
@@ -26,8 +27,9 @@ services:
       NESTORIA_HUB_ID: ${NESTORIA_HUB_ID:-hub-maison}
     ports:
       - "8080:8080" # API locale, réseau de la maison seulement
+    # config/ du dépôt est dans l'image : aucun montage depuis le dépôt,
+    # Portainer Community suffit.
     volumes:
-      - ../config:/config:ro # YAML du dépôt, source de vérité, lecture seule
       - nestoria-donnees:/donnees # clé des jetons, journal
     read_only: true
     cap_drop: [ALL]
@@ -41,12 +43,20 @@ services:
     image: docker.io/vzwingma/nestoria-sim:latest
     restart: unless-stopped
     depends_on: [mosquitto]
-    volumes:
-      - ../config:/config:ro
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     networks: [nestoria]
+
+# Broker MQTT : réseau interne de la pile seulement, aucun port publié (INV-2).
+# Écrit ici plutôt que monté depuis le dépôt (Portainer Community).
+configs:
+  mosquitto:
+    content: |
+      listener 1883 0.0.0.0
+      allow_anonymous true
+      persistence false
+      log_dest stdout
 
 volumes:
   nestoria-donnees:

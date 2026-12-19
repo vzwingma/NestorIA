@@ -17,13 +17,14 @@ commit sur main ─► CI : tests, contrat, pile e2e sans internet
 | `vzwingma/nestoria-sim` | simulateur Zigbee2MQTT (équipements `sim_`) | mêmes étiquettes |
 | `eclipse-mosquitto` | broker MQTT officiel | version et empreinte épinglées |
 
-Construction : [`hub/Dockerfile`](../hub/Dockerfile) (cibles `hub` et `sim`). La CI ne publie que depuis `main`, après les tests et les parcours ; chaque image est signée par cosign avec l'identité du workflow (signature sans clé, stockée à côté de l'image sur Docker Hub) puis vérifiée avant que son empreinte soit écrite dans la pile.
+Construction : [`hub/Dockerfile`](../hub/Dockerfile) (cibles `hub` et `sim`, contexte = racine du dépôt, code Go et `config/`). La CI ne publie que depuis `main`, après les tests et les parcours ; chaque image est signée par cosign avec l'identité du workflow (signature sans clé, stockée à côté de l'image sur Docker Hub) puis vérifiée avant que son empreinte soit écrite dans la pile.
 
 ## Pile
 
 - Trois services : `hub` (conteneur `nestoria-hub`), `mosquitto`, `sim`. Le simulateur quitte la pile du Pi en story 1.5 et reste en CI.
 - Mosquitto n'écoute que sur le réseau interne de la pile ; seul le hub publie le port 8080 sur le réseau de la maison (INV-2).
-- `config/` du dépôt est montée en lecture seule (`../config:/config:ro`) : les YAML restent la source de vérité.
+- `config/` du dépôt est copiée dans les images par la CI (Portainer Community ne monte pas de chemin du dépôt ; décision du 19/12/2026) : les YAML du dépôt restent la source de vérité et sont signés avec le code. Modifier un YAML sur `main` produit une nouvelle image, déployée comme une version du hub (environ 5 minutes).
+- La configuration de Mosquitto est écrite dans la pile (`configs`), sans fichier monté.
 - Volume `nestoria-donnees` : clé des jetons (créée au premier démarrage) et journal.
 - Conteneurs en lecture seule, sans capacité Linux, sans élévation de privilèges.
 - Retour arrière : revenir au commit précédent de `deploy/docker-compose.yml` (revert), Portainer redéploie l'empreinte précédente.
@@ -47,10 +48,9 @@ Portail (NAS) → environnement du Pi (agent) → Stacks → Add stack → **Rep
 | Repository reference | `refs/heads/main` |
 | Compose path | `deploy/docker-compose.yml` |
 | GitOps updates | activé, *Polling* (5 min) ou *Webhook* |
-| Relative path volumes | activé (nécessaire pour monter `config/` et `mosquitto.conf`) |
 | Environment variables | `NESTORIA_HUB_ID=hub-maison` (facultatif) |
 
-Les montages relatifs (`../config`, `./mosquitto.conf`) demandent l'option *Relative path volumes* de Portainer pour les piles Git.
+La pile ne monte aucun chemin du dépôt : Portainer Community suffit.
 
 ### 3. Vérifier
 
@@ -97,7 +97,7 @@ Attendu : 100 confirmations, p95 ≤ 160 ms (OKR-3). Pour comparer avec Domoticz
 La CI démarre la même pile sur un réseau Docker interne, sans sortie vers internet, avec la surcharge [`deploy/docker-compose.e2e.yml`](../deploy/docker-compose.e2e.yml) : un conteneur de tests lance [`tests/parcours.sh`](../tests/parcours.sh) (intégration Go, Bruno, Playwright) contre les images construites par le même Dockerfile. En local :
 
 ```bash
-docker build --target hub -t nestoria-hub:e2e hub && docker build --target sim -t nestoria-sim:e2e hub
+docker build -f hub/Dockerfile --target hub -t nestoria-hub:e2e . && docker build -f hub/Dockerfile --target sim -t nestoria-sim:e2e .
 (cd hub && CGO_ENABLED=0 go build -o /tmp/bin-e2e/ ./cmd/nestoria-hub \
   && CGO_ENABLED=0 go test -c -o /tmp/bin-e2e/integration.test ./internal/integration)
 (cd tests/playwright && npm ci)

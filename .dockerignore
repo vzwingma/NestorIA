@@ -1,0 +1,9 @@
+# Contexte des images (hub/Dockerfile) : seulement le code Go et la configuration.
+*
+!hub/go.mod
+!hub/go.sum
+!hub/cmd/
+!hub/internal/
+!config/
+hub/internal/integration/
+**/*_test.go
