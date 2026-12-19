@@ -27,7 +27,7 @@ Application domotique familiale qui remplace Domoticz : un hub local en Go (`hub
 - Après une modification de `config/`, lancez `go run ./cmd/nestor-ia-hub config verifier --config ../config` depuis `hub/` ; la CI le fait aussi.
 - Les parcours de bout en bout ne tournent que dans la pile Docker sans internet : suivez `docs/deploiement.md#tests-de-bout-en-bout` ; `tests/parcours.sh` échoue volontairement si internet est joignable.
 - BMAD : recréez `_bmad/custom/config.user.toml` (ignoré par git) avec `[core]` puis `active_initiative = "initiative-nestor-ia"` au début de chaque session.
-- BMAD : `_bmad/method` n'est pas installé dans le dépôt ; lancez `tickets.py` depuis le plugin (`<plugin>/bmad-method/skills/bmod-method/scripts/tickets.py --project-root <dépôt>`).
+- BMAD : lancez les scripts de la méthode par `uv run _bmad/method/scripts/tickets.py --project-root .` (de même `spec_lint.py`), pas avec `python` directement.
 
 ## Conventions that differ from defaults
 
