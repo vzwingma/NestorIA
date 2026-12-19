@@ -1,0 +1,19 @@
+meta {
+  name: Lire le document OpenAPI
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/openapi.yaml
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 200
+}

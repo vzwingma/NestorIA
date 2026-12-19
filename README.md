@@ -9,6 +9,21 @@ Application domotique familiale qui remplace Domoticz : un hub local en Go pilot
 - [Cahier des besoins (PRD)](_bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md) : prêt à découper en epics.
 - [Architecture cible](docs/architecture.md) : document de référence, point d'entrée de la méthode BMAD.
 - [Décisions d'architecture (ADR)](docs/adr/README.md)
+- [Hub local (Go)](hub/README.md) : code, simulateur, règles de développement.
+- [Modèle de données](docs/modele-donnees.md) : pièces, équipements, groupes, capacités et valeurs possibles.
+- [API locale](docs/api.md) : routes, commandes, erreurs, journal.
+- [Déploiement](docs/deploiement.md) : images Docker Hub signées, pile Portainer sur le Raspberry Pi.
+
+## Arborescence
+
+| Dossier | Contenu |
+|---|---|
+| `hub/` | code Go du hub et du simulateur, `Dockerfile`, contrat OpenAPI |
+| `config/` | pièces et équipements de la maison (YAML, source de vérité) |
+| `deploy/` | pile Docker pour Portainer |
+| `tests/` | [collection Bruno](tests/bruno/), [parcours Playwright](tests/playwright/), `parcours.sh` (e2e) |
+| `outils/` | mesures de latence (hub, Domoticz) |
+| `docs/` | architecture, ADR, modèle, API, déploiement |
 
 ## Nommage
 

@@ -1,0 +1,19 @@
+meta {
+  name: Lire le journal
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/journal?limite=20
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 200
+}

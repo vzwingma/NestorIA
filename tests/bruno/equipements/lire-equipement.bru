@@ -1,0 +1,19 @@
+meta {
+  name: Lire la lumière du salon
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/equipements/01a28e1d-9f6a-7b74-b2cd-02d7616c5602
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 200
+}

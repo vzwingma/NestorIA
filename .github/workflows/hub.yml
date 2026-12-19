@@ -1,0 +1,162 @@
+name: Hub
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_HUB: docker.io/vzwingma/nestoria-hub
+  IMAGE_SIM: docker.io/vzwingma/nestoria-sim
+
+jobs:
+  tests:
+    name: Tests unitaires, intégration et contrat OpenAPI
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: hub
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: hub/go.mod
+          cache-dependency-path: hub/go.sum
+      - name: Format
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - name: Vet
+        run: go vet ./...
+      # Routes ↔ OpenAPI ↔ Bruno, réponses validées contre l'OpenAPI, chaque
+      # route couverte par un test d'intégration (E01-REQ-44 à 47).
+      - name: Tests
+        run: go test -race -count=1 ./...
+      - name: Configuration du dépôt
+        run: go run ./cmd/nestoria-hub config verifier --config ../config
+
+  e2e:
+    name: Pile Docker sans internet (intégration, Bruno, Playwright)
+    runs-on: ubuntu-latest
+    needs: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: hub/go.mod
+          cache-dependency-path: hub/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/playwright/package-lock.json
+      - uses: docker/setup-buildx-action@v3
+      # Les images testées sont construites par le même Dockerfile que les
+      # images publiées.
+      - name: Images
+        run: |
+          docker buildx build --load -f hub/Dockerfile --target hub -t nestoria-hub:e2e .
+          docker buildx build --load -f hub/Dockerfile --target sim -t nestoria-sim:e2e .
+      - name: Binaires de test
+        working-directory: hub
+        run: |
+          CGO_ENABLED=0 go build -o "$RUNNER_TEMP/bin/" ./cmd/nestoria-hub
+          CGO_ENABLED=0 go test -c -o "$RUNNER_TEMP/bin/integration.test" ./internal/integration
+      - name: Dépendances npm
+        working-directory: tests/playwright
+        run: npm ci
+      # E01-REQ-11, INV-1 : réseau Docker interne, sans sortie vers internet
+      # (tests/parcours.sh le vérifie).
+      - name: Parcours
+        env:
+          NESTORIA_BIN_TESTS: ${{ runner.temp }}/bin
+        run: |
+          docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.e2e.yml \
+            up --abort-on-container-exit --exit-code-from tests
+      - name: Journaux de la pile
+        if: failure()
+        env:
+          NESTORIA_BIN_TESTS: ${{ runner.temp }}/bin
+        run: docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.e2e.yml logs hub sim mosquitto
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: rapport-playwright
+          path: tests/playwright/playwright-report
+          retention-days: 14
+
+  publication:
+    name: Images signées sur Docker Hub, empreintes dans la pile
+    runs-on: ubuntu-latest
+    needs: [tests, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write # commit des empreintes dans deploy/docker-compose.yml
+      id-token: write # signature cosign sans clé (identité OIDC du workflow)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: sigstore/cosign-installer@v3
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_UTILISATEUR }}
+          password: ${{ secrets.DOCKERHUB_JETON }}
+      - name: Version
+        run: echo "VERSION=0.1.0-$(date -u +%Y%m%d)-${GITHUB_SHA::8}" >> "$GITHUB_ENV"
+      - name: Image du hub
+        id: hub
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: hub/Dockerfile
+          target: hub
+          platforms: linux/arm64,linux/amd64
+          build-args: VERSION=${{ env.VERSION }}
+          tags: ${{ env.IMAGE_HUB }}:${{ env.VERSION }},${{ env.IMAGE_HUB }}:latest
+          push: true
+          provenance: true
+          sbom: true
+      - name: Image du simulateur
+        id: sim
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: hub/Dockerfile
+          target: sim
+          platforms: linux/arm64,linux/amd64
+          build-args: VERSION=${{ env.VERSION }}
+          tags: ${{ env.IMAGE_SIM }}:${{ env.VERSION }},${{ env.IMAGE_SIM }}:latest
+          push: true
+          provenance: true
+          sbom: true
+      # INV-7 : pas d'image déployable sans signature. La signature est liée
+      # à l'empreinte et à l'identité de ce workflow ; vérification :
+      # deploy/README.md.
+      - name: Signature
+        env:
+          HUB: ${{ env.IMAGE_HUB }}@${{ steps.hub.outputs.digest }}
+          SIM: ${{ env.IMAGE_SIM }}@${{ steps.sim.outputs.digest }}
+        run: |
+          cosign sign --yes "$HUB"
+          cosign sign --yes "$SIM"
+          ID="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/hub.yml@refs/heads/main"
+          for img in "$HUB" "$SIM"; do
+            cosign verify "$img" --certificate-identity "$ID" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+          done
+      # Portainer suit main : le commit des empreintes déclenche le déploiement
+      # de ces images exactes sur le Pi.
+      - name: Empreintes dans la pile
+        env:
+          HUB: ${{ env.IMAGE_HUB }}:${{ env.VERSION }}@${{ steps.hub.outputs.digest }}
+          SIM: ${{ env.IMAGE_SIM }}:${{ env.VERSION }}@${{ steps.sim.outputs.digest }}
+        run: |
+          sed -i -E "s#image: ${IMAGE_HUB}[:@].*#image: ${HUB}#; s#image: ${IMAGE_SIM}[:@].*#image: ${SIM}#" deploy/docker-compose.yml
+          git diff --stat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "deploy: images ${VERSION} [skip ci]"
+          git push origin HEAD:main

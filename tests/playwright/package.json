@@ -1,0 +1,13 @@
+{
+  "name": "nestoria-e2e",
+  "private": true,
+  "description": "Parcours Playwright (E01-REQ-48) et collection Bruno (E01-REQ-46) contre un hub démarré",
+  "scripts": {
+    "test": "playwright test",
+    "bruno": "cd ../bruno && bru run --env local --env-var baseUrl=$NESTORIA_URL --env-var jeton=$NESTORIA_JETON"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@usebruno/cli": "4.4.0"
+  }
+}
