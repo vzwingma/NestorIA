@@ -1,7 +1,7 @@
 ---
 title: "NestorIA : cahier des besoins (PRD)"
 template: prd
-status: draft
+status: final
 stakes: usage personnel / familial
 created: "2026-12-19"
 updated: "2026-12-19"
@@ -16,7 +16,7 @@ sources:
 
 # NestorIA : cahier des besoins (PRD)
 
-> Brouillon en cours de cadrage avec VinZ & Caro. Les éléments marqués `[HYPOTHÈSE : ...]` ne sont pas encore validés.
+> Prêt à découper en epics (19/12/2026). Les décisions reportées sont listées en fin de document.
 
 ## Table des matières
 
@@ -31,8 +31,6 @@ sources:
 - [Décisions reportées et risques](#décisions-reportées-et-risques)
 
 ## Problème et utilisateurs
-<!-- open -->
-
 **Lecteurs** : la famille (décisions produit), les agents BMAD (architecte, PO, développeurs) qui découperont ce document en epics et stories. Il s'appuie sur l'[architecture cible](../../../docs/architecture.md) et ses [ADR](../../../docs/adr/README.md), et sur l'existant documenté dans [vzwingma/domotique](https://github.com/vzwingma/domotique).
 
 **Problème** : la maison est pilotée par Domoticz et 5 briques sur 3 machines (~20 équipements, 56 métriques, 32 scripts dzVents). C'est trop de composants, une ergonomie médiocre sur mobile, des scripts Lua difficiles à maintenir, des groupes simulés par des dispositifs virtuels, un port ouvert sur la Freebox, et aucune IA.
@@ -85,8 +83,6 @@ Passable = seuil minimal pour basculer (en dessous, on garde Domoticz) ; Bien = 
 Seuils validés par VinZ & Caro le 19/12/2026.
 
 ## Périmètre et non-objectifs
-<!-- open -->
-
 **Dans le périmètre** :
 - Les types d'équipements actuels, sans extension : volets, lumières, thermostats, capteurs de température et d'humidité, capteurs d'ouverture.
 - Tous les scénarios actuels continuent de vivre ; ils pourront être adaptés, voire modifiés, après analyse de l'usage par l'IA.
@@ -96,7 +92,7 @@ Seuils validés par VinZ & Caro le 19/12/2026.
 
 **Plus tard** : nouveaux types d'équipements (ce qui les fera entrer : un besoin concret après la bascule) ; rôle enfant actif ; iOS.
 
-**Jamais** `[HYPOTHÈSE : à confirmer]` : produit pour d'autres foyers ou multi-logement ; plateforme domotique généraliste.
+**Jamais** (à confirmer, OQ-6) : produit pour d'autres foyers ou multi-logement ; plateforme domotique généraliste.
 
 **Ce qui change par rapport à Domoticz** :
 
@@ -105,9 +101,7 @@ Seuils validés par VinZ & Caro le 19/12/2026.
 | Équipements Zigbee, box Tydom, Freebox, Linky (Conso API) | deCONZ → Zigbee2MQTT ; scripts Lua → règles déclarées ; groupes virtuels → groupes natifs ; CallMeBot → Signal ; carte Zigbee par pièce et carte technique → supervision intégrée | Application Android/web avec tableau de bord par pièce, IA, pass invité, accès distant sans port ouvert | Les fonctionnalités utilisées et les règles de pilotage de tous les équipements |
 
 ## Invariants
-<!-- open -->
-
-Vos règles absolues : « même sans internet, cela doit fonctionner en local » ; « jamais de possibilité d'attaque cyber » ; « une industrialisation du développement / déploiement et surtout gestion d'obsolescence ». Traduites en règles vérifiables (formulation à valider) :
+Vos règles absolues : « même sans internet, cela doit fonctionner en local » ; « jamais de possibilité d'attaque cyber » ; « une industrialisation du développement / déploiement et surtout gestion d'obsolescence ». Traduites en règles vérifiables (validées le 19/12/2026) :
 
 - **INV-1 — Local d'abord :** Le hub shall exécuter chaque commande locale, chaque règle et chaque scénario sans accès à internet.
 - **INV-2 — Aucun port entrant :** Le domicile shall n'exposer aucun port entrant sur internet.
@@ -117,13 +111,11 @@ Vos règles absolues : « même sans internet, cela doit fonctionner en local »
 - **INV-6 — Journal complet :** Le hub shall journaliser chaque commande avec son auteur, son origine et sa nature (humain ou IA).
 - **INV-7 — Déploiement industrialisé :** Le hub shall exécuter uniquement des versions construites, testées et signées par la CI.
 - **INV-8 — Retour arrière :** IF une nouvelle version échoue à son contrôle de démarrage, THEN le hub shall revenir à la version précédente.
-- **INV-9 — Gestion de l'obsolescence :** IF un composant (système, Zigbee2MQTT, firmware, bibliothèque) a une vulnérabilité connue ou n'est plus maintenu, THEN NestorIA shall le signaler aux administrateurs. `[HYPOTHÈSE : délai de signalement 7 jours]`
+- **INV-9 — Gestion de l'obsolescence :** IF un composant (système, Zigbee2MQTT, firmware, bibliothèque) a une vulnérabilité connue ou n'est plus maintenu, THEN NestorIA shall le signaler aux administrateurs. sous 7 jours.
 - **INV-10 — Invité présent :** WHILE un pass invité est actif, le hub shall refuser le passage en mode Absent.
 - **INV-11 — Règles critiques déterministes :** Le hub shall exécuter les règles et scénarios sans dépendre d'une décision de l'agent IA.
 
 ## Noms partagés et interfaces
-<!-- open -->
-
 Proposition, à corriger : les notions que plusieurs epics manipulent. Le **hub** détient l'état de référence ; le cloud en garde une copie et l'historique.
 
 | Nom | Ce que c'est | États principaux | Détenu par |
@@ -163,11 +155,10 @@ stateDiagram-v2
 | API Anthropic | Requêtes de l'agent IA | Anthropic |
 | Signal (signal-cli) | Messages entrants et sortants | Projet signal-cli (non officiel) |
 | calendrier.api.gouv.fr | Jours fériés | État |
+| Calendrier familial | Événements (vacances, absences) lus par l'IA pour proposer un mode | Fournisseur à choisir (OQ-5) |
 | AWS (IoT Core, Cognito, S3) | État, commandes distantes, identités, historique | AWS |
 
 ## Parcours
-<!-- open -->
-
 Tirés des scripts dzVents (lecture validée par VinZ & Caro le 19/12/2026) et de [docs/ARCHITECTURE.md](https://github.com/vzwingma/domotique/blob/master/docs/ARCHITECTURE.md#3-orchestration-des-scènes--cycle-journalier) du dépôt domotique, **à valider**. Deux états pilotent tout : la **présence** (Présents / Absents, d'après les téléphones sur la Freebox) et le **mode du domicile** (Normal / Été / Vacances, choisi par un administrateur). Les niveaux de volets et consignes sont des paramètres par combinaison (ex. consigne matin « présent » ou « absent »).
 
 ```mermaid
@@ -193,7 +184,7 @@ Les jours fériés suivent les horaires du week-end (calendrier officiel chargé
 3. Un téléphone revient : retour en Présents, la phase en cours est rejouée ; si c'est la soirée, les lampes du salon s'allument.
 
 **UJ-3 — Vacances et été** (E03, E06) :
-1. Un administrateur passe en mode Vacances ou Été ; notification.
+1. Un administrateur passe en mode Vacances ou Été ; notification. Plus tard, l'IA peut le proposer d'après le calendrier, avec confirmation : « Vacances scolaires » au calendrier ne veut pas dire vacances à la maison (une semaine peut rester normale, travail compris).
 2. Vacances, absents : volets du salon et de la chambre parentale ouverts à 10h au niveau vacances, chambre de l'enfant non pilotée. Présents : comme en mode Normal.
 3. Été : ouverture limitée (chaleur) ; la chambre de l'enfant n'est jamais plus ouverte qu'elle ne l'est ; fermeture du soir au niveau été.
 4. Retour en Normal : la phase en cours est rejouée, consigne journée.
@@ -211,8 +202,6 @@ Les jours fériés suivent les horaires du week-end (calendrier officiel chargé
 **UJ-9 — Suggestion de l'IA** (E10) : « vous fermez les volets vers 21 h chaque soir : je l'automatise ? » ; l'administrateur accepte, la règle entre dans le hub.
 
 ## Matrice des capacités
-<!-- open -->
-
 | ID | Capacité | Epics | OKR |
 |---|---|---|---|
 | CAP-1 | **Modèle d'équipement et groupes** : un seul modèle pour tous les équipements, pièces et groupes natifs | E01, E02, E04 | OKR-1, OKR-3 |
@@ -228,9 +217,7 @@ Les jours fériés suivent les horaires du week-end (calendrier officiel chargé
 | CAP-11 | **Exploitation** : CI signée, retour arrière, sauvegardes, suivi de l'obsolescence | E01, E12 | OKR-2 |
 
 ## Carte des epics
-<!-- open -->
-
-Découpage jugé correct « pour l'instant » par VinZ & Caro (19/12/2026), à finaliser après les invariants et les parcours.
+Découpage validé par VinZ & Caro le 19/12/2026. **Premier epic : E01, le socle du hub**, car tous les autres en dépendent ; il mesure aussi la mémoire du Raspberry Pi 3. **Epic le moins sûr : E10, suggestions et anticipation** : à garder fin jusqu'à son lancement, et à démarrer par une expérience courte.
 
 | Epic | Ce qu'on peut voir marcher à la fin |
 |---|---|
@@ -251,17 +238,18 @@ Découpage jugé correct « pour l'instant » par VinZ & Caro (19/12/2026), à f
 - E04 / E06 : « renforcer la supervision des équipements techniques et du statut des capteurs eux-mêmes (cf. la Zigbee map et la Zigbee map technique) et l'écran mesure ».
 - E06 : « améliorer le tableau de bord et le rendu par pièces ».
 - E03 : horaires et actions adaptés à la saison (lever du soleil été / hiver ; préparation chauffage : chauffe-eau en été, chauffage en hiver) ; « être sûr que tout est éteint à partir de 1h ».
+- E10 : mode Vacances / Été proposé par l'IA à partir du calendrier, toujours confirmé par un administrateur (« le calendrier indique "Vacances scolaires", sauf qu'on est encore présents et au travail et donc une des semaines est normale, alors que l'autre est réellement des vacances »).
 - E03 / E10 : « les scénarios doivent continuer à vivre (peut-être à adapter, voire à modifier après analyse de l'usage par l'IA) ».
 
 ## Décisions reportées et risques
-<!-- open -->
-
 | Id | Question | Qui tranche | Pour quand |
 |---|---|---|---|
 | OQ-1 | **Numéro Signal** : numéro dédié au compte maison | VinZ & Caro | Avant E11 |
 | OQ-2 | **Paramètres des scénarios** : niveaux de volets, consignes, horaires, dispositifs virtuels | Epic E03 (inventaire) | Avant E03 |
 | OQ-3 | **Autres usages de l'API Freebox** (au-delà de la présence, de la connexion et de la TV joignable) : à proposer plus tard | E12 ou après la bascule | Après E06 |
 | OQ-4 | **Règle de saisonnalité** : bascule été / hiver par date, par température extérieure ou par durée du jour | E03 | Avant E03 |
+| OQ-5 | **Calendrier familial** : lequel, et quels événements comptent pour proposer un mode | VinZ & Caro, avec E10 | Avant E10 |
+| OQ-6 | **Non-objectifs définitifs** : confirmer « jamais multi-logement ni plateforme généraliste » | VinZ & Caro | Avant E06 |
 
 **Risques pour l'ensemble** :
 
