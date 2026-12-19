@@ -33,9 +33,35 @@ jobs:
       # Routes ↔ OpenAPI ↔ Bruno, réponses validées contre l'OpenAPI, chaque
       # route couverte par un test d'intégration (E01-REQ-44 à 47).
       - name: Tests
-        run: go test -race -count=1 ./...
+        run: go test -race -count=1 -coverpkg=./... -coverprofile=coverage.out ./...
       - name: Configuration du dépôt
         run: go run ./cmd/nestor-ia-hub config verifier --config ../config
+      - uses: actions/upload-artifact@v4
+        with:
+          name: couverture-go
+          path: hub/coverage.out
+          retention-days: 7
+
+  # Analyse SonarQube Cloud (organisation vzwingma-github), couverture Go
+  # comprise. Le secret SONAR_TOKEN n'est pas transmis aux PR de forks : on
+  # n'y lance pas l'analyse. Non bloquant pour la publication.
+  qualite:
+    name: Analyse SonarQube Cloud
+    runs-on: ubuntu-latest
+    needs: tests
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # historique complet : nouveau code et blame
+      - uses: actions/download-artifact@v4
+        with:
+          name: couverture-go
+          path: hub
+      - name: Analyse
+        uses: SonarSource/sonarqube-scan-action@v9
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   e2e:
     name: Pile Docker sans internet (intégration, Bruno, Playwright)
