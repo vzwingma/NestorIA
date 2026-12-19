@@ -33,7 +33,7 @@ Les administrateurs pilotent en local, sans internet, les équipements Zigbee (s
 | ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Stories |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | OKR-1 | Part des équipements, groupes et règles Domoticz reproduits et testés | 0 % | 100 % | Passable + 0 régression | Bien + simplification IA | Inventaire coché ; E01 couvre les familles Groupes, Capteurs, Freebox, Zigbee (supervision) | S1, S2, S3, S4 |
-| OKR-3 | Délai appui → action en local (p95) | Non mesuré | < 500 ms | < 300 ms | < 150 ms | Horodatage commande → accusé, relevé par le hub | S1 |
+| OKR-3 | Délai appui → action en local (p95) | Domoticz : médiane 110 ms, p95 161 ms (19/12/2026) | < 500 ms | < 300 ms | < 150 ms | Horodatage commande → accusé, relevé par le hub | S1 |
 | OKR-5 | Délai de signalement d'un équipement muet, injoignable, à pile ou lien faible | Contrôle quotidien (Zigbee_health, 13h50) | Sous 24 h | Sous 1 h | Pile avant 20 % | Pannes provoquées sur le simulateur et sur deCONZ, journal des alertes | S3, S4 |
 
 ## Invariants
@@ -176,7 +176,7 @@ Industrialisation :
 - Decision: 2026-12-19 (revue du PRD) — trois catégories : équipements, mesures techniques, statuts ; température et humidité regroupées en mesure de pièce ; pression des capteurs non reprise.
 - Decision: 2026-12-19 (revue du PRD, OQ-9) — si la bascule Zigbee échoue, le hub revient à deCONZ par son API REST : l'adaptateur deCONZ de la story 5 est conservé après E04.
 - Decision: 2026-12-19 (VinZ & Caro) — le NAS de sauvegarde est un élément important du domicile : alerte quand il ne répond plus (E01-REQ-56).
-- Decision: 2026-12-19 (VinZ & Caro) — la latence actuelle de Domoticz (OQ-8) est mesurée par VinZ avant la fin de la story 1, pour ancrer OKR-3.
+- Decision: 2026-12-19 (VinZ) — latence actuelle de Domoticz mesurée (OQ-8, script scripts/mesure_latence_domoticz.py) : médiane 110 ms, p95 161 ms sur une lampe Zigbee ; la même mesure sera refaite sur le hub en story 5.
 - Decision: 2026-12-19 (VinZ & Caro) — découpage validé.
 - Decision: 2026-12-19 (VinZ & Caro) — TV injoignable : aucune alerte, seulement un statut dans la supervision.
 - Decision: 2026-12-19 (VinZ & Caro) — mémoire : hub et Mosquitto mesurés pour de vrai à côté de deCONZ ; la mémoire de deCONZ sert d'approximation de Zigbee2MQTT.

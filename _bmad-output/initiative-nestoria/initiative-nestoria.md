@@ -27,8 +27,8 @@ Seuils validés par VinZ & Caro le 19/12/2026 ; détail des mesures dans le [PRD
 | ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Children |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | OKR-1 | Part des équipements, groupes et règles Domoticz reproduits et testés dans le hub | 0 % | 100 % des équipements et règles des 9 familles | Passable + aucune régression en 2 semaines d'observation | Bien + scénarios simplifiés par l'IA | Inventaire coché, relu à la bascule Zigbee puis à l'arrêt de Domoticz | E01, E02, E03, E04 |
-| OKR-2 | Déclenchements de règles exécutés à l'heure, sans erreur | Inconnu | ≥ 99 % | ≥ 99,5 % | ≥ 99,9 % | Journal du hub, bilan hebdomadaire | E03, E12 |
-| OKR-3 | Délai appui → action (p95), local / distant | Non mesuré | < 500 ms / < 2 s | < 300 ms / < 1 s | < 150 ms / < 500 ms | Horodatage commande → accusé, relevé mensuel | E01, E05, E06 |
+| OKR-2 | Déclenchements de règles exécutés à l'heure (tolérance ±30 s), sans erreur | Inconnu | ≥ 99 % | ≥ 99,5 % | ≥ 99,9 % | Journal du hub, bilan hebdomadaire | E03, E12 |
+| OKR-3 | Délai appui → action (p95), local / distant | Local, Domoticz : médiane 110 ms, p95 161 ms (lampe Zigbee, 20 essais, 19/12/2026) ; distant : non mesuré | < 500 ms / < 2 s | < 300 ms / < 1 s | < 150 ms / < 500 ms | Horodatage commande → accusé, relevé mensuel | E01, E05, E06 |
 | OKR-4 | Réouvertures de Domoticz après la bascule | — | ≤ 2 en 2 semaines | 0 | Domoticz supprimé 1 mois après | Constat de la famille | E06, E12 |
 | OKR-5 | Délai de signalement d'un équipement muet, injoignable, à pile ou lien faible | Contrôle dzVents quotidien | 100 % sous 24 h | 100 % sous 1 h | Pile annoncée avant 20 %, lien faible avant la perte | Pannes provoquées en test, journal des alertes | E01, E04, E06 |
 | OKR-6 | Demandes en langage naturel exécutées sans reformulation | — | ≥ 85 % | ≥ 95 % | ≥ 98 % | Journal IA, relu chaque mois | E09, E11 |
@@ -90,6 +90,6 @@ Contre-mesures : coût AWS + IA ≤ 5 €/mois ; ≤ 3 notifications non sollici
 
 - Decision: 2026-12-19 — les 12 epics et leurs dépendances sont repris tels quels de la carte des epics du PRD (colonne « Dépend de », revue du 19/12/2026).
 - Decision: 2026-12-19 (revue du PRD) — OQ-4, 5, 6, 7, 9, 10, 11, 13, 14, 15, 16, 17 tranchées ; voir le PRD, section Décisions reportées et risques. Trois catégories : équipements, mesures techniques, statuts.
-- Decision: 2026-12-19 (VinZ & Caro) — OQ-8 : latence actuelle de Domoticz mesurée par VinZ avant la fin de la story 1 d'E01 ; tolérance « à l'heure » d'OKR-2 à fixer avant E03.
-- Open question: OQ-2 (paramètres des scénarios, avant E03), OQ-12 (délai de confirmation IA, avant E09), OQ-1 (numéro Signal, avant E11), OQ-3 (laissé ouvert).
+- Decision: 2026-12-19 (VinZ & Caro) — OQ-8 clos : Domoticz en local, médiane 110 ms, p95 161 ms ; tolérance « à l'heure » d'OKR-2 : ±30 s ; latence à distance mesurée à la recette d'E05.
+- Open question: OQ-2 (paramètres des scénarios, avant E03), OQ-1 (numéro Signal, avant E11), OQ-3 (laissé ouvert).
 - Decision: 2026-12-19 (VinZ & Caro) — règle de développement pour tous les epics : l'API est documentée en OpenAPI ; chaque route a sa requête Bruno (`.bru`) écrite pendant le développement, ses tests d'intégration d'API et des parcours Playwright (API, puis interface dès E06).
