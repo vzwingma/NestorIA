@@ -33,7 +33,7 @@ sources:
 ## Problème et utilisateurs
 <!-- open -->
 
-**Lecteurs** : la famille (décisions produit), les agents BMAD (architecte, PO, développeurs) qui découperont ce document en epics et stories. Il s'appuie sur l'[architecture cible](architecture.md) et ses [ADR](adr/README.md), et sur l'existant documenté dans [vzwingma/domotique](https://github.com/vzwingma/domotique).
+**Lecteurs** : la famille (décisions produit), les agents BMAD (architecte, PO, développeurs) qui découperont ce document en epics et stories. Il s'appuie sur l'[architecture cible](../../../docs/architecture.md) et ses [ADR](../../../docs/adr/README.md), et sur l'existant documenté dans [vzwingma/domotique](https://github.com/vzwingma/domotique).
 
 **Problème** : la maison est pilotée par Domoticz et 5 briques sur 3 machines (~20 équipements, 56 métriques, 32 scripts dzVents). C'est trop de composants, une ergonomie médiocre sur mobile, des scripts Lua difficiles à maintenir, des groupes simulés par des dispositifs virtuels, un port ouvert sur la Freebox, et aucune IA.
 
@@ -57,7 +57,7 @@ _À définir avec vous : ce que la livraison doit prouver, et comment on le mesu
 ## Périmètre et non-objectifs
 <!-- open -->
 
-**Dans le périmètre (proposé)** : remplacement complet de Domoticz, à fonctionnalités au moins égales (les 9 familles de scripts), puis l'application, l'accès distant, l'IA et Signal, selon la feuille de route en 4 phases de l'[architecture](architecture.md#10-feuille-de-route).
+**Dans le périmètre (proposé)** : remplacement complet de Domoticz, à fonctionnalités au moins égales (les 9 familles de scripts), puis l'application, l'accès distant, l'IA et Signal, selon la feuille de route en 4 phases de l'[architecture](../../../docs/architecture.md#10-feuille-de-route).
 
 **Plus tard** : _à préciser_.
 
