@@ -24,7 +24,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version-file: hub/go.mod
+          # Dernier correctif de la 1.26 (go.mod ne fixe que le minimum) :
+          # bibliothèque standard à jour pour govulncheck.
+          go-version: "1.26.x"
+          check-latest: true
           cache-dependency-path: hub/go.sum
       - name: Format
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
@@ -79,7 +82,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version-file: hub/go.mod
+          # Dernier correctif de la 1.26 (go.mod ne fixe que le minimum) :
+          # bibliothèque standard à jour pour govulncheck.
+          go-version: "1.26.x"
+          check-latest: true
           cache-dependency-path: hub/go.sum
       - uses: actions/setup-node@v4
         with:
