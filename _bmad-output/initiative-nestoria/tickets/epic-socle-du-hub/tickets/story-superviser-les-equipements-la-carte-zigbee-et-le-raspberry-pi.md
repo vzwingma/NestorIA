@@ -3,7 +3,7 @@ id: 4
 type: story
 title: "Superviser les équipements, la carte Zigbee et le Raspberry Pi"
 parent: epic-socle-du-hub
-covers: [E01-REQ-25, E01-REQ-26, E01-REQ-27, E01-REQ-28, E01-REQ-29, E01-REQ-30, E01-REQ-31, E01-REQ-37, E01-REQ-40, E01-REQ-41, E01-REQ-42, E01-REQ-43, E01-REQ-50, E01-REQ-53, E01-REQ-55]
+covers: [E01-REQ-25, E01-REQ-26, E01-REQ-27, E01-REQ-28, E01-REQ-29, E01-REQ-30, E01-REQ-31, E01-REQ-37, E01-REQ-40, E01-REQ-41, E01-REQ-42, E01-REQ-43, E01-REQ-50, E01-REQ-53, E01-REQ-55, E01-REQ-56]
 okrs: [OKR-5]
 invariants: [INV-1, INV-7]
 context: [_bmad-output/initiative-nestoria/tickets/epic-socle-du-hub/epic-socle-du-hub.md, docs/adr/0005-deconz-transitoire.md]
@@ -31,7 +31,8 @@ Le hub reprend Zigbee_health et Zigbee_map : il signale sous 1 h un équipement 
 - **E01-REQ-41 — Carte par pièce :** Le hub shall publier, par pièce, chaque équipement Zigbee avec sa disponibilité, sa pile, sa dernière émission et son meilleur lien.
 - **E01-REQ-40 — Carte du maillage :** WHEN deCONZ fournit la topologie, le hub shall publier les liens entre équipements avec leur LQI.
 - **E01-REQ-42 — Topologie absente :** IF deCONZ ne fournit pas la topologie, THEN le hub shall publier la carte par pièce seule.
-- **E01-REQ-53 — NAS joignable :** Le hub shall publier l'état joignable ou injoignable du NAS, sans ouvrir d'alerte.
+- **E01-REQ-53 — NAS joignable :** Le hub shall publier l'état joignable ou injoignable du NAS.
+- **E01-REQ-56 — Alerte NAS :** IF le NAS ne répond plus, THEN le hub shall ouvrir une alerte.
 - **E01-REQ-55 — Sauvegarde :** Le hub shall copier chaque jour vers le NAS sa configuration et ses états persistants, secrets toujours chiffrés.
 - **E01-REQ-50 — Équipements connectés :** Le hub shall publier le nombre d'équipements connectés comme statut.
 - **E01-REQ-29 — Santé du Pi :** Le hub shall relever chaque minute la mémoire, le processeur, la température et le disque du Raspberry Pi.
@@ -56,7 +57,7 @@ Le hub reprend Zigbee_health et Zigbee_map : il signale sous 1 h un équipement 
 | E01-REQ-40, 41 | Réponses `/sensors`, `/lights`, `/topology` réelles enregistrées | Carte par pièce et liens avec LQI publiés | Test sur données enregistrées |
 | E01-REQ-42 | `/topology` en 404 | Carte par pièce seule, sans erreur | Test négatif |
 | E01-REQ-29, 30 | Seuil mémoire abaissé | Alerte « Pi saturé » | Test sur le Pi |
-| E01-REQ-53 | NAS éteint | Statut « injoignable », aucune alerte | Test |
+| E01-REQ-53, 56 | NAS éteint, puis rallumé | Statut « injoignable » et alerte ouverte, puis résolue | Test |
 | E01-REQ-55 | Sauvegarde du jour restaurée sur un Pi vierge | Hub redémarré avec la même configuration et la même présence | Manuel sur le Pi |
 | E01-REQ-31 | 24 h de fonctionnement | Pic mémoire par service et conclusion écrite | Relevé manuel |
 

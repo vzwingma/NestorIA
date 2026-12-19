@@ -95,6 +95,7 @@ Supervision et Raspberry Pi :
 - **E01-REQ-27 (OKR-5) — Pile faible :** IF la pile d'un équipement passe sous le seuil, THEN le hub shall marquer l'équipement à pile faible et ouvrir une alerte.
 - **E01-REQ-28 (OKR-5) — Lien faible :** IF le meilleur lien d'un équipement dans le maillage passe sous le seuil, THEN le hub shall marquer l'équipement à lien faible et ouvrir une alerte.
 - **E01-REQ-53 — NAS joignable :** Le hub shall publier l'état joignable ou injoignable du NAS.
+- **E01-REQ-56 — Alerte NAS :** IF le NAS ne répond plus, THEN le hub shall ouvrir une alerte.
 - **E01-REQ-55 — Sauvegarde :** Le hub shall copier chaque jour vers le NAS sa configuration et ses états persistants, secrets toujours chiffrés.
 - **E01-REQ-29 — Santé du Pi :** Le hub shall relever la mémoire, le processeur, la température et le disque du Raspberry Pi.
 - **E01-REQ-30 — Pi saturé :** IF une mesure du Raspberry Pi dépasse son seuil, THEN le hub shall ouvrir une alerte.
@@ -129,7 +130,7 @@ Industrialisation :
 | **S5** | Piloter les vrais équipements Zigbee par deCONZ, à côté de Domoticz | E01-REQ-35, 36, 38, 39, 51, 52 | INV-1, INV-3, INV-6 | OKR-1, OKR-3 |
 | **S2** | Piloter des groupes natifs, groupes de groupes compris | E01-REQ-12 à 15 | INV-1, INV-6 | OKR-1 |
 | **S3** | Déduire la présence et l'état de la connexion depuis la Freebox, avec alertes et redémarrage | E01-REQ-16 à 24, 49, 50, 54 | INV-1, INV-2, INV-11 | OKR-1, OKR-5 |
-| **S4** | Superviser les équipements, la carte Zigbee et le Raspberry Pi, et mesurer sa mémoire sur 24 h | E01-REQ-25 à 31, 37, 40 à 43, 53, 55 | INV-1, INV-7 | OKR-5 |
+| **S4** | Superviser les équipements, la carte Zigbee et le Raspberry Pi, et mesurer sa mémoire sur 24 h | E01-REQ-25 à 31, 37, 40 à 43, 50, 53, 55, 56 | INV-1, INV-7 | OKR-5 |
 
 ## Done when
 
@@ -137,7 +138,7 @@ Industrialisation :
 - Une requête sans jeton est refusée et chaque commande apparaît au journal avec auteur, origine et nature (INV-3, INV-6).
 - Le téléphone d'un administrateur quitte le Wi-Fi puis revient : la présence passe à Absents puis Présents ; un redémarrage du hub la conserve.
 - La carte par pièce et la carte du maillage (LQI) sont publiées par le hub d'après deCONZ.
-- Une panne provoquée par type (silence, hors ligne, pile, lien, Freebox muette, deCONZ muet) ouvre une alerte en moins de 1 h puis se résout (OKR-5).
+- Une panne provoquée par type (silence, hors ligne, pile, lien, Freebox muette, deCONZ muet, NAS muet) ouvre une alerte en moins de 1 h puis se résout (OKR-5).
 - Le relevé mémoire sur 24 h (hub, Mosquitto, deCONZ) est publié avec une conclusion : le Pi 3 suffit, ou le repli vers un Raspberry plus récent est décidé.
 - Seul un binaire signé par la CI s'installe sur le Pi (INV-7) ; la sauvegarde quotidienne vers le NAS se restaure sur un Pi vierge.
 
@@ -174,8 +175,8 @@ Industrialisation :
 - Decision: 2026-12-19 (revue du PRD, OQ-11) — passage en Absents sous 30 s sur le statut de connexion de la Freebox ; Freebox injoignable : la présence ne change pas.
 - Decision: 2026-12-19 (revue du PRD) — trois catégories : équipements, mesures techniques, statuts ; température et humidité regroupées en mesure de pièce ; pression des capteurs non reprise.
 - Decision: 2026-12-19 (revue du PRD, OQ-9) — si la bascule Zigbee échoue, le hub revient à deCONZ par son API REST : l'adaptateur deCONZ de la story 5 est conservé après E04.
-- Assumption: le NAS est supervisé comme la TV, par un statut sans alerte.
-- Open question: latence actuelle de Domoticz (appui, puis état changé) à mesurer par VinZ pour ancrer OKR-3, avant la fin de la story 1 (OQ-8).
+- Decision: 2026-12-19 (VinZ & Caro) — le NAS de sauvegarde est un élément important du domicile : alerte quand il ne répond plus (E01-REQ-56).
+- Decision: 2026-12-19 (VinZ & Caro) — la latence actuelle de Domoticz (OQ-8) est mesurée par VinZ avant la fin de la story 1, pour ancrer OKR-3.
 - Decision: 2026-12-19 (VinZ & Caro) — découpage validé.
 - Decision: 2026-12-19 (VinZ & Caro) — TV injoignable : aucune alerte, seulement un statut dans la supervision.
 - Decision: 2026-12-19 (VinZ & Caro) — mémoire : hub et Mosquitto mesurés pour de vrai à côté de deCONZ ; la mémoire de deCONZ sert d'approximation de Zigbee2MQTT.

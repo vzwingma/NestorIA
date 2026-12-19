@@ -90,6 +90,6 @@ Contre-mesures : coût AWS + IA ≤ 5 €/mois ; ≤ 3 notifications non sollici
 
 - Decision: 2026-12-19 — les 12 epics et leurs dépendances sont repris tels quels de la carte des epics du PRD (colonne « Dépend de », revue du 19/12/2026).
 - Decision: 2026-12-19 (revue du PRD) — OQ-4, 5, 6, 7, 9, 10, 11, 13, 14, 15, 16, 17 tranchées ; voir le PRD, section Décisions reportées et risques. Trois catégories : équipements, mesures techniques, statuts.
-- Open question: OQ-8 — latence actuelle de Domoticz et tolérance « à l'heure » d'OKR-2, à mesurer par VinZ avant E01.
+- Decision: 2026-12-19 (VinZ & Caro) — OQ-8 : latence actuelle de Domoticz mesurée par VinZ avant la fin de la story 1 d'E01 ; tolérance « à l'heure » d'OKR-2 à fixer avant E03.
 - Open question: OQ-2 (paramètres des scénarios, avant E03), OQ-12 (délai de confirmation IA, avant E09), OQ-1 (numéro Signal, avant E11), OQ-3 (laissé ouvert).
 - Decision: 2026-12-19 (VinZ & Caro) — règle de développement pour tous les epics : l'API est documentée en OpenAPI ; chaque route a sa requête Bruno (`.bru`) écrite pendant le développement, ses tests d'intégration d'API et des parcours Playwright (API, puis interface dès E06).
