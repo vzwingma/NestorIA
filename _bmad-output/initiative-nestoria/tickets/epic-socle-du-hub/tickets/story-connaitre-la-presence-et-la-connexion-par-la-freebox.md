@@ -34,6 +34,7 @@ Le hub reprend les scripts Freebox_login, Freebox_LAN_statuts, Freebox_statut et
 
 ## Invariants & Boundaries
 
+- Livrables de test (E01-REQ-46 à 48, mis en place par la story 1) : chaque route ajoutée ou changée a sa requête Bruno, ses tests d'intégration d'API et un parcours Playwright.
 - Binding invariants : `INV-1` (local d'abord), `INV-2` (aucun port entrant : le hub appelle la Freebox en local), `INV-11` (règles déterministes)
 - Must not change : la présence ne déclenche aucune action sur les équipements (rejeu de la phase en E03, invités en E07).
 

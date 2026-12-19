@@ -30,6 +30,7 @@ Les groupes et groupes de groupes remplacent les dispositifs virtuels de Domotic
 
 ## Invariants & Boundaries
 
+- Livrables de test (E01-REQ-46 à 48, mis en place par la story 1) : chaque route ajoutée ou changée a sa requête Bruno, ses tests d'intégration d'API et un parcours Playwright.
 - Binding invariants : `INV-1` (local d'abord), `INV-6` (journal complet)
 - Must not change : les commandes unitaires de la story 1.
 - Assumption: l'état d'un groupe de lumières est « allumé » si au moins un membre l'est, comme Devices_Lampes_Groupe ; à confirmer pendant la story.

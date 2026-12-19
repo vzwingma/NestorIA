@@ -31,6 +31,7 @@ Le hub pilote et suit les vrais équipements Zigbee par l'API REST et le flux d'
 
 ## Invariants & Boundaries
 
+- Livrables de test (E01-REQ-46 à 48, mis en place par la story 1) : chaque route ajoutée ou changée a sa requête Bruno, ses tests d'intégration d'API et un parcours Playwright.
 - Binding invariants : `INV-1` (local d'abord), `INV-3` (identité obligatoire), `INV-6` (journal complet)
 - Must not change : la configuration de deCONZ et les scripts Domoticz ; le hub n'exécute aucune règle.
 - La clé API deCONZ ne paraît jamais dans le journal.

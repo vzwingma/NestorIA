@@ -37,6 +37,7 @@ Le hub reprend Zigbee_health et Zigbee_map : il signale sous 1 h un équipement 
 
 ## Invariants & Boundaries
 
+- Livrables de test (E01-REQ-46 à 48, mis en place par la story 1) : chaque route ajoutée ou changée a sa requête Bruno, ses tests d'intégration d'API et un parcours Playwright.
 - Binding invariants : `INV-1` (local d'abord), `INV-7` (déploiement industrialisé)
 - Must not change : l'affichage des cartes revient à l'application (E06) ; ici, le hub publie les données par l'API locale.
 - Le relevé de topologie reste quotidien ou à la demande, comme Zigbee_map aujourd'hui.

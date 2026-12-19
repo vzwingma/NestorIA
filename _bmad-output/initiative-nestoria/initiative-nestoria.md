@@ -88,4 +88,5 @@ Contre-mesures : coût AWS + IA ≤ 5 €/mois ; ≤ 3 notifications non sollici
 ## Notes
 
 - Decision: 2026-12-19 — les 12 epics sont repris tels quels de la carte des epics du PRD ; les dépendances entre epics (`after`) sont proposées par Sofia d'après la feuille de route de l'architecture.
+- Decision: 2026-12-19 (VinZ & Caro) — règle de développement pour tous les epics : l'API est documentée en OpenAPI ; chaque route a sa requête Bruno (`.bru`) écrite pendant le développement, ses tests d'intégration d'API et des parcours Playwright (API, puis interface dès E06).
 - Open question: questions OQ-1 à OQ-6 du PRD, chacune avant l'epic indiqué (PRD, section Décisions reportées et risques).
