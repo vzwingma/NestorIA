@@ -20,6 +20,12 @@ PORT_HUB="${PORT_HUB:-18080}"
 PIDS=()
 
 nettoyer() {
+  local code=$?
+  if [[ "$code" != 0 ]]; then
+    for f in mosquitto sim hub; do
+      [[ -f "$TRAVAIL/$f.log" ]] && { echo "--- $f.log"; tail -n 30 "$TRAVAIL/$f.log"; }
+    done
+  fi
   for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null || true; done
   wait 2>/dev/null || true
   if [[ "${GARDER_TRAVAIL:-}" == "" ]]; then rm -rf "$TRAVAIL"; else echo "journaux dans $TRAVAIL"; fi
@@ -37,8 +43,18 @@ listener $PORT_MQTT 127.0.0.1
 allow_anonymous true
 persistence false
 EOF
-mosquitto -c "$TRAVAIL/mosquitto.conf" > "$TRAVAIL/mosquitto.log" 2>&1 &
+MOSQUITTO="$(command -v mosquitto || echo /usr/sbin/mosquitto)"
+"$MOSQUITTO" -c "$TRAVAIL/mosquitto.conf" > "$TRAVAIL/mosquitto.log" 2>&1 &
 PIDS+=($!)
+attendre_port() { # port libellé
+  for _ in $(seq 1 50); do
+    if (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; then return 0; fi
+    sleep 0.2
+  done
+  echo "$2 ne répond pas sur le port $1" >&2
+  return 1
+}
+attendre_port "$PORT_MQTT" "Mosquitto"
 
 export NESTORIA_CONFIG="$RACINE/hub/config"
 export NESTORIA_DONNEES="$TRAVAIL/donnees"
@@ -58,11 +74,7 @@ PIDS+=($!)
 "$BIN/nestoria-hub" serve > "$TRAVAIL/hub.log" 2>&1 &
 PIDS+=($!)
 
-# Attendre que le hub réponde (401 sans jeton = démarré).
-for _ in $(seq 1 50); do
-  if [[ "$(curl -s -o /dev/null -w '%{http_code}' "$NESTORIA_URL/api/v1/pieces" || true)" == "401" ]]; then break; fi
-  sleep 0.2
-done
+attendre_port "$PORT_HUB" "Le hub"
 
 echo "== Tests d'intégration (hub démarré) =="
 (cd "$RACINE/hub/internal/integration" && "$BIN/integration.test" -test.count=1)
