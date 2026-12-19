@@ -1,0 +1,58 @@
+---
+title: "NestorIA : inventaire de parité Domoticz (OQ-7)"
+status: draft
+created: "2026-12-19"
+sources:
+  - https://github.com/vzwingma/domotique (domoticz/scripts/dzVents/global_data.lua, docs/ARCHITECTURE.md, docs/RETROCONCEPTION_dzVents.md)
+---
+
+# Inventaire de parité Domoticz
+
+Reconstruit le 19/12/2026 depuis le dépôt `vzwingma/domotique`. **À valider par VinZ & Caro.** Sert de liste à cocher pour OKR-1 : chaque ligne doit être reproduite et testée dans le hub avant l'arrêt de Domoticz. Le PRD parlait de « 9 familles » sans les nommer ; ce découpage en est la proposition.
+
+## Équipements (22)
+
+| Famille | Équipements | Via | Epic |
+|---|---|---|---|
+| 1. Volets (4) | Salon G, Salon D, Bébé, Nous | Tydom | E02 |
+| 2. Chauffage (1) | Thermostat + température Tydom | Tydom | E02 |
+| 3. Lumières et prises (7) | Lumière TV G., Prise Lumière TV D., Lumière Salon, Lumière Cuisine, Lumière Bébé, Prise Veilleuse Bébé, Lumière Nous | Zigbee | E04 |
+| 4. Capteurs température et humidité (5) | Chambre Nous, Chambre Bébé, Cuisine, Salle de bain, Salon (chacun : température, humidité, pression) | Zigbee | E04 |
+| 5. Capteurs d'ouverture (4) | Balcon D, Balcon G, Fenêtre bébé, Porte | Zigbee | E04 |
+| 6. Interrupteur (1) | Interrupteur veilleuse bébé | Zigbee | E04 |
+
+Les lumières Cuisine et Salon peuvent être coupées à l'interrupteur mural : « hors réseau » n'est pas une alerte pour elles (à conserver).
+
+## Groupes (5)
+
+Tous volets, Volets chambres, Volets salon, Lumières salon, Toutes lumières. Natifs dans le hub (E01), à la place des dispositifs virtuels.
+
+## État et supervision
+
+| Famille | Contenu | Epic |
+|---|---|---|
+| 7. Présence et mode | Présence (téléphones via Freebox), Mode (Normal / Vacances / Été), phase courante | E01, E03 |
+| 8. Supervision | Freebox, TV, NAS, box Tydom, « Domotique », équipements personnels ; santé Zigbee (injoignable, muet, pile, lien) ; cartes Zigbee par pièce et technique | E01, E04, E06 |
+| 9. Énergie | Linky (Conso API) | E08 |
+
+## Règles et scénarios à reproduire (32 scripts dzVents)
+
+| Bloc | Scripts | Epic |
+|---|---|---|
+| Phases de la journée | Préparation chauffage, Réveil, Journée (Normal / Été / Vacances), Soirée, Nuit (+ Nuit 2) | E03 |
+| Présence et mode | Device_Presence_Domicile, Device_Mode_Domicile, Devices_Telephones, Device_Label_Scene_Phase | E03 |
+| Éclairage | Devices_Lampes, Devices_Lampes_Groupe, Groupes_Lampes | E03 |
+| Volets | Groupes_Volets, Tydom_volets_get/setPosition | E02 |
+| Chauffage | Tydom_heat_getTemp / setPoint, Tydom_refresh_values | E02 |
+| Capteurs | Devices_TempHumidity, Devices_Ouvertures (alertes croissantes) | E03, E04 |
+| Freebox et calendrier | Freebox_login / statut / LAN_statuts, JoursFeries_API | E01, E03 |
+| Supervision | Config_check, Health_check_dzVents, Zigbee_health, Zigbee_map | E01, E04, E06 |
+| Socle | global_data, global_HTTP_response | E01 |
+
+Paramètres à reprendre (OQ-2) : températures matin et soir, niveaux de volets réveil, matin et soir, niveau de la lampe du salon le soir ; chaque paramètre existe en variantes normal, absent, vacances et été.
+
+## Hors parité immédiate (à trancher)
+
+- **Historique et graphes des 56 métriques** : rattachés à aucun epic (E08 = Linky seul). À placer dans E05 ou E06, ou à déclarer hors périmètre.
+- **Interface web Domoticz** (menu Custom, cartes) : remplacée par l'application (E06).
+- **CallMeBot** : remplacé par Signal (E11).

@@ -150,7 +150,7 @@ Les notions que plusieurs epics manipulent. Le **hub** détient l'état de réf�
 | API Anthropic | Requêtes de l'agent IA | Anthropic |
 | Signal (signal-cli) | Messages entrants et sortants | Projet signal-cli (non officiel) |
 | calendrier.api.gouv.fr | Jours fériés | État |
-| Service météo | Prévisions et alertes de canicule, lues par l'IA pour proposer le mode Été | Fournisseur à choisir (OQ-17) |
+| Service météo | Prévisions et alertes de canicule, lues par l'IA pour proposer le mode Été | OpenWeatherMap One Call 3.0 déjà essayé dans le dépôt domotique (OQ-17) |
 | Calendrier familial | Événements (vacances, absences) lus par l'IA pour proposer un mode | Fournisseur à choisir (OQ-5) |
 | AWS (IoT Core, Cognito, S3) | État, commandes distantes, identités, historique | AWS |
 
@@ -252,8 +252,8 @@ Découpage validé par VinZ & Caro le 19/12/2026. **Premier epic : E01, le socle
 | OQ-4 | **Règle de saisonnalité** : bascule été / hiver par date, par température extérieure ou par durée du jour | E03 | Avant E03 |
 | OQ-5 | **Calendrier familial** : lequel, et quels événements comptent pour proposer un mode | VinZ & Caro, avec E10 | Avant E10 |
 | OQ-6 | **Non-objectifs définitifs** : confirmer « jamais multi-logement ni plateforme généraliste » | VinZ & Caro | Avant E06 |
-| OQ-7 | **Inventaire de parité** : lister les 9 familles d'équipements et de règles, et dire où vivent l'historique et les graphes des 56 métriques (E08 ne couvre que Linky) | VinZ, avant E01 | Avant E01 |
-| OQ-8 | **Référence de latence** : mesurer la latence actuelle de Domoticz pour ancrer les seuils d'OKR-3 ; fixer aussi la tolérance d'« à l'heure » d'OKR-2 (ex. ±30 s) | VinZ | Avant E01 |
+| OQ-7 | **Inventaire de parité** : **proposé le 19/12/2026**, voir [inventaire-parite.md](inventaire-parite.md) (22 équipements, 5 groupes, 9 familles, 32 scripts) ; reste à valider la liste et à placer l'historique des 56 métriques (E08 ne couvre que Linky) | VinZ & Caro | Avant E01 |
+| OQ-8 | **Référence de latence** : mesurer la latence actuelle de Domoticz (appui, puis état changé) pour ancrer les seuils d'OKR-3 ; fixer aussi la tolérance d'« à l'heure » d'OKR-2 (ex. ±30 s) ; mesure à faire sur le NAS, hors du dépôt | VinZ | Avant E01 |
 | OQ-9 | **Retour arrière de la bascule Zigbee** : **tranché le 19/12/2026** : un retour est acceptable si la bascule échoue (réappairage sous deCONZ) ; dans ce cas le hub pilote les équipements par l'API REST de deCONZ, sans repasser par Domoticz. À reporter dans ADR-0002 ; reste à fixer combien de temps garder deCONZ installé, et le sens de « rouvrir Domoticz » dans OKR-4 | VinZ & Caro | Avant E04 |
 | OQ-10 | **Identité hors ligne** : **tranché le 19/12/2026** : le hub émet et vérifie lui-même des jetons, chaque téléphone étant appairé une fois (QR code en local possible) ; la révocation passe par le cloud quand il est joignable. Reste un ADR à rédiger (format des jetons, durée, révocation) | ARCos, nouvel ADR | Avant E05 |
 | OQ-11 | **Présence fiable** : **tranché le 19/12/2026** : présence = connexions Wi-Fi vues par la Freebox ; passage en Absents quasi immédiat, sur le statut de connexion Freebox (30 s) ; si la Freebox est injoignable, le hub garde l'état courant ; pas de bouton manuel, car l'enfant n'est jamais seul (invité présent, INV-10) ; à l'expiration d'un pass invité, le hub réévalue la présence et passe en Absents s'il ne reste aucun téléphone, avec notification | E03 | Avant E03 |
