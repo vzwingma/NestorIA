@@ -12,3 +12,6 @@ cle-signature-ci.pem
 
 # Couverture Go (analyse Sonar)
 hub/coverage.out
+
+# Python
+__pycache__/

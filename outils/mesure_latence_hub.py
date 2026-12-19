@@ -22,6 +22,9 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import uuid
+
+from reseau_local import hote_local
 
 
 def commander(host, equipement, valeur, jeton, timeout):
@@ -49,6 +52,12 @@ def main():
     ap.add_argument("--timeout", type=float, default=5.0, help="secondes par commande")
     ap.add_argument("--cible", type=float, default=160.0, help="p95 maximal en ms")
     args = ap.parse_args()
+
+    try:
+        args.host = hote_local(args.host)
+        args.equipement = str(uuid.UUID(args.equipement))
+    except ValueError as e:
+        sys.exit(f"argument invalide : {e}")
 
     jeton = os.environ.get("NESTOR_IA_JETON")
     if not jeton:

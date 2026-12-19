@@ -23,6 +23,9 @@ import (
 	"github.com/vzwingma/NestorIA/hub/internal/z2m"
 )
 
+// enTeteContentType est l'en-tête HTTP du type de contenu des réponses.
+const enTeteContentType = "Content-Type"
+
 // OpenAPI est le contrat de l'API locale, publié avec chaque version.
 //
 //go:embed openapi.yaml
@@ -286,21 +289,21 @@ func (s *Serveur) lireJournal(w http.ResponseWriter, r *http.Request, _ *jeton.R
 }
 
 func (s *Serveur) lireOpenAPI(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
-	w.Header().Set("Content-Type", "application/yaml")
+	w.Header().Set(enTeteContentType, "application/yaml")
 	_, _ = w.Write(OpenAPI)
 }
 
 // Réponses.
 
 func ecrireJSON(w http.ResponseWriter, statut int, v any) {
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set(enTeteContentType, "application/json")
 	w.WriteHeader(statut)
 	_ = json.NewEncoder(w).Encode(v)
 }
 
 // probleme écrit une erreur au format Problem Details (RFC 9457).
 func probleme(w http.ResponseWriter, statut int, motif, detail string) {
-	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set(enTeteContentType, "application/problem+json")
 	w.WriteHeader(statut)
 	_ = json.NewEncoder(w).Encode(map[string]any{
 		"type": "https://github.com/vzwingma/NestorIA/blob/main/docs/api.md#erreurs", "title": http.StatusText(statut),
