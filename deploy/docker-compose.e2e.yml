@@ -3,20 +3,20 @@
 #   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.e2e.yml \
 #     up --abort-on-container-exit --exit-code-from tests
 #
-# - images construites localement (NESTORIA_IMAGE_HUB, NESTORIA_IMAGE_SIM) ;
+# - images construites localement (NESTOR_IA_IMAGE_HUB, NESTOR_IA_IMAGE_SIM) ;
 # - réseau interne : aucune sortie vers internet (E01-REQ-11, INV-1) ;
 # - service « tests » : intégration Go (mode externe), Bruno, Playwright
 #   (E01-REQ-46 à 48), lancés par tests/parcours.sh.
 # Les chemins sont relatifs à deploy/ (dossier du premier fichier).
 services:
   hub:
-    image: ${NESTORIA_IMAGE_HUB:-nestoria-hub:e2e}
+    image: ${NESTOR_IA_IMAGE_HUB:-nestor-ia-hub:e2e}
     environment:
-      NESTORIA_HUB_ID: hub-e2e
+      NESTOR_IA_HUB_ID: hub-e2e
     ports: !reset []
 
   sim:
-    image: ${NESTORIA_IMAGE_SIM:-nestoria-sim:e2e}
+    image: ${NESTOR_IA_IMAGE_SIM:-nestor-ia-sim:e2e}
     command: ["--periode", "5s"]
 
   tests:
@@ -25,18 +25,18 @@ services:
     working_dir: /depot
     environment:
       CI: "true"
-      NESTORIA_URL: http://hub:8080
-      NESTORIA_BROKER: tcp://mosquitto:1883
-      NESTORIA_DONNEES: /donnees
-      NESTORIA_HUB_ID: hub-e2e
-      NESTORIA_BIN: /bin-tests
+      NESTOR_IA_URL: http://hub:8080
+      NESTOR_IA_BROKER: tcp://mosquitto:1883
+      NESTOR_IA_DONNEES: /donnees
+      NESTOR_IA_HUB_ID: hub-e2e
+      NESTOR_IA_BIN: /bin-tests
     volumes:
       - ..:/depot
-      - ${NESTORIA_BIN_TESTS:?dossier de nestoria-hub et integration.test (linux/amd64)}:/bin-tests:ro
-      - nestoria-donnees:/donnees:ro
+      - ${NESTOR_IA_BIN_TESTS:?dossier de nestor-ia-hub et integration.test (linux/amd64)}:/bin-tests:ro
+      - nestor-ia-donnees:/donnees:ro
     command: ["bash", "tests/parcours.sh"]
-    networks: [nestoria]
+    networks: [nestor-ia]
 
 networks:
-  nestoria:
+  nestor-ia:
     internal: true

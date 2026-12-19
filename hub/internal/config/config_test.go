@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vzwingma/nestoria/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/hub/internal/modele"
 )
 
 const (

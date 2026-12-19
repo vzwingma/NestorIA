@@ -7,10 +7,10 @@ enregistré par le hub (réception → accusé de l'équipement, champ delaiMs).
 Affiche médiane, 95e centile et maximum ; code de sortie 1 si le p95 client
 dépasse la cible (160 ms par défaut, jamais plus lent que Domoticz).
 
-Le jeton vient de l'environnement (NESTORIA_JETON), jamais des arguments.
+Le jeton vient de l'environnement (NESTOR_IA_JETON), jamais des arguments.
 
 Exemple, sur le Raspberry Pi, câble internet de la Freebox débranché :
-    export NESTORIA_JETON="$(docker exec nestoria-hub /nestoria-hub \\
+    export NESTOR_IA_JETON="$(docker exec nestor-ia-hub /nestor-ia-hub \\
         jeton emettre --sujet vinz --appareil mesure)"
     python3 mesure_latence_hub.py --host http://127.0.0.1:8080 --runs 100
 """
@@ -50,9 +50,9 @@ def main():
     ap.add_argument("--cible", type=float, default=160.0, help="p95 maximal en ms")
     args = ap.parse_args()
 
-    jeton = os.environ.get("NESTORIA_JETON")
+    jeton = os.environ.get("NESTOR_IA_JETON")
     if not jeton:
-        sys.exit("NESTORIA_JETON absent (jeton d'appareil émis par « nestoria-hub jeton emettre »)")
+        sys.exit("NESTOR_IA_JETON absent (jeton d'appareil émis par « nestor-ia-hub jeton emettre »)")
 
     client, hub, echecs = [], [], 0
     for i in range(args.runs):

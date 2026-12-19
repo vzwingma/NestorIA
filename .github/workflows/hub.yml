@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 env:
-  IMAGE_HUB: docker.io/vzwingma/nestoria-hub
-  IMAGE_SIM: docker.io/vzwingma/nestoria-sim
+  IMAGE_HUB: docker.io/vzwingma/nestor-ia-hub
+  IMAGE_SIM: docker.io/vzwingma/nestor-ia-sim
 
 jobs:
   tests:
@@ -35,7 +35,7 @@ jobs:
       - name: Tests
         run: go test -race -count=1 ./...
       - name: Configuration du dépôt
-        run: go run ./cmd/nestoria-hub config verifier --config ../config
+        run: go run ./cmd/nestor-ia-hub config verifier --config ../config
 
   e2e:
     name: Pile Docker sans internet (intégration, Bruno, Playwright)
@@ -57,12 +57,12 @@ jobs:
       # images publiées.
       - name: Images
         run: |
-          docker buildx build --load -f hub/Dockerfile --target hub -t nestoria-hub:e2e .
-          docker buildx build --load -f hub/Dockerfile --target sim -t nestoria-sim:e2e .
+          docker buildx build --load -f hub/Dockerfile --target hub -t nestor-ia-hub:e2e .
+          docker buildx build --load -f hub/Dockerfile --target sim -t nestor-ia-sim:e2e .
       - name: Binaires de test
         working-directory: hub
         run: |
-          CGO_ENABLED=0 go build -o "$RUNNER_TEMP/bin/" ./cmd/nestoria-hub
+          CGO_ENABLED=0 go build -o "$RUNNER_TEMP/bin/" ./cmd/nestor-ia-hub
           CGO_ENABLED=0 go test -c -o "$RUNNER_TEMP/bin/integration.test" ./internal/integration
       - name: Dépendances npm
         working-directory: tests/playwright
@@ -71,14 +71,14 @@ jobs:
       # (tests/parcours.sh le vérifie).
       - name: Parcours
         env:
-          NESTORIA_BIN_TESTS: ${{ runner.temp }}/bin
+          NESTOR_IA_BIN_TESTS: ${{ runner.temp }}/bin
         run: |
           docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.e2e.yml \
             up --abort-on-container-exit --exit-code-from tests
       - name: Journaux de la pile
         if: failure()
         env:
-          NESTORIA_BIN_TESTS: ${{ runner.temp }}/bin
+          NESTOR_IA_BIN_TESTS: ${{ runner.temp }}/bin
         run: docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.e2e.yml logs hub sim mosquitto
       - uses: actions/upload-artifact@v4
         if: failure()

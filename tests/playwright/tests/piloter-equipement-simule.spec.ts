@@ -8,7 +8,7 @@ const LUMIERE_SALON = '01a28e1d-9f6a-7b74-b2cd-02d7616c5602';
 const COMMANDES = `/api/v1/equipements/${LUMIERE_SALON}/commandes`;
 
 test.beforeAll(() => {
-  if (!process.env.NESTORIA_JETON) throw new Error('NESTORIA_JETON manquant');
+  if (!process.env.NESTOR_IA_JETON) throw new Error('NESTOR_IA_JETON manquant');
 });
 
 test('un administrateur allume puis éteint la lumière du salon, et le journal le montre', async ({ request }) => {

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vzwingma/nestoria/hub/internal/api"
+	"github.com/vzwingma/NestorIA/hub/internal/api"
 )
 
 const dossierBruno = "../../../tests/bruno"

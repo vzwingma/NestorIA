@@ -6,7 +6,7 @@ parent: epic-socle-du-hub
 covers: [E01-REQ-25, E01-REQ-26, E01-REQ-27, E01-REQ-28, E01-REQ-29, E01-REQ-30, E01-REQ-31, E01-REQ-37, E01-REQ-40, E01-REQ-41, E01-REQ-42, E01-REQ-43, E01-REQ-50, E01-REQ-53, E01-REQ-55, E01-REQ-56]
 okrs: [OKR-5]
 invariants: [INV-1, INV-7]
-context: [_bmad-output/initiative-nestoria/tickets/epic-socle-du-hub/epic-socle-du-hub.md, docs/adr/0006-deconz-transitoire.md]
+context: [_bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md, docs/adr/0006-deconz-transitoire.md]
 after: [1, 3, 5]
 refined: true
 hitl: true
@@ -65,7 +65,7 @@ Verify: une panne provoquée de chaque type ouvre une alerte en moins de 1 h pui
 
 ## References
 
-- parent — _bmad-output/initiative-nestoria/tickets/epic-socle-du-hub/epic-socle-du-hub.md, sections Requirements, Notes (seuils)
+- parent — _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md, sections Requirements, Notes (seuils)
 - adr — docs/adr/0006-deconz-transitoire.md
 - existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Zigbee_health.lua
 - existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Zigbee_map.lua

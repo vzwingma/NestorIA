@@ -8,7 +8,7 @@ Validé par VinZ & Caro le 19/12/2026 (document de revue « NestorIA : API local
 - Les références entre objets (`pieceId`, plus tard `membres` d'un groupe) utilisent l'UUID, jamais un nom.
 - L'API, le journal et l'historique n'utilisent que l'UUID. Le `nom` est un libellé d'affichage, libre et modifiable.
 - `alias` : nom court facultatif (`^[a-z0-9][a-z0-9-]{0,63}$`, unique), pour se repérer dans les fichiers et les journaux. Il n'est **jamais** une référence.
-- Un UUID se génère avec `nestoria-hub id` (ou `docker exec nestoria-hub /nestoria-hub id`), ou n'importe quel outil. Un `id` est unique parmi tous les objets (pièces, équipements, groupes).
+- Un UUID se génère avec `nestor-ia-hub id` (ou `docker exec nestor-ia-hub /nestor-ia-hub id`), ou n'importe quel outil. Un `id` est unique parmi tous les objets (pièces, équipements, groupes).
 
 ## Pièce (`pieces.yaml`)
 
@@ -100,7 +100,7 @@ Story 1.1 : la mémoire est celle de l'état courant tenu par le hub ; sa persis
 | `deconz` | `uniqueid` : identifiant unique deCONZ | story 1.5 |
 | `tydom` | à définir | E02 |
 
-Les adresses commençant par `sim_` sont jouées par le simulateur `nestoria-sim`.
+Les adresses commençant par `sim_` sont jouées par le simulateur `nestor-ia-sim`.
 
 ## Groupes (`groupes.yaml`, story 1.2)
 
@@ -135,7 +135,7 @@ groupes:
 
 ## Validation
 
-Le hub refuse de démarrer (et `nestoria-hub config verifier` échoue) en nommant le fichier, la ligne et l'erreur si un champ est inconnu ou manquant, si une valeur sort de ses valeurs possibles, si un `id`, un `alias`, un nom de pièce ou une adresse est en double, ou si une référence ne renvoie à rien. Exemple :
+Le hub refuse de démarrer (et `nestor-ia-hub config verifier` échoue) en nommant le fichier, la ligne et l'erreur si un champ est inconnu ou manquant, si une valeur sort de ses valeurs possibles, si un `id`, un `alias`, un nom de pièce ou une adresse est en double, ou si une référence ne renvoie à rien. Exemple :
 
 ```
 configuration invalide : config/equipements.yaml, ligne 9 : équipement n°2 : pieceId "…" ne renvoie à aucune pièce

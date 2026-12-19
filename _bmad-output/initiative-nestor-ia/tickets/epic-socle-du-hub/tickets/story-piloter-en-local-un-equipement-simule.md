@@ -6,7 +6,7 @@ parent: epic-socle-du-hub
 covers: [E01-REQ-01, E01-REQ-02, E01-REQ-03, E01-REQ-04, E01-REQ-05, E01-REQ-06, E01-REQ-07, E01-REQ-08, E01-REQ-09, E01-REQ-10, E01-REQ-11, E01-REQ-32, E01-REQ-33, E01-REQ-34, E01-REQ-44, E01-REQ-45, E01-REQ-46, E01-REQ-47, E01-REQ-48]
 okrs: [OKR-1, OKR-3]
 invariants: [INV-1, INV-3, INV-6, INV-7]
-context: [_bmad-output/initiative-nestoria/tickets/epic-socle-du-hub/epic-socle-du-hub.md, docs/architecture.md, docs/adr/0001-langage-go.md, docs/adr/0005-jetons-identite-emis-par-le-hub.md]
+context: [_bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md, docs/architecture.md, docs/adr/0001-langage-go.md, docs/adr/0005-jetons-identite-emis-par-le-hub.md]
 after: []
 refined: true
 hitl: true
@@ -68,7 +68,7 @@ Verify: sur le Raspberry Pi, câble internet de la Freebox débranché, 100 comm
 
 ## References
 
-- parent — _bmad-output/initiative-nestoria/tickets/epic-socle-du-hub/epic-socle-du-hub.md, section Requirements
+- parent — _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md, section Requirements
 - architecture — docs/architecture.md, sections 3, 4, 7
 - adr — docs/adr/0001-langage-go.md
 - adr — docs/adr/0005-jetons-identite-emis-par-le-hub.md, sections Jeton d'appareil, Appairage (voie c), Mise en œuvre
