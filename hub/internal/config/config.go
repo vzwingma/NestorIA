@@ -19,7 +19,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/vzwingma/nestoria/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/hub/internal/modele"
 )
 
 // Fichiers attendus dans le dossier de configuration, dans l'ordre de lecture.
@@ -166,7 +166,7 @@ func Charger(dir string) (*Config, error) {
 // facultatif (unique) et le nom.
 func verifierIdentite(id, al, nom string, ids, alias map[string]bool) error {
 	if !modele.EstUUID(id) {
-		return fmt.Errorf("id %q invalide (UUID attendu, en minuscules ; « nestoria-hub id » en génère un)", id)
+		return fmt.Errorf("id %q invalide (UUID attendu, en minuscules ; « nestor-ia-hub id » en génère un)", id)
 	}
 	if ids[id] {
 		return fmt.Errorf("id %s déjà utilisé", id)

@@ -17,11 +17,11 @@ for _ in $(seq 1 50); do
 done
 (exec 3<> /dev/tcp/hub/8080) 2> /dev/null || { echo "le hub ne répond pas" >&2; exit 1; }
 
-NESTORIA_JETON="$("$NESTORIA_BIN/nestoria-hub" jeton emettre --sujet admin-e2e --appareil e2e)"
-export NESTORIA_JETON
+NESTOR_IA_JETON="$("$NESTOR_IA_BIN/nestor-ia-hub" jeton emettre --sujet admin-e2e --appareil e2e)"
+export NESTOR_IA_JETON
 
 echo "== Tests d'intégration (hub démarré) =="
-(cd hub/internal/integration && "$NESTORIA_BIN/integration.test" -test.count=1)
+(cd hub/internal/integration && "$NESTOR_IA_BIN/integration.test" -test.count=1)
 
 echo "== Collection Bruno =="
 (cd tests/playwright && npm run --silent bruno)

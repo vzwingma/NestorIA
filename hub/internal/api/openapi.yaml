@@ -242,7 +242,7 @@ components:
   schemas:
     Uuid:
       type: string
-      description: UUID canonique en minuscules (v7 conseillé, « nestoria-hub id »)
+      description: UUID canonique en minuscules (v7 conseillé, « nestor-ia-hub id »)
       pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
     Alias:
       type: string

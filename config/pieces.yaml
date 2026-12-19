@@ -1,5 +1,5 @@
 # Pièces de la maison. Modèle et valeurs possibles : docs/modele-donnees.md.
-# id : UUID immuable (« nestoria-hub id » en génère un) ; alias : facultatif.
+# id : UUID immuable (« nestor-ia-hub id » en génère un) ; alias : facultatif.
 pieces:
   - id: 01a28e1d-9f65-79de-990e-9a89139f2dbb
     alias: salon

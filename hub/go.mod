@@ -1,4 +1,4 @@
-module github.com/vzwingma/nestoria/hub
+module github.com/vzwingma/NestorIA/hub
 
 go 1.26
 

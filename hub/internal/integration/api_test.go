@@ -7,7 +7,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/vzwingma/nestoria/hub/internal/jeton"
+	"github.com/vzwingma/NestorIA/hub/internal/jeton"
 )
 
 // Identifiants de config/ (UUID immuables, docs/modele-donnees.md).

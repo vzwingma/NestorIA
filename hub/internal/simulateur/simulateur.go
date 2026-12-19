@@ -11,7 +11,7 @@
 //
 // Canal de contrôle propre au simulateur, pour les tests :
 //
-//	nestoria-sim/<nom>/controle     {"disponible": false} coupe l'équipement ;
+//	nestor-ia-sim/<nom>/controle     {"disponible": false} coupe l'équipement ;
 //	                                {"etat": {"contact": false}} publie un état ;
 //	                                {"delaiMs": 300} retarde les réponses aux
 //	                                commandes (0 = immédiat).
@@ -28,11 +28,11 @@ import (
 
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 
-	"github.com/vzwingma/nestoria/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/hub/internal/modele"
 )
 
 // PrefixeControle est la racine des sujets de contrôle du simulateur.
-const PrefixeControle = "nestoria-sim"
+const PrefixeControle = "nestor-ia-sim"
 
 const racine = "zigbee2mqtt"
 
@@ -87,7 +87,7 @@ func Demarrer(broker string, equipements []Equipement, periode time.Duration, lo
 		s.appareils[e.Nom] = &appareil{Equipement: e, disponible: true, etat: etatInitial(e.Type)}
 	}
 	co := mqtt.NewClientOptions().AddBroker(broker).
-		SetClientID(fmt.Sprintf("nestoria-sim-%d", rand.IntN(1_000_000))).
+		SetClientID(fmt.Sprintf("nestor-ia-sim-%d", rand.IntN(1_000_000))).
 		SetAutoReconnect(true).SetConnectRetry(true).SetConnectRetryInterval(2 * time.Second).
 		SetOrderMatters(false).
 		SetOnConnectHandler(s.auDemarrage)

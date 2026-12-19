@@ -1,7 +1,7 @@
 # Images du hub NestorIA (docs/deploiement.md).
 #
-#   docker build -f hub/Dockerfile --target hub -t nestoria-hub .
-#   docker build -f hub/Dockerfile --target sim -t nestoria-sim .
+#   docker build -f hub/Dockerfile --target hub -t nestor-ia-hub .
+#   docker build -f hub/Dockerfile --target sim -t nestor-ia-sim .
 #
 # Contexte = racine du dépôt (.dockerignore) : la configuration config/ est
 # copiée dans l'image et signée avec le code (Portainer Community ne monte pas
@@ -26,30 +26,30 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
  && mkdir -p /sortie/donnees
 
 FROM gcr.io/distroless/static-debian12:nonroot AS hub
-LABEL org.opencontainers.image.title="nestoria-hub" \
+LABEL org.opencontainers.image.title="nestor-ia-hub" \
       org.opencontainers.image.description="Hub local NestorIA : API locale et pilotage des équipements" \
       org.opencontainers.image.source="https://github.com/vzwingma/NestorIA"
-COPY --from=construction /sortie/nestoria-hub /nestoria-hub
+COPY --from=construction /sortie/nestor-ia-hub /nestor-ia-hub
 COPY --from=construction /sortie/config /config
 # Volume de données (clé des jetons, journal), propriété de l'utilisateur non root.
 COPY --from=construction --chown=65532:65532 /sortie/donnees /donnees
-ENV NESTORIA_CONFIG=/config \
-    NESTORIA_DONNEES=/donnees \
-    NESTORIA_ECOUTE=:8080 \
-    NESTORIA_BROKER=tcp://mosquitto:1883
+ENV NESTOR_IA_CONFIG=/config \
+    NESTOR_IA_DONNEES=/donnees \
+    NESTOR_IA_ECOUTE=:8080 \
+    NESTOR_IA_BROKER=tcp://mosquitto:1883
 VOLUME ["/donnees"]
 EXPOSE 8080
 USER 65532:65532
-ENTRYPOINT ["/nestoria-hub"]
+ENTRYPOINT ["/nestor-ia-hub"]
 CMD ["serve"]
 
 FROM gcr.io/distroless/static-debian12:nonroot AS sim
-LABEL org.opencontainers.image.title="nestoria-sim" \
+LABEL org.opencontainers.image.title="nestor-ia-sim" \
       org.opencontainers.image.description="Simulateur Zigbee2MQTT des équipements sim_ de NestorIA (tests)" \
       org.opencontainers.image.source="https://github.com/vzwingma/NestorIA"
-COPY --from=construction /sortie/nestoria-sim /nestoria-sim
+COPY --from=construction /sortie/nestor-ia-sim /nestor-ia-sim
 COPY --from=construction /sortie/config /config
-ENV NESTORIA_CONFIG=/config \
-    NESTORIA_BROKER=tcp://mosquitto:1883
+ENV NESTOR_IA_CONFIG=/config \
+    NESTOR_IA_BROKER=tcp://mosquitto:1883
 USER 65532:65532
-ENTRYPOINT ["/nestoria-sim"]
+ENTRYPOINT ["/nestor-ia-sim"]

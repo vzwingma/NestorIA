@@ -1,13 +1,13 @@
-// Commande nestoria-hub : le hub local NestorIA.
+// Commande nestor-ia-hub : le hub local NestorIA.
 //
-//	nestoria-hub serve            démarre le hub
-//	nestoria-hub config verifier  vérifie la configuration et sort
-//	nestoria-hub cle generer      crée la clé Ed25519 des jetons (serve la crée aussi si absente)
-//	nestoria-hub jeton emettre    émet un jeton d'appareil (secours, ADR-0005 voie c)
-//	nestoria-hub id               génère un UUID v7 pour un nouvel objet de configuration
-//	nestoria-hub version          affiche la version
+//	nestor-ia-hub serve            démarre le hub
+//	nestor-ia-hub config verifier  vérifie la configuration et sort
+//	nestor-ia-hub cle generer      crée la clé Ed25519 des jetons (serve la crée aussi si absente)
+//	nestor-ia-hub jeton emettre    émet un jeton d'appareil (secours, ADR-0005 voie c)
+//	nestor-ia-hub id               génère un UUID v7 pour un nouvel objet de configuration
+//	nestor-ia-hub version          affiche la version
 //
-// Chaque option a une variable d'environnement NESTORIA_* équivalente.
+// Chaque option a une variable d'environnement NESTOR_IA_* équivalente.
 package main
 
 import (
@@ -27,11 +27,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/vzwingma/nestoria/hub/internal/api"
-	"github.com/vzwingma/nestoria/hub/internal/config"
-	"github.com/vzwingma/nestoria/hub/internal/jeton"
-	"github.com/vzwingma/nestoria/hub/internal/journal"
-	"github.com/vzwingma/nestoria/hub/internal/z2m"
+	"github.com/vzwingma/NestorIA/hub/internal/api"
+	"github.com/vzwingma/NestorIA/hub/internal/config"
+	"github.com/vzwingma/NestorIA/hub/internal/jeton"
+	"github.com/vzwingma/NestorIA/hub/internal/journal"
+	"github.com/vzwingma/NestorIA/hub/internal/z2m"
 )
 
 // version est fixée à la construction (-ldflags "-X main.version=...").
@@ -44,7 +44,7 @@ const (
 
 func main() {
 	if err := executer(os.Args[1:], os.Stdout, os.Stderr); err != nil {
-		fmt.Fprintln(os.Stderr, "nestoria-hub :", err)
+		fmt.Fprintln(os.Stderr, "nestor-ia-hub :", err)
 		os.Exit(1)
 	}
 }
@@ -65,12 +65,12 @@ func drapeaux(nom string, sortie io.Writer) (*flag.FlagSet, *options) {
 	fs := flag.NewFlagSet(nom, flag.ContinueOnError)
 	fs.SetOutput(sortie)
 	o := &options{}
-	fs.StringVar(&o.config, "config", env("NESTORIA_CONFIG", "/etc/nestoria/config"), "dossier de configuration (pieces.yaml, equipements.yaml)")
-	fs.StringVar(&o.donnees, "donnees", env("NESTORIA_DONNEES", "/var/lib/nestoria"), "dossier des données (clé, journal)")
-	fs.StringVar(&o.ecoute, "ecoute", env("NESTORIA_ECOUTE", ":8080"), "adresse d'écoute de l'API locale")
-	fs.StringVar(&o.broker, "broker", env("NESTORIA_BROKER", "tcp://127.0.0.1:1883"), "broker MQTT local")
-	fs.StringVar(&o.hubID, "hub-id", env("NESTORIA_HUB_ID", "hub-maison"), "identifiant du hub (émetteur des jetons)")
-	delai, _ := time.ParseDuration(env("NESTORIA_DELAI_ACCUSE", "2s"))
+	fs.StringVar(&o.config, "config", env("NESTOR_IA_CONFIG", "/etc/nestor-ia/config"), "dossier de configuration (pieces.yaml, equipements.yaml)")
+	fs.StringVar(&o.donnees, "donnees", env("NESTOR_IA_DONNEES", "/var/lib/nestor-ia"), "dossier des données (clé, journal)")
+	fs.StringVar(&o.ecoute, "ecoute", env("NESTOR_IA_ECOUTE", ":8080"), "adresse d'écoute de l'API locale")
+	fs.StringVar(&o.broker, "broker", env("NESTOR_IA_BROKER", "tcp://127.0.0.1:1883"), "broker MQTT local")
+	fs.StringVar(&o.hubID, "hub-id", env("NESTOR_IA_HUB_ID", "hub-maison"), "identifiant du hub (émetteur des jetons)")
+	delai, _ := time.ParseDuration(env("NESTOR_IA_DELAI_ACCUSE", "2s"))
 	fs.DurationVar(&o.delaiAccuse, "delai-accuse", delai, "attente maximale de l'accusé d'une commande")
 	return fs, o
 }
@@ -164,8 +164,8 @@ func servir(o *options) error {
 	}
 	defer jl.Fermer()
 	pilote, err := z2m.Nouveau(z2m.Options{
-		Broker: o.broker, ClientID: "nestoria-hub-" + o.hubID, DelaiAccuse: o.delaiAccuse,
-		Utilisateur: os.Getenv("NESTORIA_MQTT_UTILISATEUR"), MotDePasse: os.Getenv("NESTORIA_MQTT_MOT_DE_PASSE"),
+		Broker: o.broker, ClientID: "nestor-ia-hub-" + o.hubID, DelaiAccuse: o.delaiAccuse,
+		Utilisateur: os.Getenv("NESTOR_IA_MQTT_UTILISATEUR"), MotDePasse: os.Getenv("NESTOR_IA_MQTT_MOT_DE_PASSE"),
 	}, cfg.Equipements, log)
 	if err != nil {
 		return err

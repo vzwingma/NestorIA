@@ -13,7 +13,7 @@ review_source: pinned
 lenses_ran: [quick]
 review_loop_iteration: 0
 context:
-  - _bmad-output/initiative-nestoria/tickets/epic-socle-du-hub/epic-socle-du-hub.md
+  - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md
   - docs/architecture.md
   - docs/adr/0001-langage-go.md
   - docs/adr/0005-jetons-identite-emis-par-le-hub.md
@@ -27,7 +27,7 @@ context:
 
 **Problem:** Le dépôt ne contient aucun code : pas de hub, pas de simulateur, pas de CI. Tous les autres stories et epics dépendent de ce socle.
 
-**Approach:** Module Go `hub/` (binaires `nestoria-hub` et `nestoria-sim`) : configuration YAML stricte, modèle d'équipement unifié, adaptateur Zigbee2MQTT sur Mosquitto, API REST locale `/api/v1` protégée par JWT EdDSA (ADR-0005), journal JSON Lines. Contrat OpenAPI embarqué et vérifié par les tests ; collection Bruno ; parcours Playwright ; CI GitHub Actions qui construit, teste et signe le binaire ARM64 ; script d'installation qui refuse un binaire non signé.
+**Approach:** Module Go `hub/` (binaires `nestor-ia-hub` et `nestor-ia-sim`) : configuration YAML stricte, modèle d'équipement unifié, adaptateur Zigbee2MQTT sur Mosquitto, API REST locale `/api/v1` protégée par JWT EdDSA (ADR-0005), journal JSON Lines. Contrat OpenAPI embarqué et vérifié par les tests ; collection Bruno ; parcours Playwright ; CI GitHub Actions qui construit, teste et signe le binaire ARM64 ; script d'installation qui refuse un binaire non signé.
 
 ## Boundaries & Constraints
 
@@ -65,9 +65,9 @@ Dépôt vierge de code (docs, BMAD, `scripts/mesure_latence_domoticz.py` à imit
 - [x] `hub/internal/jeton` -- clé Ed25519 + `kid`, émission et vérification JWT EdDSA seul -- REQ-07
 - [x] `hub/internal/journal` -- JSON Lines + lecture des dernières entrées -- REQ-08
 - [x] `hub/internal/api` + `hub/internal/api/openapi.yaml` -- routes, table de routes, contrat embarqué publié -- REQ-05..09, 44
-- [x] `hub/cmd/nestoria-hub` -- `serve`, `cle generer`, `jeton emettre`, `config verifier`
-- [x] `hub/cmd/nestoria-sim` -- lumière, prise, climat, ouverture au format Zigbee2MQTT, canal de contrôle -- REQ-10
-- [x] `hub/internal/integration` -- tests de chaque route contre hub+sim+broker (en process ou `NESTORIA_URL`), validation OpenAPI, couverture routes/Bruno -- REQ-45..47
+- [x] `hub/cmd/nestor-ia-hub` -- `serve`, `cle generer`, `jeton emettre`, `config verifier`
+- [x] `hub/cmd/nestor-ia-sim` -- lumière, prise, climat, ouverture au format Zigbee2MQTT, canal de contrôle -- REQ-10
+- [x] `hub/internal/integration` -- tests de chaque route contre hub+sim+broker (en process ou `NESTOR_IA_URL`), validation OpenAPI, couverture routes/Bruno -- REQ-45..47
 - [x] `bruno/` -- une requête `.bru` par route -- REQ-46
 - [x] `e2e/` -- parcours Playwright API -- REQ-48
 - [x] `deploy/` -- unités systemd, `installer-hub.sh` (vérif openssl Ed25519), test de refus -- REQ-32/33
@@ -98,7 +98,7 @@ Passe 1 (quick) : high 0, medium 6, low 4, false 1, rejeté 2.
 | Constat | Verdict | Route | Preuve / action |
 |---|---|---|---|
 | Clé publique CI absente, version main en échec | medium | defer (étape humaine) | voulu : générée par le développeur ; message d'erreur explicite ajouté au workflow |
-| Nom du secret différent dans le plan | low | patch | plan corrigé (`NESTORIA_CLE_SIGNATURE`) |
+| Nom du secret différent dans le plan | low | patch | plan corrigé (`NESTOR_IA_CLE_SIGNATURE`) |
 | Script de mesure absent de l'artefact | medium | patch | `scripts/mesure_latence_hub.py` livré dans l'artefact |
 | Journal API vide après redémarrage | medium | patch | `journal.Ouvrir` relit les dernières entrées du fichier ; test ajouté |
 | Écriture du journal en échec → 200 | low | defer | la commande est déjà exécutée ; erreur tracée dans les logs du service |
@@ -118,7 +118,7 @@ Passe 1 (quick) : high 0, medium 6, low 4, false 1, rejeté 2.
 - Capacités communes (noms d'API) : `marche`, `niveau` (0-100 %), `position`, `consigne`, `temperature`, `humidite`, `ouverture`. Écriture : `marche`, `niveau`, `position`, `consigne`. Traduction Z2M : `state` ON/OFF, `brightness` 0-254, `position`, `current_heating_setpoint`, `temperature`, `humidity`, `contact` (ouverture = non contact).
 - Accusé = message d'état Zigbee2MQTT portant la valeur demandée ; sans accusé sous 2 s → 504 `sans_accuse`.
 - Erreurs au format Problem Details (RFC 9457) avec champ `motif`.
-- Signature : clé Ed25519 en secret GitHub `NESTORIA_CLE_SIGNATURE`, clé publique versionnée `deploy/cle-publique-ci.pem`, vérification par `openssl pkeyutl -verify -rawin` (fonctionne hors ligne sur Pi OS).
+- Signature : clé Ed25519 en secret GitHub `NESTOR_IA_CLE_SIGNATURE`, clé publique versionnée `deploy/cle-publique-ci.pem`, vérification par `openssl pkeyutl -verify -rawin` (fonctionne hors ligne sur Pi OS).
 - Jeton : `iss` id du hub, `sub`, `typ: appareil`, `role`, `app`, `gen`, `iat`, `exp` (90 j). Pas de registre en 1.1 : signature + `kid` + expiration + émetteur + type.
 
 ## Verification
@@ -126,7 +126,7 @@ Passe 1 (quick) : high 0, medium 6, low 4, false 1, rejeté 2.
 **Commands:**
 - `cd hub && go vet ./... && go test ./...` -- expected: vert, toutes routes couvertes
 - `cd e2e && npx playwright test` contre un hub démarré -- expected: vert
-- `cd e2e && NESTORIA_URL=... NESTORIA_JETON=... npm run bruno` (injecte `baseUrl` et `jeton`) -- expected: vert
+- `cd e2e && NESTOR_IA_URL=... NESTOR_IA_JETON=... npm run bruno` (injecte `baseUrl` et `jeton`) -- expected: vert
 - `deploy/test-installer.sh` -- expected: binaire signé accepté, binaire altéré refusé
 
 **Manual checks (if no CLI):**

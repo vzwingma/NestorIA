@@ -16,11 +16,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vzwingma/nestoria/hub/internal/config"
-	"github.com/vzwingma/nestoria/hub/internal/jeton"
-	"github.com/vzwingma/nestoria/hub/internal/journal"
-	"github.com/vzwingma/nestoria/hub/internal/modele"
-	"github.com/vzwingma/nestoria/hub/internal/z2m"
+	"github.com/vzwingma/NestorIA/hub/internal/config"
+	"github.com/vzwingma/NestorIA/hub/internal/jeton"
+	"github.com/vzwingma/NestorIA/hub/internal/journal"
+	"github.com/vzwingma/NestorIA/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/hub/internal/z2m"
 )
 
 // OpenAPI est le contrat de l'API locale, publié avec chaque version.
@@ -100,7 +100,7 @@ func (s *Serveur) authentifier(h func(http.ResponseWriter, *http.Request, *jeton
 				Heure: recu, Type: "securite", Origine: origine(r, nil), Nature: journal.NatureHumain,
 				Action: "requete_refusee " + r.Method + " " + r.URL.Path, Resultat: journal.ResultatRefus, Motif: err.Error(),
 			})
-			w.Header().Set("WWW-Authenticate", `Bearer realm="nestoria"`)
+			w.Header().Set("WWW-Authenticate", `Bearer realm="nestor-ia"`)
 			probleme(w, http.StatusUnauthorized, "non_authentifie", "Jeton absent ou invalide.")
 			return
 		}
@@ -303,7 +303,7 @@ func probleme(w http.ResponseWriter, statut int, motif, detail string) {
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(statut)
 	_ = json.NewEncoder(w).Encode(map[string]any{
-		"type": "https://github.com/vzwingma/nestoria/blob/main/docs/api.md#erreurs", "title": http.StatusText(statut),
+		"type": "https://github.com/vzwingma/NestorIA/blob/main/docs/api.md#erreurs", "title": http.StatusText(statut),
 		"status": statut, "motif": motif, "detail": detail,
 	})
 }

@@ -10,8 +10,8 @@ Documentation : [modèle de données](../docs/modele-donnees.md), [API locale](.
 
 | Chemin | Rôle |
 |---|---|
-| `cmd/nestoria-hub` | Binaire du hub : `serve`, `config verifier`, `cle generer`, `jeton emettre`, `id`, `version` |
-| `cmd/nestoria-sim` | Simulateur Zigbee2MQTT des équipements dont l'adresse commence par `sim_` |
+| `cmd/nestor-ia-hub` | Binaire du hub : `serve`, `config verifier`, `cle generer`, `jeton emettre`, `id`, `version` |
+| `cmd/nestor-ia-sim` | Simulateur Zigbee2MQTT des équipements dont l'adresse commence par `sim_` |
 | `Dockerfile` | Images `hub` et `sim` (distroless, non root, multi-architecture, avec `config/`) ; contexte = racine du dépôt |
 | `internal/modele` | Capacités communes, types d'équipement, UUID |
 | `internal/config` | Chargement et validation de [`config/`](../config) (YAML strict, fichier et ligne en cas d'erreur) |
@@ -25,14 +25,14 @@ Documentation : [modèle de données](../docs/modele-donnees.md), [API locale](.
 
 ```bash
 mosquitto -p 1883 &                                          # broker local
-go run ./cmd/nestoria-sim --config ../config &               # équipements simulés
-go run ./cmd/nestoria-hub serve --config ../config --donnees /tmp/nestoria &   # crée la clé au 1er démarrage
-export NESTORIA_JETON=$(go run ./cmd/nestoria-hub jeton emettre --donnees /tmp/nestoria --sujet moi --appareil pc)
-curl -H "Authorization: Bearer $NESTORIA_JETON" -d '{"capacite":"marche","valeur":true}' \
+go run ./cmd/nestor-ia-sim --config ../config &               # équipements simulés
+go run ./cmd/nestor-ia-hub serve --config ../config --donnees /tmp/nestor-ia &   # crée la clé au 1er démarrage
+export NESTOR_IA_JETON=$(go run ./cmd/nestor-ia-hub jeton emettre --donnees /tmp/nestor-ia --sujet moi --appareil pc)
+curl -H "Authorization: Bearer $NESTOR_IA_JETON" -d '{"capacite":"marche","valeur":true}' \
   localhost:8080/api/v1/equipements/01a28e1d-9f6a-7b74-b2cd-02d7616c5602/commandes
 ```
 
-Chaque option a sa variable `NESTORIA_*` (`NESTORIA_CONFIG`, `NESTORIA_DONNEES`, `NESTORIA_ECOUTE`, `NESTORIA_BROKER`, `NESTORIA_HUB_ID`, `NESTORIA_DELAI_ACCUSE`, `NESTORIA_MQTT_UTILISATEUR`, `NESTORIA_MQTT_MOT_DE_PASSE`).
+Chaque option a sa variable `NESTOR_IA_*` (`NESTOR_IA_CONFIG`, `NESTOR_IA_DONNEES`, `NESTOR_IA_ECOUTE`, `NESTOR_IA_BROKER`, `NESTOR_IA_HUB_ID`, `NESTOR_IA_DELAI_ACCUSE`, `NESTOR_IA_MQTT_UTILISATEUR`, `NESTOR_IA_MQTT_MOT_DE_PASSE`).
 
 Capacités, valeurs possibles et motifs d'erreur : voir [modele-donnees.md](../docs/modele-donnees.md) et [api.md](../docs/api.md#erreurs).
 

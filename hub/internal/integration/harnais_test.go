@@ -5,8 +5,8 @@
 // Deux modes :
 //   - interne (par défaut) : broker MQTT, simulateur et hub démarrés dans le
 //     processus de test ;
-//   - externe : NESTORIA_URL désigne un hub déjà démarré (binaire), avec
-//     NESTORIA_BROKER, NESTORIA_DONNEES (dossier de la clé) et NESTORIA_HUB_ID.
+//   - externe : NESTOR_IA_URL désigne un hub déjà démarré (binaire), avec
+//     NESTOR_IA_BROKER, NESTOR_IA_DONNEES (dossier de la clé) et NESTOR_IA_HUB_ID.
 //
 // À la fin, toute opération du document OpenAPI non appelée fait échouer la
 // suite : une route sans test d'intégration casse la CI.
@@ -40,12 +40,12 @@ import (
 	"github.com/mochi-mqtt/server/v2/hooks/auth"
 	"github.com/mochi-mqtt/server/v2/listeners"
 
-	"github.com/vzwingma/nestoria/hub/internal/api"
-	"github.com/vzwingma/nestoria/hub/internal/config"
-	"github.com/vzwingma/nestoria/hub/internal/jeton"
-	"github.com/vzwingma/nestoria/hub/internal/journal"
-	"github.com/vzwingma/nestoria/hub/internal/simulateur"
-	"github.com/vzwingma/nestoria/hub/internal/z2m"
+	"github.com/vzwingma/NestorIA/hub/internal/api"
+	"github.com/vzwingma/NestorIA/hub/internal/config"
+	"github.com/vzwingma/NestorIA/hub/internal/jeton"
+	"github.com/vzwingma/NestorIA/hub/internal/journal"
+	"github.com/vzwingma/NestorIA/hub/internal/simulateur"
+	"github.com/vzwingma/NestorIA/hub/internal/z2m"
 )
 
 const dossierConfig = "../../../config"
@@ -94,14 +94,14 @@ func demarrer() (func(), error) {
 		}
 	}
 
-	broker := os.Getenv("NESTORIA_BROKER")
-	if url := os.Getenv("NESTORIA_URL"); url != "" {
+	broker := os.Getenv("NESTOR_IA_BROKER")
+	if url := os.Getenv("NESTOR_IA_URL"); url != "" {
 		baseURL = strings.TrimSuffix(url, "/")
-		cle, err := jeton.Charger(filepath.Join(os.Getenv("NESTORIA_DONNEES"), "cle-jetons.pem"))
+		cle, err := jeton.Charger(filepath.Join(os.Getenv("NESTOR_IA_DONNEES"), "cle-jetons.pem"))
 		if err != nil {
 			return nil, err
 		}
-		emetteur = &jeton.Emetteur{HubID: envOu("NESTORIA_HUB_ID", "hub-maison"), Cle: cle}
+		emetteur = &jeton.Emetteur{HubID: envOu("NESTOR_IA_HUB_ID", "hub-maison"), Cle: cle}
 	} else {
 		log := slog.New(slog.NewTextHandler(io.Discard, nil))
 		// Broker MQTT en mémoire.
@@ -138,7 +138,7 @@ func demarrer() (func(), error) {
 			return nil, err
 		}
 		arrets = append(arrets, pilote.Fermer)
-		dir, _ := os.MkdirTemp("", "nestoria-test")
+		dir, _ := os.MkdirTemp("", "nestor-ia-test")
 		arrets = append(arrets, func() { _ = os.RemoveAll(dir) })
 		cle, err := jeton.Generer(filepath.Join(dir, "cle.pem"))
 		if err != nil {
@@ -161,7 +161,7 @@ func demarrer() (func(), error) {
 	if broker == "" {
 		broker = "tcp://127.0.0.1:1883"
 	}
-	controle = mqtt.NewClient(mqtt.NewClientOptions().AddBroker(broker).SetClientID("nestoria-tests-controle"))
+	controle = mqtt.NewClient(mqtt.NewClientOptions().AddBroker(broker).SetClientID("nestor-ia-tests-controle"))
 	if tok := controle.Connect(); !tok.WaitTimeout(5*time.Second) || tok.Error() != nil {
 		arreter()
 		return nil, fmt.Errorf("broker de contrôle %s : %v", broker, tok.Error())

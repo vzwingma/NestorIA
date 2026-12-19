@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/vzwingma/nestoria/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/hub/internal/modele"
 )
 
 func eq(t modele.Type) modele.Equipement {

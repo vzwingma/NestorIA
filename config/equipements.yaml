@@ -1,5 +1,5 @@
 # Équipements déclarés. Modèle et valeurs possibles : docs/modele-donnees.md.
-# En story 1.1, seuls les équipements simulés par nestoria-sim existent :
+# En story 1.1, seuls les équipements simulés par nestor-ia-sim existent :
 # adresse.nom = friendly_name Zigbee2MQTT, préfixé sim_ pour le simulateur.
 equipements:
   - id: 01a28e1d-9f6a-7b74-b2cd-02d7616c5602

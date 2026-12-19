@@ -1,4 +1,4 @@
-// Commande nestoria-sim : simule au format Zigbee2MQTT les équipements
+// Commande nestor-ia-sim : simule au format Zigbee2MQTT les équipements
 // déclarés dans la configuration du hub dont l'adresse commence par « sim_ »
 // (E01-REQ-10). Il ne touche ni deCONZ ni la clé ConBee.
 package main
@@ -13,8 +13,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/vzwingma/nestoria/hub/internal/config"
-	"github.com/vzwingma/nestoria/hub/internal/simulateur"
+	"github.com/vzwingma/NestorIA/hub/internal/config"
+	"github.com/vzwingma/NestorIA/hub/internal/simulateur"
 )
 
 func env(nom, defaut string) string {
@@ -25,15 +25,15 @@ func env(nom, defaut string) string {
 }
 
 func main() {
-	dossier := flag.String("config", env("NESTORIA_CONFIG", "/etc/nestoria/config"), "dossier de configuration du hub")
-	broker := flag.String("broker", env("NESTORIA_BROKER", "tcp://127.0.0.1:1883"), "broker MQTT local")
+	dossier := flag.String("config", env("NESTOR_IA_CONFIG", "/etc/nestor-ia/config"), "dossier de configuration du hub")
+	broker := flag.String("broker", env("NESTOR_IA_BROKER", "tcp://127.0.0.1:1883"), "broker MQTT local")
 	periode := flag.Duration("periode", time.Minute, "intervalle des mesures des capteurs")
 	flag.Parse()
 
 	log := slog.New(slog.NewJSONHandler(os.Stderr, nil))
 	cfg, err := config.Charger(*dossier)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "nestoria-sim :", err)
+		fmt.Fprintln(os.Stderr, "nestor-ia-sim :", err)
 		os.Exit(1)
 	}
 	var eqs []simulateur.Equipement
@@ -43,12 +43,12 @@ func main() {
 		}
 	}
 	if len(eqs) == 0 {
-		fmt.Fprintln(os.Stderr, "nestoria-sim : aucun équipement dont l'adresse commence par sim_")
+		fmt.Fprintln(os.Stderr, "nestor-ia-sim : aucun équipement dont l'adresse commence par sim_")
 		os.Exit(1)
 	}
 	sim, err := simulateur.Demarrer(*broker, eqs, *periode, log)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "nestoria-sim :", err)
+		fmt.Fprintln(os.Stderr, "nestor-ia-sim :", err)
 		os.Exit(1)
 	}
 	sig := make(chan os.Signal, 1)

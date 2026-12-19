@@ -16,7 +16,7 @@ import (
 
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 
-	"github.com/vzwingma/nestoria/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/hub/internal/modele"
 )
 
 // Racine des sujets Zigbee2MQTT (base_topic par défaut).
@@ -54,7 +54,7 @@ type Adaptateur struct {
 // Options de connexion.
 type Options struct {
 	Broker      string        // ex. tcp://127.0.0.1:1883
-	ClientID    string        // ex. nestoria-hub
+	ClientID    string        // ex. nestor-ia-hub
 	Utilisateur string        // facultatif
 	MotDePasse  string        // facultatif
 	DelaiAccuse time.Duration // attente de l'accusé d'une commande
