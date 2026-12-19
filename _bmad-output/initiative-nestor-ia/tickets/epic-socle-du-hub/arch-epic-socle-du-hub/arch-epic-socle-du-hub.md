@@ -189,10 +189,10 @@ Un événement `added` relance la relecture. Une erreur REST (ressource absente,
 - **Prevents:** des conteneurs inutiles sur un Pi 3 à 1 Go.
 - **Rule:** Jusqu'à E04, la pile `nestor-ia` du Pi contient seulement le hub (validé par VinZ & Caro le 19/12/2026). Mosquitto et le simulateur restent dans la surcharge e2e. Le hub joint deCONZ par `NESTOR_IA_DECONZ_URL`, valeur par défaut `http://192.168.1.83:9102`.
 
-### AD-9 — Faux deCONZ dans le simulateur
+### AD-9 — Faux deCONZ dans le simulateur [ADOPTED]
 - **Binds:** E01-REQ-46 à 48, vérifications de la story
 - **Prevents:** des tests qui dépendent du vrai deCONZ.
-- **Rule:** `nestor-ia-sim deconz` sert l'API REST et le WebSocket de deCONZ avec des données fixes. Le faux deCONZ journalise chaque requête reçue. Les tests d'intégration démarrent le même code en mémoire.
+- **Rule:** `nestor-ia-sim deconz` sert l'API REST et le WebSocket de deCONZ avec des données fixes, écrites d'après la documentation deCONZ puis calées sur un relevé `GET /lights` et `/sensors` du Pi. Le faux deCONZ journalise chaque requête reçue. Les tests d'intégration démarrent le même code en mémoire.
 
 ### AD-10 — Adaptateur deCONZ isolé, retirable d'un bloc [ADOPTED]
 - **Binds:** ADR-0006, OQ-9, exigence de VinZ & Caro du 19/12/2026
@@ -226,4 +226,4 @@ Laissé aux autres stories : groupes (story 2), Freebox et présence (story 3), 
 
 ## Open questions
 
-- Données du faux deCONZ : rédigées d'après la documentation deCONZ, puis calées sur un `GET /lights` et `/sensors` du Pi lancé une fois, sans la clé ? (VinZ & Caro)
+Aucune : les questions de la revue ont été tranchées par VinZ & Caro le 19/12/2026 (16 équipements, mesure sur la Prise Veilleuse Bébé, faux deCONZ d'après la documentation puis calé sur un relevé du Pi, Mosquitto retiré du Pi, adaptateur isolé).
