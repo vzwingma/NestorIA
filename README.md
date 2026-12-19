@@ -1,6 +1,6 @@
 # NestorIA
 
-NestorIA, l'agent domotique : « le gardien de votre nid ».
+Nestor.IA, l'agent domotique : « le gardien de votre nid ».
 
 Application domotique familiale qui remplace Domoticz : un hub local en Go pilote la maison, AWS ajoute l'accès distant, l'application mobile, l'IA (Claude) et Signal. Projet personnel, open source par commodité.
 
