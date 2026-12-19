@@ -32,7 +32,7 @@ Le nom du projet s'écrit toujours de la même façon :
 | Contexte | Forme | Exemples |
 |---|---|---|
 | Sensible à la casse (texte, titres, dépôt GitHub, module Go) | `NestorIA` | « NestorIA », `github.com/vzwingma/NestorIA` |
-| Minuscules imposées ou d'usage (images et dépôts Docker Hub, conteneurs, volumes, binaires, dossiers, slugs, ressources AWS) | `nestor-ia` | `vzwingma/nestor-ia-hub`, `nestor-ia-donnees`, `initiative-nestor-ia` |
+| Minuscules imposées ou d'usage (images et dépôts Docker Hub, conteneurs, volumes, binaires, dossiers, slugs, ressources AWS) | `nestor-ia` | `vzwingmann/nestor-ia-hub`, `nestor-ia-donnees`, `initiative-nestor-ia` |
 | Majuscules sans tiret (variables d'environnement) | `NESTOR_IA` | `NESTOR_IA_JETON` |
 
 Plus de `nestoria`, `Nestoria` ni `Nestor IA`.

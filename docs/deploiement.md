@@ -13,8 +13,8 @@ commit sur main ─► CI : tests, contrat, pile e2e sans internet
 
 | Image | Contenu | Étiquettes |
 |---|---|---|
-| `vzwingma/nestor-ia-hub` | binaire du hub, distroless, utilisateur non root, sans shell | `0.1.0-<date>-<commit>`, `latest` |
-| `vzwingma/nestor-ia-sim` | simulateur Zigbee2MQTT (équipements `sim_`) | mêmes étiquettes |
+| `vzwingmann/nestor-ia-hub` | binaire du hub, distroless, utilisateur non root, sans shell | `0.1.0-<date>-<commit>`, `latest` |
+| `vzwingmann/nestor-ia-sim` | simulateur Zigbee2MQTT (équipements `sim_`) | mêmes étiquettes |
 | `eclipse-mosquitto` | broker MQTT officiel | version et empreinte épinglées |
 
 Construction : [`hub/Dockerfile`](../hub/Dockerfile) (cibles `hub` et `sim`, contexte = racine du dépôt, code Go et `config/`). La CI ne publie que depuis `main`, après les tests et les parcours ; chaque image est signée par cosign avec l'identité du workflow (signature sans clé, stockée à côté de l'image sur Docker Hub) puis vérifiée avant que son empreinte soit écrite dans la pile.
@@ -63,7 +63,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://<ip-du-pi>:8080/api/v1/equipemen
 Vérifier la signature d'une image (sur un poste avec cosign) :
 
 ```bash
-cosign verify docker.io/vzwingma/nestor-ia-hub@sha256:<empreinte> \
+cosign verify docker.io/vzwingmann/nestor-ia-hub@sha256:<empreinte> \
   --certificate-identity https://github.com/vzwingma/NestorIA/.github/workflows/hub.yml@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```

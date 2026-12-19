@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 env:
-  IMAGE_HUB: docker.io/vzwingma/nestor-ia-hub
-  IMAGE_SIM: docker.io/vzwingma/nestor-ia-sim
+  IMAGE_HUB: docker.io/vzwingmann/nestor-ia-hub
+  IMAGE_SIM: docker.io/vzwingmann/nestor-ia-sim
 
 jobs:
   tests:
