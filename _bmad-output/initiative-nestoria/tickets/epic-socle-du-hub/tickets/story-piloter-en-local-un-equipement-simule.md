@@ -61,9 +61,9 @@ Première tranche de bout en bout : un administrateur allume une lumière simul�
 | E01-REQ-46 | Collection Bruno lancée avec la CLI Bruno contre le hub démarré | Chaque requête répond avec le statut attendu | CLI Bruno |
 | E01-REQ-47, 48 | Une route sans test d'intégration ; un parcours Playwright en échec | CI en échec dans les deux cas | CI |
 | E01-REQ-32, 33 | Binaire de la CI ; binaire modifié d'un octet | Le premier s'installe ; le second est refusé | Sur le Pi |
-| E01-REQ-11, 09 (OKR-3) | Pi sans route internet, 100 commandes | 100 confirmations, p95 < 300 ms | Relevé sur le Pi |
+| E01-REQ-11, 09 (OKR-3) | Pi sans route internet, 100 commandes | 100 confirmations, p95 ≤ 160 ms | Relevé sur le Pi |
 
-Verify: sur le Raspberry Pi, câble internet de la Freebox débranché, 100 commandes sur la lumière simulée sont confirmées avec un p95 < 300 ms, et une requête sans jeton est refusée.
+Verify: sur le Raspberry Pi, câble internet de la Freebox débranché, 100 commandes sur la lumière simulée sont confirmées avec un p95 ≤ 160 ms, et une requête sans jeton est refusée.
 
 ## References
 

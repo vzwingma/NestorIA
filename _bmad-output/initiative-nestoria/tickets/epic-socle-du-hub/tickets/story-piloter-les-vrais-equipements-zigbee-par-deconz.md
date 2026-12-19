@@ -43,13 +43,14 @@ Le hub pilote et suit les vrais équipements Zigbee par l'API REST et le flux d'
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
 | E01-REQ-35 | Allumer une vraie lumière depuis l'API du hub | La lumière s'allume ; état confirmé ; commande au journal | Manuel sur le Pi + test sur faux deCONZ |
+| E01-REQ-35 (OKR-3) | 20 commandes sur la lampe Zigbee mesurée sous Domoticz (même méthode qu'OQ-8) | p95 ≤ 160 ms | Relevé sur le Pi |
 | E01-REQ-36 | Éteindre la lumière depuis Domoticz | L'état du hub passe à « éteint » en moins de 2 s | Manuel |
 | E01-REQ-36 | Redémarrer deCONZ | Le hub se reconnecte et relit les états | Test sur faux deCONZ |
 | E01-REQ-38 | Session complète de tests | Aucune requête `POST`/`DELETE` de configuration vers deCONZ | Journal des requêtes du faux deCONZ |
 | E01-REQ-51, 52 | Capteur Salon : entrées température, humidité, pression | Une mesure de pièce Salon (température, humidité), pas de pression | Test sur données enregistrées |
 | E01-REQ-39 | Inventaire déclaré ; un équipement non déclaré | Chaque équipement a pièce et libellé ; l'autre est « hors inventaire » | Test d'intégration |
 
-Verify: depuis l'API locale du hub, une vraie lumière s'allume ; rallumée depuis Domoticz, son état suit dans le hub.
+Verify: depuis l'API locale du hub, une vraie lumière s'allume, avec un p95 ≤ 160 ms sur 20 commandes ; rallumée depuis Domoticz, son état suit dans le hub.
 
 ## References
 

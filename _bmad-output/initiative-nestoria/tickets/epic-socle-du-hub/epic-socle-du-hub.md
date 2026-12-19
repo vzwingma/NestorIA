@@ -26,14 +26,14 @@ Premier epic de NestorIA (E01) : le hub Go tourne sur le Raspberry Pi 3, porte l
 
 ## Outcome
 
-Les administrateurs pilotent en local, sans internet, les équipements Zigbee (simulés et réels via deCONZ) et leurs groupes en moins de 300 ms (OKR-3, Bien), voient la présence déduite de la Freebox et sont alertés d'une panne sous 1 h (OKR-5, Bien).
+Les administrateurs pilotent en local, sans internet, les équipements Zigbee (simulés et réels via deCONZ) et leurs groupes en au plus 160 ms, jamais plus lentement que Domoticz (OKR-3, Bien), voient la présence déduite de la Freebox et sont alertés d'une panne sous 1 h (OKR-5, Bien).
 
 ## OKRs
 
 | ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Stories |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | OKR-1 | Part des équipements, groupes et règles Domoticz reproduits et testés | 0 % | 100 % | Passable + 0 régression | Bien + simplification IA | Inventaire coché ; E01 couvre les familles Groupes, Capteurs, Freebox, Zigbee (supervision) | S1, S2, S3, S4 |
-| OKR-3 | Délai appui → action en local (p95) | Domoticz : médiane 110 ms, p95 161 ms (19/12/2026) | < 500 ms | < 300 ms | < 150 ms | Horodatage commande → accusé, relevé par le hub | S1 |
+| OKR-3 | Délai appui → action en local (p95) | Domoticz : médiane 110 ms, p95 161 ms (19/12/2026) | < 500 ms | ≤ 160 ms | < 150 ms | Horodatage commande → accusé, relevé par le hub | S1 |
 | OKR-5 | Délai de signalement d'un équipement muet, injoignable, à pile ou lien faible | Contrôle quotidien (Zigbee_health, 13h50) | Sous 24 h | Sous 1 h | Pile avant 20 % | Pannes provoquées sur le simulateur et sur deCONZ, journal des alertes | S3, S4 |
 
 ## Invariants
@@ -134,7 +134,7 @@ Industrialisation :
 
 ## Done when
 
-- Sur le Raspberry Pi, internet coupé, une lumière simulée, une vraie lumière via deCONZ et un groupe imbriqué répondent depuis l'API locale ; p95 < 300 ms sur 100 commandes (OKR-3, INV-1).
+- Sur le Raspberry Pi, internet coupé, une lumière simulée, une vraie lumière via deCONZ et un groupe imbriqué répondent depuis l'API locale ; p95 ≤ 160 ms sur 100 commandes, sur la lumière simulée comme sur la vraie (OKR-3, INV-1).
 - Une requête sans jeton est refusée et chaque commande apparaît au journal avec auteur, origine et nature (INV-3, INV-6).
 - Le téléphone d'un administrateur quitte le Wi-Fi puis revient : la présence passe à Absents puis Présents ; un redémarrage du hub la conserve.
 - La carte par pièce et la carte du maillage (LQI) sont publiées par le hub d'après deCONZ.
@@ -176,6 +176,7 @@ Industrialisation :
 - Decision: 2026-12-19 (revue du PRD) — trois catégories : équipements, mesures techniques, statuts ; température et humidité regroupées en mesure de pièce ; pression des capteurs non reprise.
 - Decision: 2026-12-19 (revue du PRD, OQ-9) — si la bascule Zigbee échoue, le hub revient à deCONZ par son API REST : l'adaptateur deCONZ de la story 5 est conservé après E04.
 - Decision: 2026-12-19 (VinZ & Caro) — le NAS de sauvegarde est un élément important du domicile : alerte quand il ne répond plus (E01-REQ-56).
+- Decision: 2026-12-19 (VinZ & Caro) — cible locale : p95 ≤ 160 ms, jamais plus lent que Domoticz.
 - Decision: 2026-12-19 (VinZ) — latence actuelle de Domoticz mesurée (OQ-8, script scripts/mesure_latence_domoticz.py) : médiane 110 ms, p95 161 ms sur une lampe Zigbee ; la même mesure sera refaite sur le hub en story 5.
 - Decision: 2026-12-19 (VinZ & Caro) — découpage validé.
 - Decision: 2026-12-19 (VinZ & Caro) — TV injoignable : aucune alerte, seulement un statut dans la supervision.
