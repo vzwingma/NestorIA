@@ -109,7 +109,7 @@ Règles absolues du foyer : « même sans internet, cela doit fonctionner en loc
 - **INV-2 — Aucun port entrant :** Le domicile ne doit exposer aucun port entrant sur internet.
 - **INV-3 — Identité obligatoire :** IF une requête arrive au hub ou au cloud sans identité valide, THEN NestorIA doit refuser la requête.
 - **INV-4 — IA sous contrôle :** L'agent IA doit agir uniquement par les outils du hub.
-- **INV-5 — Confirmation des actions actives :** IF l'agent IA propose une action active (toute commande ou changement d'état), THEN le hub doit attendre la confirmation d'un administrateur ; sans réponse dans le délai fixé, l'action est refusée. L'IA peut lire sans confirmation les états, mesures, alertes et l'historique (délai : OQ-12).
+- **INV-5 — Confirmation des décisions de l'IA :** IF l'agent IA décide seul d'une action active (suggestion, mode proposé, anticipation), THEN le hub doit attendre la confirmation d'un administrateur ; sans réponse dans le délai fixé, l'action est refusée. Une commande directe d'un administrateur, même formulée en langage naturel, vaut confirmation et s'exécute. L'IA lit états, mesures, alertes et historique sans confirmation (délai : OQ-12).
 - **INV-6 — Journal complet :** Le hub doit journaliser chaque commande avec son auteur, son origine et sa nature (humain ou IA).
 - **INV-7 — Déploiement industrialisé :** Le hub doit exécuter uniquement des versions construites, testées et signées par la CI.
 - **INV-8 — Retour arrière :** IF une nouvelle version échoue à son contrôle de démarrage, THEN le hub doit revenir à la version précédente.
@@ -199,7 +199,7 @@ stateDiagram-v2
 
 **UJ-6 — Redémarrage** (E01, E03) : après une coupure, le hub retrouve la phase en cours et l'état présence / mode, sans rejouer d'action inutile.
 
-**UJ-7 — Commande à distance en langage naturel** (E05, E09, E11) : depuis l'application ou Signal, « ferme tous les volets sauf la chambre » : l'IA traduit et propose l'action, l'administrateur confirme, le hub exécute, la réponse confirme. Une simple question (« quelle température au salon ? ») est lue sans confirmation.
+**UJ-7 — Commande à distance en langage naturel** (E05, E09, E11) : depuis l'application ou Signal, « ferme tous les volets sauf la chambre » : l'IA traduit, le hub exécute sans autre confirmation (la commande directe de l'administrateur en tient lieu), la réponse confirme. Une question (« quelle température au salon ? ») est lue de même. Seule une décision prise par l'IA elle-même demande confirmation (UJ-9).
 
 **UJ-8 — Invité** (E07) : un administrateur crée un pass (lien ou QR code) ; l'invité pilote le périmètre choisi ; tant que le pass est actif, la maison ne passe pas en Absents.
 
@@ -233,7 +233,7 @@ Découpage validé par VinZ & Caro le 19/12/2026. **Premier epic : E01, le socle
 | E06 : Application v1 | Tableau de bord, commandes, scénarios et notifications push sur Android et web | E01, E05 |
 | E07 : Pass invité | Un invité pilote un périmètre choisi via un lien ou un QR code, et compte comme présent | E05, E06 |
 | E08 : Énergie Linky | Historique de consommation et production consultable dans l'application | E05 |
-| E09 : Assistant IA | Questions en lecture libre ; commandes en langage naturel proposées par l'IA puis confirmées par un administrateur | E05, E06 |
+| E09 : Assistant IA | Questions et commandes directes en langage naturel exécutées par le hub ; toute décision prise par l'IA seule attend la confirmation d'un administrateur | E05, E06 |
 | E10 : Suggestions et anticipation | L'IA propose des règles à partir des habitudes, et le mode Été en cas de canicule annoncée ; l'humain valide | E03, E09 |
 | E11 : Signal | Notifications, commandes et conversation IA par Signal | E09 |
 | E12 : Exploitation et arrêt de Domoticz | Déploiement signé, sauvegardes, supervision ; Domoticz arrêté | E01 à E04 (sauvegardes et signature dès E01) |
@@ -257,7 +257,7 @@ Découpage validé par VinZ & Caro le 19/12/2026. **Premier epic : E01, le socle
 | OQ-9 | **Retour arrière de la bascule Zigbee** : **tranché le 19/12/2026** : un retour est acceptable si la bascule échoue (réappairage sous deCONZ) ; dans ce cas le hub pilote les équipements par l'API REST de deCONZ, sans repasser par Domoticz. À reporter dans ADR-0002 ; reste à fixer combien de temps garder deCONZ installé, et le sens de « rouvrir Domoticz » dans OKR-4 | VinZ & Caro | Avant E04 |
 | OQ-10 | **Identité hors ligne** : **tranché le 19/12/2026** : le hub émet et vérifie lui-même des jetons, chaque téléphone étant appairé une fois (QR code en local possible) ; la révocation passe par le cloud quand il est joignable. Reste un ADR à rédiger (format des jetons, durée, révocation) | ARCos, nouvel ADR | Avant E05 |
 | OQ-11 | **Présence fiable** : **tranché le 19/12/2026** : présence = connexions Wi-Fi vues par la Freebox ; passage en Absents quasi immédiat, sur le statut de connexion Freebox (30 s) ; si la Freebox est injoignable, le hub garde l'état courant ; pas de bouton manuel, car l'enfant n'est jamais seul (un invité est présent, INV-10). Reste : réévaluation de la présence à l'expiration d'un pass invité | E03 | Avant E03 |
-| OQ-12 | **Actions IA** : **tranché le 19/12/2026** : toute action active est proposée par l'IA et confirmée par un administrateur ; les lectures (états, mesures, alertes, historique) se font sans confirmation. Reste : délai de réponse avant refus (recommandation : refus par défaut) | VinZ & Caro, avec E09 | Avant E09 |
+| OQ-12 | **Actions IA** : **tranché le 19/12/2026** : une commande directe d'un administrateur vaut confirmation ; la confirmation ne vaut que pour ce que l'IA décide seule (suggestions, mode proposé, anticipation) ; les lectures se font sans confirmation. Reste : délai de réponse avant refus (recommandation : refus par défaut) | VinZ & Caro, avec E09 | Avant E09 |
 | OQ-13 | **Arbitrage des commandes** : **tranché le 19/12/2026** : une commande manuelle ou IA tient jusqu'à la phase planifiée suivante ; Vacances prime sur Été | E03 | Avant E03 |
 | OQ-17 | **Météo** : fournisseur et seuil de « canicule » pour proposer le mode Été ; données reçues sans quitter le principe INV-1 (hors ligne, pas d'alerte, pas de blocage) | VinZ & Caro, avec E10 | Avant E10 |
 | OQ-14 | **Obsolescence (INV-9)** : source de veille (CVE, dépôts) et critère « plus maintenu » | E12 | Avant E12 |
