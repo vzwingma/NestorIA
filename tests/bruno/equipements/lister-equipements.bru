@@ -1,0 +1,19 @@
+meta {
+  name: Lister les équipements du salon
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/equipements?pieceId=01a28e1d-9f65-79de-990e-9a89139f2dbb
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 200
+}

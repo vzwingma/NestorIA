@@ -1,0 +1,40 @@
+# Équipements déclarés. Modèle et valeurs possibles : docs/modele-donnees.md.
+# En story 1.1, seuls les équipements simulés par nestoria-sim existent :
+# adresse.nom = friendly_name Zigbee2MQTT, préfixé sim_ pour le simulateur.
+equipements:
+  - id: 01a28e1d-9f6a-7b74-b2cd-02d7616c5602
+    alias: lumiere-salon
+    nom: Lumière du salon
+    pieceId: 01a28e1d-9f65-79de-990e-9a89139f2dbb
+    type: lumiere
+    protocole: zigbee2mqtt
+    adresse: { nom: sim_lumiere_salon }
+  - id: 01a28e1d-9f6c-7d51-97db-840de01d761f
+    alias: prise-salon
+    nom: Prise du salon
+    pieceId: 01a28e1d-9f65-79de-990e-9a89139f2dbb
+    type: prise
+    protocole: zigbee2mqtt
+    adresse: { nom: sim_prise_salon }
+  - id: 01a28e1d-9f72-7aa7-8de4-5fcfa35e9aaa
+    alias: plafonnier-chambre
+    nom: Plafonnier de la chambre
+    pieceId: 01a28e1d-9f68-793a-8213-af5fbae01a7c
+    type: lumiere_switch
+    protocole: zigbee2mqtt
+    adresse: { nom: sim_plafonnier_chambre }
+    murale: true
+  - id: 01a28e1d-9f6e-7649-a1cf-fb8613b9df11
+    alias: climat-chambre
+    nom: Température et humidité de la chambre
+    pieceId: 01a28e1d-9f68-793a-8213-af5fbae01a7c
+    type: capteur_climat
+    protocole: zigbee2mqtt
+    adresse: { nom: sim_climat_chambre }
+  - id: 01a28e1d-9f70-783d-b9af-ab2a44c4abb2
+    alias: fenetre-chambre
+    nom: Fenêtre de la chambre
+    pieceId: 01a28e1d-9f68-793a-8213-af5fbae01a7c
+    type: capteur_ouverture
+    protocole: zigbee2mqtt
+    adresse: { nom: sim_fenetre_chambre }

@@ -1,0 +1,65 @@
+# Pile NestorIA sur le Raspberry Pi, déployée par Portainer depuis ce dépôt
+# (pile « depuis Git », branche main, mise à jour automatique).
+# Documentation : deploy/README.md et docs/deploiement.md.
+#
+# Les images du hub et du simulateur sont référencées par leur empreinte
+# (@sha256) : la CI l'écrit ici après avoir construit, testé et signé l'image
+# (INV-7). Ne pas la modifier à la main ; un retour arrière = revenir au commit
+# précédent de ce fichier.
+name: nestoria
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0.23@sha256:6a332cc7a8dbe011cbc076180cbb76b37c6f0f55809682ea08e7980ef0112ad9
+    restart: unless-stopped
+    configs:
+      - source: mosquitto
+        target: /mosquitto/config/mosquitto.conf
+    networks: [nestoria]
+
+  hub:
+    # nestoria-hub (empreinte écrite par la CI)
+    image: docker.io/vzwingma/nestoria-hub:latest
+    container_name: nestoria-hub
+    restart: unless-stopped
+    depends_on: [mosquitto]
+    environment:
+      NESTORIA_HUB_ID: ${NESTORIA_HUB_ID:-hub-maison}
+    ports:
+      - "8080:8080" # API locale, réseau de la maison seulement
+    # config/ du dépôt est dans l'image : aucun montage depuis le dépôt,
+    # Portainer Community suffit.
+    volumes:
+      - nestoria-donnees:/donnees # clé des jetons, journal
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [nestoria]
+
+  # Simulateur des équipements sim_ : retiré de la pile du Pi en story 1.5,
+  # gardé pour la CI.
+  sim:
+    # nestoria-sim (empreinte écrite par la CI)
+    image: docker.io/vzwingma/nestoria-sim:latest
+    restart: unless-stopped
+    depends_on: [mosquitto]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [nestoria]
+
+# Broker MQTT : réseau interne de la pile seulement, aucun port publié (INV-2).
+# Écrit ici plutôt que monté depuis le dépôt (Portainer Community).
+configs:
+  mosquitto:
+    content: |
+      listener 1883 0.0.0.0
+      allow_anonymous true
+      persistence false
+      log_dest stdout
+
+volumes:
+  nestoria-donnees:
+
+networks:
+  nestoria:

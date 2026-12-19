@@ -1,0 +1,15 @@
+meta {
+  name: Requête sans jeton (refus 401, INV-3)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/equipements
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}

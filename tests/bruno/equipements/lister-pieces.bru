@@ -1,0 +1,19 @@
+meta {
+  name: Lister les pièces
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/pieces
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 200
+}
