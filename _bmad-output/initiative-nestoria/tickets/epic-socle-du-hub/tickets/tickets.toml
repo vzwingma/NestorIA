@@ -4,9 +4,9 @@
 id = 1
 type = "story"
 title = "Piloter en local un équipement simulé"
-description = "Un administrateur allume une lumière simulée depuis l'API locale du hub, sur le Raspberry Pi et sans internet, et la commande est journalisée. Une personne installe le binaire signé et Mosquitto sur le Pi."
+description = "Un administrateur allume une lumière simulée depuis l'API locale du hub, sur le Raspberry Pi et sans internet, et la commande est journalisée ; l'API locale est décrite en OpenAPI. Une personne installe le binaire signé et Mosquitto sur le Pi."
 verify = "Sur le Pi, internet coupé, 100 commandes sur la lumière simulée sont confirmées avec un p95 < 300 ms ; une requête sans jeton est refusée ; le journal montre chaque commande."
-covers = ["E01-REQ-01", "E01-REQ-02", "E01-REQ-03", "E01-REQ-04", "E01-REQ-05", "E01-REQ-06", "E01-REQ-07", "E01-REQ-08", "E01-REQ-09", "E01-REQ-10", "E01-REQ-11", "E01-REQ-32", "E01-REQ-33", "E01-REQ-34"]
+covers = ["E01-REQ-01", "E01-REQ-02", "E01-REQ-03", "E01-REQ-04", "E01-REQ-05", "E01-REQ-06", "E01-REQ-07", "E01-REQ-08", "E01-REQ-09", "E01-REQ-10", "E01-REQ-11", "E01-REQ-32", "E01-REQ-33", "E01-REQ-34", "E01-REQ-44", "E01-REQ-45"]
 okrs = ["OKR-1", "OKR-3"]
 invariants = ["INV-1", "INV-3", "INV-6", "INV-7"]
 after = []
