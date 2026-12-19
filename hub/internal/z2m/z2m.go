@@ -26,12 +26,14 @@ const Racine = "zigbee2mqtt"
 var (
 	ErrInjoignable = errors.New("équipement injoignable")
 	ErrSansAccuse  = errors.New("aucun accusé de l'équipement dans le délai")
+	ErrRemplacee   = errors.New("commande remplacée par une commande plus récente")
 )
 
 type attente struct {
 	capacite modele.Capacite
 	valeur   any
 	fin      chan modele.Etat
+	remplace chan struct{}
 }
 
 // Adaptateur relie les équipements Zigbee2MQTT déclarés au broker MQTT.
@@ -45,6 +47,7 @@ type Adaptateur struct {
 	parAdresse map[string]string            // adresse -> id
 	etats      map[string]modele.Etat
 	dispo      map[string]modele.Disponibilite
+	misAJour   map[string]time.Time
 	attentes   map[string][]*attente
 }
 
@@ -69,6 +72,7 @@ func Nouveau(opts Options, equipements []modele.Equipement, log *slog.Logger) (*
 		parAdresse:  map[string]string{},
 		etats:       map[string]modele.Etat{},
 		dispo:       map[string]modele.Disponibilite{},
+		misAJour:    map[string]time.Time{},
 		attentes:    map[string][]*attente{},
 	}
 	for _, e := range equipements {
@@ -175,6 +179,7 @@ func (a *Adaptateur) majEtat(id string, brut map[string]any) {
 	defer a.mu.Unlock()
 	eq := a.equipement[id]
 	recu := DepuisZ2M(eq, brut)
+	a.misAJour[id] = time.Now()
 	etat := a.etats[id]
 	for c, v := range recu {
 		etat[c] = v
@@ -202,11 +207,12 @@ func copie(e modele.Etat) modele.Etat {
 	return c
 }
 
-// Etat renvoie l'état connu et la disponibilité d'un équipement.
-func (a *Adaptateur) Etat(id string) (modele.Etat, modele.Disponibilite) {
+// Etat renvoie l'état connu, la disponibilité et l'heure du dernier message
+// d'un équipement.
+func (a *Adaptateur) Etat(id string) modele.Instantane {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return copie(a.etats[id]), a.dispo[id]
+	return modele.Instantane{Etat: copie(a.etats[id]), Disponibilite: a.dispo[id], MisAJour: a.misAJour[id]}
 }
 
 // Commander envoie la commande et attend l'état confirmé par l'équipement.
@@ -222,13 +228,18 @@ func (a *Adaptateur) Commander(ctx context.Context, id string, c modele.Capacite
 		a.mu.Unlock()
 		return nil, ErrInjoignable
 	}
-	charge, err := VersZ2M(c, v)
+	memoire, _ := a.etats[id][modele.Niveau].(int)
+	charge, capAccuse, valAccuse, err := VersZ2M(eq, c, v, memoire)
 	if err != nil {
 		a.mu.Unlock()
 		return nil, err
 	}
-	at := &attente{capacite: c, valeur: v, fin: make(chan modele.Etat, 1)}
-	a.attentes[id] = append(a.attentes[id], at)
+	// Une nouvelle commande remplace celle qui attend encore son accusé.
+	for _, ancienne := range a.attentes[id] {
+		close(ancienne.remplace)
+	}
+	at := &attente{capacite: capAccuse, valeur: valAccuse, fin: make(chan modele.Etat, 1), remplace: make(chan struct{})}
+	a.attentes[id] = []*attente{at}
 	a.mu.Unlock()
 
 	defer a.retirer(id, at)
@@ -246,6 +257,8 @@ func (a *Adaptateur) Commander(ctx context.Context, id string, c modele.Capacite
 	select {
 	case etat := <-at.fin:
 		return etat, nil
+	case <-at.remplace:
+		return nil, ErrRemplacee
 	case <-minuterie.C:
 		return nil, ErrSansAccuse
 	case <-ctx.Done():
@@ -265,27 +278,42 @@ func (a *Adaptateur) retirer(id string, cible *attente) {
 	}
 }
 
-// VersZ2M traduit une commande commune en charge Zigbee2MQTT.
-func VersZ2M(c modele.Capacite, v any) ([]byte, error) {
+// VersZ2M traduit une commande commune en charge Zigbee2MQTT et donne
+// l'accusé attendu (capacité et valeur). Pour une lumière variable, l'état
+// binaire et le niveau suivent docs/modele-donnees.md : éteindre garde le
+// niveau en mémoire, allumer y revient (100 % sans mémoire), un niveau de 1 à
+// 100 allume à ce niveau, un niveau 0 vaut éteindre.
+func VersZ2M(eq modele.Equipement, c modele.Capacite, v any, memoire int) (charge []byte, capAccuse modele.Capacite, valAccuse any, err error) {
 	var m map[string]any
 	switch c {
 	case modele.Marche:
-		etat := "OFF"
-		if v.(bool) {
-			etat = "ON"
+		capAccuse, valAccuse = modele.Marche, v
+		switch {
+		case !v.(bool):
+			m = map[string]any{"state": "OFF"}
+		case eq.Type == modele.Lumiere:
+			if memoire <= 0 {
+				memoire = 100
+			}
+			m = map[string]any{"state": "ON", "brightness": versLuminosite(memoire)}
+		default:
+			m = map[string]any{"state": "ON"}
 		}
-		m = map[string]any{"state": etat}
 	case modele.Niveau:
-		m = map[string]any{"brightness": int(math.Round(float64(v.(int)) * 254 / 100))}
-	case modele.Position:
-		m = map[string]any{"position": v.(int)}
-	case modele.Consigne:
-		m = map[string]any{"current_heating_setpoint": v.(float64)}
+		n := v.(int)
+		if n == 0 {
+			m, capAccuse, valAccuse = map[string]any{"state": "OFF"}, modele.Marche, false
+		} else {
+			m, capAccuse, valAccuse = map[string]any{"state": "ON", "brightness": versLuminosite(n)}, modele.Niveau, n
+		}
 	default:
-		return nil, fmt.Errorf("capacité %q non commandable", c)
+		return nil, "", nil, fmt.Errorf("capacité %q non commandable par Zigbee2MQTT en story 1.1", c)
 	}
-	return json.Marshal(m)
+	charge, err = json.Marshal(m)
+	return charge, capAccuse, valAccuse, err
 }
+
+func versLuminosite(niveau int) int { return int(math.Round(float64(niveau) * 254 / 100)) }
 
 // DepuisZ2M traduit un message d'état Zigbee2MQTT en capacités communes,
 // limitées à celles de l'équipement. Ainsi un capteur qui publie la
@@ -300,8 +328,9 @@ func DepuisZ2M(eq modele.Equipement, brut map[string]any) modele.Etat {
 	if s, ok := brut["state"].(string); ok && (s == "ON" || s == "OFF") {
 		pose(modele.Marche, s == "ON")
 	}
-	if f, ok := brut["brightness"].(float64); ok {
-		pose(modele.Niveau, int(math.Round(f*100/254)))
+	// Une luminosité nulle n'efface pas le niveau mémorisé.
+	if f, ok := brut["brightness"].(float64); ok && f > 0 {
+		pose(modele.Niveau, max(1, int(math.Round(f*100/254))))
 	}
 	if f, ok := brut["position"].(float64); ok {
 		pose(modele.Position, int(math.Round(f)))
@@ -316,7 +345,7 @@ func DepuisZ2M(eq modele.Equipement, brut map[string]any) modele.Etat {
 		pose(modele.Humidite, f)
 	}
 	if b, ok := brut["contact"].(bool); ok {
-		pose(modele.Ouverture, !b)
+		pose(modele.Ouvert, !b)
 	}
 	return e
 }

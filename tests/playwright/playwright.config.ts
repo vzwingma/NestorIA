@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 // Parcours de bout en bout contre l'API locale d'un hub déjà démarré
-// (scripts/e2e.sh). NESTORIA_URL et NESTORIA_JETON sont obligatoires.
+// (tests/parcours.sh, dans la pile deploy/docker-compose.e2e.yml). NESTORIA_URL et NESTORIA_JETON sont obligatoires.
 export default defineConfig({
   testDir: './tests',
   fullyParallel: false,

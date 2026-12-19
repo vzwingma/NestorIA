@@ -13,7 +13,7 @@ import (
 	"github.com/vzwingma/nestoria/hub/internal/api"
 )
 
-const dossierBruno = "../../../bruno"
+const dossierBruno = "../../../tests/bruno"
 
 func operationsOpenAPI() map[string]bool {
 	ops := map[string]bool{}

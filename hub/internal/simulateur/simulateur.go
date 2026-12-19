@@ -1,6 +1,7 @@
 // Package simulateur reproduit sur le broker MQTT local les messages
-// Zigbee2MQTT d'une lumière, d'une prise, d'un capteur température/humidité
-// et d'un capteur d'ouverture (E01-REQ-10).
+// Zigbee2MQTT d'une lumière variable, d'une lumière sur interrupteur, d'une
+// prise, d'un capteur température/humidité et d'un capteur d'ouverture
+// (E01-REQ-10).
 //
 // Sujets (format Zigbee2MQTT, base_topic « zigbee2mqtt ») :
 //
@@ -11,7 +12,9 @@
 // Canal de contrôle propre au simulateur, pour les tests :
 //
 //	nestoria-sim/<nom>/controle     {"disponible": false} coupe l'équipement ;
-//	                                {"etat": {"contact": false}} publie un état.
+//	                                {"etat": {"contact": false}} publie un état ;
+//	                                {"delaiMs": 300} retarde les réponses aux
+//	                                commandes (0 = immédiat).
 package simulateur
 
 import (
@@ -42,6 +45,7 @@ type Equipement struct {
 type appareil struct {
 	Equipement
 	disponible bool
+	delai      time.Duration
 	etat       map[string]any
 }
 
@@ -60,6 +64,8 @@ func etatInitial(t modele.Type) map[string]any {
 	switch t {
 	case modele.Lumiere:
 		return map[string]any{"state": "OFF", "brightness": 254.0, "linkquality": 120.0}
+	case modele.LumiereSwitch:
+		return map[string]any{"state": "OFF", "linkquality": 115.0}
 	case modele.Prise:
 		return map[string]any{"state": "OFF", "power": 0.0, "linkquality": 110.0}
 	case modele.CapteurClimat:
@@ -160,17 +166,26 @@ func (s *Simulateur) recevoir(_ mqtt.Client, m mqtt.Message) {
 		s.log.Warn("commande illisible", "sujet", m.Topic())
 		return
 	}
-	if !s.appliquer(a, cmd) {
+	if a.delai > 0 {
+		time.AfterFunc(a.delai, func() {
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			if a.disponible && s.appliquer(a, cmd) {
+				s.publierEtat(a)
+			}
+		})
 		return
 	}
-	s.publierEtat(a)
+	if s.appliquer(a, cmd) {
+		s.publierEtat(a)
+	}
 }
 
 // appliquer modifie l'état selon une commande /set. Renvoie faux si la
 // commande ne concerne pas cet équipement (Zigbee2MQTT ne répond pas).
 func (s *Simulateur) appliquer(a *appareil, cmd map[string]any) bool {
 	change := false
-	if a.Type == modele.Lumiere || a.Type == modele.Prise {
+	if a.Type == modele.Lumiere || a.Type == modele.LumiereSwitch || a.Type == modele.Prise {
 		if v, ok := cmd["state"].(string); ok {
 			switch strings.ToUpper(v) {
 			case "ON", "OFF":
@@ -207,6 +222,7 @@ func (s *Simulateur) appliquer(a *appareil, cmd map[string]any) bool {
 func (s *Simulateur) controler(a *appareil, charge []byte) {
 	var c struct {
 		Disponible *bool          `json:"disponible"`
+		DelaiMs    *int           `json:"delaiMs"`
 		Etat       map[string]any `json:"etat"`
 	}
 	if err := json.Unmarshal(charge, &c); err != nil {
@@ -216,6 +232,9 @@ func (s *Simulateur) controler(a *appareil, charge []byte) {
 	if c.Disponible != nil && *c.Disponible != a.disponible {
 		a.disponible = *c.Disponible
 		s.publierDispo(a)
+	}
+	if c.DelaiMs != nil && *c.DelaiMs >= 0 {
+		a.delai = time.Duration(*c.DelaiMs) * time.Millisecond
 	}
 	if len(c.Etat) > 0 {
 		for k, v := range c.Etat {

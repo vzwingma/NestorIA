@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/vzwingma/nestoria/hub/internal/config"
 	"github.com/vzwingma/nestoria/hub/internal/jeton"
 	"github.com/vzwingma/nestoria/hub/internal/journal"
 	"github.com/vzwingma/nestoria/hub/internal/modele"
@@ -29,12 +30,13 @@ var OpenAPI []byte
 
 // Pilote commande les équipements et donne leur état.
 type Pilote interface {
-	Etat(id string) (modele.Etat, modele.Disponibilite)
+	Etat(id string) modele.Instantane
 	Commander(ctx context.Context, id string, c modele.Capacite, v any) (modele.Etat, error)
 }
 
 // Serveur de l'API locale.
 type Serveur struct {
+	Config      *config.Config
 	Pieces      []modele.Piece
 	Equipements []modele.Equipement
 	Pilote      Pilote
@@ -60,6 +62,7 @@ func (s *Serveur) Routes() []Route {
 		{"GET", "/api/v1/equipements", s.listerEquipements},
 		{"GET", "/api/v1/equipements/{id}", s.lireEquipement},
 		{"POST", "/api/v1/equipements/{id}/commandes", s.commander},
+		{"GET", "/api/v1/configuration", s.lireConfiguration},
 		{"GET", "/api/v1/journal", s.lireJournal},
 		{"GET", "/api/v1/openapi.yaml", s.lireOpenAPI},
 	}
@@ -126,21 +129,28 @@ func (s *Serveur) journaliser(e journal.Entree) {
 
 type vueEquipement struct {
 	ID            string               `json:"id"`
+	Alias         string               `json:"alias,omitempty"`
 	Nom           string               `json:"nom"`
-	Piece         string               `json:"piece"`
+	PieceID       string               `json:"pieceId"`
 	Type          modele.Type          `json:"type"`
 	Protocole     string               `json:"protocole"`
 	Capacites     []modele.Capacite    `json:"capacites"`
 	Disponibilite modele.Disponibilite `json:"disponibilite"`
 	Etat          modele.Etat          `json:"etat"`
+	MisAJour      *time.Time           `json:"misAJour,omitempty"`
 }
 
 func (s *Serveur) vue(e modele.Equipement) vueEquipement {
-	etat, dispo := s.Pilote.Etat(e.ID)
-	if etat == nil {
-		etat = modele.Etat{}
+	inst := s.Pilote.Etat(e.ID)
+	if inst.Etat == nil {
+		inst.Etat = modele.Etat{}
 	}
-	return vueEquipement{e.ID, e.Nom, e.Piece, e.Type, e.Protocole, e.Capacites, dispo, etat}
+	v := vueEquipement{e.ID, e.Alias, e.Nom, e.PieceID, e.Type, e.Protocole, e.Capacites, inst.Disponibilite, inst.Etat, nil}
+	if !inst.MisAJour.IsZero() {
+		t := inst.MisAJour.UTC()
+		v.MisAJour = &t
+	}
+	return v
 }
 
 func (s *Serveur) trouver(id string) (modele.Equipement, bool) {
@@ -158,10 +168,17 @@ func (s *Serveur) listerPieces(w http.ResponseWriter, _ *http.Request, _ *jeton.
 	ecrireJSON(w, http.StatusOK, map[string]any{"pieces": s.Pieces})
 }
 
-func (s *Serveur) listerEquipements(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
+func (s *Serveur) listerEquipements(w http.ResponseWriter, r *http.Request, _ *jeton.Revendications) {
+	piece := r.URL.Query().Get("pieceId")
+	if piece != "" && !modele.EstUUID(piece) {
+		probleme(w, http.StatusBadRequest, "requete_invalide", "« pieceId » attend un UUID.")
+		return
+	}
 	out := make([]vueEquipement, 0, len(s.Equipements))
 	for _, e := range s.Equipements {
-		out = append(out, s.vue(e))
+		if piece == "" || e.PieceID == piece {
+			out = append(out, s.vue(e))
+		}
 	}
 	ecrireJSON(w, http.StatusOK, map[string]any{"equipements": out})
 }
@@ -185,7 +202,7 @@ func (s *Serveur) commander(w http.ResponseWriter, r *http.Request, rev *jeton.R
 	id := r.PathValue("id")
 	entree := journal.Entree{
 		Heure: recu, Type: "commande", Auteur: &journal.Auteur{Sujet: rev.Subject, Role: rev.Role},
-		Origine: origine(r, rev), Nature: journal.NatureHumain, Action: "commande", Equipement: id,
+		Origine: origine(r, rev), Nature: journal.NatureHumain, Action: "commande", EquipementID: id,
 	}
 	refuser := func(statut int, motif, detail string) {
 		entree.Resultat, entree.Motif = journal.ResultatRefus, motif
@@ -213,7 +230,7 @@ func (s *Serveur) commander(w http.ResponseWriter, r *http.Request, rev *jeton.R
 		refuser(http.StatusBadRequest, "requete_invalide", "Capacité inconnue.")
 		return
 	}
-	if !e.A(d.Capacite) || !d.Capacite.Commandable() {
+	if !e.Commandable(d.Capacite) {
 		refuser(http.StatusUnprocessableEntity, "capacite_absente", "L'équipement n'a pas cette capacité commandable.")
 		return
 	}
@@ -232,6 +249,9 @@ func (s *Serveur) commander(w http.ResponseWriter, r *http.Request, rev *jeton.R
 		// Le client est parti : ce n'est pas l'équipement qui est en cause.
 		refuser(http.StatusServiceUnavailable, "annulee", "Requête annulée par le client avant l'accusé.")
 		return
+	case errors.Is(err, z2m.ErrRemplacee):
+		refuser(http.StatusConflict, "remplacee", "Une commande plus récente a remplacé celle-ci.")
+		return
 	case errors.Is(err, z2m.ErrSansAccuse):
 		refuser(http.StatusGatewayTimeout, "sans_accuse", "L'équipement n'a pas confirmé la commande.")
 		return
@@ -246,6 +266,10 @@ func (s *Serveur) commander(w http.ResponseWriter, r *http.Request, rev *jeton.R
 	vue := s.vue(e)
 	vue.Etat = etat
 	ecrireJSON(w, http.StatusOK, map[string]any{"equipement": vue, "delaiMs": delai})
+}
+
+func (s *Serveur) lireConfiguration(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
+	ecrireJSON(w, http.StatusOK, map[string]any{"empreinte": s.Config.Empreinte, "fichiers": s.Config.Fichiers})
 }
 
 func (s *Serveur) lireJournal(w http.ResponseWriter, r *http.Request, _ *jeton.Revendications) {
@@ -279,7 +303,7 @@ func probleme(w http.ResponseWriter, statut int, motif, detail string) {
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(statut)
 	_ = json.NewEncoder(w).Encode(map[string]any{
-		"type": "https://github.com/vzwingma/nestoria/blob/main/hub/README.md#motifs", "title": http.StatusText(statut),
+		"type": "https://github.com/vzwingma/nestoria/blob/main/docs/api.md#erreurs", "title": http.StatusText(statut),
 		"status": statut, "motif": motif, "detail": detail,
 	})
 }

@@ -9,10 +9,10 @@ import (
 // (bool, int ou float64). Les valeurs JSON arrivent en bool ou float64.
 func NormaliserValeur(c Capacite, v any) (any, error) {
 	switch c {
-	case Marche:
+	case Marche, Ouvert:
 		b, ok := v.(bool)
 		if !ok {
-			return nil, fmt.Errorf("« marche » attend un booléen")
+			return nil, fmt.Errorf("« %s » attend un booléen", c)
 		}
 		return b, nil
 	case Niveau, Position:
@@ -23,8 +23,8 @@ func NormaliserValeur(c Capacite, v any) (any, error) {
 		return int(f), nil
 	case Consigne:
 		f, ok := v.(float64)
-		if !ok || math.IsNaN(f) || f < 5 || f > 30 {
-			return nil, fmt.Errorf("« consigne » attend un nombre de 5 à 30 °C")
+		if !ok || f < 5 || f > 30 || f*2 != math.Trunc(f*2) {
+			return nil, fmt.Errorf("« consigne » attend un nombre de 5 à 30 °C, par pas de 0,5")
 		}
 		return f, nil
 	}

@@ -89,6 +89,8 @@ Dépôt vierge de code (docs, BMAD, `scripts/mesure_latence_domoticz.py` à imit
 
 ## Plan Change Log
 
+- 2026-12-19, revue humaine de la PR 4 (VinZ & Caro : conception trop autonome). Modèle, API et déploiement revus ensemble dans le document « NestorIA : API locale, modèle de données et déploiement », puis repris : identifiants UUID + alias facultatif, `pieceId`, type `lumiere_switch`, capacité `ouvert` (remplace `ouverture`), niveau mémorisé (getLevelFromState), commande remplacée (409), route `GET /api/v1/configuration` (écran technique, lecture seule), docs `docs/modele-donnees.md`, `docs/api.md`, `docs/deploiement.md`. Déploiement : images Docker Hub signées cosign, pile Portainer `deploy/docker-compose.yml` avec empreintes écrites par la CI, e2e sur la pile Docker en réseau interne ; installateur `.sh`, systemd et signature openssl abandonnés. Arborescence : `config/`, `tests/bruno`, `tests/playwright`, `outils/`.
+
 ## Review Triage Log
 
 Passe 1 (quick) : high 0, medium 6, low 4, false 1, rejeté 2.

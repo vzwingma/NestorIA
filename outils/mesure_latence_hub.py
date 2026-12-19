@@ -10,8 +10,8 @@ dépasse la cible (160 ms par défaut, jamais plus lent que Domoticz).
 Le jeton vient de l'environnement (NESTORIA_JETON), jamais des arguments.
 
 Exemple, sur le Raspberry Pi, câble internet de la Freebox débranché :
-    export NESTORIA_JETON="$(sudo -u nestoria /opt/nestoria/courant/bin/nestoria-hub \\
-        jeton emettre --donnees /var/lib/nestoria --sujet vinz --appareil mesure)"
+    export NESTORIA_JETON="$(docker exec nestoria-hub /nestoria-hub \\
+        jeton emettre --sujet vinz --appareil mesure)"
     python3 mesure_latence_hub.py --host http://127.0.0.1:8080 --runs 100
 """
 import argparse
@@ -44,7 +44,7 @@ def p95(valeurs):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--host", default="http://127.0.0.1:8080")
-    ap.add_argument("--equipement", default="lumiere-salon")
+    ap.add_argument("--equipement", default="01a28e1d-9f6a-7b74-b2cd-02d7616c5602")  # lumière du salon simulée
     ap.add_argument("--runs", type=int, default=100)
     ap.add_argument("--timeout", type=float, default=5.0, help="secondes par commande")
     ap.add_argument("--cible", type=float, default=160.0, help="p95 maximal en ms")

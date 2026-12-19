@@ -42,18 +42,18 @@ type Origine struct {
 
 // Entree du journal.
 type Entree struct {
-	Heure      time.Time `json:"heure"`
-	Type       string    `json:"type"` // commande, securite
-	Auteur     *Auteur   `json:"auteur,omitempty"`
-	Origine    Origine   `json:"origine"`
-	Nature     string    `json:"nature"`
-	Action     string    `json:"action"`
-	Equipement string    `json:"equipement,omitempty"`
-	Capacite   string    `json:"capacite,omitempty"`
-	Valeur     any       `json:"valeur,omitempty"`
-	Resultat   string    `json:"resultat"`
-	Motif      string    `json:"motif,omitempty"`
-	DelaiMs    *float64  `json:"delaiMs,omitempty"`
+	Heure        time.Time `json:"heure"`
+	Type         string    `json:"type"` // commande, securite
+	Auteur       *Auteur   `json:"auteur,omitempty"`
+	Origine      Origine   `json:"origine"`
+	Nature       string    `json:"nature"`
+	Action       string    `json:"action"`
+	EquipementID string    `json:"equipementId,omitempty"`
+	Capacite     string    `json:"capacite,omitempty"`
+	Valeur       any       `json:"valeur,omitempty"`
+	Resultat     string    `json:"resultat"`
+	Motif        string    `json:"motif,omitempty"`
+	DelaiMs      *float64  `json:"delaiMs,omitempty"`
 }
 
 // Journal append-only.

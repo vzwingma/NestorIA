@@ -2,8 +2,9 @@
 //
 //	nestoria-hub serve            démarre le hub
 //	nestoria-hub config verifier  vérifie la configuration et sort
-//	nestoria-hub cle generer      crée la clé Ed25519 des jetons (une fois)
+//	nestoria-hub cle generer      crée la clé Ed25519 des jetons (serve la crée aussi si absente)
 //	nestoria-hub jeton emettre    émet un jeton d'appareil (secours, ADR-0005 voie c)
+//	nestoria-hub id               génère un UUID v7 pour un nouvel objet de configuration
 //	nestoria-hub version          affiche la version
 //
 // Chaque option a une variable d'environnement NESTORIA_* équivalente.
@@ -23,6 +24,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/vzwingma/nestoria/hub/internal/api"
 	"github.com/vzwingma/nestoria/hub/internal/config"
@@ -74,7 +77,7 @@ func drapeaux(nom string, sortie io.Writer) (*flag.FlagSet, *options) {
 
 func executer(args []string, sortie, erreurs io.Writer) error {
 	if len(args) == 0 {
-		return errors.New("sous-commande attendue : serve, config verifier, cle generer, jeton emettre, version")
+		return errors.New("sous-commande attendue : serve, config verifier, cle generer, jeton emettre, id, version")
 	}
 	switch strings.Join(args[:min(2, len(args))], " ") {
 	case "config verifier":
@@ -112,6 +115,13 @@ func executer(args []string, sortie, erreurs io.Writer) error {
 	case "version":
 		fmt.Fprintln(sortie, version)
 		return nil
+	case "id":
+		id, err := uuid.NewV7()
+		if err != nil {
+			return err
+		}
+		fmt.Fprintln(sortie, id)
+		return nil
 	}
 	return fmt.Errorf("sous-commande inconnue %q", strings.Join(args, " "))
 }
@@ -144,9 +154,9 @@ func servir(o *options) error {
 	if err != nil {
 		return err
 	}
-	cle, err := jeton.Charger(filepath.Join(o.donnees, fichierCle))
+	cle, err := chargerOuCreerCle(filepath.Join(o.donnees, fichierCle), log)
 	if err != nil {
-		return fmt.Errorf("clé des jetons : %w (créer avec « nestoria-hub cle generer »)", err)
+		return err
 	}
 	jl, err := journal.Ouvrir(filepath.Join(o.donnees, fichierJournal), 1000)
 	if err != nil {
@@ -163,7 +173,7 @@ func servir(o *options) error {
 	defer pilote.Fermer()
 
 	srv := &api.Serveur{
-		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Pilote: pilote,
+		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Config: cfg, Pilote: pilote,
 		Jetons: &jeton.Emetteur{HubID: o.hubID, Cle: cle}, Journal: jl, Log: log, Version: version,
 	}
 	hs := &http.Server{
@@ -184,4 +194,22 @@ func servir(o *options) error {
 		return err
 	}
 	return nil
+}
+
+// chargerOuCreerCle charge la clé des jetons, ou la crée au premier démarrage
+// (volume de données vide d'un conteneur neuf).
+func chargerOuCreerCle(chemin string, log *slog.Logger) (*jeton.Cle, error) {
+	if _, err := os.Stat(chemin); errors.Is(err, os.ErrNotExist) {
+		cle, err := jeton.Generer(chemin)
+		if err != nil {
+			return nil, fmt.Errorf("clé des jetons : %w", err)
+		}
+		log.Info("clé des jetons créée au premier démarrage", "kid", cle.KID)
+		return cle, nil
+	}
+	cle, err := jeton.Charger(chemin)
+	if err != nil {
+		return nil, fmt.Errorf("clé des jetons : %w", err)
+	}
+	return cle, nil
 }

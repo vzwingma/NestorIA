@@ -12,15 +12,26 @@ func eq(t modele.Type) modele.Equipement {
 	return modele.Equipement{ID: "x", Type: t, Capacites: c}
 }
 
-// E01-REQ-04 : le niveau commun (0-100 %) fait l'aller-retour par la luminosité Zigbee (0-254).
+func commande(t *testing.T, e modele.Equipement, c modele.Capacite, v any, memoire int) (map[string]any, modele.Capacite, any) {
+	t.Helper()
+	charge, ca, va, err := VersZ2M(e, c, v, memoire)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(charge, &m); err != nil {
+		t.Fatal(err)
+	}
+	return m, ca, va
+}
+
+// E01-REQ-04 : le niveau commun (1-100 %) fait l'aller-retour par la luminosité Zigbee (0-254).
 func TestNiveauAllerRetour(t *testing.T) {
-	for n := 0; n <= 100; n++ {
-		charge, err := VersZ2M(modele.Niveau, n)
-		if err != nil {
-			t.Fatal(err)
+	for n := 1; n <= 100; n++ {
+		m, ca, va := commande(t, eq(modele.Lumiere), modele.Niveau, n, 0)
+		if m["state"] != "ON" || ca != modele.Niveau || va != n {
+			t.Fatalf("niveau %d : charge %v, accusé %s=%v", n, m, ca, va)
 		}
-		var m map[string]any
-		_ = json.Unmarshal(charge, &m)
 		got := DepuisZ2M(eq(modele.Lumiere), m)[modele.Niveau]
 		if got != n {
 			t.Fatalf("niveau %d -> %v -> %v", n, m["brightness"], got)
@@ -28,12 +39,42 @@ func TestNiveauAllerRetour(t *testing.T) {
 	}
 }
 
-func TestMarche(t *testing.T) {
-	charge, _ := VersZ2M(modele.Marche, true)
-	if string(charge) != `{"state":"ON"}` {
-		t.Fatalf("charge %s", charge)
+// Règle de l'état binaire et du niveau mémorisé (docs/modele-donnees.md), reprise
+// de getLevelFromState (global_data.lua) : éteindre garde le niveau, allumer y
+// revient, 100 % sans mémoire, un niveau 0 vaut éteindre.
+func TestNiveauMemoriseGlobalDataLua(t *testing.T) {
+	lampe := eq(modele.Lumiere)
+	m, ca, va := commande(t, lampe, modele.Marche, false, 40)
+	if len(m) != 1 || m["state"] != "OFF" || ca != modele.Marche || va != false {
+		t.Fatalf("éteindre : %v, accusé %s=%v", m, ca, va)
 	}
-	if _, err := VersZ2M(modele.Temperature, 20.0); err == nil {
+	m, ca, va = commande(t, lampe, modele.Marche, true, 40)
+	if m["state"] != "ON" || m["brightness"] != float64(versLuminosite(40)) || ca != modele.Marche || va != true {
+		t.Fatalf("allumer avec 40 %% en mémoire : %v, accusé %s=%v", m, ca, va)
+	}
+	m, _, _ = commande(t, lampe, modele.Marche, true, 0)
+	if m["brightness"] != 254.0 {
+		t.Fatalf("allumer sans mémoire : %v", m)
+	}
+	m, ca, va = commande(t, lampe, modele.Niveau, 0, 40)
+	if len(m) != 1 || m["state"] != "OFF" || ca != modele.Marche || va != false {
+		t.Fatalf("niveau 0 : %v, accusé %s=%v", m, ca, va)
+	}
+	// Un message OFF avec une luminosité nulle n'efface pas le niveau mémorisé.
+	e := DepuisZ2M(lampe, map[string]any{"state": "OFF", "brightness": 0.0})
+	if _, ok := e[modele.Niveau]; ok || e[modele.Marche] != false {
+		t.Fatalf("état %v", e)
+	}
+}
+
+func TestMarche(t *testing.T) {
+	for _, ty := range []modele.Type{modele.Prise, modele.LumiereSwitch} {
+		charge, _, _, _ := VersZ2M(eq(ty), modele.Marche, true, 50)
+		if string(charge) != `{"state":"ON"}` {
+			t.Fatalf("%s : charge %s", ty, charge)
+		}
+	}
+	if _, _, _, err := VersZ2M(eq(modele.CapteurClimat), modele.Temperature, 20.0, 0); err == nil {
 		t.Fatal("la température ne se commande pas")
 	}
 }
@@ -49,10 +90,10 @@ func TestCapteurClimatDevicesTempHumidityLua(t *testing.T) {
 }
 
 func TestOuvertureInverseContact(t *testing.T) {
-	if DepuisZ2M(eq(modele.CapteurOuverture), map[string]any{"contact": true})[modele.Ouverture] != false {
+	if DepuisZ2M(eq(modele.CapteurOuverture), map[string]any{"contact": true})[modele.Ouvert] != false {
 		t.Fatal("contact fermé = fenêtre fermée")
 	}
-	if DepuisZ2M(eq(modele.CapteurOuverture), map[string]any{"contact": false})[modele.Ouverture] != true {
+	if DepuisZ2M(eq(modele.CapteurOuverture), map[string]any{"contact": false})[modele.Ouvert] != true {
 		t.Fatal("contact ouvert = fenêtre ouverte")
 	}
 }

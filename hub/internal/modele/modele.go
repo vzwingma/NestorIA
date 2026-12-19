@@ -1,8 +1,14 @@
-// Package modele porte le modèle d'équipement unifié du hub (E01-REQ-03, E01-REQ-04) :
-// chaque équipement expose les mêmes capacités, quel que soit son protocole.
+// Package modele porte le modèle d'équipement unifié du hub (E01-REQ-03,
+// E01-REQ-04), documenté dans docs/modele-donnees.md : chaque équipement
+// expose les mêmes capacités, quel que soit son protocole, et tout objet est
+// désigné par un UUID immuable.
 package modele
 
-import "fmt"
+import (
+	"fmt"
+	"regexp"
+	"time"
+)
 
 // Capacite est le nom commun d'une capacité, identique pour tous les protocoles.
 type Capacite string
@@ -10,25 +16,16 @@ type Capacite string
 // Capacités communes (E01-REQ-04).
 const (
 	Marche      Capacite = "marche"      // booléen : allumé / éteint
-	Niveau      Capacite = "niveau"      // entier 0-100 (%)
-	Position    Capacite = "position"    // entier 0-100 (%), 100 = ouvert
-	Consigne    Capacite = "consigne"    // nombre, °C
-	Temperature Capacite = "temperature" // nombre, °C (lecture seule)
-	Humidite    Capacite = "humidite"    // nombre, % (lecture seule)
-	Ouverture   Capacite = "ouverture"   // booléen : ouvert / fermé (lecture seule)
+	Niveau      Capacite = "niveau"      // entier 0-100 %, mémorisé
+	Ouvert      Capacite = "ouvert"      // booléen : ouvert / fermé
+	Position    Capacite = "position"    // entier 0-100 %, mémorisée, 100 = ouvert en grand
+	Consigne    Capacite = "consigne"    // décimal 5-30 °C
+	Temperature Capacite = "temperature" // décimal °C (lecture seule)
+	Humidite    Capacite = "humidite"    // décimal % (lecture seule)
 )
 
 // Toutes liste les capacités communes dans un ordre stable.
-var Toutes = []Capacite{Marche, Niveau, Position, Consigne, Temperature, Humidite, Ouverture}
-
-// Commandable indique si une capacité accepte une commande.
-func (c Capacite) Commandable() bool {
-	switch c {
-	case Marche, Niveau, Position, Consigne:
-		return true
-	}
-	return false
-}
+var Toutes = []Capacite{Marche, Niveau, Ouvert, Position, Consigne, Temperature, Humidite}
 
 // Connue indique si le nom désigne une capacité commune.
 func (c Capacite) Connue() bool {
@@ -43,29 +40,39 @@ func (c Capacite) Connue() bool {
 // Type d'équipement.
 type Type string
 
-// Types d'équipement pris en charge en story 1.1.
+// Types d'équipement de l'epic E01 (volet et thermostat arrivent en E02).
 const (
 	Lumiere          Type = "lumiere"
+	LumiereSwitch    Type = "lumiere_switch"
 	Prise            Type = "prise"
 	CapteurClimat    Type = "capteur_climat"
 	CapteurOuverture Type = "capteur_ouverture"
 )
 
-// capacitesParType donne les capacités de chaque type.
-var capacitesParType = map[Type][]Capacite{
-	Lumiere:          {Marche, Niveau},
-	Prise:            {Marche},
-	CapteurClimat:    {Temperature, Humidite},
-	CapteurOuverture: {Ouverture},
+// definition d'un type : ses capacités et celles qui se commandent.
+type definition struct {
+	capacites    []Capacite
+	commandables []Capacite
 }
+
+var types = map[Type]definition{
+	Lumiere:          {[]Capacite{Marche, Niveau}, []Capacite{Marche, Niveau}},
+	LumiereSwitch:    {[]Capacite{Marche}, []Capacite{Marche}},
+	Prise:            {[]Capacite{Marche}, []Capacite{Marche}},
+	CapteurClimat:    {[]Capacite{Temperature, Humidite}, nil},
+	CapteurOuverture: {[]Capacite{Ouvert}, nil},
+}
+
+// TypesConnus liste les types dans un ordre stable (messages d'erreur, documentation).
+var TypesConnus = []Type{Lumiere, LumiereSwitch, Prise, CapteurClimat, CapteurOuverture}
 
 // CapacitesDe renvoie les capacités d'un type, ou une erreur si le type est inconnu.
 func CapacitesDe(t Type) ([]Capacite, error) {
-	c, ok := capacitesParType[t]
+	d, ok := types[t]
 	if !ok {
-		return nil, fmt.Errorf("type d'équipement inconnu %q (attendu : lumiere, prise, capteur_climat, capteur_ouverture)", t)
+		return nil, fmt.Errorf("type d'équipement inconnu %q (attendu : %v)", t, TypesConnus)
 	}
-	return append([]Capacite(nil), c...), nil
+	return append([]Capacite(nil), d.capacites...), nil
 }
 
 // Disponibilite d'un équipement.
@@ -78,21 +85,30 @@ const (
 	Inconnue    Disponibilite = "inconnue"
 )
 
+var reUUID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+
+// EstUUID indique si s est un UUID canonique (minuscules).
+func EstUUID(s string) bool { return reUUID.MatchString(s) }
+
 // Piece de la maison.
 type Piece struct {
-	ID  string `json:"id"`
-	Nom string `json:"nom"`
+	ID    string `json:"id"`
+	Alias string `json:"alias,omitempty"`
+	Nom   string `json:"nom"`
+	Ordre int    `json:"ordre"`
 }
 
 // Equipement décrit un équipement déclaré (E01-REQ-03).
 type Equipement struct {
-	ID        string     `json:"id"`
-	Nom       string     `json:"nom"`
-	Piece     string     `json:"piece"`
-	Type      Type       `json:"type"`
-	Protocole string     `json:"protocole"`
-	Adresse   string     `json:"-"`
-	Capacites []Capacite `json:"capacites"`
+	ID        string
+	Alias     string
+	Nom       string
+	PieceID   string
+	Type      Type
+	Protocole string
+	Adresse   string // nom Zigbee2MQTT (friendly_name)
+	Murale    bool
+	Capacites []Capacite
 }
 
 // A indique si l'équipement possède la capacité.
@@ -105,5 +121,22 @@ func (e Equipement) A(c Capacite) bool {
 	return false
 }
 
+// Commandable indique si la capacité se commande sur cet équipement.
+func (e Equipement) Commandable(c Capacite) bool {
+	for _, k := range types[e.Type].commandables {
+		if k == c {
+			return true
+		}
+	}
+	return false
+}
+
 // Etat est l'état courant d'un équipement : valeur par capacité.
 type Etat map[Capacite]any
+
+// Instantane est l'état d'un équipement à un instant.
+type Instantane struct {
+	Etat          Etat
+	Disponibilite Disponibilite
+	MisAJour      time.Time // dernier message reçu de l'équipement ; zéro si aucun
+}

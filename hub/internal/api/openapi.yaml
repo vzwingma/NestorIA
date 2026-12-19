@@ -1,15 +1,21 @@
 openapi: 3.0.3
 info:
   title: NestorIA, API locale du hub
-  version: 0.1.0
+  version: 0.2.0
   description: |
     API REST locale du hub NestorIA, servie sur le réseau de la maison et
     utilisable sans internet (INV-1). Toute route exige un jeton d'appareil
     JWT signé EdDSA émis par le hub (ADR-0005, INV-3). Chaque commande est
     journalisée (INV-6).
 
-    Capacités communes : marche, niveau, position, consigne (commandables) ;
-    temperature, humidite, ouverture (lecture seule).
+    Modèle de données et valeurs possibles : docs/modele-donnees.md.
+    Tout objet est désigné par un UUID immuable ; l'alias est facultatif.
+
+    Capacités communes : marche, niveau, ouvert, position, consigne
+    (commandables selon le type) ; temperature, humidite (lecture seule).
+    Éteindre ou fermer garde le niveau ou la position en mémoire ; allumer ou
+    ouvrir y revient (100 % sans mémoire) ; un niveau ou une position de 1 à
+    100 se règle directement ; 0 vaut éteindre ou fermer.
 servers:
   - url: http://localhost:8080
     description: Hub local
@@ -17,6 +23,7 @@ security:
   - jeton: []
 tags:
   - name: equipements
+  - name: configuration
   - name: journal
   - name: contrat
 paths:
@@ -44,6 +51,12 @@ paths:
       tags: [equipements]
       operationId: listerEquipements
       summary: Liste les équipements, leur état et leur disponibilité
+      parameters:
+        - name: pieceId
+          in: query
+          required: false
+          description: Ne garde que les équipements de cette pièce
+          schema: { $ref: "#/components/schemas/Uuid" }
       responses:
         "200":
           description: Équipements
@@ -57,6 +70,7 @@ paths:
                   equipements:
                     type: array
                     items: { $ref: "#/components/schemas/Equipement" }
+        "400": { $ref: "#/components/responses/Probleme" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
   /api/v1/equipements/{id}:
     parameters:
@@ -80,6 +94,9 @@ paths:
       tags: [equipements]
       operationId: commanderEquipement
       summary: Commande une capacité et renvoie l'état confirmé par l'équipement
+      description: |
+        Une nouvelle commande sur le même équipement remplace celle qui attend
+        encore son accusé (réponse 409, motif remplacee).
       requestBody:
         required: true
         content:
@@ -88,6 +105,7 @@ paths:
             examples:
               allumer: { value: { capacite: marche, valeur: true } }
               niveau: { value: { capacite: niveau, valeur: 40 } }
+              eteindre: { value: { capacite: marche, valeur: false } }
       responses:
         "200":
           description: Commande confirmée par l'équipement
@@ -105,8 +123,13 @@ paths:
         "400": { $ref: "#/components/responses/Probleme" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
         "404": { $ref: "#/components/responses/Probleme" }
+        "409":
+          description: Commande remplacée par une commande plus récente (motif remplacee)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
         "422":
-          description: Capacité absente (motif capacite_absente) ou valeur invalide (valeur_invalide)
+          description: Capacité absente ou en lecture seule (motif capacite_absente) ou valeur invalide (valeur_invalide)
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Probleme" }
@@ -120,6 +143,36 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/configuration:
+    get:
+      tags: [configuration]
+      operationId: lireConfiguration
+      summary: Fichiers de configuration chargés, pour l'écran technique (lecture seule)
+      description: |
+        Les fichiers YAML du dépôt sont la source de vérité ; l'API ne les
+        modifie jamais. L'empreinte (SHA-256 des fichiers, dans l'ordre de
+        lecture) identifie la configuration en service.
+      responses:
+        "200":
+          description: Configuration en service
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [empreinte, fichiers]
+                additionalProperties: false
+                properties:
+                  empreinte: { type: string, pattern: "^[0-9a-f]{64}$" }
+                  fichiers:
+                    type: array
+                    items:
+                      type: object
+                      required: [nom, contenu]
+                      additionalProperties: false
+                      properties:
+                        nom: { type: string, enum: [pieces.yaml, equipements.yaml] }
+                        contenu: { type: string, description: "Contenu YAML brut" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
   /api/v1/journal:
     get:
       tags: [journal]
@@ -171,7 +224,7 @@ components:
       name: id
       in: path
       required: true
-      schema: { type: string, pattern: "^[a-z0-9][a-z0-9_-]{0,63}$" }
+      schema: { $ref: "#/components/schemas/Uuid" }
   responses:
     NonAuthentifie:
       description: Jeton absent ou invalide (motif non_authentifie) ; aucune action exécutée
@@ -187,43 +240,58 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Probleme" }
   schemas:
+    Uuid:
+      type: string
+      description: UUID canonique en minuscules (v7 conseillé, « nestoria-hub id »)
+      pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    Alias:
+      type: string
+      description: Nom court facultatif, unique, pour les humains et les fichiers
+      pattern: "^[a-z0-9][a-z0-9-]{0,63}$"
     Capacite:
       type: string
-      enum: [marche, niveau, position, consigne, temperature, humidite, ouverture]
+      enum: [marche, niveau, ouvert, position, consigne, temperature, humidite]
     Piece:
       type: object
-      required: [id, nom]
+      required: [id, nom, ordre]
       additionalProperties: false
       properties:
-        id: { type: string }
-        nom: { type: string }
+        id: { $ref: "#/components/schemas/Uuid" }
+        alias: { $ref: "#/components/schemas/Alias" }
+        nom: { type: string, minLength: 1, maxLength: 64 }
+        ordre: { type: integer, description: "Ordre d'affichage" }
     Etat:
       type: object
       description: Valeur connue de chaque capacité
       additionalProperties: false
       properties:
         marche: { type: boolean }
-        niveau: { type: integer, minimum: 0, maximum: 100 }
-        position: { type: integer, minimum: 0, maximum: 100 }
-        consigne: { type: number }
+        niveau: { type: integer, minimum: 1, maximum: 100, description: "Niveau mémorisé, gardé quand la lumière est éteinte" }
+        ouvert: { type: boolean }
+        position: { type: integer, minimum: 0, maximum: 100, description: "Position mémorisée, 100 = ouvert en grand" }
+        consigne: { type: number, minimum: 5, maximum: 30 }
         temperature: { type: number }
         humidite: { type: number }
-        ouverture: { type: boolean }
     Equipement:
       type: object
-      required: [id, nom, piece, type, protocole, capacites, disponibilite, etat]
+      required: [id, nom, pieceId, type, protocole, capacites, disponibilite, etat]
       additionalProperties: false
       properties:
-        id: { type: string }
-        nom: { type: string }
-        piece: { type: string }
-        type: { type: string, enum: [lumiere, prise, capteur_climat, capteur_ouverture] }
+        id: { $ref: "#/components/schemas/Uuid" }
+        alias: { $ref: "#/components/schemas/Alias" }
+        nom: { type: string, minLength: 1, maxLength: 64 }
+        pieceId: { $ref: "#/components/schemas/Uuid" }
+        type: { type: string, enum: [lumiere, lumiere_switch, prise, capteur_climat, capteur_ouverture] }
         protocole: { type: string, enum: [zigbee2mqtt] }
         capacites:
           type: array
           items: { $ref: "#/components/schemas/Capacite" }
         disponibilite: { type: string, enum: [disponible, injoignable, inconnue] }
         etat: { $ref: "#/components/schemas/Etat" }
+        misAJour:
+          type: string
+          format: date-time
+          description: Heure du dernier message reçu de l'équipement ; absente si aucun
     Commande:
       type: object
       required: [capacite, valeur]
@@ -231,7 +299,7 @@ components:
       properties:
         capacite: { $ref: "#/components/schemas/Capacite" }
         valeur:
-          description: booléen (marche), entier 0-100 (niveau, position), nombre 5-30 (consigne)
+          description: booléen (marche, ouvert), entier 0-100 (niveau, position), nombre 5-30 par pas de 0,5 (consigne)
           oneOf:
             - type: boolean
             - type: number
@@ -259,7 +327,7 @@ components:
             adresse: { type: string }
         nature: { type: string, enum: [humain, ia, regle] }
         action: { type: string }
-        equipement: { type: string }
+        equipementId: { $ref: "#/components/schemas/Uuid" }
         capacite: { type: string }
         valeur: {}
         resultat: { type: string, enum: [succes, refus, echec] }
@@ -275,5 +343,5 @@ components:
         status: { type: integer }
         motif:
           type: string
-          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee]
+          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee]
         detail: { type: string }

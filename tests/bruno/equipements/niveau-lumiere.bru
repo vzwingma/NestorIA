@@ -1,0 +1,24 @@
+meta {
+  name: Régler la lumière du salon à 40 %
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v1/equipements/01a28e1d-9f6a-7b74-b2cd-02d7616c5602/commandes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  { "capacite": "niveau", "valeur": 40 }
+}
+
+assert {
+  res.status: eq 200
+  res.body.equipement.etat.niveau: eq 40
+}
