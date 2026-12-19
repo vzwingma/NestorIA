@@ -7,7 +7,7 @@ covers: [E01-REQ-12, E01-REQ-13, E01-REQ-14, E01-REQ-15]
 okrs: [OKR-1]
 invariants: [INV-1, INV-6]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md, docs/architecture/architecture.md]
-after: [1]
+after: [1, 6]
 refined: true
 hitl: false
 risk: medium
