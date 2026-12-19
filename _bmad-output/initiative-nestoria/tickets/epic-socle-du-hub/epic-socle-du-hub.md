@@ -1,0 +1,142 @@
+---
+type: epic
+title: "Le hub pilote en local des équipements simulés et la Freebox"
+parent: initiative-nestoria
+covers: [E01, CAP-1, CAP-2, CAP-3, CAP-5, CAP-11]
+okrs: [OKR-1, OKR-3, OKR-5]
+invariants: [INV-1, INV-2, INV-3, INV-6, INV-7, INV-11]
+sources:
+  - _bmad-output/initiative-nestoria/initiative-nestoria.md
+  - _bmad-output/initiative-nestoria/prd-nestoria/prd-nestoria.md
+  - docs/architecture.md
+  - docs/adr/0001-langage-go.md
+  - docs/adr/0002-zigbee2mqtt-bascule-unique.md
+  - docs/adr/0004-hub-local-et-plan-de-controle-aws.md
+companions: []
+after: []
+refined: false
+risk: high
+---
+
+# Le hub pilote en local des équipements simulés et la Freebox
+
+## Description
+
+Premier epic de NestorIA (E01) : le hub Go tourne sur le Raspberry Pi 3, porte le modèle d'équipement unifié, les pièces et les groupes natifs, pilote des équipements Zigbee simulés par MQTT, lit la Freebox (présence, connexion internet, TV) et supervise ses équipements et le Pi. Tous les autres epics en dépendent ; il lève aussi le risque mémoire du Pi 3 (1 Go) avant la bascule Zigbee ([PRD, Carte des epics](../../prd-nestoria/prd-nestoria.md#carte-des-epics), [ADR-0002, étape 3](../../../../docs/adr/0002-zigbee2mqtt-bascule-unique.md)).
+
+## Outcome
+
+Les administrateurs pilotent en local, sans internet, des équipements simulés et leurs groupes en moins de 300 ms (OKR-3, Bien), voient la présence déduite de la Freebox et sont alertés d'une panne sous 1 h (OKR-5, Bien).
+
+## OKRs
+
+| ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Stories |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| OKR-1 | Part des équipements, groupes et règles Domoticz reproduits et testés | 0 % | 100 % | Passable + 0 régression | Bien + simplification IA | Inventaire coché ; E01 couvre les familles Groupes, Capteurs, Freebox, Zigbee (supervision) | S1, S2, S3, S4 |
+| OKR-3 | Délai appui → action en local (p95) | Non mesuré | < 500 ms | < 300 ms | < 150 ms | Horodatage commande → accusé, relevé par le hub | S1 |
+| OKR-5 | Délai de signalement d'un équipement muet, injoignable, à pile ou lien faible | Contrôle quotidien | Sous 24 h | Sous 1 h | Pile avant 20 % | Pannes provoquées sur le simulateur, journal des alertes | S3, S4 |
+
+## Invariants
+
+- **INV-1 — Local d'abord :** Le hub shall exécuter chaque commande locale, chaque règle et chaque scénario sans accès à internet.
+- **INV-2 — Aucun port entrant :** Le domicile shall n'exposer aucun port entrant sur internet.
+- **INV-3 — Identité obligatoire :** IF une requête arrive au hub sans identité valide, THEN le hub shall refuser la requête.
+- **INV-6 — Journal complet :** Le hub shall journaliser chaque commande avec son auteur, son origine et sa nature (humain ou IA).
+- **INV-7 — Déploiement industrialisé :** Le hub shall exécuter uniquement des versions construites, testées et signées par la CI.
+- **INV-11 — Règles critiques déterministes :** Le hub shall exécuter les règles et scénarios sans dépendre d'une décision de l'agent IA.
+
+## Requirements
+
+Modèle d'équipement et commande locale :
+
+- **E01-REQ-01 — Configuration déclarée :** Le hub shall charger les pièces, les équipements et les groupes depuis des fichiers de configuration versionnés.
+- **E01-REQ-02 — Configuration invalide :** IF un fichier de configuration est invalide, THEN le hub shall refuser de démarrer et nommer l'erreur.
+- **E01-REQ-03 — Modèle unifié :** Le hub shall décrire chaque équipement par un identifiant, un nom, une pièce, un type, des capacités et un état de disponibilité.
+- **E01-REQ-04 — Capacités communes :** Le hub shall exposer les capacités marche/arrêt, niveau, position, consigne, température, humidité et ouverture indépendamment du protocole.
+- **E01-REQ-05 — Commande locale :** WHEN un client identifié commande une capacité, le hub shall appliquer la commande et renvoyer l'état confirmé par l'équipement.
+- **E01-REQ-06 — Commande impossible :** IF une commande vise une capacité absente ou un équipement injoignable, THEN le hub shall refuser la commande avec son motif.
+- **E01-REQ-07 — Requête sans identité :** IF une requête locale arrive sans jeton valide, THEN le hub shall refuser la requête.
+- **E01-REQ-08 — Journal des commandes :** WHEN le hub traite une commande, le hub shall journaliser l'heure, l'auteur, l'origine, la nature et le résultat.
+- **E01-REQ-09 (OKR-3) — Latence locale :** WHEN l'équipement accuse une commande, le hub shall enregistrer le délai entre la réception de la commande et l'accusé.
+- **E01-REQ-10 — Équipements simulés :** Le simulateur shall reproduire, sur le broker MQTT local, les messages Zigbee2MQTT d'une lumière, d'une prise, d'un capteur température/humidité et d'un capteur d'ouverture.
+- **E01-REQ-11 — Sans internet :** WHILE l'accès à internet est coupé, le hub shall exécuter les commandes locales.
+
+Groupes natifs :
+
+- **E01-REQ-12 — Commande de groupe :** WHEN un client commande un groupe, le hub shall appliquer la commande à chaque membre, groupes imbriqués compris.
+- **E01-REQ-13 — Groupe circulaire :** IF un groupe se contient lui-même, directement ou par imbrication, THEN le hub shall refuser la configuration.
+- **E01-REQ-14 — État du groupe :** WHEN l'état d'un membre change, le hub shall recalculer l'état du groupe sans commander les autres membres.
+- **E01-REQ-15 — Membre en échec :** IF un membre d'un groupe ne répond pas, THEN le hub shall commander les autres membres et signaler le membre en échec.
+
+Freebox et présence :
+
+- **E01-REQ-16 — Autorisation Freebox :** WHEN un administrateur valide l'autorisation sur la Freebox, le hub shall conserver le jeton d'application dans un fichier chiffré.
+- **E01-REQ-17 — Départ :** WHEN aucun téléphone déclaré n'est vu sur le réseau pendant le délai anti faux positif, le hub shall passer la présence à Absents.
+- **E01-REQ-18 — Retour :** WHEN un téléphone déclaré réapparaît sur le réseau, le hub shall passer la présence à Présents.
+- **E01-REQ-19 — Connexion internet :** IF la Freebox signale une perte de la connexion internet, THEN le hub shall ouvrir une alerte.
+- **E01-REQ-20 — TV joignable :** Le hub shall publier l'état joignable ou injoignable de la TV d'après la Freebox.
+- **E01-REQ-21 — Freebox muette :** IF l'API de la Freebox ne répond plus, THEN le hub shall conserver la dernière présence connue.
+- **E01-REQ-22 — Alerte Freebox muette :** IF l'API de la Freebox ne répond plus, THEN le hub shall ouvrir une alerte.
+- **E01-REQ-23 — Redémarrage :** WHEN le hub redémarre, le hub shall restaurer la présence et les états connus sans envoyer de commande aux équipements.
+- **E01-REQ-24 — Fin d'alerte :** WHEN la condition d'une alerte disparaît, le hub shall passer l'alerte à résolue.
+
+Supervision et Raspberry Pi :
+
+- **E01-REQ-25 (OKR-5) — Équipement muet :** IF un équipement n'émet aucun message pendant sa durée de silence, THEN le hub shall le marquer muet et ouvrir une alerte.
+- **E01-REQ-26 (OKR-5) — Équipement injoignable :** IF Zigbee2MQTT signale un équipement hors ligne, THEN le hub shall le marquer injoignable et ouvrir une alerte.
+- **E01-REQ-27 (OKR-5) — Pile faible :** IF la pile d'un équipement passe sous le seuil, THEN le hub shall marquer l'équipement à pile faible et ouvrir une alerte.
+- **E01-REQ-28 (OKR-5) — Lien faible :** IF la qualité de lien d'un équipement passe sous le seuil, THEN le hub shall marquer l'équipement à lien faible et ouvrir une alerte.
+- **E01-REQ-29 — Santé du Pi :** Le hub shall relever la mémoire, le processeur, la température et le disque du Raspberry Pi.
+- **E01-REQ-30 — Pi saturé :** IF une mesure du Raspberry Pi dépasse son seuil, THEN le hub shall ouvrir une alerte.
+- **E01-REQ-31 — Mesure mémoire :** WHEN le hub, Mosquitto et le simulateur tournent 24 h sur le Raspberry Pi, le relevé shall donner le pic de mémoire de chaque service.
+
+Industrialisation :
+
+- **E01-REQ-32 — Version signée :** WHEN une modification arrive sur main, la CI shall construire, tester et signer le binaire ARM64 du hub.
+- **E01-REQ-33 — Version non signée :** IF un binaire du hub n'a pas de signature valide de la CI, THEN l'installation sur le Raspberry Pi shall le refuser.
+- **E01-REQ-34 (OKR-1) — Parité tracée :** WHEN le hub reproduit le comportement d'un script dzVents, la suite de tests shall contenir un test qui cite ce script.
+
+## Story Coverage Matrix
+
+| Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
+| --- | --- | --- | --- | --- |
+| **S1** | Piloter en local un équipement simulé, du dépôt Go signé par la CI jusqu'au Raspberry Pi | E01-REQ-01 à 11, 32 à 34 | INV-1, INV-3, INV-6, INV-7 | OKR-1, OKR-3 |
+| **S2** | Piloter des groupes natifs, groupes de groupes compris | E01-REQ-12 à 15 | INV-1, INV-6 | OKR-1 |
+| **S3** | Déduire la présence et l'état de la connexion depuis la Freebox, avec alertes et redémarrage | E01-REQ-16 à 24 | INV-1, INV-2, INV-11 | OKR-1, OKR-5 |
+| **S4** | Superviser les équipements et le Raspberry Pi, et mesurer sa mémoire sur 24 h | E01-REQ-25 à 31 | INV-1, INV-7 | OKR-5 |
+
+## Done when
+
+- Sur le Raspberry Pi, internet coupé, une lumière simulée et un groupe imbriqué répondent depuis l'API locale ; p95 < 300 ms sur 100 commandes (OKR-3, INV-1).
+- Une requête sans jeton est refusée et chaque commande apparaît au journal avec auteur, origine et nature (INV-3, INV-6).
+- Le téléphone d'un administrateur quitte le Wi-Fi puis revient : la présence passe à Absents puis Présents ; un redémarrage du hub la conserve.
+- Une panne provoquée par type (silence, hors ligne, pile, lien, Freebox muette) ouvre une alerte en moins de 1 h puis se résout (OKR-5).
+- Le relevé mémoire sur 24 h est publié avec une conclusion : le Pi 3 suffit, ou le repli vers un Raspberry plus récent est décidé.
+- Seul un binaire signé par la CI s'installe sur le Pi (INV-7).
+
+## Boundaries
+
+- Non-goal : volets, thermostats et box Tydom (E02) ; scénarios, phases, mode du domicile et rejeu de la phase (E03).
+- Non-goal : Zigbee2MQTT sur la vraie ConBee III et réappairage (E04) ; la clé ConBee n'est pas touchée dans cet epic.
+- Non-goal : accès distant, comptes Cognito, application (E05, E06) ; l'API locale sert aux tests et à la future application.
+- Non-goal : retour arrière automatique (INV-8) et suivi de l'obsolescence (INV-9), portés par E12.
+- Touch point : présence des invités — états prévus, logique dans E07 ; owner: epic-pass-invite.
+- Touch point : notification des alertes vers l'application et Signal ; owner: epic-application-v1, epic-signal.
+
+## References
+
+- parent — _bmad-output/initiative-nestoria/initiative-nestoria.md, sections Capabilities, Invariants
+- prd — _bmad-output/initiative-nestoria/prd-nestoria/prd-nestoria.md, sections Noms partagés et interfaces, Parcours (UJ-2, UJ-5, UJ-6), Carte des epics
+- architecture — docs/architecture.md, sections 2 (familles Groupes, Capteurs, Freebox, Zigbee), 4, 7, 8
+- adr — docs/adr/0002-zigbee2mqtt-bascule-unique.md, Plan de migration étape 3
+
+## Notes
+
+- Decision: 2026-12-19 — pas d'epic PRD séparé : usage familial, le PRD et l'architecture suffisent (Sofia).
+- Decision: 2026-12-19 — le hub est installé sur le Raspberry Pi dès la story 1, pour tester tôt le binaire ARM64 et la mémoire (proposition Sofia, à valider).
+- Decision: 2026-12-19 — les stories 2 et 3 peuvent avancer en parallèle après la story 1 ; la story 4 attend la story 3, qui crée les alertes (proposition Sofia, à valider).
+- Assumption: les équipements simulés publient au format Zigbee2MQTT sur Mosquitto, pour que la bascule E04 ne change que la source des messages.
+- Assumption: l'API locale utilise un jeton par administrateur, en attendant les identités Cognito d'E05.
+- Assumption: les seuils (délai anti faux positif, durée de silence, pile, lien, alertes du Pi) reprennent les valeurs des scripts dzVents, relevées pendant la story concernée.
+- Open question: la TV éteinte le soir est normale ; quand son état injoignable doit-il déclencher une alerte ? (VinZ & Caro, avant S3)
+- Open question: comment mesurer la mémoire de Zigbee2MQTT sans toucher la ConBee, utilisée par deCONZ jusqu'à E04 ? (VinZ & Caro, avant S4)

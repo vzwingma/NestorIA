@@ -1,5 +1,91 @@
 ---
 type: initiative
-title: "NestorIA"
-parent: none
+title: "NestorIA remplace Domoticz sans regret"
+okrs: [OKR-1, OKR-2, OKR-3, OKR-4, OKR-5, OKR-6, OKR-7]
+sources:
+  - _bmad-output/initiative-nestoria/prd-nestoria/prd-nestoria.md
+  - docs/architecture.md
+companions:
+  - _bmad-output/initiative-nestoria/prd-nestoria/prd-nestoria.md
+risk: high
 ---
+
+# NestorIA remplace Domoticz sans regret
+
+## Description
+
+NestorIA remplace Domoticz et ses 5 briques par un hub local en Go, un plan de contrôle AWS, une application Android et web, une IA (Claude) et Signal. Contrat repris du [PRD](prd-nestoria/prd-nestoria.md) (final, 19/12/2026) et de l'[architecture](../../docs/architecture.md).
+
+## Outcome
+
+La famille bascule de Domoticz vers NestorIA sans regret : mêmes équipements et mêmes règles, une ergonomie réduite au nécessaire, augmentée par l'IA (OKR-1 à OKR-7).
+
+## OKRs
+
+Seuils validés par VinZ & Caro le 19/12/2026 ; détail des mesures dans le [PRD, section OKR](prd-nestoria/prd-nestoria.md#okr).
+
+| ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Children |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| OKR-1 | Part des équipements, groupes et règles Domoticz reproduits et testés dans le hub | 0 % | 100 % des équipements et règles des 9 familles | Passable + aucune régression en 2 semaines d'observation | Bien + scénarios simplifiés par l'IA | Inventaire coché, relu à la bascule Zigbee puis à l'arrêt de Domoticz | E01, E02, E03, E04 |
+| OKR-2 | Déclenchements de règles exécutés à l'heure, sans erreur | Inconnu | ≥ 99 % | ≥ 99,5 % | ≥ 99,9 % | Journal du hub, bilan hebdomadaire | E03, E12 |
+| OKR-3 | Délai appui → action (p95), local / distant | Non mesuré | < 500 ms / < 2 s | < 300 ms / < 1 s | < 150 ms / < 500 ms | Horodatage commande → accusé, relevé mensuel | E01, E05, E06 |
+| OKR-4 | Réouvertures de Domoticz après la bascule | — | ≤ 2 en 2 semaines | 0 | Domoticz supprimé 1 mois après | Constat de la famille | E06, E12 |
+| OKR-5 | Délai de signalement d'un équipement muet, injoignable, à pile ou lien faible | Contrôle dzVents quotidien | 100 % sous 24 h | 100 % sous 1 h | Pile annoncée avant 20 %, lien faible avant la perte | Pannes provoquées en test, journal des alertes | E01, E04, E06 |
+| OKR-6 | Demandes en langage naturel exécutées sans reformulation | — | ≥ 85 % | ≥ 95 % | ≥ 98 % | Journal IA, relu chaque mois | E09, E11 |
+| OKR-7 | Suggestions de règles acceptées | — | ≥ 1 sur 3 mois | ≥ 1 par mois | Anticipation jamais annulée sur un mois | Registre des suggestions | E10 |
+
+Contre-mesures : coût AWS + IA ≤ 5 €/mois ; ≤ 3 notifications non sollicitées par jour ; ≤ 5 % d'actions IA annulées à la main.
+
+## Capabilities
+
+| ID | Capability / Workstream | Owning Children | OKRs Moved |
+| --- | --- | --- | --- |
+| CAP-1 | Modèle d'équipement et groupes : un seul modèle pour tous les équipements, pièces et groupes natifs | E01, E02, E04 | OKR-1, OKR-3 |
+| CAP-2 | Intégrations locales : Zigbee2MQTT, Tydom, Freebox | E01, E02, E04 | OKR-1 |
+| CAP-3 | Présence et mode : téléphones et invités, mode du domicile, rejeu de la phase | E01, E03, E07 | OKR-1, OKR-2 |
+| CAP-4 | Scénarios et règles : phases, saisons, alertes d'ouverture, « tout éteint » la nuit | E03, E10 | OKR-1, OKR-2, OKR-7 |
+| CAP-5 | Supervision : capteurs (disponibilité, pile, lien), équipements techniques, cartes | E01, E04, E06, E12 | OKR-5 |
+| CAP-6 | Accès distant et identités : sans port ouvert, comptes, rôles, pass invité | E05, E07 | OKR-3 |
+| CAP-7 | Application : tableau de bord par pièce, commandes, réglages, notifications | E06 | OKR-3, OKR-4 |
+| CAP-8 | Historique et énergie : mesures dans le temps, Linky | E05, E08 | OKR-7 |
+| CAP-9 | Assistant IA : langage naturel, questions, suggestions, anticipation | E09, E10 | OKR-6, OKR-7 |
+| CAP-10 | Messagerie Signal : notifications, commandes, conversation | E11 | OKR-6 |
+| CAP-11 | Exploitation : CI signée, retour arrière, sauvegardes, suivi de l'obsolescence | E01, E12 | OKR-2 |
+
+## Invariants
+
+- **INV-1 — Local d'abord :** Le hub shall exécuter chaque commande locale, chaque règle et chaque scénario sans accès à internet.
+- **INV-2 — Aucun port entrant :** Le domicile shall n'exposer aucun port entrant sur internet.
+- **INV-3 — Identité obligatoire :** IF une requête arrive au hub ou au cloud sans identité valide, THEN NestorIA shall refuser la requête.
+- **INV-4 — IA sous contrôle :** L'agent IA shall agir uniquement par les outils du hub.
+- **INV-5 — Confirmation des actions sensibles :** IF l'agent IA demande une action sensible, THEN le hub shall attendre la confirmation d'un administrateur.
+- **INV-6 — Journal complet :** Le hub shall journaliser chaque commande avec son auteur, son origine et sa nature (humain ou IA).
+- **INV-7 — Déploiement industrialisé :** Le hub shall exécuter uniquement des versions construites, testées et signées par la CI.
+- **INV-8 — Retour arrière :** IF une nouvelle version échoue à son contrôle de démarrage, THEN le hub shall revenir à la version précédente.
+- **INV-9 — Gestion de l'obsolescence :** IF un composant a une vulnérabilité connue ou n'est plus maintenu, THEN NestorIA shall le signaler aux administrateurs sous 7 jours.
+- **INV-10 — Invité présent :** WHILE un pass invité est actif, le hub shall refuser le passage en mode Absent.
+- **INV-11 — Règles critiques déterministes :** Le hub shall exécuter les règles et scénarios sans dépendre d'une décision de l'agent IA.
+
+## Done when
+
+- L'inventaire Domoticz est coché à 100 % et les 2 semaines d'observation passent sans régression (OKR-1, Bien).
+- Les relevés de fiabilité et de latence atteignent au moins le seuil Passable (OKR-2, OKR-3).
+- Domoticz est arrêté et n'a pas été rouvert pendant l'observation (OKR-4).
+- Une panne provoquée sur chaque type d'équipement est signalée dans le délai Passable (OKR-5).
+- Aucun port entrant n'est ouvert sur la Freebox (INV-2), vérifié par un scan externe.
+
+## Boundaries
+
+- Non-goal : nouveaux types d'équipements, rôle enfant actif, iOS (plus tard).
+- Non-goal : produit pour d'autres foyers, multi-logement, plateforme domotique généraliste (à confirmer, OQ-6).
+
+## References
+
+- prd — _bmad-output/initiative-nestoria/prd-nestoria/prd-nestoria.md, sections Carte des epics, Matrice des capacités
+- architecture — docs/architecture.md, sections 4 et 10
+- adr — docs/adr/README.md
+
+## Notes
+
+- Decision: 2026-12-19 — les 12 epics sont repris tels quels de la carte des epics du PRD ; les dépendances entre epics (`after`) sont proposées par Sofia d'après la feuille de route de l'architecture.
+- Open question: questions OQ-1 à OQ-6 du PRD, chacune avant l'epic indiqué (PRD, section Décisions reportées et risques).
