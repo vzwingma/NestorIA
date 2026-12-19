@@ -69,7 +69,7 @@ Paramètres à reprendre (OQ-2) : températures matin et soir, niveaux de volets
 
 ## Paramètres actuels des scénarios
 
-Relevés dans les variables utilisateur de Domoticz le 19/12/2026. Suffixes : aucun = présents en mode Normal, `_abs` = absents, `_vacs` = vacances, `_ete` = été.
+**Exemples uniquement** : relevés dans les variables utilisateur de Domoticz le 19/12/2026, à redéfinir pour NestorIA (OQ-2). Suffixes : aucun = présents en mode Normal, `_abs` = absents, `_vacs` = vacances, `_ete` = été.
 
 | Paramètre | Normal | Absents | Vacances | Été | Été + absents |
 |---|---|---|---|---|---|
@@ -80,6 +80,6 @@ Relevés dans les variables utilisateur de Domoticz le 19/12/2026. Suffixes : au
 | Volet, niveau soir | 0 % | — | — | 10 % | — |
 | Lampe salon, niveau soir | 20 % | — | — | — | — |
 
-Les cases « — » n'existent pas dans Domoticz : le script retombe sur la valeur sans suffixe. À confirmer pour chaque cas si c'est voulu (OQ-2).
+Les cases « — » n'existent pas dans Domoticz : le script retombe sur la valeur sans suffixe. Chaque cas sera décidé lors de la passe de définition (OQ-2).
 
 Variables de connexion (hôtes, jetons, clés) : à ne pas recopier ici ; elles iront dans la configuration secrète du hub.
