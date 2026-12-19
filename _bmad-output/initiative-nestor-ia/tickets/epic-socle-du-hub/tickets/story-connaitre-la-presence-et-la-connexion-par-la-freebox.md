@@ -6,7 +6,7 @@ parent: epic-socle-du-hub
 covers: [E01-REQ-16, E01-REQ-17, E01-REQ-18, E01-REQ-19, E01-REQ-20, E01-REQ-21, E01-REQ-22, E01-REQ-23, E01-REQ-24, E01-REQ-49, E01-REQ-50, E01-REQ-54]
 okrs: [OKR-1, OKR-5]
 invariants: [INV-1, INV-2, INV-11]
-context: [_bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md, docs/architecture.md]
+context: [_bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md, docs/architecture/architecture.md]
 after: [1]
 refined: true
 hitl: true
@@ -59,7 +59,7 @@ Verify: le téléphone d'un administrateur quitte le Wi-Fi : Absents sous 30 s ;
 ## References
 
 - parent — _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md, section Requirements
-- architecture — docs/architecture.md, section 2 (familles Freebox, Mode et présence)
+- architecture — docs/architecture/architecture.md, section 2 (familles Freebox, Mode et présence)
 - prd — _bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md, sections UJ-2, UJ-6
 
 ## Notes

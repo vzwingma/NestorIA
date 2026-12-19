@@ -9,24 +9,25 @@ Application domotique familiale qui remplace Domoticz : un hub local en Go pilot
 ## Documentation
 
 - [Cahier des besoins (PRD)](_bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md) : prêt à découper en epics.
-- [Architecture cible](docs/architecture.md) : document de référence, point d'entrée de la méthode BMAD.
-- [Décisions d'architecture (ADR)](docs/adr/README.md)
-- [Hub local (Go)](hub/README.md) : code, simulateur, règles de développement.
-- [Modèle de données](docs/modele-donnees.md) : pièces, équipements, groupes, capacités et valeurs possibles.
-- [API locale](docs/api.md) : routes, commandes, erreurs, journal.
-- [Déploiement](docs/deploiement.md) : images Docker Hub signées, pile Portainer sur le Raspberry Pi.
-- [Gestion de l'obsolescence](docs/obsolescence.md) : mises à jour hebdomadaires fusionnées automatiquement, contrôles de vulnérabilités.
+- [Architecture cible](docs/architecture/architecture.md) : document de référence, point d'entrée de la méthode BMAD.
+- [Décisions d'architecture (ADR)](docs/architecture/adr/README.md)
+- [Hub local (Go)](composants/hub/README.md) : code, simulateur, règles de développement.
+- [Modèle de données](docs/hub/modele-donnees.md) : pièces, équipements, groupes, capacités et valeurs possibles.
+- [API locale](docs/hub/api.md) : routes, commandes, erreurs, journal.
+- [Déploiement](docs/exploitation/deploiement.md) : images Docker Hub signées, pile Portainer sur le Raspberry Pi.
+- [Gestion de l'obsolescence](docs/exploitation/obsolescence.md) : mises à jour hebdomadaires fusionnées automatiquement, contrôles de vulnérabilités.
 
 ## Arborescence
 
 | Dossier | Contenu |
 |---|---|
-| `hub/` | code Go du hub et du simulateur, `Dockerfile`, contrat OpenAPI |
+| `composants/hub/` | hub local : code Go du hub et du simulateur, `Dockerfile`, contrat OpenAPI |
+| `composants/cloud/`, `composants/app/` | à venir : services AWS (E05), application Android et web (E06) |
 | `config/` | pièces et équipements de la maison (YAML, source de vérité) |
-| `deploy/` | pile Docker pour Portainer |
-| `tests/` | [collection Bruno](tests/bruno/), [parcours Playwright](tests/playwright/), `parcours.sh` (e2e) |
+| `deploy/pi/` | pile Docker du Raspberry Pi pour Portainer (plus tard `deploy/aws/`) |
+| `tests/` | [collection Bruno](tests/bruno/), [parcours Playwright](tests/playwright/), `parcours.sh` (e2e, transverse aux composants) |
 | `outils/` | mesures de latence (hub, Domoticz) |
-| `docs/` | architecture, ADR, modèle, API, déploiement |
+| `docs/` | `architecture/` (architecture cible, ADR), `hub/` (modèle, API, OpenAPI), `exploitation/` (déploiement, obsolescence), `creative/` (module créatif BMAD) |
 
 ## Nommage
 

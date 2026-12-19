@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: hub
+        working-directory: composants/hub
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
@@ -37,7 +37,7 @@ jobs:
           # bibliothèque standard à jour pour govulncheck.
           go-version: "1.26.x"
           check-latest: true
-          cache-dependency-path: hub/go.sum
+          cache-dependency-path: composants/hub/go.sum
       - name: Format
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - name: Vet
@@ -47,7 +47,7 @@ jobs:
       - name: Tests
         run: go test -race -count=1 -coverpkg=./... -coverprofile=coverage.out ./...
       - name: Configuration du dépôt
-        run: go run ./cmd/nestor-ia-hub config verifier --config ../config
+        run: go run ./cmd/nestor-ia-hub config verifier --config ../../config
       # INV-9 : aucune vulnérabilité Go connue et atteignable par le code
       # (bibliothèque standard comprise).
       - name: Vulnérabilités Go
@@ -55,7 +55,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: couverture-go
-          path: hub/coverage.out
+          path: composants/hub/coverage.out
           retention-days: 7
 
   # Analyse SonarQube Cloud (organisation vzwingma-github), couverture Go
@@ -77,7 +77,7 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: couverture-go
-          path: hub
+          path: composants/hub
       - name: Analyse
         uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9
         env:
@@ -95,7 +95,7 @@ jobs:
           # bibliothèque standard à jour pour govulncheck.
           go-version: "1.26.x"
           check-latest: true
-          cache-dependency-path: hub/go.sum
+          cache-dependency-path: composants/hub/go.sum
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
@@ -106,10 +106,10 @@ jobs:
       # images publiées.
       - name: Images
         run: |
-          docker buildx build --load -f hub/Dockerfile --target hub -t nestor-ia-hub:e2e .
-          docker buildx build --load -f hub/Dockerfile --target sim -t nestor-ia-sim:e2e .
+          docker buildx build --load -f composants/hub/Dockerfile --target hub -t nestor-ia-hub:e2e .
+          docker buildx build --load -f composants/hub/Dockerfile --target sim -t nestor-ia-sim:e2e .
       - name: Binaires de test
-        working-directory: hub
+        working-directory: composants/hub
         run: |
           CGO_ENABLED=0 go build -o "$RUNNER_TEMP/bin/" ./cmd/nestor-ia-hub
           CGO_ENABLED=0 go test -c -o "$RUNNER_TEMP/bin/integration.test" ./internal/integration
@@ -144,13 +144,13 @@ jobs:
         env:
           NESTOR_IA_BIN_TESTS: ${{ runner.temp }}/bin
         run: |
-          docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.e2e.yml \
+          docker compose -f deploy/pi/docker-compose.yml -f deploy/pi/docker-compose.e2e.yml \
             up --abort-on-container-exit --exit-code-from tests
       - name: Journaux de la pile
         if: failure()
         env:
           NESTOR_IA_BIN_TESTS: ${{ runner.temp }}/bin
-        run: docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.e2e.yml logs hub sim mosquitto
+        run: docker compose -f deploy/pi/docker-compose.yml -f deploy/pi/docker-compose.e2e.yml logs hub sim mosquitto
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -166,7 +166,7 @@ jobs:
     # (.github/workflows/dependances.yml).
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     permissions:
-      contents: write # commit des empreintes dans deploy/docker-compose.yml
+      contents: write # commit des empreintes dans deploy/pi/docker-compose.yml
       id-token: write # signature cosign sans clé (identité OIDC du workflow)
     steps:
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
@@ -184,7 +184,7 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          file: hub/Dockerfile
+          file: composants/hub/Dockerfile
           target: hub
           platforms: linux/arm64,linux/amd64
           build-args: VERSION=${{ env.VERSION }}
@@ -197,7 +197,7 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          file: hub/Dockerfile
+          file: composants/hub/Dockerfile
           target: sim
           platforms: linux/arm64,linux/amd64
           build-args: VERSION=${{ env.VERSION }}
@@ -207,7 +207,7 @@ jobs:
           sbom: true
       # INV-7 : pas d'image déployable sans signature. La signature est liée
       # à l'empreinte et à l'identité de ce workflow ; vérification :
-      # deploy/README.md.
+      # deploy/pi/README.md.
       - name: Signature
         env:
           HUB: ${{ env.IMAGE_HUB }}@${{ steps.hub.outputs.digest }}
@@ -240,7 +240,7 @@ jobs:
               exit 0
             fi
             git checkout -B pile origin/main
-            sed -i -E "s#image: ${IMAGE_HUB}[:@].*#image: ${HUB}#; s#image: ${IMAGE_SIM}[:@].*#image: ${SIM}#" deploy/docker-compose.yml
+            sed -i -E "s#image: ${IMAGE_HUB}[:@].*#image: ${HUB}#; s#image: ${IMAGE_SIM}[:@].*#image: ${SIM}#" deploy/pi/docker-compose.yml
             git diff --stat
             git commit -am "deploy: images ${VERSION} [skip ci]"
             git push origin HEAD:main && exit 0
