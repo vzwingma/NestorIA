@@ -58,17 +58,17 @@ type Entree struct {
 
 // Journal append-only.
 type Journal struct {
-	mu      sync.Mutex
-	f       *os.File
-	recents []Entree
-	max     int
+	mu       sync.Mutex
+	f        *os.File
+	recents  []Entree
+	capacite int
 }
 
 // Ouvrir ouvre (ou crée) le fichier de journal en ajout, lisible par le seul
 // service (0600), et relit ses dernières entrées : l'API montre l'historique
 // d'avant un redémarrage. Un chemin vide garde le journal en mémoire seulement.
-func Ouvrir(chemin string, max int) (*Journal, error) {
-	j := &Journal{max: max}
+func Ouvrir(chemin string, capacite int) (*Journal, error) {
+	j := &Journal{capacite: capacite}
 	if chemin != "" {
 		if err := j.relire(chemin); err != nil {
 			return nil, err
@@ -99,12 +99,12 @@ func (j *Journal) relire(chemin string) error {
 			continue // ligne tronquée (coupure de courant) : ignorée
 		}
 		j.recents = append(j.recents, e)
-		if len(j.recents) > 2*j.max {
-			j.recents = append([]Entree(nil), j.recents[len(j.recents)-j.max:]...)
+		if len(j.recents) > 2*j.capacite {
+			j.recents = append([]Entree(nil), j.recents[len(j.recents)-j.capacite:]...)
 		}
 	}
-	if len(j.recents) > j.max {
-		j.recents = j.recents[len(j.recents)-j.max:]
+	if len(j.recents) > j.capacite {
+		j.recents = j.recents[len(j.recents)-j.capacite:]
 	}
 	return sc.Err()
 }
@@ -119,8 +119,8 @@ func (j *Journal) Ecrire(e Entree) error {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	j.recents = append(j.recents, e)
-	if len(j.recents) > j.max {
-		j.recents = j.recents[len(j.recents)-j.max:]
+	if len(j.recents) > j.capacite {
+		j.recents = j.recents[len(j.recents)-j.capacite:]
 	}
 	if j.f == nil {
 		return nil

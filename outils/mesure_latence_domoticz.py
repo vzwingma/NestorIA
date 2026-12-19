@@ -15,12 +15,16 @@ import base64
 import json
 import os
 import statistics
+import sys
 import time
+import urllib.parse
 import urllib.request
+
+from reseau_local import hote_local
 
 
 def appel(host, params, auth):
-    query = "&".join(f"{k}={v}" for k, v in params.items())
+    query = urllib.parse.urlencode(params)
     req = urllib.request.Request(f"{host}/json.htm?{query}")
     if auth:
         req.add_header("Authorization", "Basic " + auth)
@@ -40,6 +44,13 @@ def main():
     ap.add_argument("--runs", type=int, default=20)
     ap.add_argument("--timeout", type=float, default=10.0, help="secondes par essai")
     args = ap.parse_args()
+
+    try:
+        args.host = hote_local(args.host)
+    except ValueError as e:
+        sys.exit(f"argument invalide : {e}")
+    if not args.idx.isdigit():
+        sys.exit("argument invalide : --idx doit être un entier")
 
     user, pwd = os.environ.get("DOMOTICZ_USER"), os.environ.get("DOMOTICZ_PASSWORD")
     auth = base64.b64encode(f"{user}:{pwd}".encode()).decode() if user and pwd else None
