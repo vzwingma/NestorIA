@@ -103,7 +103,7 @@ Correspondance des valeurs :
 | (pression) | ZHAPressure | ignorée (E01-REQ-52) |
 | disponibilité | `state.reachable` (lumières), `config.reachable` (capteurs) | `true` disponible, `false` injoignable |
 
-**Inventaire réel**, repris de `ZIGBEE_DEVICES` et `ZIGBEE_LUMIERES_MURALES` ([global_data.lua](https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/global_data.lua)) : 6 pièces (Salon, Cuisine, Chambre Nous, Chambre Bébé, Salle de bain, Entrée) et 16 équipements.
+**Inventaire réel**, repris de `ZIGBEE_DEVICES` et `ZIGBEE_LUMIERES_MURALES` ([global_data.lua](https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/global_data.lua)) : 6 pièces (Salon, Cuisine, Chambre Nous, Chambre Bébé, Salle de bain, Entrée) et 16 équipements, tous pilotés par la story (décidé par VinZ & Caro le 19/12/2026).
 
 | Type | Équipements |
 | --- | --- |
@@ -217,7 +217,6 @@ Laissé aux autres stories : groupes (story 2), Freebox et présence (story 3), 
 
 ## Open questions
 
-- Périmètre : les 16 équipements, ou les 5 lumières d'abord ? (VinZ & Caro)
 - Quelle lampe a servi à la mesure Domoticz (OQ-8) ? Elle sert au relevé p95. (VinZ & Caro)
 - Données du faux deCONZ : rédigées d'après la documentation deCONZ, puis calées sur un `GET /lights` et `/sensors` du Pi lancé une fois, sans la clé ? (VinZ & Caro)
 - Retirer Mosquitto du Pi jusqu'à E04 : d'accord ? (VinZ & Caro)
