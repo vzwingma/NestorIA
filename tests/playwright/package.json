@@ -9,5 +9,14 @@
   "devDependencies": {
     "@playwright/test": "1.66.1",
     "@usebruno/cli": "4.4.0"
+  },
+  "overrides": {
+    "@faker-js/faker": "^10.6.0",
+    "css-what": "^8.1.0",
+    "csv-parse": "^7.0.3",
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.19",
+    "uuid": "^14.0.3",
+    "ws": "^8.23.4"
   }
 }
