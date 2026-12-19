@@ -49,8 +49,13 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: e2e/package-lock.json
+      # Le profil AppArmor d'Ubuntu limite Mosquitto à /etc/mosquitto : on le
+      # retire pour que scripts/e2e.sh lance son propre broker avec sa config.
       - name: Mosquitto
-        run: sudo apt-get update && sudo apt-get install -y mosquitto && sudo systemctl stop mosquitto
+        run: |
+          sudo apt-get update && sudo apt-get install -y mosquitto
+          sudo systemctl stop mosquitto
+          for f in /etc/apparmor.d/*mosquitto*; do [ -f "$f" ] && sudo apparmor_parser -R "$f" && echo "profil retiré : $f"; done || true
       - name: Dépendances e2e
         working-directory: e2e
         run: npm ci
