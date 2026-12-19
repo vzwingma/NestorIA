@@ -1,6 +1,6 @@
 # ADR-0005 : Jetons d'identité émis et vérifiés par le hub
 
-- Statut : Accepté (décisions validées par 👤 le 2026-12-19 ; format du jeton à confirmer, voir « Reste à décider »)
+- Statut : Accepté (décisions et format du jeton validés par 👤 le 2026-12-19)
 - Date : 2026-12-19
 
 ## Contexte
@@ -132,7 +132,7 @@ Pour le TLS local :
 
 ## Reste à décider
 
-1. Format : JWT `alg: EdDSA` en liste blanche stricte (recommandé) ou PASETO v4.public.
+1. ~~Format du jeton~~ : **JWT `alg: EdDSA` en liste blanche stricte, validé par 👤 le 2026-12-19** (PASETO v4.public écarté).
 2. E07 : durée maximale d'un pass ; page web invité servie par le cloud ; éventuel accès local invité plus tard.
 3. Reporté après la v1 : liaison du jeton à une clé du téléphone ; heure de secours fournie par un téléphone administrateur.
 
