@@ -9,3 +9,6 @@ tests/playwright/playwright-report/
 # Clés : jamais dans le dépôt (seule deploy/cle-publique-ci.pem est versionnée)
 cle-signature-ci.pem
 *.key
+
+# Couverture Go (analyse Sonar)
+hub/coverage.out
