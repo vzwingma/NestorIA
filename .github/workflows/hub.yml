@@ -9,6 +9,15 @@ on:
 permissions:
   contents: read
 
+# Sur main, un seul run à la fois, dans l'ordre des commits : un run en
+# attente est remplacé par celui du commit plus récent, qui publiera donc en
+# dernier (un run plus ancien s'abstient d'écrire ses empreintes, voir
+# « Empreintes dans la pile »). Sur une PR, un nouveau push annule le run en
+# cours.
+concurrency:
+  group: hub-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 env:
   IMAGE_HUB: docker.io/vzwingmann/nestor-ia-hub
   IMAGE_SIM: docker.io/vzwingmann/nestor-ia-sim
@@ -21,7 +30,7 @@ jobs:
       run:
         working-directory: hub
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           # Dernier correctif de la 1.26 (go.mod ne fixe que le minimum) :
@@ -43,7 +52,7 @@ jobs:
       # (bibliothèque standard comprise).
       - name: Vulnérabilités Go
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: couverture-go
           path: hub/coverage.out
@@ -62,7 +71,7 @@ jobs:
       github.actor != 'dependabot[bot]'
       && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # historique complet : nouveau code et blame
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -79,7 +88,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: tests
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           # Dernier correctif de la 1.26 (go.mod ne fixe que le minimum) :
@@ -87,7 +96,7 @@ jobs:
           go-version: "1.26.x"
           check-latest: true
           cache-dependency-path: hub/go.sum
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -142,7 +151,7 @@ jobs:
         env:
           NESTOR_IA_BIN_TESTS: ${{ runner.temp }}/bin
         run: docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.e2e.yml logs hub sim mosquitto
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: rapport-playwright
@@ -156,14 +165,12 @@ jobs:
     # workflow_dispatch : relance après une fusion automatique de Dependabot
     # (.github/workflows/dependances.yml).
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
-    # Une publication à la fois : chacune pousse ses empreintes sur main.
-    concurrency: publication
     permissions:
       contents: write # commit des empreintes dans deploy/docker-compose.yml
       id-token: write # signature cosign sans clé (identité OIDC du workflow)
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - uses: sigstore/cosign-installer@f713795cb21599bc4e5c4b58cbad1da852d7eeb9 # v3
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
@@ -219,16 +226,24 @@ jobs:
         env:
           HUB: ${{ env.IMAGE_HUB }}:${{ env.VERSION }}@${{ steps.hub.outputs.digest }}
           SIM: ${{ env.IMAGE_SIM }}:${{ env.VERSION }}@${{ steps.sim.outputs.digest }}
+        # main a pu avancer pendant la construction (autre fusion, autre
+        # publication) : on réécrit les empreintes sur le dernier main, sans
+        # forcer. Si un commit de code plus récent que celui-ci est arrivé, sa
+        # propre publication écrira des images plus récentes : on s'abstient.
         run: |
-          sed -i -E "s#image: ${IMAGE_HUB}[:@].*#image: ${HUB}#; s#image: ${IMAGE_SIM}[:@].*#image: ${SIM}#" deploy/docker-compose.yml
-          git diff --stat
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "deploy: images ${VERSION} [skip ci]"
-          # main a pu avancer pendant la construction (autre fusion) : on
-          # rejoue le commit des empreintes par-dessus, sans forcer.
           for essai in 1 2 3; do
-            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            git fetch origin main
+            if git log --format=%s "${GITHUB_SHA}..origin/main" | grep -qv '^deploy: '; then
+              echo "main contient du code plus récent : sa publication écrira ses empreintes."
+              exit 0
+            fi
+            git checkout -B pile origin/main
+            sed -i -E "s#image: ${IMAGE_HUB}[:@].*#image: ${HUB}#; s#image: ${IMAGE_SIM}[:@].*#image: ${SIM}#" deploy/docker-compose.yml
+            git diff --stat
+            git commit -am "deploy: images ${VERSION} [skip ci]"
+            git push origin HEAD:main && exit 0
             sleep $((essai * 5))
           done
           exit 1
