@@ -1,10 +1,11 @@
 ---
 title: "NestorIA : cahier des besoins (PRD)"
 template: prd
-status: final
+status: review
 stakes: usage personnel / familial
 created: "2026-12-19"
 updated: "2026-12-19"
+review: revue bmad-review du 2026-12-19 appliquée (éditorial) ; questions de fond OQ-7 à OQ-16
 sources:
   - docs/architecture.md
   - docs/adr/0001-langage-go.md
@@ -16,7 +17,7 @@ sources:
 
 # NestorIA : cahier des besoins (PRD)
 
-> Prêt à découper en epics (19/12/2026). Les décisions reportées sont listées en fin de document.
+> Relu le 19/12/2026 : prêt à découper en epics **après** arbitrage des questions OQ-7 à OQ-16 qui touchent E01, E03, E04 et E05. Les décisions reportées sont listées en fin de document.
 
 ## Table des matières
 
@@ -49,9 +50,9 @@ sources:
 
 ## OKR
 
-**Critère de réussite (vos mots)** : « que je ne regrette pas la bascule » : les mêmes fonctionnalités utilisées dans Domoticz, tous les équipements pilotés avec les mêmes règles ; en plus, une nouvelle ergonomie limitée aux fonctions strictement nécessaires, augmentée par l'IA. **Juges** : vous deux et l'usage au quotidien.
+**Critère de réussite (mots de VinZ)** : « que je ne regrette pas la bascule » : les mêmes fonctionnalités utilisées dans Domoticz, tous les équipements pilotés avec les mêmes règles ; en plus, une nouvelle ergonomie limitée aux fonctions strictement nécessaires, augmentée par l'IA. **Juges** : vous deux et l'usage au quotidien.
 
-Passable = seuil minimal pour basculer (en dessous, on garde Domoticz) ; Bien = cible de cette livraison ; Excellent = horizon long, qui montre où laisser de la place.
+Passable = seuil minimal pour basculer (en dessous, on garde Domoticz) ; Bien = cible de cette livraison ; Excellent = horizon long ; il oriente l'architecture sans engager la livraison.
 
 **Objectif 1 : basculer sans regret.**
 
@@ -76,8 +77,8 @@ Passable = seuil minimal pour basculer (en dessous, on garde Domoticz) ; Bien = 
 | **OKR-7 — Suggestions utiles** | Suggestions de règles acceptées par mois | — | ≥ 1 acceptée sur les 3 premiers mois | ≥ 1 par mois | Anticipation (préchauffage, volets) active et jamais annulée à la main sur un mois | Registre des suggestions | E10 |
 
 **Contre-mesures** (pour garder les OKR honnêtes) :
-- **Coût mensuel AWS + IA** ≤ 5 € (garde OKR-3, OKR-6) ; relevé sur la facture.
-- **Bruit des notifications** ≤ 3 notifications non sollicitées par jour en moyenne (garde OKR-5, OKR-7).
+- **Coût mensuel AWS + IA** ≤ 5 € (protège OKR-3, OKR-6) ; relevé sur la facture.
+- **Bruit des notifications** ≤ 3 notifications non sollicitées par jour en moyenne (protège OKR-5, OKR-7).
 - **Actions IA annulées à la main** ≤ 5 % (garde OKR-6).
 
 Seuils validés par VinZ & Caro le 19/12/2026.
@@ -96,27 +97,28 @@ Seuils validés par VinZ & Caro le 19/12/2026.
 
 **Ce qui change par rapport à Domoticz** :
 
-| Reste | Change | Arrive | Ne doit pas changer |
-|---|---|---|---|
-| Équipements Zigbee, box Tydom, Freebox, Linky (Conso API) | deCONZ → Zigbee2MQTT ; scripts Lua → règles déclarées ; groupes virtuels → groupes natifs ; CallMeBot → Signal ; carte Zigbee par pièce et carte technique → supervision intégrée | Application Android/web avec tableau de bord par pièce, IA, pass invité, accès distant sans port ouvert | Les fonctionnalités utilisées et les règles de pilotage de tous les équipements |
+- **Reste** : équipements Zigbee, box Tydom, Freebox, Linky (Conso API).
+- **Change** : deCONZ → Zigbee2MQTT ; scripts Lua → règles déclarées ; groupes virtuels → groupes natifs ; CallMeBot → Signal ; cartes Zigbee (par pièce, technique) → supervision intégrée.
+- **Arrive** : application Android/web avec tableau de bord par pièce, IA, pass invité, accès distant sans port ouvert.
+- **Ne doit pas changer** : les fonctionnalités utilisées et les règles de pilotage de tous les équipements.
 
 ## Invariants
-Vos règles absolues : « même sans internet, cela doit fonctionner en local » ; « jamais de possibilité d'attaque cyber » ; « une industrialisation du développement / déploiement et surtout gestion d'obsolescence ». Traduites en règles vérifiables (validées le 19/12/2026) :
+Règles absolues du foyer : « même sans internet, cela doit fonctionner en local » ; « jamais de possibilité d'attaque cyber » ; « une industrialisation du développement / déploiement et surtout gestion d'obsolescence ». Traduites en règles vérifiables (validées le 19/12/2026) :
 
-- **INV-1 — Local d'abord :** Le hub shall exécuter chaque commande locale, chaque règle et chaque scénario sans accès à internet.
-- **INV-2 — Aucun port entrant :** Le domicile shall n'exposer aucun port entrant sur internet.
-- **INV-3 — Identité obligatoire :** IF une requête arrive au hub ou au cloud sans identité valide, THEN NestorIA shall refuser la requête.
-- **INV-4 — IA sous contrôle :** L'agent IA shall agir uniquement par les outils du hub.
-- **INV-5 — Confirmation des actions sensibles :** IF l'agent IA demande une action sensible, THEN le hub shall attendre la confirmation d'un administrateur.
-- **INV-6 — Journal complet :** Le hub shall journaliser chaque commande avec son auteur, son origine et sa nature (humain ou IA).
-- **INV-7 — Déploiement industrialisé :** Le hub shall exécuter uniquement des versions construites, testées et signées par la CI.
-- **INV-8 — Retour arrière :** IF une nouvelle version échoue à son contrôle de démarrage, THEN le hub shall revenir à la version précédente.
-- **INV-9 — Gestion de l'obsolescence :** IF un composant (système, Zigbee2MQTT, firmware, bibliothèque) a une vulnérabilité connue ou n'est plus maintenu, THEN NestorIA shall le signaler aux administrateurs. sous 7 jours.
-- **INV-10 — Invité présent :** WHILE un pass invité est actif, le hub shall refuser le passage en mode Absent.
-- **INV-11 — Règles critiques déterministes :** Le hub shall exécuter les règles et scénarios sans dépendre d'une décision de l'agent IA.
+- **INV-1 — Local d'abord :** Le hub doit exécuter chaque commande locale, chaque règle et chaque scénario sans accès à internet.
+- **INV-2 — Aucun port entrant :** Le domicile ne doit exposer aucun port entrant sur internet.
+- **INV-3 — Identité obligatoire :** IF une requête arrive au hub ou au cloud sans identité valide, THEN NestorIA doit refuser la requête.
+- **INV-4 — IA sous contrôle :** L'agent IA doit agir uniquement par les outils du hub.
+- **INV-5 — Confirmation des actions sensibles :** IF l'agent IA demande une action sensible, THEN le hub doit attendre la confirmation d'un administrateur ; sans réponse dans le délai fixé, l'action est refusée (liste des actions sensibles et délai : OQ-12).
+- **INV-6 — Journal complet :** Le hub doit journaliser chaque commande avec son auteur, son origine et sa nature (humain ou IA).
+- **INV-7 — Déploiement industrialisé :** Le hub doit exécuter uniquement des versions construites, testées et signées par la CI.
+- **INV-8 — Retour arrière :** IF une nouvelle version échoue à son contrôle de démarrage, THEN le hub doit revenir à la version précédente.
+- **INV-9 — Gestion de l'obsolescence :** IF un composant (système, Zigbee2MQTT, firmware, bibliothèque) a une vulnérabilité connue ou n'est plus maintenu, THEN NestorIA doit le signaler aux administrateurs sous 7 jours (source de veille et critère de fin de maintenance : OQ-14).
+- **INV-10 — Invité présent :** WHILE un pass invité est actif, le hub doit refuser le passage en mode Absent.
+- **INV-11 — Règles critiques déterministes :** Le hub doit exécuter les règles et scénarios sans dépendre d'une décision de l'agent IA.
 
 ## Noms partagés et interfaces
-Proposition, à corriger : les notions que plusieurs epics manipulent. Le **hub** détient l'état de référence ; le cloud en garde une copie et l'historique.
+Les notions que plusieurs epics manipulent. Le **hub** détient l'état de référence ; le cloud en garde une copie et l'historique.
 
 | Nom | Ce que c'est | États principaux | Détenu par |
 |---|---|---|---|
@@ -136,13 +138,6 @@ Proposition, à corriger : les notions que plusieurs epics manipulent. Le **hub*
 | **Pass invité** | Accès temporaire par lien ou QR code | Actif, expiré, révoqué | Cloud |
 | **Suggestion** | Règle proposée par l'IA | Proposée, acceptée, refusée | Cloud, puis hub une fois acceptée |
 
-```mermaid
-stateDiagram-v2
-  [*] --> Présents
-  Présents --> Absents: dernier téléphone parti, aucun pass invité actif
-  Absents --> Présents: un téléphone ou un invité revient
-  note right of Absents: chaque changement rejoue la phase en cours
-```
 
 **Interfaces externes** :
 
@@ -167,7 +162,7 @@ flowchart LR
 ```
 _Horaires actuels : semaine / week-end et jours fériés._
 
-**Ce qui doit évoluer** (vos mots) : les horaires actuels sont liés aux limites de Domoticz ; « après le lever du soleil » n'est « pas toujours très adapté suivant si on est en été ou en hiver ». La préparation chauffage doit s'adapter : « en été c'est surtout pour être prêt pour le chauffe-eau de la douche (donc pas forcément besoin de toucher au thermostat) ; alors qu'en hiver c'est important de chauffer l'appartement pour le matin ». La « Nuit 2 » était une seconde passe : la fonctionnalité à garder est « être sûr que tout est éteint à partir de 1h ».
+**Ce qui doit évoluer** (mots de VinZ & Caro) : les horaires actuels sont liés aux limites de Domoticz ; « après le lever du soleil » n'est « pas toujours très adapté suivant si on est en été ou en hiver ». La préparation chauffage doit s'adapter : « en été c'est surtout pour être prêt pour le chauffe-eau de la douche (donc pas forcément besoin de toucher au thermostat) ; alors qu'en hiver c'est important de chauffer l'appartement pour le matin ». La « Nuit 2 » était une seconde passe : la fonctionnalité à garder est « être sûr que tout est éteint à partir de 1h ».
 
 **UJ-1 — Journée ordinaire, présents, mode Normal** (E03) :
 1. Préparation chauffage : consigne « matin ».
@@ -182,6 +177,14 @@ Les jours fériés suivent les horaires du week-end (calendrier officiel chargé
 1. Le dernier téléphone quitte le Wi-Fi : la maison passe en Absents.
 2. Toutes les lumières s'éteignent ; la phase en cours est rejouée avec les paramètres « absent » (consigne, volets) ; notification.
 3. Un téléphone revient : retour en Présents, la phase en cours est rejouée ; si c'est la soirée, les lampes du salon s'allument.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Présents
+  Présents --> Absents: dernier téléphone parti, aucun pass invité actif
+  Absents --> Présents: un téléphone ou un invité revient
+  note right of Absents: chaque changement rejoue la phase en cours
+```
 
 **UJ-3 — Vacances et été** (E03, E06) :
 1. Un administrateur passe en mode Vacances ou Été ; notification. Plus tard, l'IA peut le proposer d'après le calendrier, avec confirmation : « Vacances scolaires » au calendrier ne veut pas dire vacances à la maison (une semaine peut rester normale, travail compris).
@@ -219,27 +222,25 @@ Les jours fériés suivent les horaires du week-end (calendrier officiel chargé
 ## Carte des epics
 Découpage validé par VinZ & Caro le 19/12/2026. **Premier epic : E01, le socle du hub**, car tous les autres en dépendent ; il mesure aussi la mémoire du Raspberry Pi 3. **Epic le moins sûr : E10, suggestions et anticipation** : à garder fin jusqu'à son lancement, et à démarrer par une expérience courte.
 
-| Epic | Ce qu'on peut voir marcher à la fin |
-|---|---|
-| E01 : Socle du hub | Le hub pilote en local quelques équipements simulés et la Freebox, avec le modèle d'équipement unifié et des groupes natifs |
-| E02 : Tydom natif | Volets et thermostats pilotés par le hub, sans le bridge Node.js |
-| E03 : Scénarios, mode et présence | Les phases de la journée, le mode du domicile et la présence reproduisent les scripts dzVents, avec tests |
-| E04 : Bascule Zigbee2MQTT | Tous les équipements Zigbee réappairés et pilotés par le hub (jour J) |
-| E05 : Accès distant sécurisé | Commande depuis l'extérieur via AWS, sans port ouvert, avec comptes et journal |
-| E06 : Application v1 | Tableau de bord, commandes, scénarios et notifications push sur Android et web |
-| E07 : Pass invité | Un invité pilote un périmètre choisi via un lien ou un QR code, et compte comme présent |
-| E08 : Énergie Linky | Historique de consommation et production consultable dans l'application |
-| E09 : Assistant IA | Commandes et questions en langage naturel, avec confirmation des actions sensibles |
-| E10 : Suggestions et anticipation | L'IA propose des règles à partir des habitudes ; l'humain valide |
-| E11 : Signal | Notifications, commandes et conversation IA par Signal |
-| E12 : Exploitation et arrêt de Domoticz | Déploiement signé, sauvegardes, supervision ; Domoticz arrêté |
+| Epic | Ce qu'on peut voir marcher à la fin | Dépend de (proposition) |
+|---|---|---|
+| E01 : Socle du hub | Le hub pilote en local quelques équipements simulés et la Freebox, avec le modèle d'équipement unifié et des groupes natifs | — |
+| E02 : Tydom natif | Volets et thermostats pilotés par le hub, sans le bridge Node.js | E01 |
+| E03 : Scénarios, mode et présence | Les phases de la journée, le mode du domicile et la présence reproduisent les scripts dzVents, avec tests | E01 (E02, E04 pour les équipements réels) |
+| E04 : Bascule Zigbee2MQTT | Tous les équipements Zigbee réappairés et pilotés par le hub (jour J) | E01 |
+| E05 : Accès distant sécurisé | Commande depuis l'extérieur via AWS, sans port ouvert, avec comptes et journal | E01 |
+| E06 : Application v1 | Tableau de bord, commandes, scénarios et notifications push sur Android et web | E01, E05 |
+| E07 : Pass invité | Un invité pilote un périmètre choisi via un lien ou un QR code, et compte comme présent | E05, E06 |
+| E08 : Énergie Linky | Historique de consommation et production consultable dans l'application | E05 |
+| E09 : Assistant IA | Commandes et questions en langage naturel, avec confirmation des actions sensibles | E05, E06 |
+| E10 : Suggestions et anticipation | L'IA propose des règles à partir des habitudes ; l'humain valide | E03, E09 |
+| E11 : Signal | Notifications, commandes et conversation IA par Signal | E09 |
+| E12 : Exploitation et arrêt de Domoticz | Déploiement signé, sauvegardes, supervision ; Domoticz arrêté | E01 à E04 (sauvegardes et signature dès E01) |
 
-**Gardé pour plus tard dans les epics** :
-- E04 / E06 : « renforcer la supervision des équipements techniques et du statut des capteurs eux-mêmes (cf. la Zigbee map et la Zigbee map technique) et l'écran mesure ».
-- E06 : « améliorer le tableau de bord et le rendu par pièces ».
-- E03 : horaires et actions adaptés à la saison (lever du soleil été / hiver ; préparation chauffage : chauffe-eau en été, chauffage en hiver) ; « être sûr que tout est éteint à partir de 1h ».
-- E10 : mode Vacances / Été proposé par l'IA à partir du calendrier, toujours confirmé par un administrateur (« le calendrier indique "Vacances scolaires", sauf qu'on est encore présents et au travail et donc une des semaines est normale, alors que l'autre est réellement des vacances »).
-- E03 / E10 : « les scénarios doivent continuer à vivre (peut-être à adapter, voire à modifier après analyse de l'usage par l'IA) ».
+**À reprendre dans les epics** (détail déjà dans §Périmètre et §Parcours) :
+- E04 / E06 : supervision des équipements techniques et du statut des capteurs, écran des mesures, tableau de bord par pièce.
+- E03 : horaires et actions saisonniers ; garantie « tout éteint » dès 1h ; scénarios amenés à évoluer après analyse de l'usage par l'IA.
+- E10 : mode Vacances / Été proposé par l'IA d'après le calendrier, toujours confirmé (« Vacances scolaires » ≠ vacances à la maison).
 
 ## Décisions reportées et risques
 | Id | Question | Qui tranche | Pour quand |
@@ -250,6 +251,16 @@ Découpage validé par VinZ & Caro le 19/12/2026. **Premier epic : E01, le socle
 | OQ-4 | **Règle de saisonnalité** : bascule été / hiver par date, par température extérieure ou par durée du jour | E03 | Avant E03 |
 | OQ-5 | **Calendrier familial** : lequel, et quels événements comptent pour proposer un mode | VinZ & Caro, avec E10 | Avant E10 |
 | OQ-6 | **Non-objectifs définitifs** : confirmer « jamais multi-logement ni plateforme généraliste » | VinZ & Caro | Avant E06 |
+| OQ-7 | **Inventaire de parité** : lister les 9 familles d'équipements et de règles, et dire où vivent l'historique et les graphes des 56 métriques (E08 ne couvre que Linky) | VinZ, avant E01 | Avant E01 |
+| OQ-8 | **Référence de latence** : mesurer la latence actuelle de Domoticz pour ancrer les seuils d'OKR-3 ; fixer aussi la tolérance d'« à l'heure » d'OKR-2 (ex. ±30 s) | VinZ | Avant E01 |
+| OQ-9 | **Retour arrière de la bascule Zigbee** : possible ou non (un seul ConBee) ; sens de « rouvrir Domoticz » dans OKR-4 pendant les 2 semaines | VinZ & Caro, avec ADR-0002 | Avant E04 |
+| OQ-10 | **Identité hors ligne** : comment INV-3 s'applique en local sans internet (jetons du hub, appairage des téléphones) | ARCos, nouvel ADR | Avant E05 |
+| OQ-11 | **Présence fiable** : délai anti-rebond avant Absents ; état conservé si la Freebox ou le Wi-Fi tombe ; cas de l'enfant seul ; réévaluation à l'expiration d'un pass invité | E03 | Avant E03 |
+| OQ-12 | **Actions sensibles** : liste, délai de réponse de l'administrateur, refus par défaut | VinZ & Caro, avec E09 | Avant E09 |
+| OQ-13 | **Arbitrage des commandes** : priorité entre commande manuelle ou IA et phase planifiée suivante ; Vacances prime-t-il sur Été ? | E03 | Avant E03 |
+| OQ-14 | **Obsolescence (INV-9)** : source de veille (CVE, dépôts) et critère « plus maintenu » | E12 | Avant E12 |
+| OQ-15 | **Temps et alertes hors ligne** : source d'heure du Raspberry Pi 3 sans horloge, changement d'heure, jours fériés si le chargement échoue ; canal d'alerte quand internet est coupé ; rappels d'ouverture bornés (plafond, snooze) | E01, E03, E06 | Avant E03 |
+| OQ-16 | **Vie privée et budget** : données qui quittent le domicile (cloud, API Anthropic) ; estimation du coût mensuel et plafond d'appels IA | VinZ & Caro, ARCos | Avant E05 |
 
 **Risques pour l'ensemble** :
 
@@ -258,4 +269,5 @@ Découpage validé par VinZ & Caro le 19/12/2026. **Premier epic : E01, le socle
 | Bascule Zigbee en une fois sans seconde clé : tout le risque le jour J | Préparation vérifiée avant (ADR-0002) : compatibilité, fiches d'appairage, hub testé |
 | Raspberry Pi 3, 1 Go de RAM, pour le hub, Mosquitto et Zigbee2MQTT | Mesure dès E01 ; repli : Raspberry plus récent |
 | Protocoles non officiels (Tydom, signal-cli) cassés par une mise à jour du fournisseur | Suivi de l'obsolescence (INV-9) ; Signal jamais seul canal d'alerte |
+| Hub unique (Raspberry Pi 3) en panne : carte SD, restauration, pilotage de repli | Sauvegarde de configuration et signature dès E01 ; interrupteurs physiques conservés ; repli sur Raspberry plus récent |
 | Régression invisible de comportement par rapport à Domoticz | Les règles actuelles deviennent des tests (OKR-1) ; 2 semaines d'observation avant l'arrêt de Domoticz |
