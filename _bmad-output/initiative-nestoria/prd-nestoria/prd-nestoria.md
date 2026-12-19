@@ -60,7 +60,7 @@ Passable = seuil minimal pour basculer (en dessous, on garde Domoticz) ; Bien = 
 |---|---|---|---|---|---|---|---|
 | **OKR-1 — Parité fonctionnelle** | Part des équipements, groupes et règles Domoticz utilisés, reproduits et testés dans le hub | 0 % | 100 % des équipements et des règles des 9 familles | Passable + aucune régression signalée pendant les 2 semaines d'observation | Bien + scénarios simplifiés après analyse de l'usage par l'IA | Liste d'inventaire cochée ; relue à la bascule Zigbee puis à l'arrêt de Domoticz | E01 à E04 |
 | **OKR-2 — Fiabilité des automatisations** | Part des déclenchements de règles et scénarios exécutés à l'heure prévue (tolérance ±30 s), sans erreur | Inconnu | ≥ 99 % | ≥ 99,5 % | ≥ 99,9 % | Journal du hub, bilan hebdomadaire | E03, E12 |
-| **OKR-3 — Réactivité** | Délai entre l'appui et l'action (95e centile), en local / à distance | Local : médiane 110 ms, 95e centile 161 ms (Domoticz, lampe Zigbee, 20 essais le 19/12/2026) ; à distance : non mesuré | < 500 ms / < 2 s | < 300 ms / < 1 s | < 150 ms / < 500 ms | Horodatage commande → accusé de l'équipement, relevé mensuel | E01, E05, E06 |
+| **OKR-3 — Réactivité** | Délai entre l'appui et l'action (95e centile), en local / à distance | Local : médiane 110 ms, 95e centile 161 ms (Domoticz, lampe Zigbee, 20 essais le 19/12/2026) ; à distance : non mesuré | < 500 ms / < 2 s | ≤ 160 ms (jamais plus lent que Domoticz) / < 1 s | < 150 ms / < 500 ms | Horodatage commande → accusé de l'équipement, relevé mensuel | E01, E05, E06 |
 
 **Objectif 2 : une maison plus lisible au quotidien.**
 
@@ -81,7 +81,7 @@ Passable = seuil minimal pour basculer (en dessous, on garde Domoticz) ; Bien = 
 - **Bruit des notifications** ≤ 3 notifications non sollicitées par jour en moyenne (protège OKR-5, OKR-7).
 - **Actions IA annulées à la main** ≤ 5 % (garde OKR-6).
 
-Seuils validés par VinZ & Caro le 19/12/2026.
+Seuils validés par VinZ & Caro le 19/12/2026 ; cible locale d'OKR-3 (Bien) ramenée à 160 ms le 19/12/2026, d'après la mesure de Domoticz (OQ-8).
 
 ## Périmètre et non-objectifs
 **Dans le périmètre** :
