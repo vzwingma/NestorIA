@@ -3,7 +3,7 @@
 
 ## NestorIA
 
-Application domotique familiale qui remplace Domoticz : un hub local en Go (`hub/`) pilote la maison sans internet, déployé en images Docker sur le Raspberry Pi par Portainer. Projet personnel construit avec la méthode BMAD : planification dans `_bmad-output/initiative-nestor-ia/` (PRD, epics, stories, plans de build), architecture et ADR dans `docs/`.
+Application domotique familiale qui remplace Domoticz : un hub local en Go (`composants/hub/`) pilote la maison sans internet, déployé en images Docker sur le Raspberry Pi par Portainer. Projet personnel construit avec la méthode BMAD : planification dans `_bmad-output/initiative-nestor-ia/` (PRD, epics, stories, plans de build), architecture et ADR dans `docs/`.
 
 ## Policy
 
