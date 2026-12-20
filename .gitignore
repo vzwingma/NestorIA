@@ -11,7 +11,10 @@ cle-signature-ci.pem
 *.key
 
 # Couverture Go (analyse Sonar)
-hub/coverage.out
+composants/hub/coverage.out
 
 # Python
 __pycache__/
+tests/bruno/contrat/folder.bru
+tests/bruno/environments/raspberry.bru
+tests/bruno/equipements/folder.bru

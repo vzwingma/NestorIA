@@ -7,11 +7,11 @@ created: "2026-12-19"
 updated: "2026-12-19"
 review: revue bmad-review du 2026-12-19 appliquée (éditorial) ; questions de fond OQ-7 à OQ-16
 sources:
-  - docs/architecture.md
-  - docs/adr/0001-langage-go.md
-  - docs/adr/0002-zigbee2mqtt-bascule-unique.md
-  - docs/adr/0003-signal-bidirectionnel-signal-cli.md
-  - docs/adr/0004-hub-local-et-plan-de-controle-aws.md
+  - docs/architecture/architecture.md
+  - docs/architecture/adr/0001-langage-go.md
+  - docs/architecture/adr/0002-zigbee2mqtt-bascule-unique.md
+  - docs/architecture/adr/0003-signal-bidirectionnel-signal-cli.md
+  - docs/architecture/adr/0004-hub-local-et-plan-de-controle-aws.md
   - https://github.com/vzwingma/domotique (existant, source de vérité)
 ---
 
@@ -32,7 +32,7 @@ sources:
 - [Décisions reportées et risques](#décisions-reportées-et-risques)
 
 ## Problème et utilisateurs
-**Lecteurs** : la famille (décisions produit), les agents BMAD (architecte, PO, développeurs) qui découperont ce document en epics et stories. Il s'appuie sur l'[architecture cible](../../../docs/architecture.md) et ses [ADR](../../../docs/adr/README.md), et sur l'existant documenté dans [vzwingma/domotique](https://github.com/vzwingma/domotique).
+**Lecteurs** : la famille (décisions produit), les agents BMAD (architecte, PO, développeurs) qui découperont ce document en epics et stories. Il s'appuie sur l'[architecture cible](../../../docs/architecture/architecture.md) et ses [ADR](../../../docs/architecture/adr/README.md), et sur l'existant documenté dans [vzwingma/domotique](https://github.com/vzwingma/domotique).
 
 **Problème** : la maison est pilotée par Domoticz et 5 briques sur 3 machines (~20 équipements, 56 métriques, 32 scripts dzVents). C'est trop de composants, une ergonomie médiocre sur mobile, des scripts Lua difficiles à maintenir, des groupes simulés par des dispositifs virtuels, un port ouvert sur la Freebox, et aucune IA.
 
@@ -89,7 +89,7 @@ Seuils validés par VinZ & Caro le 19/12/2026 ; cible locale d'OKR-3 (Bien) rame
 - Tous les scénarios actuels continuent de vivre ; ils pourront être adaptés, voire modifiés, après analyse de l'usage par l'IA.
 - Supervision renforcée des équipements « techniques » et de l'état des capteurs eux-mêmes (disponibilité, pile, qualité de lien), à partir de la carte Zigbee par pièce et de la carte Zigbee technique (maillage) actuelles, et de l'écran des mesures ; plus la supervision de la connexion de la Freebox, de la TV, du Raspberry Pi et de la box Tydom.
 - Tableau de bord amélioré et rendu par pièce.
-- Puis application, accès distant, pass invité, Linky, IA et Signal, selon la [feuille de route](../../../docs/architecture.md#10-feuille-de-route).
+- Puis application, accès distant, pass invité, Linky, IA et Signal, selon la [feuille de route](../../../docs/architecture/architecture.md#10-feuille-de-route).
 
 **Plus tard** : nouveaux types d'équipements (ce qui les fera entrer : un besoin concret après la bascule) ; rôle enfant actif ; iOS.
 
@@ -232,7 +232,7 @@ Découpage validé par VinZ & Caro le 19/12/2026. **Premier epic : E01, le socle
 | E02 : Tydom natif | Volets et thermostats pilotés par le hub, sans le bridge Node.js | E01 |
 | E03 : Scénarios, mode et présence | Les phases de la journée, le mode du domicile et la présence reproduisent les scripts dzVents, avec tests | E01 (E02, E04 pour les équipements réels) |
 | E04 : Bascule Zigbee2MQTT | Tous les équipements Zigbee réappairés et pilotés par le hub (jour J) | E01 |
-| E05 : Accès distant sécurisé | Commande depuis l'extérieur via AWS, sans port ouvert, avec comptes et journal ; émission des jetons d'identité par le hub et autorité de certification privée ([ADR-0005](../../../docs/adr/0005-jetons-identite-emis-par-le-hub.md)) | E01 |
+| E05 : Accès distant sécurisé | Commande depuis l'extérieur via AWS, sans port ouvert, avec comptes et journal ; émission des jetons d'identité par le hub et autorité de certification privée ([ADR-0005](../../../docs/architecture/adr/0005-jetons-identite-emis-par-le-hub.md)) | E01 |
 | E06 : Application v1 | Tableau de bord, commandes, scénarios, notifications push et graphes d'historique des mesures sur Android et web | E01, E05 |
 | E07 : Pass invité | Un invité pilote un périmètre choisi via un lien ou un QR code, et compte comme présent ; le pass est émis par le hub, accès invité par le cloud en v1 | E05, E06 |
 | E08 : Énergie Linky | Historique de consommation et production consultable dans l'application | E05 |
@@ -258,7 +258,7 @@ Découpage validé par VinZ & Caro le 19/12/2026. **Premier epic : E01, le socle
 | OQ-7 | **Inventaire de parité** : **validé le 19/12/2026** (voir [inventaire-parite.md](inventaire-parite.md)) ; historique des 56 métriques conservé, avec graphes d'historique comme dans Domoticz (E05 pour le stockage, E06 pour l'affichage) | VinZ & Caro | Fait |
 | OQ-8 | **Référence de latence** : **clos le 19/12/2026** : Domoticz, lampe Zigbee, 20 essais, 0 échec : médiane 110 ms, 95e centile 161 ms (borne basse, jusqu'à l'état rapporté par Domoticz) ; tolérance d'« à l'heure » d'OKR-2 fixée à ±30 s ; la latence à distance sera mesurée à la recette d'E05 | VinZ | Fait |
 | OQ-9 | **Retour arrière de la bascule Zigbee** : **tranché le 19/12/2026** : un retour est acceptable si la bascule échoue (réappairage sous deCONZ) ; dans ce cas le hub pilote les équipements par l'API REST de deCONZ, sans repasser par Domoticz ; deCONZ, sa configuration et sa base sont conservés jusqu'à l'arrêt de Domoticz (1 mois après la bascule) ; « rouvrir Domoticz » (OKR-4) = l'ouvrir pour commander ou consulter quoi que ce soit. À reporter dans ADR-0002 | VinZ & Caro | Fait |
-| OQ-10 | **Identité hors ligne** : **tranché le 19/12/2026** : le hub émet et vérifie lui-même des jetons, chaque téléphone étant appairé une fois (QR code en local possible) ; la révocation passe par le cloud quand il est joignable. ADR rédigé : [ADR-0005](../../../docs/adr/0005-jetons-identite-emis-par-le-hub.md) (le format exact du jeton reste à confirmer) | ARCos, ADR-0005 | Fait |
+| OQ-10 | **Identité hors ligne** : **tranché le 19/12/2026** : le hub émet et vérifie lui-même des jetons, chaque téléphone étant appairé une fois (QR code en local possible) ; la révocation passe par le cloud quand il est joignable. ADR rédigé : [ADR-0005](../../../docs/architecture/adr/0005-jetons-identite-emis-par-le-hub.md) (le format exact du jeton reste à confirmer) | ARCos, ADR-0005 | Fait |
 | OQ-11 | **Présence fiable** : **tranché le 19/12/2026** : présence = connexions Wi-Fi vues par la Freebox ; passage en Absents quasi immédiat, sur le statut de connexion Freebox (30 s) ; si la Freebox est injoignable, le hub garde l'état courant ; pas de bouton manuel, car l'enfant n'est jamais seul (invité présent, INV-10) ; à l'expiration d'un pass invité, le hub réévalue la présence et passe en Absents s'il ne reste aucun téléphone, avec notification | E03 | Avant E03 |
 | OQ-12 | **Actions IA** : **tranché le 19/12/2026** : une commande directe d'un administrateur vaut confirmation ; la confirmation ne vaut que pour ce que l'IA décide seule ; les lectures se font sans confirmation ; délais avant refus : 15 min pour une action en temps réel, 24 h pour une suggestion de règle ou de mode (puis elle expire sans effet) | VinZ & Caro, avec E09 | Fait |
 | OQ-13 | **Arbitrage des commandes** : **tranché le 19/12/2026** : une commande manuelle ou IA tient jusqu'à la phase planifiée suivante ; Vacances prime sur Été | E03 | Avant E03 |

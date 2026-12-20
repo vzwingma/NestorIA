@@ -1,0 +1,43 @@
+<!-- bmad:context -->
+<!-- Verified 2026-12-19 against 0d47f5f. Managed by bmad-project-context; edits inside this block are replaced on refresh. Keep anything you want preserved outside the markers. -->
+
+## NestorIA
+
+Application domotique familiale qui remplace Domoticz : un hub local en Go (`hub/`) pilote la maison sans internet, déployé en images Docker sur le Raspberry Pi par Portainer. Projet personnel construit avec la méthode BMAD : planification dans `_bmad-output/initiative-nestor-ia/` (PRD, epics, stories, plans de build), architecture et ADR dans `docs/`.
+
+## Policy
+
+- Ne codez jamais une story avant que VinZ & Caro aient validé sa conception (API, modèle de données, déploiement) : produisez d'abord l'arch-epic avec Winston (`bmad-agent-architect`), documenté, puis construisez avec `bmad-build`.
+- Quand le périmètre ou la conception d'une story change en cours de route, faites un REPLAN avec Sofia (`bmad-agent-po`) pour mettre à jour la fiche de la story ; ne corrigez pas seulement le plan de build.
+- Ne poussez jamais sur `main` : une branche et une PR par changement.
+- Aucun script `.sh` d'installation ni service systemd : le déploiement passe uniquement par les images Docker Hub et la pile `deploy/pi/docker-compose.yml` (Portainer Community, sans montage depuis le dépôt).
+- Corrigez toute violation SonarQube Cloud, sauf la complexité (S3776, S1541) et `_bmad*/`, déjà exclues dans `sonar-project.properties`.
+- Épinglez chaque action GitHub par SHA, avec la version en commentaire.
+
+## Where things are
+
+- Règles de développement du hub (une route = OpenAPI + Bruno + test d'intégration + Playwright ; tests de parité dzVents) : `composants/hub/README.md`.
+- Modèle de données et valeurs possibles : `docs/hub/modele-donnees.md` ; API : `docs/hub/api.md` ; déploiement et e2e : `docs/exploitation/deploiement.md`.
+- Pièces et équipements de la maison : `config/*.yaml`, source de vérité copiée dans les images ; un changement de config = une nouvelle image via la CI.
+- Story en cours : `_bmad-output/initiative-nestor-ia/tickets/<epic>/tickets/story-<slug>.md` et son `-plan.md`.
+
+## Running and verifying
+
+- Lancez les commandes Go depuis `composants/hub/` (le module est `composants/hub/go.mod`, pas la racine), avec Go 1.26.x.
+- Après une modification de `config/`, lancez `go run ./cmd/nestor-ia-hub config verifier --config ../../config` depuis `composants/hub/` ; la CI le fait aussi.
+- Les parcours de bout en bout ne tournent que dans la pile Docker sans internet : suivez `docs/exploitation/deploiement.md#tests-de-bout-en-bout` ; `tests/parcours.sh` échoue volontairement si internet est joignable.
+- BMAD : recréez `_bmad/custom/config.user.toml` (ignoré par git) avec `[core]` puis `active_initiative = "initiative-nestor-ia"` au début de chaque session.
+- BMAD : lancez les scripts de la méthode par `uv run _bmad/method/scripts/tickets.py --project-root .` (de même `spec_lint.py`), pas avec `python` directement.
+
+## Conventions that differ from defaults
+
+- Écrivez docs, commentaires, messages de commit et identifiants du domaine en français (`equipements`, `capacite`, `commandes`).
+- Identifiez pièces, équipements et groupes par UUID, avec un alias facultatif ; jamais par nom ni slug.
+- Nommage : `NestorIA` quand la casse compte, `nestor-ia` en minuscules (images, conteneurs, volumes, dossiers), `NESTOR_IA_*` pour les variables ; jamais `nestoria`. Détail : `README.md#nommage`.
+
+## Known pitfalls
+
+- L'espace Docker Hub est `vzwingmann` (deux n), pas `vzwingma` comme GitHub.
+- Une story livrée reste au statut `built` tant que personne ne la passe à `done` : mettez à jour le plan après le déploiement vérifié.
+
+<!-- /bmad:context -->

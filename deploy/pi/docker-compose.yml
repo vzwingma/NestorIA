@@ -1,0 +1,66 @@
+# Pile NestorIA sur le Raspberry Pi, déployée par Portainer depuis ce dépôt
+# (pile « depuis Git », branche deploy, mise à jour automatique).
+# Documentation : deploy/pi/README.md et docs/exploitation/deploiement.md.
+#
+# Sur main, les images du hub et du simulateur sont en « latest ». Sur la
+# branche deploy, la CI les remplace par leur empreinte (@sha256) après avoir
+# construit, testé et signé l'image (INV-7). Ne pas modifier la branche deploy
+# à la main ; un retour arrière = revenir au commit précédent de ce fichier sur
+# deploy.
+name: nestor-ia
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0.23@sha256:6a332cc7a8dbe011cbc076180cbb76b37c6f0f55809682ea08e7980ef0112ad9
+    restart: unless-stopped
+    configs:
+      - source: mosquitto
+        target: /mosquitto/config/mosquitto.conf
+    networks: [nestor-ia]
+
+  hub:
+    # nestor-ia-hub (empreinte écrite par la CI sur la branche deploy)
+    image: docker.io/vzwingmann/nestor-ia-hub:latest
+    container_name: nestor-ia-hub
+    restart: unless-stopped
+    depends_on: [mosquitto]
+    environment:
+      NESTOR_IA_HUB_ID: ${NESTOR_IA_HUB_ID:-hub-maison}
+    ports:
+      - "8080:8080" # API locale, réseau de la maison seulement
+    # config/ du dépôt est dans l'image : aucun montage depuis le dépôt,
+    # Portainer Community suffit.
+    volumes:
+      - nestor-ia-donnees:/donnees # clé des jetons, journal
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [nestor-ia]
+
+  # Simulateur des équipements sim_ : retiré de la pile du Pi en story 1.5,
+  # gardé pour la CI.
+  sim:
+    # nestor-ia-sim (empreinte écrite par la CI sur la branche deploy)
+    image: docker.io/vzwingmann/nestor-ia-sim:latest
+    restart: unless-stopped
+    depends_on: [mosquitto]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [nestor-ia]
+
+# Broker MQTT : réseau interne de la pile seulement, aucun port publié (INV-2).
+# Écrit ici plutôt que monté depuis le dépôt (Portainer Community).
+configs:
+  mosquitto:
+    content: |
+      listener 1883 0.0.0.0
+      allow_anonymous true
+      persistence false
+      log_dest stdout
+
+volumes:
+  nestor-ia-donnees:
+
+networks:
+  nestor-ia:

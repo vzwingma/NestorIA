@@ -4,7 +4,7 @@ title: "NestorIA remplace Domoticz sans regret"
 okrs: [OKR-1, OKR-2, OKR-3, OKR-4, OKR-5, OKR-6, OKR-7]
 sources:
   - _bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md
-  - docs/architecture.md
+  - docs/architecture/architecture.md
 companions:
   - _bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md
 risk: high
@@ -14,7 +14,7 @@ risk: high
 
 ## Description
 
-NestorIA remplace Domoticz et ses 5 briques par un hub local en Go, un plan de contrôle AWS, une application Android et web, une IA (Claude) et Signal. Contrat repris du [PRD](prd-nestor-ia/prd-nestor-ia.md) (final, 19/12/2026) et de l'[architecture](../../docs/architecture.md).
+NestorIA remplace Domoticz et ses 5 briques par un hub local en Go, un plan de contrôle AWS, une application Android et web, une IA (Claude) et Signal. Contrat repris du [PRD](prd-nestor-ia/prd-nestor-ia.md) (final, 19/12/2026) et de l'[architecture](../../docs/architecture/architecture.md).
 
 ## Outcome
 
@@ -82,8 +82,8 @@ Contre-mesures : coût AWS + IA ≤ 5 €/mois ; ≤ 3 notifications non sollici
 ## References
 
 - prd — _bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md, sections Carte des epics, Matrice des capacités
-- architecture — docs/architecture.md, sections 4 et 10
-- adr — docs/adr/README.md
+- architecture — docs/architecture/architecture.md, sections 4 et 10
+- adr — docs/architecture/adr/README.md
 - prd — _bmad-output/initiative-nestor-ia/prd-nestor-ia/inventaire-parite.md (liste à cocher d'OKR-1)
 
 ## Notes
@@ -92,5 +92,7 @@ Contre-mesures : coût AWS + IA ≤ 5 €/mois ; ≤ 3 notifications non sollici
 - Decision: 2026-12-19 (revue du PRD) — OQ-4, 5, 6, 7, 9, 10, 11, 13, 14, 15, 16, 17 tranchées ; voir le PRD, section Décisions reportées et risques. Trois catégories : équipements, mesures techniques, statuts.
 - Decision: 2026-12-19 (VinZ & Caro) — OQ-8 clos : Domoticz en local, médiane 110 ms, p95 161 ms ; tolérance « à l'heure » d'OKR-2 : ±30 s ; latence à distance mesurée à la recette d'E05.
 - Decision: 2026-12-19 (VinZ & Caro) — cible locale d'OKR-3 (Bien) : au plus 160 ms au 95e centile, jamais plus lent que Domoticz.
+- Decision: 2026-12-19 (VinZ & Caro) — besoin ajouté pour après la bascule : appairer et ajouter un nouvel équipement Zigbee sans deCONZ (auto-découverte Zigbee2MQTT et/ou écran d'administration). Rattaché à E04 (bascule Zigbee2MQTT) ; l'écran éventuel dépend de l'application (E06). Pas de nouveaux types d'équipements (non-goal inchangé) : seulement de nouveaux équipements des types gérés. D'ici là, l'inventaire reste repris de Domoticz et deCONZ.
+- Open question: appairage d'un nouvel équipement (E04) : auto-découverte, écran d'administration, ou les deux ? Comment concilier un ajout depuis le hub avec `config/*.yaml`, source de vérité versionnée et copiée dans l'image (proposer une PR de config, ou un état local au hub) ? À trancher à l'inception d'E04, avec Winston.
 - Open question: OQ-2 (paramètres des scénarios, avant E03), OQ-1 (numéro Signal, avant E11), OQ-3 (laissé ouvert).
 - Decision: 2026-12-19 (VinZ & Caro) — règle de développement pour tous les epics : l'API est documentée en OpenAPI ; chaque route a sa requête Bruno (`.bru`) écrite pendant le développement, ses tests d'intégration d'API et des parcours Playwright (API, puis interface dès E06).

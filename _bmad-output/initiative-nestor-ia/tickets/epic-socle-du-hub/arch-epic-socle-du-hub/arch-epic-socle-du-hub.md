@@ -8,14 +8,14 @@ sources:
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-piloter-les-vrais-equipements-zigbee-par-deconz.md
   - _bmad-output/initiative-nestor-ia/initiative-nestor-ia.md
-  - docs/api.md
-  - docs/modele-donnees.md
-  - docs/deploiement.md
-  - docs/adr/0006-deconz-transitoire.md
-  - hub/internal/api/api.go
-  - hub/internal/z2m/z2m.go
-  - hub/internal/config/config.go
-  - deploy/docker-compose.yml
+  - docs/hub/api.md
+  - docs/hub/modele-donnees.md
+  - docs/exploitation/deploiement.md
+  - docs/architecture/adr/0006-deconz-transitoire.md
+  - composants/hub/internal/api/api.go
+  - composants/hub/internal/z2m/z2m.go
+  - composants/hub/internal/config/config.go
+  - deploy/pi/docker-compose.yml
   - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/global_data.lua
   - https://github.com/vzwingma/domotique/blob/master/_docker/envs/pi/domotique-compose.yml
 ---
@@ -41,20 +41,20 @@ sources:
 - Story détaillée ici : [Piloter les vrais équipements Zigbee par deCONZ](../tickets/story-piloter-les-vrais-equipements-zigbee-par-deconz.md), exigences E01-REQ-35, 36, 38, 39, 51, 52. Les stories groupes, Freebox et supervision recevront leur section avant leur build.
 - OKR : délai local (OKR-3), Passable < 500 ms, Bien ≤ 160 ms au p95 ; parité Domoticz (OKR-1).
 - Invariants : local d'abord (INV-1), identité obligatoire (INV-3), journal complet (INV-6), déploiement industrialisé (INV-7).
-- Pas d'`arch-spine` parent : l'architecture de référence est [docs/architecture.md](../../../../../docs/architecture.md) et les ADR. Décision liée : pilotage transitoire par deCONZ ([ADR-0006](../../../../../docs/adr/0006-deconz-transitoire.md)). Les `AD-n` de ce document commencent donc à AD-1.
+- Pas d'`arch-spine` parent : l'architecture de référence est [docs/architecture/architecture.md](../../../../../docs/architecture/architecture.md) et les ADR. Décision liée : pilotage transitoire par deCONZ ([ADR-0006](../../../../../docs/architecture/adr/0006-deconz-transitoire.md)). Les `AD-n` de ce document commencent donc à AD-1.
 
 ## Codebase grounding
 
 | Module livré | Rôle aujourd'hui | Ce que l'epic en fait |
 | --- | --- | --- |
-| `hub/internal/api` | Routes `/api/v1`, interface `Pilote` (`Etat`, `Commander`), erreurs RFC 9457 | Même interface pour deCONZ ; 2 routes ajoutées |
-| `hub/internal/z2m` | Adaptateur MQTT : état, disponibilité, accusé par message d'état, remplacement (409) | Modèle à suivre pour `deconz` ; ses erreurs passent dans `modele` |
-| `hub/internal/modele` | Types, capacités, `Etat`, `Instantane`, règle du niveau mémorisé | Inchangé, sauf erreurs de pilotage partagées |
-| `hub/internal/config` | YAML `pieces`, `equipements`, protocole `zigbee2mqtt` seul, adresse `nom` | Protocole `deconz`, adresse `uniqueid` |
-| `hub/internal/simulateur`, `cmd/nestor-ia-sim` | Équipements `sim_` sur MQTT | Mode faux deCONZ (REST + WebSocket) |
-| `hub/internal/journal`, `jeton` | Journal des commandes, JWT EdDSA | Inchangés |
-| `tests/bruno`, `tests/playwright`, `hub/internal/integration` | Une requête, un test d'intégration, un parcours par route | Même règle pour les routes ajoutées |
-| `deploy/docker-compose.yml` | hub + Mosquitto + simulateur sur le Pi | Hub seul sur le Pi |
+| `composants/hub/internal/api` | Routes `/api/v1`, interface `Pilote` (`Etat`, `Commander`), erreurs RFC 9457 | Même interface pour deCONZ ; 2 routes ajoutées |
+| `composants/hub/internal/z2m` | Adaptateur MQTT : état, disponibilité, accusé par message d'état, remplacement (409) | Modèle à suivre pour `deconz` ; ses erreurs passent dans `modele` |
+| `composants/hub/internal/modele` | Types, capacités, `Etat`, `Instantane`, règle du niveau mémorisé | Inchangé, sauf erreurs de pilotage partagées |
+| `composants/hub/internal/config` | YAML `pieces`, `equipements`, protocole `zigbee2mqtt` seul, adresse `nom` | Protocole `deconz`, adresse `uniqueid` |
+| `composants/hub/internal/simulateur`, `cmd/nestor-ia-sim` | Équipements `sim_` sur MQTT | Mode faux deCONZ (REST + WebSocket) |
+| `composants/hub/internal/journal`, `jeton` | Journal des commandes, JWT EdDSA | Inchangés |
+| `tests/bruno`, `tests/playwright`, `composants/hub/internal/integration` | Une requête, un test d'intégration, un parcours par route | Même règle pour les routes ajoutées |
+| `deploy/pi/docker-compose.yml` | hub + Mosquitto + simulateur sur le Pi | Hub seul sur le Pi |
 
 Existant à côté : deCONZ tourne sur le Pi dans le conteneur `deconz`, REST sur `192.168.1.83:9102`, WebSocket sur `9143` ([domotique-compose.yml](https://github.com/vzwingma/domotique/blob/master/_docker/envs/pi/domotique-compose.yml)).
 
@@ -64,7 +64,7 @@ Existant à côté : deCONZ tourne sur le Pi dans le conteneur `deconz`, REST su
 
 **Hors inventaire.** Chaque adaptateur expose `HorsInventaire() []modele.Inconnu`. `Inconnu` contient `protocole`, `uniqueid`, `nomPasserelle`, `modele`, `fabricant`, `vuLe`.
 
-**Routes ajoutées** (le détail entre dans `openapi.yaml` et [docs/api.md](../../../../../docs/api.md)) :
+**Routes ajoutées** (le détail entre dans `openapi.yaml` et [docs/hub/api.md](../../../../../docs/hub/api.md)) :
 
 | Méthode | Route | Contrat | Réponses |
 | --- | --- | --- | --- |
@@ -84,7 +84,7 @@ Les routes équipements et commandes ne changent pas ; `protocole` peut valoir `
 
 ## Data schema and migrations
 
-Pas de base de données : les YAML de `config/` restent la source de vérité ([modele-donnees.md](../../../../../docs/modele-donnees.md)).
+Pas de base de données : les YAML de `config/` restent la source de vérité ([modele-donnees.md](../../../../../docs/hub/modele-donnees.md)).
 
 | Champ | Valeurs possibles | Règle |
 | --- | --- | --- |
@@ -197,7 +197,7 @@ Un événement `added` relance la relecture. Une erreur REST (ressource absente,
 ### AD-10 — Adaptateur deCONZ isolé, retirable d'un bloc [ADOPTED]
 - **Binds:** ADR-0006, OQ-9, exigence de VinZ & Caro du 19/12/2026
 - **Prevents:** du code deCONZ dispersé dans l'API, la configuration ou le modèle, difficile à retirer après la bascule Zigbee2MQTT.
-- **Rule:** Tout le code propre à deCONZ vit dans `hub/internal/deconz/` et `hub/internal/deconz/faux/`.
+- **Rule:** Tout le code propre à deCONZ vit dans `composants/hub/internal/deconz/` et `composants/hub/internal/deconz/faux/`.
 - **Rule:** Aucun autre paquet n'importe `deconz`, sauf `cmd/nestor-ia-hub` et `cmd/nestor-ia-sim` pour l'enregistrement.
 - **Rule:** Le paquet `deconz` enregistre son protocole et la validation de son adresse auprès de `config` ; `config` ne connaît pas le format `uniqueid`.
 - **Rule:** Les requêtes Bruno et parcours propres à deCONZ sont dans des sous-dossiers `deconz/`.
@@ -213,7 +213,7 @@ Vérification : AD-3 seul touche OKR-3. Le hub mesuré en story 1.1 ajoute 6,6 m
 
 ## Spine impact and deferred
 
-Pas d'`arch-spine` : impact sur [docs/modele-donnees.md](../../../../../docs/modele-donnees.md), [docs/api.md](../../../../../docs/api.md), [docs/deploiement.md](../../../../../docs/deploiement.md) et `openapi.yaml`, mis à jour par la story.
+Pas d'`arch-spine` : impact sur [docs/hub/modele-donnees.md](../../../../../docs/hub/modele-donnees.md), [docs/hub/api.md](../../../../../docs/hub/api.md), [docs/exploitation/deploiement.md](../../../../../docs/exploitation/deploiement.md) et `openapi.yaml`, mis à jour par la story.
 
 Laissé à `bmad-build` : noms des fichiers et des fonctions, format exact des données fixes du faux deCONZ, découpage des commits.
 

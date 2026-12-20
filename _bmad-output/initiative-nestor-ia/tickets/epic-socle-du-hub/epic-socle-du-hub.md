@@ -8,10 +8,10 @@ invariants: [INV-1, INV-2, INV-3, INV-6, INV-7, INV-11]
 sources:
   - _bmad-output/initiative-nestor-ia/initiative-nestor-ia.md
   - _bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md
-  - docs/architecture.md
-  - docs/adr/0001-langage-go.md
-  - docs/adr/0002-zigbee2mqtt-bascule-unique.md
-  - docs/adr/0004-hub-local-et-plan-de-controle-aws.md
+  - docs/architecture/architecture.md
+  - docs/architecture/adr/0001-langage-go.md
+  - docs/architecture/adr/0002-zigbee2mqtt-bascule-unique.md
+  - docs/architecture/adr/0004-hub-local-et-plan-de-controle-aws.md
 companions: [arch-epic-socle-du-hub/arch-epic-socle-du-hub.md]
 after: []
 refined: true
@@ -22,7 +22,7 @@ risk: high
 
 ## Description
 
-Premier epic de NestorIA (E01) : le hub Go tourne sur le Raspberry Pi 3, porte le modèle d'équipement unifié, les pièces et les groupes natifs, pilote des équipements Zigbee simulés par MQTT et, en transition jusqu'à la bascule E04, les vrais équipements Zigbee par l'API REST de deCONZ ([ADR-0006](../../../../docs/adr/0006-deconz-transitoire.md)), lit la Freebox (présence, connexion internet, TV) et supervise ses équipements et le Pi. Tous les autres epics en dépendent ; il lève aussi le risque mémoire du Pi 3 (1 Go) avant la bascule Zigbee ([PRD, Carte des epics](../../prd-nestor-ia/prd-nestor-ia.md#carte-des-epics), [ADR-0002, étape 3](../../../../docs/adr/0002-zigbee2mqtt-bascule-unique.md)).
+Premier epic de NestorIA (E01) : le hub Go tourne sur le Raspberry Pi 3, porte le modèle d'équipement unifié, les pièces et les groupes natifs, pilote des équipements Zigbee simulés par MQTT et, en transition jusqu'à la bascule E04, les vrais équipements Zigbee par l'API REST de deCONZ ([ADR-0006](../../../../docs/architecture/adr/0006-deconz-transitoire.md)), lit la Freebox (présence, connexion internet, TV) et supervise ses équipements et le Pi. Tous les autres epics en dépendent ; il lève aussi le risque mémoire du Pi 3 (1 Go) avant la bascule Zigbee ([PRD, Carte des epics](../../prd-nestor-ia/prd-nestor-ia.md#carte-des-epics), [ADR-0002, étape 3](../../../../docs/architecture/adr/0002-zigbee2mqtt-bascule-unique.md)).
 
 ## Outcome
 
@@ -116,10 +116,33 @@ Supervision et Raspberry Pi :
 - **E01-REQ-52 — Pression ignorée :** Le hub shall ignorer la pression publiée par les capteurs.
 - **E01-REQ-39 — Inventaire Zigbee :** Le hub shall associer chaque identifiant unique deCONZ à un équipement, une pièce et un libellé déclarés.
 
+Fiabilité du pilotage local (revue de la story 1) :
+
+- **E01-REQ-57 — Arrêt propre :** WHEN le hub reçoit un signal d'arrêt, le hub shall terminer les commandes en cours et journaliser leur résultat avant de fermer.
+- **E01-REQ-58 — Retour du broker :** WHEN la connexion au broker MQTT revient, le hub shall reprendre la disponibilité de chaque équipement à son prochain message.
+- **E01-REQ-59 — Broker absent :** IF le broker MQTT est déconnecté, THEN le hub shall refuser la commande avec le motif « injoignable » sans la publier.
+- **E01-REQ-60 — Abonnement non confirmé :** IF le broker ne confirme pas l'abonnement dans le délai, THEN le hub shall consigner une erreur.
+- **E01-REQ-61 — Accusé daté :** Le hub shall n'accepter comme accusé qu'un état reçu après la publication de la commande.
+- **E01-REQ-62 — Horloge en retard :** WHILE l'horloge du Raspberry Pi retarde de moins de 5 minutes sur l'émission du jeton, le hub shall accepter ce jeton.
+- **E01-REQ-63 — Journal borné :** Le hub shall tronquer à 200 caractères le chemin, l'action et le motif qu'il journalise.
+- **E01-REQ-64 — Journal tronqué :** WHEN le hub ouvre un journal dont la dernière ligne est incomplète, le hub shall ignorer cette ligne et écrire sur une ligne neuve.
+- **E01-REQ-65 — Journal avant commande :** IF le hub ne peut pas écrire au journal, THEN le hub shall refuser la commande sans l'exécuter.
+- **E01-REQ-66 — Clé de jetons atomique :** IF l'écriture de la clé de jetons échoue, THEN le hub shall supprimer le fichier partiel et refuser de démarrer.
+- **E01-REQ-67 — Délai d'accusé invalide :** IF le délai d'accusé n'est pas une durée positive inférieure à 15 s, THEN le hub shall refuser de démarrer.
+- **E01-REQ-68 — Validité négative :** IF la validité demandée pour un jeton est négative, THEN le hub shall refuser de l'émettre.
+- **E01-REQ-69 — Méthode non prévue :** IF une requête authentifiée vise une route existante avec une méthode non prévue, THEN le hub shall répondre 405 avec l'en-tête Allow.
+- **E01-REQ-70 — Corps trop grand :** IF le corps d'une commande dépasse sa taille maximale, THEN le hub shall répondre 413.
+- **E01-REQ-71 — Corps avec reste :** IF le corps d'une commande contient des données après l'objet JSON, THEN le hub shall refuser la commande.
+- **E01-REQ-72 — Équipements invalides :** IF la configuration ne déclare aucun équipement ou deux équipements de même nom, THEN le hub shall refuser de démarrer.
+- **E01-REQ-73 — Contrat unique :** Le dépôt shall contenir un seul document OpenAPI de l'API locale.
+- **E01-REQ-74 — Actions épinglées :** Le dépôt shall n'utiliser dans ses workflows que des actions épinglées par empreinte.
+- **E01-REQ-75 — Arrêt répété du simulateur :** WHEN le simulateur reçoit un second ordre d'arrêt, le simulateur shall l'ignorer sans panique.
+- **E01-REQ-76 — Aide :** WHEN un administrateur demande l'aide d'une sous-commande, le hub shall l'afficher et terminer avec le code 0.
+
 Industrialisation :
 
-- **E01-REQ-32 — Version signée :** WHEN une modification arrive sur main, la CI shall construire, tester et signer le binaire ARM64 du hub.
-- **E01-REQ-33 — Version non signée :** IF un binaire du hub n'a pas de signature valide de la CI, THEN l'installation sur le Raspberry Pi shall le refuser.
+- **E01-REQ-32 — Version signée :** WHEN une modification arrive sur main, la CI shall construire, tester et signer les images Docker ARM64 du hub.
+- **E01-REQ-33 — Version non signée :** IF une image du hub n'a pas de signature valide de la CI, THEN la CI shall refuser d'écrire son empreinte dans la pile déployée sur le Raspberry Pi.
 - **E01-REQ-34 (OKR-1) — Parité tracée :** WHEN le hub reproduit le comportement d'un script dzVents, la suite de tests shall contenir un test qui cite ce script.
 
 ## Story Coverage Matrix
@@ -128,6 +151,7 @@ Industrialisation :
 | --- | --- | --- | --- | --- |
 | **S1** | Piloter en local un équipement simulé, du dépôt Go signé par la CI jusqu'au Raspberry Pi | E01-REQ-01 à 11, 32 à 34, 44 à 48 | INV-1, INV-3, INV-6, INV-7 | OKR-1, OKR-3 |
 | **S5** | Piloter les vrais équipements Zigbee par deCONZ, à côté de Domoticz | E01-REQ-35, 36, 38, 39, 51, 52 | INV-1, INV-3, INV-6 | OKR-1, OKR-3 |
+| **S6** | Fiabiliser le pilotage local : arrêt, broker, jetons, journal, API et dépôt (suite de la revue de S1) | E01-REQ-57 à 76 | INV-1, INV-3, INV-6, INV-7 | OKR-3 |
 | **S2** | Piloter des groupes natifs, groupes de groupes compris | E01-REQ-12 à 15 | INV-1, INV-6 | OKR-1 |
 | **S3** | Déduire la présence et l'état de la connexion depuis la Freebox, avec alertes et redémarrage | E01-REQ-16 à 24, 49, 50, 54 | INV-1, INV-2, INV-11 | OKR-1, OKR-5 |
 | **S4** | Superviser les équipements, la carte Zigbee et le Raspberry Pi, et mesurer sa mémoire sur 24 h | E01-REQ-25 à 31, 37, 40 à 43, 50, 53, 55, 56 | INV-1, INV-7 | OKR-5 |
@@ -140,7 +164,7 @@ Industrialisation :
 - La carte par pièce et la carte du maillage (LQI) sont publiées par le hub d'après deCONZ.
 - Une panne provoquée par type (silence, hors ligne, pile, lien, Freebox muette, deCONZ muet, NAS muet) ouvre une alerte en moins de 1 h puis se résout (OKR-5).
 - Le relevé mémoire sur 24 h (hub, Mosquitto, deCONZ) est publié avec une conclusion : le Pi 3 suffit, ou le repli vers un Raspberry plus récent est décidé.
-- Seul un binaire signé par la CI s'installe sur le Pi (INV-7) ; la sauvegarde quotidienne vers le NAS se restaure sur un Pi vierge.
+- Seule une image signée par la CI est déployée sur le Pi (INV-7) ; la sauvegarde quotidienne vers le NAS se restaure sur un Pi vierge.
 
 ## Boundaries
 
@@ -157,10 +181,10 @@ Industrialisation :
 
 - parent — _bmad-output/initiative-nestor-ia/initiative-nestor-ia.md, sections Capabilities, Invariants
 - prd — _bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md, sections Noms partagés et interfaces, Parcours (UJ-2, UJ-5, UJ-6), Carte des epics
-- architecture — docs/architecture.md, sections 2 (familles Groupes, Capteurs, Freebox, Zigbee), 4, 7, 8
-- adr — docs/adr/0002-zigbee2mqtt-bascule-unique.md, Plan de migration étape 3
-- adr — docs/adr/0006-deconz-transitoire.md
-- adr — docs/adr/0005-jetons-identite-emis-par-le-hub.md (format des jetons)
+- architecture — docs/architecture/architecture.md, sections 2 (familles Groupes, Capteurs, Freebox, Zigbee), 4, 7, 8
+- adr — docs/architecture/adr/0002-zigbee2mqtt-bascule-unique.md, Plan de migration étape 3
+- adr — docs/architecture/adr/0006-deconz-transitoire.md
+- adr — docs/architecture/adr/0005-jetons-identite-emis-par-le-hub.md (format des jetons)
 - prd — _bmad-output/initiative-nestor-ia/prd-nestor-ia/inventaire-parite.md (équipements, groupes, lumières murales)
 - existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Zigbee_health.lua (seuils de supervision)
 - existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Zigbee_map.lua (carte par pièce et carte technique)
@@ -185,5 +209,10 @@ Industrialisation :
 - Decision: 2026-12-19 (VinZ & Caro) — pilotage transitoire des vrais équipements Zigbee par l'API REST de deCONZ (fork vzwingma/deCONZ-rest-plugin, GET /topology), jusqu'à la bascule E04 ; story 5 ajoutée, ADR-0006 accepté.
 - Decision: 2026-12-19 — seuils de supervision repris de Zigbee_health.lua : pile < 20 % ; muet 24 h (capteurs périodiques : température, humidité, pression) ou 7 j (contacts, boutons) ; lumière hors réseau 24 h ; meilleur lien LQI < 100 ; lumières murales exclues.
 - Decision: 2026-12-19 (VinZ & Caro) — l'API locale permet de tout piloter « à la main » et est documentée en OpenAPI (E01-REQ-44, 45).
+- Decision: 2026-12-19 (VinZ & Caro, revue de la PR 4 ; REPLAN Sofia) — déploiement par images Docker Hub signées par cosign et pile Portainer dont la CI écrit les empreintes ; binaire signé par openssl, script d'installation et systemd abandonnés. E01-REQ-32 et 33 réécrits en gardant leurs identifiants : la signature est vérifiée par la CI avant l'écriture de l'empreinte, plus par le Pi lui-même.
 - Decision: 2026-12-19 (VinZ & Caro) — chaque story qui ajoute ou change une route de l'API livre, pendant le développement, sa requête Bruno, ses tests d'intégration d'API et son parcours Playwright ; la story 1 met en place les trois (E01-REQ-46 à 48).
+- Decision: 2026-12-20 (VinZ ; REPLAN Sofia, revue de la story 1) — correctifs de robustesse regroupés dans la story 6, construite avant la story 2 (E01-REQ-57 à 76) ; la story 1 reste `done` et inchangée.
+- Decision: 2026-12-20 (VinZ) — reportés à E05 : authentification de Mosquitto et simulateur hors pile de production, rotation du journal, rôle `enfant` sans effet en E01, jetons de 90 jours sans révocation, API locale en HTTP, images publiées identiques aux images testées, fusion automatique Dependabot, healthchecks.
+- Open question: vivacité du hub — une sonde de santé doit respecter INV-3 (pas de route sans jeton) ; à trancher avec Winston en E05.
+- Assumption: tolérance d'horloge des jetons de 5 minutes et troncature du journal à 200 caractères (E01-REQ-62, 63), à confirmer pendant la story 6.
 - Assumption: les autres seuils (alertes du Pi) reprennent les valeurs des scripts dzVents, relevées pendant la story concernée.
