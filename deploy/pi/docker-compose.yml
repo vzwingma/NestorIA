@@ -4,9 +4,8 @@
 #
 # Sur main, les images du hub et du simulateur sont en « latest ». Sur la
 # branche deploy, la CI les remplace par leur empreinte (@sha256) après avoir
-# construit, testé et signé l'image (INV-7). Ne pas modifier la branche deploy
-# à la main ; un retour arrière = revenir au commit précédent de ce fichier sur
-# deploy.
+# construit, testé et signé l'image (INV-7). La branche deploy est protégée :
+# seule la CI y écrit ; un retour arrière = un revert sur main, republié.
 name: nestor-ia
 
 services:
