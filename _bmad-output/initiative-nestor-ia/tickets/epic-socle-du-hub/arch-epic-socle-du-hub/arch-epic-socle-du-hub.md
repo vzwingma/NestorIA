@@ -3,10 +3,11 @@ title: "Conception technique de l'epic E01 : socle du hub (story deCONZ d'abord)
 template: arch-epic
 status: draft
 created: "2026-12-19"
-updated: "2026-12-19"
+updated: "2026-12-21"
 sources:
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-piloter-les-vrais-equipements-zigbee-par-deconz.md
+  - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-fiabiliser-le-pilotage-local-du-hub.md
   - _bmad-output/initiative-nestor-ia/initiative-nestor-ia.md
   - docs/hub/api.md
   - docs/hub/modele-donnees.md
@@ -30,6 +31,7 @@ sources:
 - [Data schema and migrations](#data-schema-and-migrations) : YAML, inventaire réel
 - [Component and state flows](#component-and-state-flows) : démarrage, commande, flux coupé
 - [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-10
+- [Story 6 : fiabiliser le pilotage local](#story-6--fiabiliser-le-pilotage-local) : arrêt, broker, journal, jetons, API, AD-11 à AD-17
 - [Stack](#stack) : dépendance WebSocket
 - [Spine impact and deferred](#spine-impact-and-deferred) : ce qui reste aux autres stories
 - [Assumptions](#assumptions)
@@ -38,7 +40,7 @@ sources:
 ## Context and inherited spine
 
 - Epic : [Le hub pilote en local des équipements simulés et la Freebox](../epic-socle-du-hub.md) (E01).
-- Story détaillée ici : [Piloter les vrais équipements Zigbee par deCONZ](../tickets/story-piloter-les-vrais-equipements-zigbee-par-deconz.md), exigences E01-REQ-35, 36, 38, 39, 51, 52. Les stories groupes, Freebox et supervision recevront leur section avant leur build.
+- Story détaillée ici : [Piloter les vrais équipements Zigbee par deCONZ](../tickets/story-piloter-les-vrais-equipements-zigbee-par-deconz.md), exigences E01-REQ-35, 36, 38, 39, 51, 52. La story de fiabilisation a [sa section](#story-6--fiabiliser-le-pilotage-local). Les stories groupes, Freebox et supervision recevront leur section avant leur build.
 - OKR : délai local (OKR-3), Passable < 500 ms, Bien ≤ 160 ms au p95 ; parité Domoticz (OKR-1).
 - Invariants : local d'abord (INV-1), identité obligatoire (INV-3), journal complet (INV-6), déploiement industrialisé (INV-7).
 - Pas d'`arch-spine` parent : l'architecture de référence est [docs/architecture/architecture.md](../../../../../docs/architecture/architecture.md) et les ADR. Décision liée : pilotage transitoire par deCONZ ([ADR-0006](../../../../../docs/architecture/adr/0006-deconz-transitoire.md)). Les `AD-n` de ce document commencent donc à AD-1.
@@ -205,6 +207,144 @@ Un événement `added` relance la relecture. Une erreur REST (ressource absente,
 
 Vérification : AD-3 seul touche OKR-3. Le hub mesuré en story 1.1 ajoute 6,6 ms au p95 ; le reste dépend de deCONZ, mesuré à 161 ms par Domoticz. Bien (≤ 160 ms) n'est donc pas garanti et se mesure sur le Pi, sur la Prise Veilleuse Bébé, l'équipement de la mesure Domoticz (dit par VinZ & Caro le 19/12/2026) ; Passable (< 500 ms) est tenu. Aucun AD n'ouvre de port entrant ni n'exige internet.
 
+## Story 6 : fiabiliser le pilotage local
+
+Story : [Fiabiliser le pilotage local du hub](../tickets/story-fiabiliser-le-pilotage-local-du-hub.md), exigences E01-REQ-57 à 76. Conception proposée le 21/12/2026, à valider par VinZ & Caro avant le build. Elle passe avant les groupes (décision du 20/12/2026).
+
+### Constats dans le code livré
+
+Relevé au commit `89573c8`, après la story deCONZ. Les 20 exigences restent à faire.
+
+| Exigence | Ce que fait le code aujourd'hui |
+| --- | --- |
+| Arrêt propre (57) | `servir` rend la main dès l'appel à `Shutdown` : les passerelles et le journal se ferment pendant qu'une commande attend son accusé ; son résultat est perdu. Touche aussi le Pi (deCONZ) |
+| Retour du broker (58) | Après une coupure, seul un message de disponibilité rétablit un équipement ; un message d'état ne suffit pas |
+| Broker absent (59) | En reconnexion, la bibliothèque MQTT abandonne le message sans erreur : la commande finit en 504 au lieu de 503 |
+| Abonnement (60) | Un délai dépassé n'est pas consigné ; le hub se dit connecté alors qu'il n'entend rien |
+| Accusé daté (61) | L'attente est ouverte avant l'envoi : un état plus ancien peut confirmer la commande |
+| Horloge (62) | Aucune tolérance : un Pi en retard d'une seconde refuse un jeton neuf |
+| Journal borné (63) | Chemin et motif écrits en entier |
+| Journal tronqué (64) | La ligne coupée est ignorée à la lecture, mais l'entrée suivante s'écrit à sa suite et devient illisible |
+| Journal avant commande (65) | Écriture après la commande ; un échec est seulement consigné |
+| Clé atomique (66) | Une écriture interrompue laisse un fichier partiel qui bloque chaque démarrage suivant |
+| Délai d'accusé (67) | Une valeur illisible est remplacée en silence par 2 s |
+| Validité négative (68) | Le hub émet un jeton déjà expiré |
+| 405, 413, reste du corps (69 à 71) | 404, 400, et commande exécutée malgré le reste |
+| Équipements invalides (72) | Une liste vide et deux noms identiques sont acceptés |
+| Contrat unique (73) | Deux copies identiques : `composants/hub/internal/api/openapi.yaml` et `docs/hub/openapi.yaml` |
+| Actions épinglées (74) | Une seule manque : `actions/upload-artifact@v7` dans `hub.yml` |
+| Simulateur (75), aide (76) | Second arrêt : panique ; `-h` : code de sortie 1 |
+
+### API
+
+Aucune route ajoutée. Réponses ajoutées à `openapi.yaml` et à [docs/hub/api.md](../../../../../docs/hub/api.md) :
+
+| Statut | `motif` | Cas | Journalisé |
+| --- | --- | --- | --- |
+| 405 + en-tête `Allow` | `methode_non_prevue` | Route existante, méthode non prévue, jeton valide. Sans jeton : 401 | Non (401 : oui) |
+| 413 | `corps_trop_grand` | Corps de commande de plus de 4 096 octets | Oui, refus |
+| 400 | `requete_invalide` (existant) | Données après l'objet JSON | Oui, refus |
+| 503 | `journal_indisponible` | Le journal ne peut pas être écrit ; rien n'est envoyé à l'équipement | Non, par nature ; consigné dans les logs du conteneur |
+
+Les motifs existants ne changent pas. `GET /api/v1/journal` rend toujours une entrée par commande.
+
+### Modèle de données
+
+Journal (`journal.jsonl`), ajouts compatibles avec les fichiers existants :
+
+| Champ | Valeurs possibles | Règle |
+| --- | --- | --- |
+| `commandeId` | UUID v7 | Relie les deux lignes d'une même commande ; absent des anciennes entrées et des refus d'identité |
+| `resultat` | `en_cours` ajouté à `succes`, `refus`, `echec` | `en_cours` : envoi décidé, résultat pas encore connu. S'il reste après un redémarrage, le hub s'est arrêté avant de connaître le résultat |
+
+Configuration : `equipements.yaml` déclare au moins un équipement ; le `nom` d'un équipement devient unique dans toute la maison. `config/` et `tests/config/` respectent déjà ces deux règles.
+
+### Déploiement
+
+| Réglage | Valeur | Raison |
+| --- | --- | --- |
+| `NESTOR_IA_DELAI_ACCUSE` | Plus de 0 s et moins de 15 s ; 2 s par défaut | Refus de démarrer sinon, variable nommée |
+| `stop_grace_period` du service `hub` | 20 s (Docker : 10 s par défaut) | Laisse finir une commande avec le délai d'accusé maximal |
+
+Pas de nouvelle image, de nouveau port ni de variable à ajouter dans Portainer. Le contrat unique reste `composants/hub/internal/api/openapi.yaml`, embarqué dans le hub ; `docs/hub/openapi.yaml` est supprimé. La CI vérifie qu'il n'y a qu'un `openapi.yaml` et que chaque action est épinglée par empreinte.
+
+### Commande et arrêt
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant A as API du hub
+  participant J as Journal
+  participant P as Passerelle
+  C->>A: POST commande (valide)
+  A->>J: ligne « en_cours » + commandeId
+  alt écriture impossible
+    A-->>C: 503 journal_indisponible, rien n'est envoyé
+  else écrite
+    A->>P: Commander
+    Note over A,P: SIGTERM ici : nouvelles requêtes refusées, celle-ci continue
+    P-->>A: accusé, ou erreur
+    A->>J: ligne de résultat, même commandeId
+    A-->>C: réponse
+  end
+  Note over A,P: arrêt : API, puis passerelles, puis journal
+```
+
+### Décisions
+
+#### AD-11 — Arrêt dans l'ordre, commandes comprises
+- **Binds:** E01-REQ-57, INV-6
+- **Prevents:** un résultat perdu et un journal fermé pendant une commande.
+- **Rule:** `servir` attend la fin de `Shutdown` avant de fermer les passerelles, puis le journal. L'attente maximale vaut le délai d'accusé plus 3 s.
+
+#### AD-12 — Connexion MQTT : même règle que deCONZ (AD-4)
+- **Binds:** E01-REQ-58, 59, 60
+- **Prevents:** un équipement bloqué injoignable, ou un hub sourd qui se dit connecté.
+- **Rule:** L'adaptateur `z2m` est connecté seulement quand la liaison est ouverte et l'abonnement confirmé. Sinon, chaque équipement est injoignable, et une commande reçoit 503 sans publication.
+- **Rule:** À la coupure, une commande en attente reçoit 503. Au retour, chaque disponibilité repart à `inconnue`, puis suit le premier message reçu.
+- **Rule:** IF l'abonnement n'est pas confirmé en 5 s, THEN l'adaptateur consigne une erreur et recommence toutes les 5 s. Le nouvel essai va plus loin que E01-REQ-60 : sans lui, le hub resterait sourd jusqu'à la coupure suivante.
+
+#### AD-13 — Accusé postérieur à l'envoi
+- **Binds:** E01-REQ-61
+- **Prevents:** une commande confirmée par un état antérieur.
+- **Rule:** Un état confirme une commande seulement s'il est reçu après le début de l'envoi (publication MQTT, `PUT` deCONZ). Un message MQTT retenu ne confirme jamais.
+- **Why:** le début de l'envoi, pas sa fin : l'accusé peut arriver avant que l'envoi rende la main. La confirmation par la réponse au `PUT` d'un état déjà atteint (AD-3, story deCONZ) ne change pas.
+- **Limite:** un état émis avant la commande mais reçu juste après l'envoi reste indiscernable ; ni Zigbee2MQTT ni deCONZ ne donnent de numéro de commande.
+
+#### AD-14 — Journal en deux temps [À VALIDER]
+- **Binds:** E01-REQ-65, INV-6
+- **Prevents:** une commande exécutée sans trace.
+- **Rule:** Le hub écrit la ligne `en_cours` après les contrôles et avant l'envoi. Il écrit la ligne de résultat ensuite. Un refus avant envoi garde une seule ligne.
+- **Rule:** L'API et la relecture réunissent les deux lignes par `commandeId`.
+- **Rule:** IF la ligne de résultat échoue, THEN le hub répond quand même le résultat et consigne l'erreur ; la ligne `en_cours` reste la trace.
+- **Autre option:** garder le format et refuser les commandes si l'espace libre est trop faible ou si l'écriture précédente a échoué. Pas de ligne en plus, mais la première commande touchée par une panne de carte SD s'exécute sans trace, contrairement à E01-REQ-65.
+- **Impact:** la fiche de la story interdit de changer le format du journal. Si cette décision est validée, Sofia met la fiche à jour (REPLAN) avant le build. La story groupes a de toute façon besoin d'un identifiant pour rattacher les membres à la commande du groupe.
+
+#### AD-15 — Journal borné et réparé à l'ouverture
+- **Binds:** E01-REQ-63, 64
+- **Prevents:** un journal gonflé par un client, ou une entrée collée à une ligne coupée.
+- **Rule:** `journal.Ecrire` tronque à 200 caractères `action` et `motif`, et aussi `equipementId`, `capacite` et une `valeur` textuelle, qui viennent du client. Ces trois champs vont plus loin que E01-REQ-63.
+- **Rule:** IF le fichier ne finit pas par un saut de ligne, à l'ouverture ou après une écriture ratée, THEN le journal en écrit un avant l'entrée suivante.
+
+#### AD-16 — Tolérance d'horloge sur l'émission seulement
+- **Binds:** E01-REQ-62, ADR-0005
+- **Prevents:** un jeton expiré accepté 5 minutes de plus.
+- **Rule:** Le hub accepte un jeton émis au plus 5 minutes dans le futur. L'expiration reste stricte : l'option `WithLeeway` de la bibliothèque JWT, qui assouplit les deux, n'est pas utilisée.
+
+#### AD-17 — Clé des jetons écrite puis mise en place
+- **Binds:** E01-REQ-66
+- **Prevents:** une clé partielle, ou une clé existante écrasée.
+- **Rule:** `jeton.Generer` écrit un fichier temporaire (0600) dans le même dossier, le synchronise, puis le met en place par un lien qui échoue si la clé existe. Le fichier temporaire est toujours supprimé.
+
+### Sans décision à prendre
+
+Appliquées comme écrites dans la fiche : délai d'accusé, validité négative, corps, configuration, actions, simulateur et aide (67, 68, 70 à 72, 74 à 76). Piège relevé pour 405 : déclarer une route sans méthode à côté de `GET /equipements/{id}` fait paniquer le routeur Go au démarrage (essayé avec `hors-inventaire`) ; la réponse 405 se calcule donc depuis la table des routes.
+
+### Vérification de conception
+
+- Graphify (appelants) : `Ecrire` n'est appelé que par `api.journaliser`, `Verifier` que par `api.authentifier`, `Generer` par `executer` et `chargerOuCreerCle`. Les changements restent dans `api`, `journal`, `jeton`, `config`, `z2m`, `deconz`, `simulateur` et les deux commandes.
+- Archify (état de base) : 0 erreur, 7 liens non déclarés, 3 modules non cartographiés. La conception n'ajoute ni module ni lien, donc aucun changement de diagramme.
+
 ## Stack
 
 | Nom | Version |
@@ -226,4 +366,6 @@ Laissé aux autres stories : groupes (story 2), Freebox et présence (story 3), 
 
 ## Open questions
 
-Aucune : les questions de la revue ont été tranchées par VinZ & Caro le 19/12/2026 (16 équipements, mesure sur la Prise Veilleuse Bébé, faux deCONZ d'après la documentation puis calé sur un relevé du Pi, Mosquitto retiré du Pi, adaptateur isolé).
+Story 6 : forme du journal avant commande (AD-14), à trancher par VinZ & Caro.
+
+Story deCONZ : aucune, les questions de la revue ont été tranchées par VinZ & Caro le 19/12/2026 (16 équipements, mesure sur la Prise Veilleuse Bébé, faux deCONZ d'après la documentation puis calé sur un relevé du Pi, Mosquitto retiré du Pi, adaptateur isolé).

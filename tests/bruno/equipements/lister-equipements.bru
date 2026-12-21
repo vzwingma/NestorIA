@@ -18,6 +18,10 @@ auth:bearer {
   token: {{jeton}}
 }
 
+vars:pre-request {
+  pieceSalon: 01a29939-1dc5-79bf-8293-3be1eb23d8b9
+}
+
 assert {
   res.status: eq 200
 }

@@ -14,8 +14,8 @@ Application domotique familiale qui remplace Domoticz : un hub local en Go pilot
 - [Hub local (Go)](composants/hub/README.md) : code, simulateur, règles de développement.
 - [Modèle de données](docs/hub/modele-donnees.md) : pièces, équipements, groupes, capacités et valeurs possibles.
 - [API locale](docs/hub/api.md) : routes, commandes, erreurs, journal.
-- [Déploiement](docs/exploitation/deploiement.md) : images Docker Hub signées, pile Portainer sur le Raspberry Pi.
-- [Gestion de l'obsolescence](docs/exploitation/obsolescence.md) : mises à jour hebdomadaires fusionnées automatiquement, contrôles de vulnérabilités.
+- [Déploiement : règles et tests](docs/exploitation/deploiement.md) : ce que la pile et la CI doivent respecter, tests de bout en bout.
+- Modes d'emploi, dans le [wiki](https://github.com/vzwingma/NestorIA/wiki) : [déploiement](https://github.com/vzwingma/NestorIA/wiki/Deploiement), [exploitation](https://github.com/vzwingma/NestorIA/wiki/Exploitation), [obsolescence](https://github.com/vzwingma/NestorIA/wiki/Obsolescence), [diagrammes](https://github.com/vzwingma/NestorIA/wiki/Diagrammes).
 
 ## Arborescence
 
@@ -27,7 +27,7 @@ Application domotique familiale qui remplace Domoticz : un hub local en Go pilot
 | `deploy/pi/` | pile Docker du Raspberry Pi pour Portainer (plus tard `deploy/aws/`) |
 | `tests/` | [collection Bruno](tests/bruno/), [parcours Playwright](tests/playwright/), `parcours.sh` (e2e, transverse aux composants) |
 | `outils/` | mesures de latence (hub, Domoticz) |
-| `docs/` | `architecture/` (architecture cible, ADR), `hub/` (modèle, API, OpenAPI), `exploitation/` (déploiement, obsolescence), `creative/` (module créatif BMAD) |
+| `docs/` | `architecture/` (architecture cible, ADR), `hub/` (modèle, API, OpenAPI), `exploitation/` (règles de déploiement, tests de bout en bout), `creative/` (module créatif BMAD) |
 
 ## Nommage
 
