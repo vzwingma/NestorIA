@@ -16,7 +16,7 @@ name: nestor-ia
 services:
   hub:
     # nestor-ia-hub (empreinte écrite par la CI sur la branche deploy)
-    image: docker.io/vzwingmann/nestor-ia-hub:0.1.0-20261221-4a758057@sha256:6cbe704147f20fef76b2a78edc279f0e112a1f8be71393a2a27e682ea292bf22
+    image: docker.io/vzwingmann/nestor-ia-hub:0.1.0-20261221-733f2d1b@sha256:8d73c7d49e9f7e3c32c536f6f27cc0544e2a3c67ed03bf01460cd7c4655799ed
     container_name: nestor-ia-hub
     restart: unless-stopped
     environment:
