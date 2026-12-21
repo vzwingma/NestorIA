@@ -19,7 +19,7 @@ services:
 
   hub:
     # nestor-ia-hub (empreinte écrite par la CI sur la branche deploy)
-    image: docker.io/vzwingmann/nestor-ia-hub:0.1.0-20261221-e8836062@sha256:ba243cd346efcb12566fdb7ef0ca116819a2f2ddeb8ce138035b4df547bdbe6e
+    image: docker.io/vzwingmann/nestor-ia-hub:0.1.0-20261221-4a758057@sha256:6cbe704147f20fef76b2a78edc279f0e112a1f8be71393a2a27e682ea292bf22
     container_name: nestor-ia-hub
     restart: unless-stopped
     depends_on: [mosquitto]
@@ -40,7 +40,7 @@ services:
   # gardé pour la CI.
   sim:
     # nestor-ia-sim (empreinte écrite par la CI sur la branche deploy)
-    image: docker.io/vzwingmann/nestor-ia-sim:0.1.0-20261221-e8836062@sha256:6177a00831b9b1c9002fe40884caf5b846da87fa3088b7721cd57fb606eb3f5e
+    image: docker.io/vzwingmann/nestor-ia-sim:0.1.0-20261221-4a758057@sha256:7700f0a3a43cb4da60d5206a2eac7e50e26e39a1dcd9b43ecedaf466af0f4bb2
     restart: unless-stopped
     depends_on: [mosquitto]
     read_only: true
