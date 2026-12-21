@@ -3,14 +3,14 @@ title: 'Fiabiliser le pilotage local du hub'
 type: feature
 ticket: 6
 created: '2026-12-21'
-status: in-progress
+status: built
 baseline_revision: '733ac24db1fe1e3b9e6eb02c4b2fdb744cd6ea2a'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick, ecart-conception]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-fiabiliser-le-pilotage-local-du-hub.md
@@ -72,14 +72,14 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `composants/hub/internal/journal/` -- bornes, réparation, entrée gardée, contrôle préalable (+ tests) -- AD-14, AD-15
-- [ ] `composants/hub/internal/jeton/` -- horloge, clé atomique, validité (+ tests) -- AD-16, AD-17
-- [ ] `composants/hub/internal/z2m/`, `internal/deconz/` -- connexion et accusé (+ tests) -- AD-12, AD-13
-- [ ] `composants/hub/internal/api/` -- 405, 413, 400, 503, OpenAPI (+ tests) -- E01-REQ-65, 69 à 71
-- [ ] `composants/hub/internal/config/`, `internal/simulateur/` -- équipements, arrêt répété (+ tests) -- E01-REQ-72, 75
-- [ ] `composants/hub/cmd/nestor-ia-hub/` -- arrêt, délai, aide (+ tests) -- AD-11, E01-REQ-67, 76
-- [ ] `tests/bruno/`, `tests/playwright/` -- 405, 413, 400
-- [ ] `.github/workflows/hub.yml`, `deploy/pi/docker-compose.yml`, `docs/` -- action épinglée, délai d'arrêt, contrat unique, documentation -- E01-REQ-73, 74
+- [x] `composants/hub/internal/journal/` -- bornes, réparation, entrée gardée, contrôle préalable (+ tests) -- AD-14, AD-15
+- [x] `composants/hub/internal/jeton/` -- horloge, clé atomique, validité (+ tests) -- AD-16, AD-17
+- [x] `composants/hub/internal/z2m/`, `internal/deconz/` -- connexion et accusé (+ tests) -- AD-12, AD-13
+- [x] `composants/hub/internal/api/` -- 405, 413, 400, 503, OpenAPI (+ tests) -- E01-REQ-65, 69 à 71
+- [x] `composants/hub/internal/config/`, `internal/simulateur/` -- équipements, arrêt répété (+ tests) -- E01-REQ-72, 75
+- [x] `composants/hub/cmd/nestor-ia-hub/` -- arrêt, délai, aide (+ tests) -- AD-11, E01-REQ-67, 76
+- [x] `tests/bruno/`, `tests/playwright/` -- 405, 413, 400
+- [x] `.github/workflows/hub.yml`, `deploy/pi/docker-compose.yml`, `docs/` -- action épinglée, délai d'arrêt, contrat unique, documentation -- E01-REQ-73, 74
 
 **Acceptance Criteria:**
 - OKR-3: WHEN 50 commands run in the e2e stack, the hub shall keep a p95 of 160 ms or less.
@@ -87,9 +87,33 @@ context:
 
 ## Implementation Notes
 
+- 405 : un second routeur, sans méthode, retrouve la route et l'en-tête `Allow` ; ServeMux refuse les deux formes dans le même routeur.
+- `main` (PR 47) est fusionné dans la branche : le diff de la story se lit depuis `origin/main`, pas depuis `baseline_revision`.
+- La pile Docker, Bruno et Playwright n'ont pas été lancés en session : ils le sont par la CI de la PR 46.
+- À faire avec le déploiement : redémarrer le hub pendant une commande sur le Pi et relire le journal, puis passer la story à `done`.
+
+## Vérification de conception
+
+- Archify, erreurs : 0 avant (`733ac24`), 0 après. Liens non déclarés : 7 avant, les mêmes 7 après. Modules non cartographiés : 3 avant, les mêmes 3 après.
+- Modèle de données : aucune structure ajoutée ; `config/` ne change pas ; deux contrôles de démarrage de plus (nom unique, au moins un équipement), décrits dans `docs/hub/modele-donnees.md`.
+- Aucun écart de conception. `meta.repository.revision` du diagramme du hub mis à jour, son contenu inchangé.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+| Constat | Verdict | Preuve et suite | Voie |
+|---|---|---|---|
+| api.go, corps de plus de 4 096 octets mal formé → 400 | medium | Le décodeur s'arrêtait à l'erreur JSON avant la borne. Corps lu en entier d'abord ; cas ajouté à `TestCorpsMalFormes`. | patch |
+| journal.go, commande évincée par des refus pendant une panne | medium | `enAttente[1:]` retirait la plus ancienne. Le refus excédentaire n'est plus gardé, les commandes le sont ; test adapté. | patch |
+| journal.go, entrées en échec non reprises à l'arrêt | medium | `Fermer` n'appelait pas `vider`. Dernier essai ajouté, avec test. | patch |
+| z2m.go, perte signalée après la reconnexion | high | paho 1.5.2 lance `reconnect` et `OnConnectionLost` sans ordre : tout restait injoignable jusqu'à la coupure suivante. `perdre` ignore une perte si la liaison est rouverte ; test ajouté. | patch |
+| deconz.go, heure prise après la relecture synchrone | low | Réel mais seulement si un équipement est ajouté ou retiré de deCONZ au moment d'une commande ; corriger demande une seconde goroutine de lecture. Rejeté. | reject |
+| deconz_test.go, accusé postérieur non testé | medium | Retirer `depuis` ne cassait aucun test. `TestAccusePosterieurALEnvoi` ajouté. | patch |
+| main.go, `id -h` et `version -h` sans aide | low | Vérifié ; correction directe, `TestAide` étendu. | patch |
+| main.go, WriteTimeout de 15 s sous le plus long délai admis | low | Vérifié pour un délai proche de 15 s ; délai d'écriture porté à 28 s. | patch |
+| deploiement.md non mis à jour | low | L'arch-epic le cite ; règle sur `stop_grace_period` ajoutée, mode d'emploi au wiki. | patch |
+| candidate.json, révision non mise à jour | low | Règle d'AGENTS.md ; révision mise à jour. | patch |
 
 ## Verification
 
