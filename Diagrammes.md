@@ -1,6 +1,6 @@
-# Diagrammes
+﻿# Diagrammes
 
-Pages interactives publiées sur GitHub Pages par `outils/publier-pages.ps1` : [accueil](https://vzwingma.github.io/NestorIA/).
+Pages interactives Graphify de [Nestor.IA](https://vzwingma.github.io/NestorIA/).
 
 | Page | Contenu |
 |---|---|
@@ -9,4 +9,4 @@ Pages interactives publiées sur GitHub Pages par `outils/publier-pages.ps1` : [
 | [Analyse de code du hub](https://vzwingma.github.io/NestorIA/analyse-code.html) | Couplage, cycles et complexité du code Go (Archify code-analysis). |
 | [Graphe de connaissance du code](https://vzwingma.github.io/NestorIA/graphe-code.html) | Graphe interactif des fichiers, symboles et relations (Graphify). |
 
-Générées depuis le commit `0a11ef3` (publiées le 2026-12-21). Les sources lisibles par les agents sont dans `docs/.archify/` et `docs/graphify/` du dépôt.
+Générées depuis le commit `2ca072f` (publiées le 2026-12-21). Les sources lisibles par les agents sont dans `docs/.archify/` et `docs/graphify/` du dépôt.
