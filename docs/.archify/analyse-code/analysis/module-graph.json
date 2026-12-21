@@ -2,14 +2,14 @@
   "schema_version": 1,
   "repository": {
     "revision": null,
-    "baseRevision": "264243656d60a7821ecb7fde4c5f925b6deaef38",
+    "baseRevision": "0a11ef362e51e68cc500efe51e9479caa0581a4a",
     "sourceKind": "working-tree",
     "root": "composants/hub",
     "url": "https://github.com/vzwingma/NestorIA.git",
     "language": "go",
     "adapter": "go-parser@1.26.12",
     "adapterRevision": 7,
-    "snapshotId": "653a83ef985616d6a7cbd87368d977a8c573237e7c2cf34f075da0d36e5c5879"
+    "snapshotId": "677fb32c28497a269b585babcba626855b9c33f90b07bd089f109192364c76c1"
   },
   "grouping": {
     "depth": 2,
@@ -21,7 +21,7 @@
       "generated",
       "test"
     ],
-    "files": 14
+    "files": 20
   },
   "modules": [
     {
@@ -29,7 +29,7 @@
       "label": "github.com/vzwingma/NestorIA/composants/hub/cmd/nestor-ia-hub",
       "path": "github.com/vzwingma/NestorIA/composants/hub/cmd/nestor-ia-hub",
       "files": 1,
-      "loc": 265,
+      "loc": 324,
       "fanIn": 0,
       "fanOut": 8,
       "instability": 1,
@@ -55,7 +55,7 @@
       "label": "github.com/vzwingma/NestorIA/composants/hub/internal/api",
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/api",
       "files": 1,
-      "loc": 365,
+      "loc": 425,
       "fanIn": 1,
       "fanOut": 4,
       "instability": 0.8,
@@ -68,7 +68,7 @@
       "label": "github.com/vzwingma/NestorIA/composants/hub/internal/config",
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/config",
       "files": 1,
-      "loc": 284,
+      "loc": 291,
       "fanIn": 3,
       "fanOut": 1,
       "instability": 0.25,
@@ -81,7 +81,7 @@
       "label": "github.com/vzwingma/NestorIA/composants/hub/internal/deconz",
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/deconz",
       "files": 3,
-      "loc": 843,
+      "loc": 847,
       "fanIn": 2,
       "fanOut": 1,
       "instability": 0.333,
@@ -110,7 +110,7 @@
       "label": "github.com/vzwingma/NestorIA/composants/hub/internal/jeton",
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/jeton",
       "files": 1,
-      "loc": 196,
+      "loc": 228,
       "fanIn": 2,
       "fanOut": 0,
       "instability": 0,
@@ -122,12 +122,13 @@
       "id": "github-com-vzwingma-nestoria-composants-hub-internal-journal",
       "label": "github.com/vzwingma/NestorIA/composants/hub/internal/journal",
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/journal",
-      "files": 1,
-      "loc": 158,
+      "files": 2,
+      "loc": 281,
       "fanIn": 2,
       "fanOut": 0,
       "instability": 0,
       "entry": [
+        "internal/journal/espace_autre.go",
         "internal/journal/journal.go"
       ]
     },
@@ -164,7 +165,7 @@
       "label": "github.com/vzwingma/NestorIA/composants/hub/internal/simulateur",
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/simulateur",
       "files": 1,
-      "loc": 276,
+      "loc": 280,
       "fanIn": 1,
       "fanOut": 1,
       "instability": 0.5,
@@ -177,7 +178,7 @@
       "label": "github.com/vzwingma/NestorIA/composants/hub/internal/z2m",
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/z2m",
       "files": 1,
-      "loc": 371,
+      "loc": 497,
       "fanIn": 2,
       "fanOut": 1,
       "instability": 0.333,
@@ -197,6 +198,7 @@
     "internal/deconz/faux/donnees.go": "github-com-vzwingma-nestoria-composants-hub-internal-deconz-faux",
     "internal/deconz/faux/faux.go": "github-com-vzwingma-nestoria-composants-hub-internal-deconz-faux",
     "internal/jeton/jeton.go": "github-com-vzwingma-nestoria-composants-hub-internal-jeton",
+    "internal/journal/espace_autre.go": "github-com-vzwingma-nestoria-composants-hub-internal-journal",
     "internal/journal/journal.go": "github-com-vzwingma-nestoria-composants-hub-internal-journal",
     "internal/modele/modele.go": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
     "internal/modele/pilotage.go": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
@@ -217,7 +219,7 @@
       "evidence": [
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 30,
+          "line": 31,
           "to": "internal/api/api.go"
         }
       ]
@@ -233,7 +235,7 @@
       "evidence": [
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 31,
+          "line": 32,
           "to": "internal/config/config.go"
         }
       ]
@@ -249,17 +251,17 @@
       "evidence": [
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 32,
+          "line": 33,
           "to": "internal/deconz/client.go"
         },
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 32,
+          "line": 33,
           "to": "internal/deconz/conversion.go"
         },
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 32,
+          "line": 33,
           "to": "internal/deconz/deconz.go"
         }
       ]
@@ -275,7 +277,7 @@
       "evidence": [
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 33,
+          "line": 34,
           "to": "internal/jeton/jeton.go"
         }
       ]
@@ -283,15 +285,20 @@
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-journal",
-      "weight": 1,
+      "weight": 2,
       "kinds": {
-        "eager": 1,
-        "static": 1
+        "eager": 2,
+        "static": 2
       },
       "evidence": [
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 34,
+          "line": 35,
+          "to": "internal/journal/espace_autre.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 35,
           "to": "internal/journal/journal.go"
         }
       ]
@@ -307,17 +314,17 @@
       "evidence": [
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 35,
+          "line": 36,
           "to": "internal/modele/modele.go"
         },
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 35,
+          "line": 36,
           "to": "internal/modele/pilotage.go"
         },
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 35,
+          "line": 36,
           "to": "internal/modele/valeur.go"
         }
       ]
@@ -333,7 +340,7 @@
       "evidence": [
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 36,
+          "line": 37,
           "to": "internal/pilotage/multi.go"
         }
       ]
@@ -349,7 +356,7 @@
       "evidence": [
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 37,
+          "line": 38,
           "to": "internal/z2m/z2m.go"
         }
       ]
@@ -460,7 +467,7 @@
       "evidence": [
         {
           "file": "internal/api/api.go",
-          "line": 19,
+          "line": 21,
           "to": "internal/config/config.go"
         }
       ]
@@ -476,7 +483,7 @@
       "evidence": [
         {
           "file": "internal/api/api.go",
-          "line": 20,
+          "line": 22,
           "to": "internal/jeton/jeton.go"
         }
       ]
@@ -484,15 +491,20 @@
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-internal-api",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-journal",
-      "weight": 1,
+      "weight": 2,
       "kinds": {
-        "eager": 1,
-        "static": 1
+        "eager": 2,
+        "static": 2
       },
       "evidence": [
         {
           "file": "internal/api/api.go",
-          "line": 21,
+          "line": 23,
+          "to": "internal/journal/espace_autre.go"
+        },
+        {
+          "file": "internal/api/api.go",
+          "line": 23,
           "to": "internal/journal/journal.go"
         }
       ]
@@ -508,17 +520,17 @@
       "evidence": [
         {
           "file": "internal/api/api.go",
-          "line": 22,
+          "line": 24,
           "to": "internal/modele/modele.go"
         },
         {
           "file": "internal/api/api.go",
-          "line": 22,
+          "line": 24,
           "to": "internal/modele/pilotage.go"
         },
         {
           "file": "internal/api/api.go",
-          "line": 22,
+          "line": 24,
           "to": "internal/modele/valeur.go"
         }
       ]
@@ -665,7 +677,7 @@
     }
   ],
   "unresolved": {
-    "external": 242,
+    "external": 307,
     "outside": 0,
     "unknown": 0,
     "opaque": 0
