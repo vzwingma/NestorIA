@@ -1,6 +1,6 @@
 # deploy/
 
-Pile Docker du hub NestorIA, déployée sur le Raspberry Pi par Portainer depuis ce dépôt. Mise en place, exploitation et vérification des signatures : [docs/exploitation/deploiement.md](../../docs/exploitation/deploiement.md).
+Pile Docker du hub NestorIA, déployée sur le Raspberry Pi par Portainer depuis ce dépôt. Mise en place et vérification des signatures : [wiki, Déploiement](https://github.com/vzwingma/NestorIA/wiki/Deploiement) ; règles et tests : [docs/exploitation/deploiement.md](../../docs/exploitation/deploiement.md).
 
 | Fichier | Rôle |
 |---|---|
