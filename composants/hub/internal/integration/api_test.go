@@ -10,7 +10,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
 )
 
-// Identifiants de config/ (UUID immuables, docs/hub/modele-donnees.md).
+// Identifiants de tests/config/ (UUID immuables, docs/hub/modele-donnees.md).
 const (
 	salon         = "01a28e1d-9f65-79de-990e-9a89139f2dbb"
 	chambre       = "01a28e1d-9f68-793a-8213-af5fbae01a7c"
@@ -22,19 +22,40 @@ const (
 	inconnu       = "01a28e1d-0000-7000-8000-000000000000"
 )
 
-// E01-REQ-01 : les pièces déclarées sont servies.
+// capacitesAttendues : capacités de chaque équipement de tests/config/. Les
+// passerelles transitoires y ajoutent les leurs dans leur init().
+var capacitesAttendues = map[string]string{lumiereSalon: "marche,niveau", priseSalon: "marche", plafonnier: "marche", climatChambre: "temperature,humidite", fenetre: "ouvert"}
+
+// E01-REQ-01, E01-REQ-51 : les pièces déclarées sont servies, chacune avec
+// la mesure de son capteur climat (simulé Zigbee2MQTT dans la chambre).
 func TestListerPieces(t *testing.T) {
+	attendreDispo(t, climatChambre, "disponible")
 	r := appeler(t, "GET", "/api/v1/pieces", nil, jetonOK)
 	if r.statut != 200 {
 		t.Fatalf("statut %d", r.statut)
 	}
-	if p := r.json(t)["pieces"].([]any); len(p) != 2 {
+	p := r.json(t)["pieces"].([]any)
+	if len(p) != 2 {
 		t.Fatalf("2 pièces attendues : %v", p)
+	}
+	if m := mesuresParPiece(p)[chambre]; m == nil || m["equipementId"] != climatChambre || m["temperature"] == nil || m["humidite"] == nil {
+		t.Fatalf("mesure de la chambre : %v", m)
 	}
 }
 
-// E01-REQ-01, E01-REQ-03, E01-REQ-04 : les 5 équipements avec pièce, type,
-// capacités communes et disponibilité.
+// mesuresParPiece : champ mesure de chaque pièce de GET /pieces, par id.
+func mesuresParPiece(pieces []any) map[string]map[string]any {
+	mesures := map[string]map[string]any{}
+	for _, x := range pieces {
+		piece := x.(map[string]any)
+		m, _ := piece["mesure"].(map[string]any)
+		mesures[piece["id"].(string)] = m
+	}
+	return mesures
+}
+
+// E01-REQ-01, E01-REQ-03, E01-REQ-04 : tous les équipements déclarés avec
+// pièce, type, capacités communes et disponibilité, quel que soit le protocole.
 func TestListerEquipements(t *testing.T) {
 	attendreDispo(t, lumiereSalon, "disponible")
 	r := appeler(t, "GET", "/api/v1/equipements", nil, jetonOK)
@@ -42,17 +63,16 @@ func TestListerEquipements(t *testing.T) {
 		t.Fatalf("statut %d", r.statut)
 	}
 	eqs := r.json(t)["equipements"].([]any)
-	if len(eqs) != 5 {
-		t.Fatalf("5 équipements attendus, obtenu %d", len(eqs))
+	if len(eqs) != len(capacitesAttendues) {
+		t.Fatalf("%d équipements attendus, obtenu %d", len(capacitesAttendues), len(eqs))
 	}
-	attendu := map[string]string{lumiereSalon: "marche,niveau", priseSalon: "marche", plafonnier: "marche", climatChambre: "temperature,humidite", fenetre: "ouvert"}
 	for _, x := range eqs {
 		e := x.(map[string]any)
 		var caps []string
 		for _, c := range e["capacites"].([]any) {
 			caps = append(caps, c.(string))
 		}
-		if strings.Join(caps, ",") != attendu[e["id"].(string)] {
+		if strings.Join(caps, ",") != capacitesAttendues[e["id"].(string)] {
 			t.Errorf("%s : capacités %v", e["id"], caps)
 		}
 	}
@@ -256,6 +276,7 @@ func TestRequeteSansIdentite(t *testing.T) {
 	}
 	routes := []struct{ methode, chemin string }{
 		{"GET", "/api/v1/pieces"}, {"GET", "/api/v1/equipements"}, {"GET", "/api/v1/equipements/" + lumiereSalon},
+		{"GET", "/api/v1/equipements/hors-inventaire"},
 		{"POST", "/api/v1/equipements/" + lumiereSalon + "/commandes"}, {"GET", "/api/v1/configuration"},
 		{"GET", "/api/v1/journal"}, {"GET", "/api/v1/openapi.yaml"},
 	}

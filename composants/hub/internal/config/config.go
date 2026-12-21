@@ -14,7 +14,9 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"gopkg.in/yaml.v3"
@@ -28,8 +30,45 @@ const (
 	FichierEquipements = "equipements.yaml"
 )
 
-// ProtocoleZ2M est le seul protocole de la story 1.1.
-const ProtocoleZ2M = "zigbee2mqtt"
+// Protocole d'équipement accepté dans equipements.yaml. Chaque adaptateur de
+// passerelle enregistre le sien depuis cmd/ (AD-10) : config ne connaît ni
+// les protocoles ni le format de leurs adresses.
+type Protocole struct {
+	Nom        string             // valeur de « protocole » (ex. zigbee2mqtt)
+	CleAdresse string             // seule clé de « adresse » (ex. nom)
+	Valider    func(string) error // contrôle de la valeur de l'adresse
+}
+
+var (
+	muProtocoles sync.RWMutex
+	protocoles   = map[string]Protocole{}
+)
+
+// EnregistrerProtocole rend un protocole utilisable dans la configuration ;
+// un second enregistrement du même nom remplace le premier.
+func EnregistrerProtocole(p Protocole) {
+	muProtocoles.Lock()
+	defer muProtocoles.Unlock()
+	protocoles[p.Nom] = p
+}
+
+func protocole(nom string) (Protocole, bool) {
+	muProtocoles.RLock()
+	defer muProtocoles.RUnlock()
+	p, ok := protocoles[nom]
+	return p, ok
+}
+
+func nomsProtocoles() string {
+	muProtocoles.RLock()
+	defer muProtocoles.RUnlock()
+	noms := make([]string, 0, len(protocoles))
+	for n := range protocoles {
+		noms = append(noms, n)
+	}
+	sort.Strings(noms)
+	return strings.Join(noms, ", ")
+}
 
 var reAlias = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
 
@@ -73,16 +112,14 @@ type fichierPieces struct {
 
 type fichierEquipements struct {
 	Equipements []struct {
-		ID        string `yaml:"id"`
-		Alias     string `yaml:"alias"`
-		Nom       string `yaml:"nom"`
-		PieceID   string `yaml:"pieceId"`
-		Type      string `yaml:"type"`
-		Protocole string `yaml:"protocole"`
-		Adresse   struct {
-			Nom string `yaml:"nom"`
-		} `yaml:"adresse"`
-		Murale bool `yaml:"murale"`
+		ID        string            `yaml:"id"`
+		Alias     string            `yaml:"alias"`
+		Nom       string            `yaml:"nom"`
+		PieceID   string            `yaml:"pieceId"`
+		Type      string            `yaml:"type"`
+		Protocole string            `yaml:"protocole"`
+		Adresse   map[string]string `yaml:"adresse"`
+		Murale    bool              `yaml:"murale"`
 	} `yaml:"equipements"`
 }
 
@@ -139,27 +176,47 @@ func Charger(dir string) (*Config, error) {
 		if err != nil {
 			return nil, ko("%v", err)
 		}
-		if e.Protocole != ProtocoleZ2M {
-			return nil, ko("protocole %q non pris en charge (attendu : %s)", e.Protocole, ProtocoleZ2M)
+		proto, ok := protocole(e.Protocole)
+		if !ok {
+			return nil, ko("protocole %q non pris en charge (attendu : %s)", e.Protocole, nomsProtocoles())
 		}
-		nomZ := e.Adresse.Nom
-		if nomZ == "" || strings.ContainsAny(nomZ, "#+/") {
-			return nil, ko("adresse.nom %q invalide (friendly_name Zigbee2MQTT, sans #, + ni /)", nomZ)
+		adr, err := lireAdresse(proto, e.Adresse)
+		if err != nil {
+			return nil, ko("%v", err)
 		}
-		if adresses[nomZ] {
-			return nil, ko("adresse.nom %q déjà utilisée", nomZ)
+		cleUnique := proto.Nom + "/" + adr
+		if adresses[cleUnique] {
+			return nil, ko("adresse.%s %q déjà utilisée", proto.CleAdresse, adr)
 		}
 		if e.Murale && modele.Type(e.Type) != modele.Lumiere && modele.Type(e.Type) != modele.LumiereSwitch {
 			return nil, ko("« murale » ne s'applique qu'aux lumières")
 		}
-		adresses[nomZ] = true
+		adresses[cleUnique] = true
 		cfg.Equipements = append(cfg.Equipements, modele.Equipement{
 			ID: e.ID, Alias: e.Alias, Nom: e.Nom, PieceID: e.PieceID, Type: modele.Type(e.Type),
-			Protocole: e.Protocole, Adresse: nomZ, Murale: e.Murale, Capacites: caps,
+			Protocole: e.Protocole, Adresse: adr, Murale: e.Murale, Capacites: caps,
 		})
 	}
 	cfg.Empreinte = hex.EncodeToString(h.Sum(nil))
 	return cfg, nil
+}
+
+// lireAdresse contrôle que « adresse » porte la seule clé du protocole et
+// que sa valeur est valide pour ce protocole.
+func lireAdresse(p Protocole, adresse map[string]string) (string, error) {
+	v, ok := adresse[p.CleAdresse]
+	if !ok || v == "" {
+		return "", fmt.Errorf("adresse.%s absente (protocole %s)", p.CleAdresse, p.Nom)
+	}
+	if len(adresse) != 1 {
+		return "", fmt.Errorf("adresse : seule la clé %q est attendue pour le protocole %s", p.CleAdresse, p.Nom)
+	}
+	if p.Valider != nil {
+		if err := p.Valider(v); err != nil {
+			return "", fmt.Errorf("adresse.%s %q invalide : %v", p.CleAdresse, v, err)
+		}
+	}
+	return v, nil
 }
 
 // verifierIdentite contrôle l'UUID (unique parmi tous les objets), l'alias

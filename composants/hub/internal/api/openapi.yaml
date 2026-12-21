@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: NestorIA, API locale du hub
-  version: 0.2.0
+  version: 0.3.0
   description: |
     API REST locale du hub NestorIA, servie sur le réseau de la maison et
     utilisable sans internet (INV-1). Toute route exige un jeton d'appareil
@@ -9,6 +9,8 @@ info:
     journalisée (INV-6).
 
     Modèle de données et valeurs possibles : docs/hub/modele-donnees.md.
+    Équipements pilotés par Zigbee2MQTT ou, en transition jusqu'à la bascule
+    Zigbee (ADR-0006), par deCONZ : le protocole ne change pas l'API.
     Tout objet est désigné par un UUID immuable ; l'alias est facultatif.
 
     Capacités communes : marche, niveau, ouvert, position, consigne
@@ -31,7 +33,11 @@ paths:
     get:
       tags: [equipements]
       operationId: listerPieces
-      summary: Liste les pièces déclarées
+      summary: Liste les pièces déclarées, avec la mesure de leur capteur climat
+      description: |
+        Une pièce qui a un capteur climat porte sa mesure (température et
+        humidité d'un même capteur, E01-REQ-51) : celle du premier capteur
+        climat déclaré qui a publié une valeur.
       responses:
         "200":
           description: Pièces
@@ -71,6 +77,30 @@ paths:
                     type: array
                     items: { $ref: "#/components/schemas/Equipement" }
         "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+  /api/v1/equipements/hors-inventaire:
+    get:
+      tags: [equipements]
+      operationId: listerHorsInventaire
+      summary: Équipements vus par une passerelle mais absents de la configuration
+      description: |
+        Chaque équipement présenté par une passerelle (deCONZ) sans entrée
+        dans equipements.yaml (E01-REQ-39), une fois par adresse (MAC et
+        endpoint). Il ne se commande pas : le déclarer dans la configuration
+        avec cette adresse. La pression des capteurs est ignorée (E01-REQ-52).
+      responses:
+        "200":
+          description: Équipements hors inventaire
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [elements]
+                additionalProperties: false
+                properties:
+                  elements:
+                    type: array
+                    items: { $ref: "#/components/schemas/Inconnu" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
   /api/v1/equipements/{id}:
     parameters:
@@ -134,7 +164,7 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Probleme" }
         "503":
-          description: Équipement injoignable (motif injoignable) ou requête annulée par le client (annulee)
+          description: Équipement injoignable, broker MQTT ou flux deCONZ perdus (motif injoignable) ou requête annulée par le client (annulee)
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Probleme" }
@@ -260,6 +290,34 @@ components:
         alias: { $ref: "#/components/schemas/Alias" }
         nom: { type: string, minLength: 1, maxLength: 64 }
         ordre: { type: integer, description: "Ordre d'affichage" }
+        mesure: { $ref: "#/components/schemas/Mesure" }
+    Mesure:
+      type: object
+      description: Mesure de la pièce par son capteur climat ; absente si la pièce n'en a pas
+      required: [equipementId]
+      additionalProperties: false
+      properties:
+        equipementId: { $ref: "#/components/schemas/Uuid" }
+        temperature: { type: number, description: "°C ; absente si aucune valeur reçue" }
+        humidite: { type: number, description: "% ; absente si aucune valeur reçue" }
+        misAJour:
+          type: string
+          format: date-time
+          description: Heure du dernier message du capteur
+    Inconnu:
+      type: object
+      description: Équipement présenté par une passerelle, absent de l'inventaire déclaré
+      required: [protocole, uniqueid, nomPasserelle, vuLe]
+      additionalProperties: false
+      properties:
+        protocole: { type: string, enum: [zigbee2mqtt, deconz] }
+        uniqueid:
+          type: string
+          description: "Adresse à déclarer (deCONZ : MAC et endpoint, sans cluster)"
+        nomPasserelle: { type: string, description: "Nom donné dans la passerelle" }
+        modele: { type: string }
+        fabricant: { type: string }
+        vuLe: { type: string, format: date-time, description: "Première vue par le hub depuis son démarrage" }
     Etat:
       type: object
       description: Valeur connue de chaque capacité
@@ -282,7 +340,7 @@ components:
         nom: { type: string, minLength: 1, maxLength: 64 }
         pieceId: { $ref: "#/components/schemas/Uuid" }
         type: { type: string, enum: [lumiere, lumiere_switch, prise, capteur_climat, capteur_ouverture] }
-        protocole: { type: string, enum: [zigbee2mqtt] }
+        protocole: { type: string, enum: [zigbee2mqtt, deconz] }
         capacites:
           type: array
           items: { $ref: "#/components/schemas/Capacite" }

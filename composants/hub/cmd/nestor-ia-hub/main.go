@@ -29,8 +29,11 @@ import (
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/api"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/deconz"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/pilotage"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/z2m"
 )
 
@@ -42,7 +45,16 @@ const (
 	fichierJournal = "journal.jsonl"
 )
 
+// enregistrerProtocoles rend les protocoles utilisables dans la
+// configuration. deCONZ est transitoire (ADR-0006) : le retirer, c'est
+// supprimer sa ligne ici, son bloc dans servir et internal/deconz (AD-10).
+func enregistrerProtocoles() {
+	config.EnregistrerProtocole(config.Protocole{Nom: z2m.Protocole, CleAdresse: z2m.CleAdresse, Valider: z2m.ValiderAdresse})
+	config.EnregistrerProtocole(config.Protocole{Nom: deconz.Protocole, CleAdresse: deconz.CleAdresse, Valider: deconz.ValiderAdresse})
+}
+
 func main() {
+	enregistrerProtocoles()
 	if err := executer(os.Args[1:], os.Stdout, os.Stderr); err != nil {
 		fmt.Fprintln(os.Stderr, "nestor-ia-hub :", err)
 		os.Exit(1)
@@ -57,8 +69,8 @@ func env(nom, defaut string) string {
 }
 
 type options struct {
-	config, donnees, ecoute, broker, hubID string
-	delaiAccuse                            time.Duration
+	config, donnees, ecoute, broker, hubID, deconzURL string
+	delaiAccuse                                       time.Duration
 }
 
 func drapeaux(nom string, sortie io.Writer) (*flag.FlagSet, *options) {
@@ -69,6 +81,7 @@ func drapeaux(nom string, sortie io.Writer) (*flag.FlagSet, *options) {
 	fs.StringVar(&o.donnees, "donnees", env("NESTOR_IA_DONNEES", "/var/lib/nestor-ia"), "dossier des données (clé, journal)")
 	fs.StringVar(&o.ecoute, "ecoute", env("NESTOR_IA_ECOUTE", ":8080"), "adresse d'écoute de l'API locale")
 	fs.StringVar(&o.broker, "broker", env("NESTOR_IA_BROKER", "tcp://127.0.0.1:1883"), "broker MQTT local")
+	fs.StringVar(&o.deconzURL, "deconz-url", env("NESTOR_IA_DECONZ_URL", "http://192.168.1.83:9102"), "API REST de deCONZ (la clé vient de NESTOR_IA_DECONZ_CLE)")
 	fs.StringVar(&o.hubID, "hub-id", env("NESTOR_IA_HUB_ID", "hub-maison"), "identifiant du hub (émetteur des jetons)")
 	delai, _ := time.ParseDuration(env("NESTOR_IA_DELAI_ACCUSE", "2s"))
 	fs.DurationVar(&o.delaiAccuse, "delai-accuse", delai, "attente maximale de l'accusé d'une commande")
@@ -163,14 +176,11 @@ func servir(o *options) error {
 		return err
 	}
 	defer jl.Fermer()
-	pilote, err := z2m.Nouveau(z2m.Options{
-		Broker: o.broker, ClientID: "nestor-ia-hub-" + o.hubID, DelaiAccuse: o.delaiAccuse,
-		Utilisateur: os.Getenv("NESTOR_IA_MQTT_UTILISATEUR"), MotDePasse: os.Getenv("NESTOR_IA_MQTT_MOT_DE_PASSE"),
-	}, cfg.Equipements, log)
+	pilote, fermer, err := demarrerPasserelles(o, cfg.Equipements, log)
 	if err != nil {
 		return err
 	}
-	defer pilote.Fermer()
+	defer fermer()
 
 	srv := &api.Serveur{
 		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Config: cfg, Pilote: pilote,
@@ -194,6 +204,46 @@ func servir(o *options) error {
 		return err
 	}
 	return nil
+}
+
+// demarrerPasserelles démarre un adaptateur par protocole utilisé dans la
+// configuration (AD-1) et l'aiguilleur qui les réunit.
+func demarrerPasserelles(o *options, equipements []modele.Equipement, log *slog.Logger) (*pilotage.Multi, func(), error) {
+	parProtocole := map[string][]modele.Equipement{}
+	for _, e := range equipements {
+		parProtocole[e.Protocole] = append(parProtocole[e.Protocole], e)
+	}
+	passerelles := map[string]pilotage.Passerelle{}
+	var fermetures []func()
+	fermer := func() {
+		for i := len(fermetures) - 1; i >= 0; i-- {
+			fermetures[i]()
+		}
+	}
+	if eqs := parProtocole[z2m.Protocole]; len(eqs) > 0 {
+		a, err := z2m.Nouveau(z2m.Options{
+			Broker: o.broker, ClientID: "nestor-ia-hub-" + o.hubID, DelaiAccuse: o.delaiAccuse,
+			Utilisateur: os.Getenv("NESTOR_IA_MQTT_UTILISATEUR"), MotDePasse: os.Getenv("NESTOR_IA_MQTT_MOT_DE_PASSE"),
+		}, eqs, log)
+		if err != nil {
+			return nil, nil, err
+		}
+		passerelles[z2m.Protocole], fermetures = a, append(fermetures, a.Fermer)
+	}
+	if eqs := parProtocole[deconz.Protocole]; len(eqs) > 0 {
+		a, err := deconz.Nouveau(deconz.Options{URL: o.deconzURL, Cle: os.Getenv("NESTOR_IA_DECONZ_CLE"), DelaiAccuse: o.delaiAccuse}, eqs, log)
+		if err != nil {
+			fermer()
+			return nil, nil, err
+		}
+		passerelles[deconz.Protocole], fermetures = a, append(fermetures, a.Fermer)
+	}
+	m, err := pilotage.Nouveau(equipements, passerelles)
+	if err != nil {
+		fermer()
+		return nil, nil, err
+	}
+	return m, fermer, nil
 }
 
 // chargerOuCreerCle charge la clé des jetons, ou la crée au premier démarrage

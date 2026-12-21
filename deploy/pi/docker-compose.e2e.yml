@@ -4,6 +4,9 @@
 #     up --abort-on-container-exit --exit-code-from tests
 #
 # - images construites localement (NESTOR_IA_IMAGE_HUB, NESTOR_IA_IMAGE_SIM) ;
+# - maison simulée (tests/config/, copiée dans l'image en /config-tests, AD-7) ;
+# - Mosquitto, simulateur Zigbee2MQTT et faux deCONZ (« nestor-ia-sim
+#   deconz »), absents de la pile du Pi (AD-8, AD-9) ;
 # - réseau interne : aucune sortie vers internet (E01-REQ-11, INV-1) ;
 # - service « tests » : intégration Go (mode externe), Bruno, Playwright
 #   (E01-REQ-46 à 48), lancés par tests/parcours.sh.
@@ -11,22 +14,51 @@
 services:
   hub:
     image: ${NESTOR_IA_IMAGE_HUB:-nestor-ia-hub:e2e}
+    depends_on: [mosquitto, deconz]
     environment:
       NESTOR_IA_HUB_ID: hub-e2e
+      NESTOR_IA_CONFIG: /config-tests
+      NESTOR_IA_BROKER: tcp://mosquitto:1883
+      NESTOR_IA_DECONZ_URL: http://deconz:9102
+      NESTOR_IA_DECONZ_CLE: cle-e2e
     ports: !reset []
+
+  mosquitto:
+    image: eclipse-mosquitto:2.0.23@sha256:6a332cc7a8dbe011cbc076180cbb76b37c6f0f55809682ea08e7980ef0112ad9
+    configs:
+      - source: mosquitto
+        target: /mosquitto/config/mosquitto.conf
+    networks: [nestor-ia]
 
   sim:
     image: ${NESTOR_IA_IMAGE_SIM:-nestor-ia-sim:e2e}
+    depends_on: [mosquitto]
     command: ["--periode", "5s"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [nestor-ia]
+
+  # Faux deCONZ : API REST et flux WebSocket sur le port 9102.
+  deconz:
+    image: ${NESTOR_IA_IMAGE_SIM:-nestor-ia-sim:e2e}
+    command: ["deconz", "--ecoute", ":9102"]
+    environment:
+      NESTOR_IA_DECONZ_CLE: cle-e2e
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [nestor-ia]
 
   tests:
     image: mcr.microsoft.com/playwright:v1.66.1-noble
-    depends_on: [hub, sim]
+    depends_on: [hub, sim, deconz]
     working_dir: /depot
     environment:
       CI: "true"
       NESTOR_IA_URL: http://hub:8080
       NESTOR_IA_BROKER: tcp://mosquitto:1883
+      NESTOR_IA_DECONZ_URL: http://deconz:9102
       NESTOR_IA_DONNEES: /donnees
       NESTOR_IA_HUB_ID: hub-e2e
       NESTOR_IA_BIN: /bin-tests
@@ -36,6 +68,16 @@ services:
       - nestor-ia-donnees:/donnees:ro
     command: ["bash", "tests/parcours.sh"]
     networks: [nestor-ia]
+
+# Broker MQTT : réseau interne de la pile seulement, aucun port publié (INV-2).
+# Écrit ici plutôt que monté depuis le dépôt.
+configs:
+  mosquitto:
+    content: |
+      listener 1883 0.0.0.0
+      allow_anonymous true
+      persistence false
+      log_dest stdout
 
 networks:
   nestor-ia:

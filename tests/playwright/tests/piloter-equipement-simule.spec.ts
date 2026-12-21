@@ -1,7 +1,7 @@
 import { test, expect, request } from '@playwright/test';
 
 // Story 1.1 « Piloter en local un équipement simulé » : parcours d'un
-// administrateur sur l'API locale (E01-REQ-48). Identifiants : config/.
+// administrateur sur l'API locale (E01-REQ-48). Identifiants : tests/config/.
 
 const SALON = '01a28e1d-9f65-79de-990e-9a89139f2dbb';
 const LUMIERE_SALON = '01a28e1d-9f6a-7b74-b2cd-02d7616c5602';
@@ -78,4 +78,14 @@ test('latence locale : p95 de 50 commandes au plus 160 ms (OKR-3)', async ({ req
   const p95 = delais[Math.ceil(0.95 * delais.length) - 1];
   console.log(`p95 = ${p95.toFixed(1)} ms, médiane = ${delais[delais.length / 2].toFixed(1)} ms`);
   expect(p95).toBeLessThanOrEqual(160);
+});
+
+test('les équipements hors inventaire se listent, sans commande possible (E01-REQ-39)', async ({ request }) => {
+  const r = await request.get('/api/v1/equipements/hors-inventaire');
+  expect(r.status()).toBe(200);
+  const { elements } = await r.json();
+  expect(Array.isArray(elements)).toBe(true);
+  for (const e of elements) {
+    expect(e).toEqual(expect.objectContaining({ protocole: expect.any(String), uniqueid: expect.any(String), vuLe: expect.any(String) }));
+  }
 });

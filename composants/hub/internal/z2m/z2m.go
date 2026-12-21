@@ -22,12 +22,28 @@ import (
 // Racine des sujets Zigbee2MQTT (base_topic par défaut).
 const Racine = "zigbee2mqtt"
 
-// Erreurs de commande.
-var (
-	ErrInjoignable = errors.New("équipement injoignable")
-	ErrSansAccuse  = errors.New("aucun accusé de l'équipement dans le délai")
-	ErrRemplacee   = errors.New("commande remplacée par une commande plus récente")
+// Protocole est le nom du protocole dans equipements.yaml ; l'adresse se
+// déclare par sa clé CleAdresse (friendly_name Zigbee2MQTT).
+const (
+	Protocole  = "zigbee2mqtt"
+	CleAdresse = "nom"
 )
+
+// Erreurs de commande : alias des erreurs communes de modele.
+var (
+	ErrInjoignable = modele.ErrInjoignable
+	ErrSansAccuse  = modele.ErrSansAccuse
+	ErrRemplacee   = modele.ErrRemplacee
+)
+
+// ValiderAdresse vérifie un friendly_name Zigbee2MQTT : non vide, sans
+// caractère joker MQTT (#, +) ni séparateur de sujet (/).
+func ValiderAdresse(nom string) error {
+	if nom == "" || strings.ContainsAny(nom, "#+/") {
+		return errors.New("friendly_name Zigbee2MQTT attendu, sans #, + ni /")
+	}
+	return nil
+}
 
 type attente struct {
 	capacite modele.Capacite
@@ -206,6 +222,10 @@ func copie(e modele.Etat) modele.Etat {
 	}
 	return c
 }
+
+// HorsInventaire renvoie les équipements vus mais non déclarés : l'adaptateur
+// Zigbee2MQTT ne s'abonne qu'aux équipements déclarés, la liste est vide.
+func (a *Adaptateur) HorsInventaire() []modele.Inconnu { return nil }
 
 // Etat renvoie l'état connu, la disponibilité et l'heure du dernier message
 // d'un équipement.

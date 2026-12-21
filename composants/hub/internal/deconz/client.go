@@ -1,0 +1,120 @@
+package deconz
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+)
+
+// client REST de deCONZ, limité aux lectures (GET) et à la commande d'état
+// d'une lumière (PUT /lights/<id>/state) : aucune écriture de configuration,
+// d'appairage ni de groupe (AD-5, E01-REQ-38). La clé n'apparaît jamais dans
+// une erreur (AD-6).
+type client struct {
+	base string // ex. http://192.168.1.83:9102
+	cle  string
+	http *http.Client
+}
+
+// erreurDeconz : erreur renvoyée par deCONZ (tableau [{"error": {...}}]).
+type erreurDeconz struct {
+	Type        int    `json:"type"`
+	Adresse     string `json:"address"`
+	Description string `json:"description"`
+}
+
+// masquer remplace la clé par *** dans le message d'erreur ; net/http
+// recopie l'URL, donc la clé, dans ses erreurs.
+func (c *client) masquer(err error) error {
+	if err == nil {
+		return nil
+	}
+	return errors.New(c.masquerTexte(err.Error()))
+}
+
+func (c *client) masquerTexte(s string) string {
+	if c.cle == "" {
+		return s
+	}
+	s = strings.ReplaceAll(s, c.cle, "***")
+	if e := url.PathEscape(c.cle); e != c.cle {
+		s = strings.ReplaceAll(s, e, "***")
+	}
+	return s
+}
+
+func (c *client) url(chemin string) string { return c.base + "/api/" + url.PathEscape(c.cle) + chemin }
+
+// lire : GET /api/<clé><chemin>, réponse JSON décodée dans v.
+func (c *client) lire(ctx context.Context, chemin string, v any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.url(chemin), nil)
+	if err != nil {
+		return c.masquer(err)
+	}
+	corps, err := c.executer(req)
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(corps, v); err != nil {
+		return fmt.Errorf("deCONZ GET %s : réponse illisible : %v", chemin, err)
+	}
+	return nil
+}
+
+// commanderEtat : PUT /api/<clé>/lights/<id>/state, seule écriture permise.
+func (c *client) commanderEtat(ctx context.Context, idLumiere string, etat map[string]any) error {
+	data, err := json.Marshal(etat)
+	if err != nil {
+		return err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPut, c.url("/lights/"+url.PathEscape(idLumiere)+"/state"), bytes.NewReader(data))
+	if err != nil {
+		return c.masquer(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	_, err = c.executer(req)
+	return err
+}
+
+// executer envoie la requête ; une erreur réseau, un statut autre que 200 ou
+// un élément « error » dans la réponse sont des erreurs, clé masquée.
+func (c *client) executer(req *http.Request) ([]byte, error) {
+	chemin := strings.TrimPrefix(req.URL.Path, "/api/"+c.cle)
+	res, err := c.http.Do(req)
+	if err != nil {
+		return nil, c.masquer(err)
+	}
+	defer res.Body.Close()
+	corps, err := io.ReadAll(io.LimitReader(res.Body, 4<<20))
+	if err != nil {
+		return nil, c.masquer(err)
+	}
+	if e := premiereErreur(corps); e != nil {
+		return nil, c.masquer(fmt.Errorf("deCONZ %s %s : erreur %d %s", req.Method, chemin, e.Type, e.Description))
+	}
+	if res.StatusCode != http.StatusOK {
+		return nil, c.masquer(fmt.Errorf("deCONZ %s %s : statut %d", req.Method, chemin, res.StatusCode))
+	}
+	return corps, nil
+}
+
+func premiereErreur(corps []byte) *erreurDeconz {
+	var l []map[string]json.RawMessage
+	if json.Unmarshal(corps, &l) != nil {
+		return nil
+	}
+	for _, el := range l {
+		if brut, ok := el["error"]; ok {
+			var e erreurDeconz
+			_ = json.Unmarshal(brut, &e)
+			return &e
+		}
+	}
+	return nil
+}

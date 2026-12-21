@@ -3,9 +3,12 @@
 #   docker build -f composants/hub/Dockerfile --target hub -t nestor-ia-hub .
 #   docker build -f composants/hub/Dockerfile --target sim -t nestor-ia-sim .
 #
-# Contexte = racine du dépôt (.dockerignore) : la configuration config/ est
-# copiée dans l'image et signée avec le code (Portainer Community ne monte pas
-# de chemin du dépôt). Modifier un YAML = une nouvelle image par la CI.
+# Contexte = racine du dépôt (.dockerignore) : les configurations sont copiées
+# dans l'image et signées avec le code (Portainer Community ne monte pas de
+# chemin du dépôt). Modifier un YAML = une nouvelle image par la CI.
+#   /config        la maison (config/), utilisée sur le Pi ;
+#   /config-tests  la maison simulée (tests/config/), utilisée par la pile e2e
+#                  (NESTOR_IA_CONFIG=/config-tests), AD-7.
 #
 # Construction croisée : le compilateur tourne sur l'architecture de la machine
 # de construction et produit un binaire statique pour la cible (arm64 pour le
@@ -21,6 +24,7 @@ RUN go mod download
 COPY composants/hub/cmd ./cmd
 COPY composants/hub/internal ./internal
 COPY config /sortie/config
+COPY tests/config /sortie/config-tests
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o /sortie/ ./cmd/... \
  && mkdir -p /sortie/donnees
@@ -31,6 +35,7 @@ LABEL org.opencontainers.image.title="nestor-ia-hub" \
       org.opencontainers.image.source="https://github.com/vzwingma/NestorIA"
 COPY --from=construction /sortie/nestor-ia-hub /nestor-ia-hub
 COPY --from=construction /sortie/config /config
+COPY --from=construction /sortie/config-tests /config-tests
 # Volume de données (clé des jetons, journal), propriété de l'utilisateur non root.
 COPY --from=construction --chown=65532:65532 /sortie/donnees /donnees
 ENV NESTOR_IA_CONFIG=/config \
@@ -45,11 +50,14 @@ CMD ["serve"]
 
 FROM gcr.io/distroless/static-debian12:nonroot AS sim
 LABEL org.opencontainers.image.title="nestor-ia-sim" \
-      org.opencontainers.image.description="Simulateur Zigbee2MQTT des équipements sim_ de NestorIA (tests)" \
+      org.opencontainers.image.description="Simulateurs de NestorIA pour les tests : Zigbee2MQTT (équipements sim_) et faux deCONZ" \
       org.opencontainers.image.source="https://github.com/vzwingma/NestorIA"
 COPY --from=construction /sortie/nestor-ia-sim /nestor-ia-sim
-COPY --from=construction /sortie/config /config
-ENV NESTOR_IA_CONFIG=/config \
+COPY --from=construction /sortie/config-tests /config-tests
+# « nestor-ia-sim » : équipements sim_ ; « nestor-ia-sim deconz » : faux
+# deCONZ sur le port 9102 (REST et WebSocket).
+ENV NESTOR_IA_CONFIG=/config-tests \
     NESTOR_IA_BROKER=tcp://mosquitto:1883
+EXPOSE 9102
 USER 65532:65532
 ENTRYPOINT ["/nestor-ia-sim"]

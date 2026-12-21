@@ -1,0 +1,25 @@
+meta {
+  name: Allumer la lumière deCONZ du salon (faux deCONZ)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/equipements/01a29939-7590-79cd-85d3-3df55c013a10/commandes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  { "capacite": "marche", "valeur": true }
+}
+
+assert {
+  res.status: eq 200
+  res.body.equipement.protocole: eq deconz
+  res.body.equipement.etat.marche: eq true
+}

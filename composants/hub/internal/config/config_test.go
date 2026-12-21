@@ -8,7 +8,18 @@ import (
 	"testing"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/z2m"
 )
+
+// Protocoles enregistrés comme le fait cmd/ : zigbee2mqtt tel quel ; deconz
+// par un protocole de même nom et de même clé, sans contrôle de format
+// (config ne connaît pas le format uniqueid ; AD-10 : seul cmd/ importe
+// deconz, qui teste son format).
+func TestMain(m *testing.M) {
+	EnregistrerProtocole(Protocole{Nom: z2m.Protocole, CleAdresse: z2m.CleAdresse, Valider: z2m.ValiderAdresse})
+	EnregistrerProtocole(Protocole{Nom: "deconz", CleAdresse: "uniqueid"})
+	os.Exit(m.Run())
+}
 
 const (
 	idSalon   = "01a28e1d-9f65-79de-990e-9a89139f2dbb"
@@ -37,22 +48,80 @@ func ecrire(t *testing.T, pieces, equipements string) string {
 	return dir
 }
 
-// E01-REQ-01, E01-REQ-03 : la configuration du dépôt se charge (2 pièces, 5 équipements simulés).
-func TestConfigurationDuDepot(t *testing.T) {
-	cfg, err := Charger("../../../../config")
+// E01-REQ-01, E01-REQ-03, AD-7 : les deux configurations du dépôt se
+// chargent : la maison (config/, 6 pièces, 16 équipements deconz) et la
+// maison simulée des tests (tests/config/, 2 pièces, 5 équipements sim_ et 4
+// deconz simulés).
+func TestConfigurationsDuDepot(t *testing.T) {
+	for _, c := range []struct {
+		dossier             string
+		pieces, equipements int
+		protocoles          map[string]int
+	}{
+		{"../../../../config", 6, 16, map[string]int{"deconz": 16}},
+		{"../../../../tests/config", 2, 9, map[string]int{"zigbee2mqtt": 5, "deconz": 4}},
+	} {
+		cfg, err := Charger(c.dossier)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(cfg.Pieces) != c.pieces || len(cfg.Equipements) != c.equipements {
+			t.Fatalf("%s : attendu %d pièces et %d équipements, obtenu %d et %d", c.dossier, c.pieces, c.equipements, len(cfg.Pieces), len(cfg.Equipements))
+		}
+		protos := map[string]int{}
+		for _, e := range cfg.Equipements {
+			protos[e.Protocole]++
+			if !modele.EstUUID(e.ID) || e.Nom == "" || !modele.EstUUID(e.PieceID) || e.Type == "" || len(e.Capacites) == 0 || e.Adresse == "" {
+				t.Errorf("équipement incomplet : %+v", e)
+			}
+			if e.Protocole == z2m.Protocole && !strings.HasPrefix(e.Adresse, "sim_") {
+				t.Errorf("%s : équipement zigbee2mqtt non simulé %s", c.dossier, e.Adresse)
+			}
+		}
+		for p, n := range c.protocoles {
+			if protos[p] != n {
+				t.Errorf("%s : %d équipements %s, attendu %d", c.dossier, protos[p], p, n)
+			}
+		}
+		if len(cfg.Fichiers) != 2 || cfg.Fichiers[0].Nom != FichierPieces || len(cfg.Empreinte) != 64 {
+			t.Errorf("fichiers %v, empreinte %q", cfg.Fichiers, cfg.Empreinte)
+		}
+	}
+}
+
+// AD-10 : l'adresse se lit par la clé du protocole enregistré et se valide
+// par sa fonction ; une même adresse peut servir à deux protocoles.
+func TestRegistreDesProtocoles(t *testing.T) {
+	EnregistrerProtocole(Protocole{Nom: "essai", CleAdresse: "code", Valider: func(s string) error {
+		if !strings.HasPrefix(s, "e-") {
+			return errors.New("préfixe e- attendu")
+		}
+		return nil
+	}})
+	t.Cleanup(func() {
+		muProtocoles.Lock()
+		delete(protocoles, "essai")
+		muProtocoles.Unlock()
+	})
+	eq := "equipements:\n  - id: " + idLampe + "\n    nom: Lampe\n    pieceId: " + idSalon + "\n    type: prise\n    protocole: essai\n    adresse: { code: e-1 }\n" +
+		"  - id: " + idAutre + "\n    nom: Autre\n    pieceId: " + idSalon + "\n    type: prise\n    protocole: zigbee2mqtt\n    adresse: { nom: e-1 }\n"
+	cfg, err := Charger(ecrire(t, piecesOK, eq))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(cfg.Pieces) != 2 || len(cfg.Equipements) != 5 {
-		t.Fatalf("attendu 2 pièces et 5 équipements, obtenu %d et %d", len(cfg.Pieces), len(cfg.Equipements))
+	if cfg.Equipements[0].Adresse != "e-1" || cfg.Equipements[0].Protocole != "essai" {
+		t.Fatalf("équipement %+v", cfg.Equipements[0])
 	}
-	for _, e := range cfg.Equipements {
-		if !modele.EstUUID(e.ID) || e.Nom == "" || !modele.EstUUID(e.PieceID) || e.Type == "" || len(e.Capacites) == 0 {
-			t.Errorf("équipement incomplet : %+v", e)
+	for nom, c := range map[string]struct{ eq, message string }{
+		"valeur refusée":  {strings.Replace(eq, "code: e-1", "code: x", 1), "adresse.code \"x\" invalide : préfixe e- attendu"},
+		"mauvaise clé":    {strings.Replace(eq, "code: e-1", "nom: e-1", 1), "adresse.code absente"},
+		"deux clés":       {strings.Replace(eq, "code: e-1", "code: e-1, nom: e-2", 1), "seule la clé \"code\""},
+		"protocole liste": {strings.Replace(eq, "protocole: essai", "protocole: zwave", 1), "deconz, essai, zigbee2mqtt"},
+	} {
+		_, err := Charger(ecrire(t, piecesOK, c.eq))
+		if err == nil || !strings.Contains(err.Error(), c.message) {
+			t.Errorf("%s : %v, attendu %q", nom, err, c.message)
 		}
-	}
-	if len(cfg.Fichiers) != 2 || cfg.Fichiers[0].Nom != FichierPieces || len(cfg.Empreinte) != 64 {
-		t.Errorf("fichiers %v, empreinte %q", cfg.Fichiers, cfg.Empreinte)
 	}
 }
 
