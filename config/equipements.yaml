@@ -71,6 +71,7 @@ equipements:
     type: lumiere
     protocole: deconz
     adresse: { uniqueid: "00:17:88:01:09:42:66:70-0b" }
+    murale: true
   - id: 01a29939-220e-7f01-9d6a-2d4286e38b55
     alias: climat-chambre-nous
     nom: Temp+H Chambre Nous
