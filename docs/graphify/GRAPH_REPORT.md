@@ -1,7 +1,7 @@
 # Graph Report - NestorIA  (2026-12-22)
 
 ## Corpus Check
-- 108 files · ~111,420 words
+- 108 files · ~111,486 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 42 file(s) not represented in the graph (top: .bru 34, (none) 4, .toml 2)
 - WARNING: 42 of 187 files seen (22%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
@@ -12,7 +12,7 @@
 - Token cost: 415,041 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `2ec98ecc`
+- Built from commit: `bbac74e9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
