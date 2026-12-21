@@ -18,9 +18,9 @@ __pycache__/
 tests/bruno/contrat/folder.bru
 tests/bruno/environments/raspberry.bru
 tests/bruno/equipements/folder.bru
-docs/graphify-out/.graphify_python
-docs/graphify-out/.graphify_root
-docs/graphify-out/.graphify_uncached.txt
-docs/graphify-out/cache/
-docs/graphify-out/.graphify_*
-docs/graphify-out/????-??-??/
+docs/graphify/.graphify_python
+docs/graphify/.graphify_root
+docs/graphify/.graphify_uncached.txt
+docs/graphify/cache/
+docs/graphify/.graphify_*
+docs/graphify/????-??-??/

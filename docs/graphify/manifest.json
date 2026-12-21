@@ -343,16 +343,16 @@
     "semantic_hash": "29af6b5d396d594a3f385511a91dc050"
   },
   "AGENTS.md": {
-    "mtime": 1797874678.6640556,
-    "seen": 1797875564.0608265,
-    "ast_hash": "aed7bc2449ced442896bd52ce9543e31",
-    "semantic_hash": "aed7bc2449ced442896bd52ce9543e31"
+    "mtime": 1797876690.647243,
+    "seen": 1797877033.9855778,
+    "ast_hash": "82d1322721162db11466ab907da2557d",
+    "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1797874678.668599,
-    "seen": 1797875564.0608265,
-    "ast_hash": "0eca13d87127c47f90dbcdec50574b65",
-    "semantic_hash": "0eca13d87127c47f90dbcdec50574b65"
+    "mtime": 1797876690.600143,
+    "seen": 1797877033.9855778,
+    "ast_hash": "76708d6e52ac15f3744f6ac21b2e27a1",
+    "semantic_hash": ""
   },
   "README.md": {
     "mtime": 1797720727.7462263,
@@ -595,6 +595,24 @@
     "ast_hash": "b11ae8175a5b62e9d82607726bd673f3",
     "semantic_hash": "b11ae8175a5b62e9d82607726bd673f3",
     "ast_empty": true
+  },
+  "docs/.archify/analyse-code.config.json": {
+    "mtime": 1797876858.794219,
+    "seen": 1797877033.98458,
+    "ast_hash": "46cf4a505bf813c0ce52d7d5ca750697",
+    "semantic_hash": ""
+  },
+  "docs/.archify/architecture-hub-20261221-184900/architecture-hub.html": {
+    "mtime": 1797875696.9649394,
+    "seen": 1797877033.9855778,
+    "ast_hash": "edfb812cf972bc72cc28c8568f70db9e",
+    "semantic_hash": ""
+  },
+  "docs/.archify/erd-modele-20261221-184900/erd-modele.html": {
+    "mtime": 1797875708.5009828,
+    "seen": 1797877033.9855778,
+    "ast_hash": "5525f37a62392b7a30aa732a052cf69e",
+    "semantic_hash": ""
   },
   "tests/playwright/package-lock.json": {
     "mtime": 1797717014.36698,
