@@ -1,0 +1,62 @@
+# Règles BMAD de l'équipe (versionnées) : Graphify et Archify dans le travail des stories.
+# Fusion : voir _bmad/custom/.gitignore (seuls les *.user.toml sont personnels).
+# Procédure détaillée et commandes : AGENTS.md, section « Diagrammes et analyse de code ».
+
+# 1. Faits gardés en contexte pour tous les agents qui conçoivent, construisent ou relisent.
+[[rules]]
+id = "graphify-archify-contexte"
+match = ["bmad-build", "bmad-build-auto", "bmad-code-review"]
+surface = "workflow"
+
+[rules.workflow]
+persistent_facts = [
+  "Graphify : avant la première recherche ou lecture de code, interrogez le graphe (`GRAPHIFY_OUT=docs/graphify graphify query|callers|importers|def …`). Après toute modification de code, lancez `GRAPHIFY_OUT=docs/graphify graphify update .` et versionnez `docs/graphify/`. Recopiez cette règle dans le prompt de tout sous-agent qui explore ou implémente, y compris celui de l'implémentation.",
+  "Archify : la conception validée par VinZ & Caro est dans `docs/.archify/architecture-hub/candidate.json` (architecture du hub) et `docs/.archify/erd-modele/candidate.json` (modèle de données), avec `docs/hub/` et `docs/architecture/`. Une divergence entre le code et ces diagrammes est un delta de conception : ne la corrigez pas seule ni en modifiant le diagramme pour faire passer le contrôle. Signalez-la, faites un REPLAN avec Sofia, obtenez la validation de VinZ & Caro, puis seulement mettez le diagramme à jour (`meta.repository.revision`).",
+]
+
+[[rules]]
+id = "graphify-archify-agents"
+match = ["bmad-agent-dev", "bmad-agent-architect"]
+surface = "agent"
+
+[rules.agent]
+persistent_facts = [
+  "Graphify : avant la première recherche ou lecture de code, interrogez le graphe (`GRAPHIFY_OUT=docs/graphify graphify query|callers|importers|def …`). Recopiez cette règle dans le prompt de tout sous-agent qui explore le code.",
+  "Archify : la conception validée est dans `docs/.archify/architecture-hub/candidate.json` et `docs/.archify/erd-modele/candidate.json`. Pour une arch-epic, partez de ces diagrammes et du graphe, et proposez leur mise à jour dans le document de conception soumis à VinZ & Caro ; ne les modifiez qu'une fois la conception validée.",
+]
+
+# 2. Étape de revue : contrôle de conception exécuté à chaque story (build, build-auto, code-review).
+[[rules]]
+id = "controle-conception"
+match = ["bmad-build", "bmad-build-auto", "bmad-code-review"]
+surface = "workflow"
+
+[[rules.workflow.quick_lenses]]
+id = "ecart-conception"
+name = "Écart de conception (Graphify + Archify)"
+instruction = """
+Exécutez vous-même ce contrôle, sans sous-agent. Il lit le dépôt et n'écrit que `docs/graphify/` et un dossier temporaire.
+
+Ignorez-le, en le disant, si le diff `{diff_file}` ne touche que de la documentation ou `_bmad-output/` (aucun fichier sous `composants/`, `config/`, `deploy/`, `tests/`).
+
+1. Graphe : lancez `GRAPHIFY_OUT=docs/graphify graphify update .`. Pour les fonctions et types modifiés par le diff, lancez `graphify callers` et `graphify importers` et notez les appelants hors du diff.
+2. Écart au diagramme d'architecture (Go dans le PATH) : lancez, depuis la racine du dépôt, `node .claude/skills/archify/bin/archify.mjs code-analysis check composants/hub --language go --ir docs/.archify/architecture-hub/candidate.json --fail-on error --out "$(mktemp -d)" --json`. Relevez `counts.error`, `diagram.undeclaredEdges` et `diagram.unmappedModules`. Lancez la même commande sur la révision de base (`git worktree add --detach "$(mktemp -d)/base" <baseline_revision du plan>`, puis `git worktree remove --force` ensuite) et comparez : seuls les écarts nouveaux par rapport à la base comptent.
+3. Modèle de données : si le diff touche `composants/hub/internal/modele`, `config/` ou le schéma, comparez-le à `docs/.archify/erd-modele/candidate.json` et à `docs/hub/modele-donnees.md`.
+
+Rendez une liste Markdown de constats : chaque arête non déclarée nouvelle, chaque module nouveau non cartographié, chaque erreur nouvelle, chaque écart avec le modèle de données, chaque appelant hors diff à vérifier. Un constat de conception n'est pas un défaut de code : il se règle par un REPLAN avec Sofia et la validation de VinZ & Caro, jamais en éditant le diagramme pour faire passer le contrôle. S'il n'y a aucun écart, écrivez « aucun écart de conception » avec les chiffres avant et après. Consignez le résultat en trois lignes dans une section `## Vérification de conception` de `{plan_file}` lorsqu'il existe.
+"""
+
+[[rules.workflow.thorough_lenses]]
+id = "ecart-conception"
+name = "Écart de conception (Graphify + Archify)"
+instruction = """
+Exécutez vous-même ce contrôle, sans sous-agent. Il lit le dépôt et n'écrit que `docs/graphify/` et un dossier temporaire.
+
+Ignorez-le, en le disant, si le diff `{diff_file}` ne touche que de la documentation ou `_bmad-output/` (aucun fichier sous `composants/`, `config/`, `deploy/`, `tests/`).
+
+1. Graphe : lancez `GRAPHIFY_OUT=docs/graphify graphify update .`. Pour les fonctions et types modifiés par le diff, lancez `graphify callers` et `graphify importers` et notez les appelants hors du diff.
+2. Écart au diagramme d'architecture (Go dans le PATH) : lancez, depuis la racine du dépôt, `node .claude/skills/archify/bin/archify.mjs code-analysis check composants/hub --language go --ir docs/.archify/architecture-hub/candidate.json --fail-on error --out "$(mktemp -d)" --json`. Relevez `counts.error`, `diagram.undeclaredEdges` et `diagram.unmappedModules`. Lancez la même commande sur la révision de base (`git worktree add --detach "$(mktemp -d)/base" <baseline_revision du plan>`, puis `git worktree remove --force` ensuite) et comparez : seuls les écarts nouveaux par rapport à la base comptent.
+3. Modèle de données : si le diff touche `composants/hub/internal/modele`, `config/` ou le schéma, comparez-le à `docs/.archify/erd-modele/candidate.json` et à `docs/hub/modele-donnees.md`.
+
+Rendez une liste Markdown de constats : chaque arête non déclarée nouvelle, chaque module nouveau non cartographié, chaque erreur nouvelle, chaque écart avec le modèle de données, chaque appelant hors diff à vérifier. Un constat de conception n'est pas un défaut de code : il se règle par un REPLAN avec Sofia et la validation de VinZ & Caro, jamais en éditant le diagramme pour faire passer le contrôle. S'il n'y a aucun écart, écrivez « aucun écart de conception » avec les chiffres avant et après. Consignez le résultat en trois lignes dans une section `## Vérification de conception` de `{plan_file}` lorsqu'il existe.
+"""
