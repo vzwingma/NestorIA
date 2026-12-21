@@ -2,14 +2,14 @@
   "schema_version": 1,
   "repository": {
     "revision": null,
-    "baseRevision": "264243656d60a7821ecb7fde4c5f925b6deaef38",
+    "baseRevision": "0a11ef362e51e68cc500efe51e9479caa0581a4a",
     "sourceKind": "working-tree",
     "root": "composants/hub",
     "url": "https://github.com/vzwingma/NestorIA.git",
     "language": "go",
     "adapter": "go-parser@1.26.12",
     "adapterRevision": 7,
-    "snapshotId": "653a83ef985616d6a7cbd87368d977a8c573237e7c2cf34f075da0d36e5c5879"
+    "snapshotId": "677fb32c28497a269b585babcba626855b9c33f90b07bd089f109192364c76c1"
   },
   "rules": [
     "coupling/import-cycle",
@@ -22,7 +22,7 @@
   "summary": {
     "errors": 0,
     "warnings": 0,
-    "info": 7,
+    "info": 8,
     "suppressed": 0
   },
   "analysis": {
@@ -86,7 +86,7 @@
       ]
     },
     "coverage": {
-      "files": 17,
+      "files": 18,
       "excludedRoles": [
         "generated",
         "test"
@@ -96,17 +96,17 @@
   },
   "diagnostics": [
     {
-      "id": "COMP-08be0d28bbac",
+      "id": "COMP-f3a49bfcfe3d",
       "code": "complexity/function",
       "dimension": "complexity",
       "severity": "info",
       "confidence": 1,
-      "message": "Charger in internal/config/config.go has cyclomatic complexity 17 (76 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "message": "lancer in cmd/nestor-ia-hub/main.go has cyclomatic complexity 17 (57 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
       "subject": {
-        "file": "internal/config/config.go",
-        "function": "Charger",
-        "line": 127,
-        "endLine": 202
+        "file": "cmd/nestor-ia-hub/main.go",
+        "function": "lancer",
+        "line": 123,
+        "endLine": 179
       },
       "evidence": {
         "threshold": {
@@ -125,8 +125,58 @@
         },
         "complexity": 17,
         "nesting": 2,
+        "deepestLine": 130,
+        "length": 57
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cmd/nestor-ia-hub/main.go"
+        ],
+        "lines": [
+          123,
+          179
+        ],
+        "sha256": "3d3c30d5a0317fa172cf06a73271a56503734ad8814fdfd4c06437ff8cee29b1"
+      }
+    },
+    {
+      "id": "COMP-08be0d28bbac",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "Charger in internal/config/config.go has cyclomatic complexity 19 (83 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/config/config.go",
+        "function": "Charger",
+        "line": 127,
+        "endLine": 209
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 19,
+        "nesting": 2,
         "deepestLine": 144,
-        "length": 76
+        "length": 83
       },
       "supportedFixes": [
         "start at the deepest nested block: extract it into a named helper with its own tests",
@@ -140,9 +190,9 @@
         ],
         "lines": [
           127,
-          202
+          209
         ],
-        "sha256": "fac741dfcc08219387e631b426e97687bce595e4493fd921850ade8eee0b0945"
+        "sha256": "59ffe1b7d833c6447187088b722fab6d8868b198cb8a405680c97c6d7e357e49"
       }
     },
     {
@@ -155,8 +205,8 @@
       "subject": {
         "file": "internal/deconz/deconz.go",
         "function": "*Adaptateur.Commander",
-        "line": 456,
-        "endLine": 522
+        "line": 460,
+        "endLine": 526
       },
       "evidence": {
         "threshold": {
@@ -175,7 +225,7 @@
         },
         "complexity": 16,
         "nesting": 2,
-        "deepestLine": 490,
+        "deepestLine": 494,
         "length": 67
       },
       "supportedFixes": [
@@ -189,10 +239,10 @@
           "internal/deconz/deconz.go"
         ],
         "lines": [
-          456,
-          522
+          460,
+          526
         ],
-        "sha256": "75b8611e84e86530ac5e0f145ad0ca2b1608e2ce2308f12dad16a2ba5f87fbba"
+        "sha256": "c5047aab549dfe69e0760630d357a4dcff912b1bc2c928a4590c5375ed247b05"
       }
     },
     {
@@ -201,12 +251,12 @@
       "dimension": "complexity",
       "severity": "info",
       "confidence": 1,
-      "message": "*Adaptateur.relire in internal/deconz/deconz.go has cyclomatic complexity 16 (64 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "message": "*Adaptateur.relire in internal/deconz/deconz.go has cyclomatic complexity 16 (65 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
       "subject": {
         "file": "internal/deconz/deconz.go",
         "function": "*Adaptateur.relire",
-        "line": 247,
-        "endLine": 310
+        "line": 248,
+        "endLine": 312
       },
       "evidence": {
         "threshold": {
@@ -225,8 +275,8 @@
         },
         "complexity": 16,
         "nesting": 4,
-        "deepestLine": 279,
-        "length": 64
+        "deepestLine": 281,
+        "length": 65
       },
       "supportedFixes": [
         "start at the deepest nested block: extract it into a named helper with its own tests",
@@ -239,10 +289,10 @@
           "internal/deconz/deconz.go"
         ],
         "lines": [
-          247,
-          310
+          248,
+          312
         ],
-        "sha256": "97a114077a7ba74c5cb18eca879568257c37ccefb566c914b3dd811f9d1ed249"
+        "sha256": "9ba50ff281ec1e2c7cb51e04c40fefb9f1497791025e56f9b83b8cb16aa270ef"
       }
     },
     {
@@ -255,8 +305,8 @@
       "subject": {
         "file": "internal/simulateur/simulateur.go",
         "function": "*Simulateur.appliquer",
-        "line": 186,
-        "endLine": 220
+        "line": 190,
+        "endLine": 224
       },
       "evidence": {
         "threshold": {
@@ -275,7 +325,7 @@
         },
         "complexity": 16,
         "nesting": 4,
-        "deepestLine": 194,
+        "deepestLine": 198,
         "length": 35
       },
       "supportedFixes": [
@@ -289,8 +339,8 @@
           "internal/simulateur/simulateur.go"
         ],
         "lines": [
-          186,
-          220
+          190,
+          224
         ],
         "sha256": "752c44fbf7aed5aa91f33c8a33bd945cbb2a826ce6635daaa4272ed880d97c0d"
       }
@@ -378,17 +428,17 @@
         "imports": [
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 32,
+            "line": 33,
             "to": "internal/deconz/client.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 32,
+            "line": 33,
             "to": "internal/deconz/conversion.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 32,
+            "line": 33,
             "to": "internal/deconz/deconz.go"
           },
           {
@@ -423,7 +473,7 @@
           "internal/deconz/conversion.go",
           "internal/deconz/deconz.go"
         ],
-        "sha256": "62fcd5daccb58606fc7fb7a8690aba69bc9cb0847c1e535621e570b385183ede"
+        "sha256": "cfdcfcf3ca7f2a0bc64c1a3bbc99b43c055d58f91defe2bd7a415c7f1f7caf8b"
       }
     },
     {
@@ -469,32 +519,32 @@
         "imports": [
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 35,
+            "line": 36,
             "to": "internal/modele/modele.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 35,
+            "line": 36,
             "to": "internal/modele/pilotage.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 35,
+            "line": 36,
             "to": "internal/modele/valeur.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 22,
+            "line": 24,
             "to": "internal/modele/modele.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 22,
+            "line": 24,
             "to": "internal/modele/pilotage.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 22,
+            "line": 24,
             "to": "internal/modele/valeur.go"
           },
           {
@@ -610,7 +660,7 @@
           "internal/simulateur/simulateur.go",
           "internal/z2m/z2m.go"
         ],
-        "sha256": "9d23f510dfe53eca8ff16bcdcb429548a56106fc958a3d2b3d81a0990923d855"
+        "sha256": "e8e4403f00ce8295d3485142912fc29369d9d808712367b32ac33f8799f016e4"
       }
     }
   ]

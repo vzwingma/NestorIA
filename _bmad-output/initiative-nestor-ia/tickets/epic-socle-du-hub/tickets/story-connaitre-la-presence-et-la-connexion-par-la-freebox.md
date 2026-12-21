@@ -17,19 +17,20 @@ risk: medium
 
 ## Description
 
-Le hub reprend les scripts Freebox_login, Freebox_LAN_statuts, Freebox_statut et Devices_Telephones : présence Présents / Absents d'après les téléphones, connexion internet, statut de la TV, alertes, état conservé au redémarrage. Les alertes créées ici servent à la story 4. Étape humaine : valider l'autorisation du hub sur l'écran de la Freebox et déclarer les téléphones.
+Le hub reprend les scripts Freebox_login, Freebox_LAN_statuts, Freebox_statut et Devices_Telephones : présence Présents / Absents d'après les téléphones, connexion internet, statut du Player Freebox, alertes, état conservé au redémarrage. Conception : arch-epic, section Story 3 (AD-23 à AD-31). Les alertes créées ici servent à la story 4. Étape humaine : valider l'autorisation du hub sur l'écran de la Freebox et déclarer les téléphones.
 
 ## Requirements
 
 - **E01-REQ-16 — Autorisation Freebox :** WHEN un administrateur valide l'autorisation sur la Freebox, le hub shall conserver le jeton d'application dans un fichier chiffré.
-- **E01-REQ-17 — Départ :** WHEN la Freebox ne voit plus aucun téléphone déclaré connecté au Wi-Fi, le hub shall passer la présence à Absents sous 30 s.
+- **E01-REQ-17 — Départ :** WHEN la Freebox ne voit plus aucun téléphone déclaré connecté au Wi-Fi, le hub shall passer la présence à Absents sous 30 s. Le délai part du moment où la Freebox constate le départ (AD-23).
 - **E01-REQ-18 — Retour :** WHEN un téléphone déclaré réapparaît sur le réseau, le hub shall passer la présence à Présents.
 - **E01-REQ-19 — Connexion internet :** IF la Freebox signale une perte de la connexion internet, THEN le hub shall ouvrir une alerte.
-- **E01-REQ-20 — TV joignable :** Le hub shall publier le statut joignable ou injoignable de la TV, sans ouvrir d'alerte.
+- **E01-REQ-20 — Player joignable :** Le hub shall publier le statut joignable ou injoignable du Player Freebox, sans ouvrir d'alerte.
 - **E01-REQ-21 — Freebox muette :** IF l'API de la Freebox ne répond plus, THEN le hub shall conserver la dernière présence connue.
 - **E01-REQ-22 — Alerte Freebox muette :** IF l'API de la Freebox ne répond plus, THEN le hub shall ouvrir une alerte.
+- **E01-REQ-22 — Autorisation refusée :** IF le jeton d'application est absent, illisible, refusé ou révoqué, THEN le hub shall ouvrir une alerte d'autorisation à la place de l'alerte Freebox muette (AD-26, AD-28).
 - **E01-REQ-23 — Redémarrage :** WHEN le hub redémarre, le hub shall restaurer la présence et les états connus sans envoyer de commande aux équipements.
-- **E01-REQ-49 — Mesures techniques :** Le hub shall publier la Freebox et la TV comme mesures techniques, d'état normale, dégradée ou injoignable, distinctes des équipements.
+- **E01-REQ-49 — Mesures techniques :** Le hub shall publier la Freebox et le Player Freebox comme mesures techniques, d'état normale, dégradée ou injoignable, distinctes des équipements.
 - **E01-REQ-50 — Statuts :** Le hub shall publier la présence comme statut calculé, distinct des équipements.
 - **E01-REQ-54 — Horloge non synchronisée :** IF l'horloge du Raspberry Pi n'est pas synchronisée au démarrage, THEN le hub shall ouvrir une alerte.
 - **E01-REQ-24 — Fin d'alerte :** WHEN la condition d'une alerte disparaît, le hub shall passer l'alerte à résolue.
@@ -47,10 +48,11 @@ Le hub reprend les scripts Freebox_login, Freebox_LAN_statuts, Freebox_statut et
 | --- | --- | --- | --- |
 | E01-REQ-16 | Autorisation validée sur la Freebox | Jeton présent, illisible en clair dans le fichier | Manuel + test |
 | E01-REQ-17, 18 | Liste LAN simulée : dernier téléphone déconnecté puis revenu | Absents sous 30 s, puis Présents | Test sur fausse Freebox |
-| E01-REQ-49, 50 | Lecture de l'API | Freebox et TV en mesures techniques, présence en statut, aucune dans les équipements | Test de contrat |
+| E01-REQ-49, 50 | Lecture de l'API | Freebox et Player en mesures techniques, présence en statut, aucune dans les équipements | Test de contrat |
 | E01-REQ-54 | Démarrage avec horloge non synchronisée | Alerte ouverte | Test |
 | E01-REQ-19, 24 | Connexion internet coupée puis rétablie | Alerte ouverte une seule fois, puis résolue | Test sur fausse Freebox |
-| E01-REQ-20 | TV éteinte | Statut « injoignable », aucune alerte | Test |
+| E01-REQ-20 | Player éteint | Statut « injoignable », aucune alerte | Test |
+| E01-REQ-22 | Jeton refusé par la Freebox | Alerte « non autorisée » seule, nouvel essai 5 min plus tard | Test sur fausse Freebox |
 | E01-REQ-21, 22 | Freebox sans réponse | Présence conservée ; alerte ouverte | Test négatif |
 | E01-REQ-23 | Redémarrage en Absents | Absents restauré ; aucun message vers les équipements | Test d'intégration |
 
@@ -66,3 +68,4 @@ Verify: le téléphone d'un administrateur quitte le Wi-Fi : Absents sous 30 s ;
 
 - Decision: 2026-12-19 (revue du PRD, OQ-11) — passage en Absents sous 30 s sur le statut de connexion Freebox, sans bouton manuel ; Freebox injoignable : la présence ne change pas.
 - La relecture de la phase après l'horloge synchronisée relève d'E03 (OQ-15).
+- Decision: 2026-12-21 (VinZ & Caro) — conception validée (AD-23 à AD-31) ; le Player Freebox remplace la TV ; pas de répéteur Wi-Fi.

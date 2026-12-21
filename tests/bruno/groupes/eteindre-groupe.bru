@@ -1,0 +1,23 @@
+meta {
+  name: Éteindre un groupe
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/groupes/{{groupe}}/commandes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  { "capacite": "marche", "valeur": false }
+}
+
+assert {
+  res.status: eq 200
+}

@@ -204,7 +204,7 @@ func demarrer() (func(), error) {
 		}
 		emetteur = &jeton.Emetteur{HubID: "hub-test", Cle: cle}
 		jl, _ := journal.Ouvrir("", 1000)
-		srv := &api.Serveur{Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
+		srv := &api.Serveur{Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
 		ts := httptest.NewServer(srv.Handler())
 		arrets = append(arrets, ts.Close)
 		baseURL = ts.URL
