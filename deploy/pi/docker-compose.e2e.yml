@@ -23,6 +23,8 @@ services:
       NESTOR_IA_DECONZ_URL: http://deconz:9102
       NESTOR_IA_DECONZ_CLE: cle-e2e
       NESTOR_IA_FREEBOX_URL: http://freebox:9103
+      # Un relevé par seconde au lieu de 10 s (AD-24) : tests plus rapides.
+      NESTOR_IA_FREEBOX_PERIODE: 1s
       # Clé nulle, propre aux tests.
       NESTOR_IA_CHIFFREMENT_CLE: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       NESTOR_IA_TELEPHONES: aa:bb:cc:00:00:01
