@@ -18,10 +18,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/presence"
 )
 
 // enTeteContentType est l'en-tête HTTP du type de contenu des réponses.
@@ -40,6 +42,12 @@ type Pilote interface {
 	HorsInventaire() []modele.Inconnu
 }
 
+// Surveillance donne la présence et les mesures techniques (presence.Moniteur).
+type Surveillance interface {
+	Statuts() []presence.Statut
+	Mesures() []presence.Mesure
+}
+
 // Serveur de l'API locale.
 type Serveur struct {
 	Config      *config.Config
@@ -51,6 +59,8 @@ type Serveur struct {
 	Journal     *journal.Journal
 	Log         *slog.Logger
 	Version     string
+	Maison      Surveillance
+	Alertes     *alertes.Registre
 }
 
 // Route de l'API : méthode, chemin au format OpenAPI et ServeMux.
@@ -73,6 +83,9 @@ func (s *Serveur) Routes() []Route {
 		{"GET", "/api/v1/groupes", s.listerGroupes},
 		{"GET", "/api/v1/groupes/{id}", s.lireGroupe},
 		{"POST", "/api/v1/groupes/{id}/commandes", s.commanderGroupe},
+		{"GET", "/api/v1/statuts", s.listerStatuts},
+		{"GET", "/api/v1/mesures-techniques", s.listerMesuresTechniques},
+		{"GET", "/api/v1/alertes", s.listerAlertes},
 		{"GET", "/api/v1/configuration", s.lireConfiguration},
 		{"GET", "/api/v1/journal", s.lireJournal},
 		{"GET", "/api/v1/openapi.yaml", s.lireOpenAPI},

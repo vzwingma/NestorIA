@@ -1,0 +1,23 @@
+meta {
+  name: Lister les alertes
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/alertes?limite=20
+  body: none
+  auth: bearer
+}
+
+params:query {
+  limite: 20
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 200
+}
