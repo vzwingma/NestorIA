@@ -289,7 +289,8 @@ func servirJusquALArret(ctx context.Context, hs *http.Server, l net.Listener, at
 	case <-ctx.Done():
 	}
 	log.Info("arrêt demandé : fin des requêtes en cours")
-	c, annuler := context.WithTimeout(context.Background(), attente)
+	// ctx est déjà annulé ici : le délai de grâce ne doit pas en hériter.
+	c, annuler := context.WithTimeout(context.WithoutCancel(ctx), attente)
 	defer annuler()
 	if err := hs.Shutdown(c); err != nil {
 		log.Warn("requêtes encore ouvertes à l'arrêt", "erreur", err)

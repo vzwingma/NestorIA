@@ -1,18 +1,18 @@
 # Graph Report - nestoria  (2026-12-21)
 
 ## Corpus Check
-- 143 files · ~105,404 words
+- 143 files · ~105,420 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 42 file(s) not represented in the graph (top: .bru 34, (none) 4, .toml 2)
 - WARNING: 42 of 185 files seen (23%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 1317 nodes · 3994 edges · 64 communities (59 shown, 5 thin omitted)
+- 1317 nodes · 3987 edges · 64 communities (59 shown, 5 thin omitted)
 - Extraction: 85% EXTRACTED · 15% INFERRED · 0% AMBIGUOUS · INFERRED: 596 edges (avg confidence: 0.84)
 - Token cost: 415,041 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `165a4547`
+- Built from commit: `8a4dfd2d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -29,7 +29,7 @@
 - mesure_latence_domoticz.py
 - with
 - updates
-- time.Time
+- Adaptateur
 - overrides
 - Journal
 - Equipement
@@ -37,13 +37,13 @@
 - hub
 - Story 3 : Connaître la présence et la connexion par la Freebox
 - steps
-- context.Context
+- Capacite
 - Déploiement du hub sur le Raspberry Pi
 - hub.yml
 - testing.T
 - equipements
-- E05 : Accès distant sécurisé
-- Client
+- E03 : Scénarios, mode et présence
+- context.Context
 - environment
 - client
 - deconz/deconz_test.go
@@ -66,7 +66,7 @@
 - parcours.sh
 - github.com/vzwingma/NestorIA/composants/hub
 - Registre
-- demarrerSurveillance
+- log/slog.Logger
 - integration/groupes_test.go
 - time.Time
 - story-connaitre-la-presence-et-la-connexion-par-la-freebox-plan.md
@@ -76,7 +76,7 @@
 - services
 - freebox
 - tests
-- Diffuser
+- pilotage/groupe.go
 - mesures
 - mesures
 - hub
@@ -96,14 +96,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `Vérification de conception` --references--> `Diffuser()`  [INFERRED]
   _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-piloter-des-groupes-natifs-plan.md → composants/hub/internal/pilotage/groupe.go
+- `Code Map` --references--> `drapeaux()`  [INFERRED]
+  _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-fiabiliser-le-pilotage-local-du-hub-plan.md → composants/hub/cmd/nestor-ia-hub/main.go
+- `Code Map` --references--> `servir()`  [INFERRED]
+  _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-fiabiliser-le-pilotage-local-du-hub-plan.md → composants/hub/cmd/nestor-ia-hub/main.go
 - `AD-9 : Faux deCONZ dans le simulateur` --references--> `Faux`  [INFERRED]
   _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/arch-epic-socle-du-hub/arch-epic-socle-du-hub.md → composants/hub/internal/deconz/faux/faux.go
 - `Code Map` --references--> `Ouvrir()`  [INFERRED]
   _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-fiabiliser-le-pilotage-local-du-hub-plan.md → composants/hub/internal/journal/journal.go
-- `Code Map` --references--> `verifierIdentite()`  [INFERRED]
-  _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-piloter-des-groupes-natifs-plan.md → composants/hub/internal/config/config.go
-- `Code Map` --references--> `drapeaux()`  [INFERRED]
-  _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-fiabiliser-le-pilotage-local-du-hub-plan.md → composants/hub/cmd/nestor-ia-hub/main.go
 
 ## Import Cycles
 - None detected.
@@ -165,7 +165,7 @@ Nodes (27): with, build-args, cache, cache-dependency-path, check-latest, contex
 Cohesion: 0.08
 Nodes (24): update-types, prefix, update-types, update-types, actions-mineures, docker-mineures, go-mineures, npm-mineures (+16 more)
 
-### Community 12 - "time.Time"
+### Community 12 - "Adaptateur"
 Cohesion: 0.16
 Nodes (10): adresseDe(), concerne(), joignable(), rattachee(), TestRattachement(), numero(), surveiller(), Adaptateur (+2 more)
 
@@ -197,7 +197,7 @@ Nodes (8): Alerte, Freebox OS, OQ-11 : Présence fiable, Présence (Présents / 
 Cohesion: 0.18
 Nodes (16): steps, HUB, NESTOR_IA_BIN_TESTS, PILE, SIM, SONAR_TOKEN, steps, steps (+8 more)
 
-### Community 20 - "context.Context"
+### Community 20 - "Capacite"
 Cohesion: 0.20
 Nodes (13): vueEquipement, satisfait(), versDeconz(), versLuminosite(), copie(), TestNormaliserValeur(), NormaliserValeur(), piloteLent (+5 more)
 
@@ -217,11 +217,11 @@ Nodes (37): Pilote, Review Triage Log, executer(), main(), adresseLibre(), confi
 Cohesion: 0.17
 Nodes (11): nom, uniqueid, equipements, adresse, alias, id, murale, nom (+3 more)
 
-### Community 25 - "E05 : Accès distant sécurisé"
+### Community 25 - "E03 : Scénarios, mode et présence"
 Cohesion: 0.23
 Nodes (12): CAP-10 : Messagerie Signal, CAP-4 : Scénarios et règles, CAP-9 : Assistant IA, E03 : Scénarios, mode et présence, E09 : Assistant IA, E10 : Suggestions et anticipation, E11 : Signal, Mode du domicile (Normal / Été / Vacances) (+4 more)
 
-### Community 26 - "Client"
+### Community 26 - "context.Context"
 Cohesion: 0.19
 Nodes (9): code(), Nouveau(), TestAutorisationEtReleve(), TestCertificats(), ValiderURL(), Source, source, Acces (+1 more)
 
@@ -297,7 +297,7 @@ Nodes (17): emetteur(), revOK(), signer(), TestCleFichier(), TestEmettreRefuse()
 Cohesion: 0.29
 Nodes (10): Alerte, Cible, Registre, meme(), Nouveau(), TestElagage(), TestUneAlerteParCondition(), Surveiller() (+2 more)
 
-### Community 51 - "demarrerSurveillance"
+### Community 51 - "log/slog.Logger"
 Cohesion: 0.16
 Nodes (19): demarrerPasserelles(), servir(), servirJusquALArret(), configurerFreebox(), demarrerSurveillance(), enregistrerEtats(), etatsConserves(), lireTelephones() (+11 more)
 
@@ -337,7 +337,7 @@ Nodes (7): cap_drop, command, image, networks, read_only, security_opt, freebox
 Cohesion: 0.29
 Nodes (7): tests, command, depends_on, image, networks, volumes, working_dir
 
-### Community 62 - "Diffuser"
+### Community 62 - "pilotage/groupe.go"
 Cohesion: 0.52
 Nodes (6): Diffuser(), Ordres(), TestOrdres(), Commandeur, Ordre, Resultat
 
@@ -354,7 +354,7 @@ Cohesion: 0.50
 Nodes (4): depends_on, image, ports, hub
 
 ## Knowledge Gaps
-- **7 isolated node(s):** `github.com/vzwingma/NestorIA/composants/hub`, `Box Tydom (Delta Dore)`, `UJ-5 : Panne d'un équipement`, `Rust (alternative écartée)`, `OQ-10 : Identité hors ligne` (+2 more)
+- **7 isolated node(s):** `github.com/vzwingma/NestorIA/composants/hub`, `Box Tydom (Delta Dore)`, `UJ-5 : Panne d'un équipement`, `OQ-10 : Identité hors ligne`, `Rust (alternative écartée)` (+2 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 302 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -362,16 +362,16 @@ Nodes (4): depends_on, image, ports, hub
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Plan de build de la story 5 : équipements Zigbee par deCONZ` connect `API locale du hub` to `harnais_test.go`, `Equipement`, `Déploiement du hub sur le Raspberry Pi`, `Conception technique de l'epic E01 : socle du hub`?**
-  _High betweenness centrality (0.097) - this node is a cross-community bridge._
+  _High betweenness centrality (0.096) - this node is a cross-community bridge._
 - **What connects `github.com/vzwingma/NestorIA/composants/hub`, `Box Tydom (Delta Dore)`, `UJ-5 : Panne d'un équipement` to the rest of the system?**
   _7 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `harnais_test.go` be split into smaller, more focused modules?**
-  _Cohesion score 0.07214128035320089 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07161147902869758 - nodes in this community are weakly interconnected._
 - **Why does `Conception technique de l'epic E01 : socle du hub` connect `Conception technique de l'epic E01 : socle du hub` to `harnais_test.go`, `Charger`, `API locale du hub`, `NestorIA : cahier des besoins (PRD)`, `Epic E01 : Le hub pilote en local des équipements simulés et la Freebox`, `Déploiement du hub sur le Raspberry Pi`, `Inconnu`?**
-  _High betweenness centrality (0.074) - this node is a cross-community bridge._
+  _High betweenness centrality (0.078) - this node is a cross-community bridge._
 - **Should `Serveur` be split into smaller, more focused modules?**
   _Cohesion score 0.06764346764346764 - nodes in this community are weakly interconnected._
-- **Why does `services` connect `services` to `Déploiement du hub sur le Raspberry Pi`, `deconz`, `sim`, `freebox`, `tests`, `hub`?**
-  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+- **Why does `Déploiement du hub sur le Raspberry Pi` connect `Déploiement du hub sur le Raspberry Pi` to `harnais_test.go`, `API locale du hub`, `NestorIA : cahier des besoins (PRD)`, `hub`, `Conception technique de l'epic E01 : socle du hub`?**
+  _High betweenness centrality (0.042) - this node is a cross-community bridge._
 - **Should `Charger` be split into smaller, more focused modules?**
   _Cohesion score 0.08392603129445235 - nodes in this community are weakly interconnected._
