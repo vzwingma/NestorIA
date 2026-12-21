@@ -162,6 +162,40 @@ groupes:
     membres: [0194e2b0-0001-7a00-8000-000000000001, <lumière nous>]
 ```
 
+## Mesures déclarées (`mesures.yaml`)
+
+Fichier obligatoire (`mesures: []` si aucune), dans l'empreinte de la configuration. Appareils du réseau suivis par la Freebox, hors des équipements.
+
+| Champ | Valeurs | Rôle |
+| --- | --- | --- |
+| `cle` | `player` (le `nas` viendra avec la story 1.4) | Identifie la mesure dans l'API et les alertes |
+| `nom` | 1 à 64 caractères | Nom affiché |
+| `nomFreebox` | nom de l'appareil dans Freebox OS | Appareil suivi ; absent de la Freebox = injoignable |
+
+La mesure `freebox` est toujours suivie, sans déclaration.
+
+## Présence, mesures techniques et alertes
+
+| Objet | Valeurs |
+| --- | --- |
+| Statut `presence` | `presents` (un téléphone déclaré associé au Wi-Fi), `absents` (aucun sur 2 relevés complets), `inconnue` (avant le premier relevé ou sans téléphone) |
+| Mesure `freebox` | `normale`, `degradee` (répond, connexion coupée), `injoignable` (aucun relevé complet depuis 30 s) |
+| Mesure `player` | `normale`, `injoignable` (jamais d'alerte) |
+| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee` |
+| Alerte `etat` | `ouverte`, `resolue` ; une seule alerte ouverte par type et cible, 200 résolues gardées |
+
+Relevé toutes les 10 s (AD-24). Les adresses des téléphones viennent de `NESTOR_IA_TELEPHONES` seulement : jamais dans un fichier, l'API, le journal ou les logs.
+
+## Fichiers du volume de données
+
+| Fichier | Contenu |
+| --- | --- |
+| `cle-jetons.pem`, `journal.jsonl` | Clé des jetons, journal |
+| `freebox.jeton` | Jeton de la Freebox, chiffré (AES-256-GCM) avec `NESTOR_IA_CHIFFREMENT_CLE` |
+| `etats.json` | Présence, mesures, alertes (à chaque changement) et états des équipements (au plus une fois par minute et à l'arrêt) ; illisible, il est renommé `etats.json.illisible` |
+
+Au redémarrage, un équipement reprend son dernier état (niveau mémorisé compris) sans qu'aucune commande soit envoyée.
+
 ## Validation
 
 Le hub refuse de démarrer (et `nestor-ia-hub config verifier` échoue) en nommant le fichier, la ligne et l'erreur si un champ est inconnu ou manquant, si une valeur sort de ses valeurs possibles, si un `id`, un `alias`, un nom de pièce, d'équipement ou de groupe, ou une adresse est en double, si aucune pièce ou aucun équipement n'est déclaré, ou si une référence ne renvoie à rien. Exemple :

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: NestorIA, API locale du hub
-  version: 0.5.0
+  version: 0.6.0
   description: |
     API REST locale du hub NestorIA, servie sur le réseau de la maison et
     utilisable sans internet (INV-1). Toute route exige un jeton d'appareil
@@ -31,6 +31,7 @@ tags:
   - name: groupes
   - name: configuration
   - name: journal
+  - name: surveillance
   - name: contrat
 paths:
   /api/v1/pieces:
@@ -291,8 +292,73 @@ paths:
                       required: [nom, contenu]
                       additionalProperties: false
                       properties:
-                        nom: { type: string, enum: [pieces.yaml, equipements.yaml, groupes.yaml] }
+                        nom: { type: string, enum: [pieces.yaml, equipements.yaml, groupes.yaml, mesures.yaml] }
                         contenu: { type: string, description: "Contenu YAML brut" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+  /api/v1/statuts:
+    get:
+      tags: [surveillance]
+      operationId: listerStatuts
+      summary: Statuts de la maison, dont la présence (E01-REQ-49)
+      responses:
+        "200":
+          description: Liste
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [statuts]
+                additionalProperties: false
+                properties:
+                  statuts:
+                    type: array
+                    items: { $ref: "#/components/schemas/Statut" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+  /api/v1/mesures-techniques:
+    get:
+      tags: [surveillance]
+      operationId: listerMesuresTechniques
+      summary: Mesures techniques, la Freebox puis les appareils de mesures.yaml (E01-REQ-49)
+      responses:
+        "200":
+          description: Liste
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mesures]
+                additionalProperties: false
+                properties:
+                  mesures:
+                    type: array
+                    items: { $ref: "#/components/schemas/MesureTechnique" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+  /api/v1/alertes:
+    get:
+      tags: [surveillance]
+      operationId: listerAlertes
+      summary: Alertes, la plus récente en premier (E01-REQ-24)
+      parameters:
+        - name: etat
+          in: query
+          schema: { type: string, enum: [ouverte, resolue] }
+        - name: limite
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        "200":
+          description: Liste
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [alertes]
+                additionalProperties: false
+                properties:
+                  alertes:
+                    type: array
+                    items: { $ref: "#/components/schemas/Alerte" }
+        "400": { $ref: "#/components/responses/Probleme" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
   /api/v1/journal:
     get:
@@ -565,3 +631,57 @@ components:
           type: string
           enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible]
         detail: { type: string }
+    Statut:
+      type: object
+      description: Statut de la maison ; « presence » en story 3
+      required: [cle, nom, valeur, telephones]
+      additionalProperties: false
+      properties:
+        cle: { type: string, enum: [presence] }
+        nom: { type: string }
+        valeur:
+          type: string
+          enum: [presents, absents, inconnue]
+          description: inconnue avant le premier relevé ou sans téléphone déclaré
+        depuis: { type: string, format: date-time, description: "Dernier changement de valeur" }
+        misAJour: { type: string, format: date-time, description: "Dernier relevé complet" }
+        telephones:
+          type: object
+          description: Nombres seulement, jamais lesquels
+          required: [declares, connectes]
+          additionalProperties: false
+          properties:
+            declares: { type: integer, minimum: 0 }
+            connectes: { type: integer, minimum: 0 }
+    MesureTechnique:
+      type: object
+      description: État d'un appareil du réseau ; etat et misAJour absents s'il n'a jamais été lu
+      required: [cle, nom]
+      additionalProperties: false
+      properties:
+        cle: { type: string, enum: [freebox, player] }
+        nom: { type: string }
+        etat: { type: string, enum: [normale, degradee, injoignable] }
+        connexion: { type: string, description: "freebox seule : up, going_up, going_down ou down" }
+        versionApi: { type: string, description: "freebox seule : version d'API annoncée" }
+        depuis: { type: string, format: date-time }
+        misAJour: { type: string, format: date-time }
+    Alerte:
+      type: object
+      required: [id, type, etat, message, ouverteLe]
+      additionalProperties: false
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        type: { type: string, enum: [internet_coupe, freebox_muette, freebox_non_autorisee, horloge_non_synchronisee] }
+        cible:
+          type: object
+          description: Objet concerné ; absent si l'alerte concerne le hub
+          required: [genre, id]
+          additionalProperties: false
+          properties:
+            genre: { type: string, enum: [mesure] }
+            id: { type: string, description: "Clé de la mesure technique" }
+        etat: { type: string, enum: [ouverte, resolue] }
+        message: { type: string }
+        ouverteLe: { type: string, format: date-time }
+        resolueLe: { type: string, format: date-time }

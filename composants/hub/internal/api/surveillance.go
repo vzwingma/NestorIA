@@ -1,0 +1,36 @@
+package api
+
+import (
+	"net/http"
+	"strconv"
+
+	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
+)
+
+func (s *Serveur) listerStatuts(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
+	ecrireJSON(w, http.StatusOK, map[string]any{"statuts": s.Maison.Statuts()})
+}
+
+func (s *Serveur) listerMesuresTechniques(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
+	ecrireJSON(w, http.StatusOK, map[string]any{"mesures": s.Maison.Mesures()})
+}
+
+func (s *Serveur) listerAlertes(w http.ResponseWriter, r *http.Request, _ *jeton.Revendications) {
+	q := r.URL.Query()
+	etat := q.Get("etat")
+	if etat != "" && etat != alertes.Ouverte && etat != alertes.Resolue {
+		probleme(w, http.StatusBadRequest, "requete_invalide", "« etat » attend ouverte ou resolue.")
+		return
+	}
+	n := 50
+	if l := q.Get("limite"); l != "" {
+		v, err := strconv.Atoi(l)
+		if err != nil || v < 1 || v > 200 {
+			probleme(w, http.StatusBadRequest, "requete_invalide", "« limite » attend un entier de 1 à 200.")
+			return
+		}
+		n = v
+	}
+	ecrireJSON(w, http.StatusOK, map[string]any{"alertes": s.Alertes.Lister(etat, n)})
+}

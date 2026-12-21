@@ -1,0 +1,20 @@
+meta {
+  name: Lire les statuts
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/statuts
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.statuts[0].cle: eq presence
+}

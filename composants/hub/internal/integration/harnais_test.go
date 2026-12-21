@@ -9,7 +9,7 @@
 //     transitoires et hub démarrés dans le processus de test ;
 //   - externe : NESTOR_IA_URL désigne un hub déjà démarré (binaire), avec
 //     NESTOR_IA_BROKER, NESTOR_IA_DONNEES (dossier de la clé) et
-//     NESTOR_IA_HUB_ID.
+//     NESTOR_IA_HUB_ID et NESTOR_IA_SIM_FREEBOX_URL (fausse Freebox).
 //
 // À la fin, toute opération du document OpenAPI non appelée fait échouer la
 // suite : une route sans test d'intégration casse la CI. Chaque passerelle
@@ -135,6 +135,9 @@ func demarrer() (func(), error) {
 			return nil, err
 		}
 		emetteur = &jeton.Emetteur{HubID: envOu("NESTOR_IA_HUB_ID", "hub-maison"), Cle: cle}
+		if urlFreebox = os.Getenv("NESTOR_IA_SIM_FREEBOX_URL"); urlFreebox == "" {
+			return nil, fmt.Errorf("NESTOR_IA_SIM_FREEBOX_URL attendue en mode externe")
+		}
 		for _, p := range passerelles {
 			if err := p.externe(); err != nil {
 				return nil, err
@@ -204,7 +207,13 @@ func demarrer() (func(), error) {
 		}
 		emetteur = &jeton.Emetteur{HubID: "hub-test", Cle: cle}
 		jl, _ := journal.Ouvrir("", 1000)
-		srv := &api.Serveur{Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
+		maison, registre, arretFbx, err := demarrerSurveillance(cfg, dir, log)
+		if err != nil {
+			arreter()
+			return nil, err
+		}
+		arrets = append(arrets, arretFbx)
+		srv := &api.Serveur{Maison: maison, Alertes: registre, Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
 		ts := httptest.NewServer(srv.Handler())
 		arrets = append(arrets, ts.Close)
 		baseURL = ts.URL

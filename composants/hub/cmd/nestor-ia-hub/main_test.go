@@ -63,6 +63,7 @@ func ecrireConfiguration(t *testing.T, protocoleEtAdresse string) string {
 		"equipements.yaml": "equipements:\n  - { id: " + lampe + ", nom: Lampe, pieceId: " + piece +
 			", type: lumiere_switch, protocole: " + protocoleEtAdresse + " }\n",
 		"groupes.yaml": "groupes: []\n",
+		"mesures.yaml": "mesures: []\n",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, nom), []byte(contenu), 0o600); err != nil {
 			t.Fatal(err)

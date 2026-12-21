@@ -88,6 +88,9 @@ type Options struct {
 	Utilisateur string        // facultatif
 	MotDePasse  string        // facultatif
 	DelaiAccuse time.Duration // attente de l'accusé d'une commande
+	// Initial : derniers états connus, repris au démarrage (AD-27). La
+	// disponibilité reste inconnue jusqu'au premier message.
+	Initial map[string]modele.Instantane
 }
 
 // Nouveau crée l'adaptateur et se connecte au broker.
@@ -96,6 +99,7 @@ func Nouveau(opts Options, equipements []modele.Equipement, log *slog.Logger) (*
 		opts.DelaiAccuse = 2 * time.Second
 	}
 	a := nouvelAdaptateur(opts.DelaiAccuse, equipements, log)
+	a.restaurer(opts.Initial)
 	co := mqtt.NewClientOptions().
 		AddBroker(opts.Broker).
 		SetClientID(opts.ClientID).
@@ -141,6 +145,18 @@ func nouvelAdaptateur(delaiAccuse time.Duration, equipements []modele.Equipement
 		a.dispo[e.ID] = modele.Inconnue
 	}
 	return a
+}
+
+// restaurer reprend les derniers états connus, sans rien envoyer.
+func (a *Adaptateur) restaurer(initial map[string]modele.Instantane) {
+	for id, i := range initial {
+		if etat, ok := a.etats[id]; ok {
+			for c, v := range i.Etat {
+				etat[c] = v
+			}
+			a.misAJour[id] = i.MisAJour
+		}
+	}
 }
 
 // Fermer coupe la connexion au broker.

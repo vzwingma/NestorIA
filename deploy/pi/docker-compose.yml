@@ -30,12 +30,20 @@ services:
       # Clé API deCONZ du hub : variable de la pile dans Portainer, jamais
       # dans le dépôt (AD-6). Sans elle, le hub refuse de démarrer.
       NESTOR_IA_DECONZ_CLE: ${NESTOR_IA_DECONZ_CLE:-}
+      # Clé de chiffrement du hub (jeton de la Freebox), produite par
+      # « nestor-ia-hub chiffrement generer » : variable de la pile dans
+      # Portainer, jamais dans le dépôt. Sans elle, pas de présence.
+      NESTOR_IA_CHIFFREMENT_CLE: ${NESTOR_IA_CHIFFREMENT_CLE:-}
+      NESTOR_IA_FREEBOX_URL: ${NESTOR_IA_FREEBOX_URL:-https://mafreebox.freebox.fr}
+      # Adresses Wi-Fi des téléphones, séparées par des virgules
+      # (« nestor-ia-hub freebox appareils ») : données privées, Portainer seul.
+      NESTOR_IA_TELEPHONES: ${NESTOR_IA_TELEPHONES:-}
     ports:
       - "8080:8080" # API locale, réseau de la maison seulement
     # config/ du dépôt est dans l'image : aucun montage depuis le dépôt,
     # Portainer Community suffit.
     volumes:
-      - nestor-ia-donnees:/donnees # clé des jetons, journal
+      - nestor-ia-donnees:/donnees # clé des jetons, journal, jeton Freebox chiffré, états
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

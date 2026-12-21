@@ -1,0 +1,6 @@
+# Appareils du réseau suivis par le hub (docs/hub/modele-donnees.md).
+# nomFreebox : nom de l'appareil dans Freebox OS (périphériques réseau).
+mesures:
+  - cle: player
+    nom: Player Freebox
+    nomFreebox: Freebox Player POP

@@ -43,6 +43,9 @@ type Options struct {
 	URL         string        // API REST, ex. http://192.168.1.83:9102
 	Cle         string        // clé API propre au hub (NESTOR_IA_DECONZ_CLE), jamais journalisée
 	DelaiAccuse time.Duration // attente de l'accusé d'une commande
+	// Initial : derniers états connus, repris au démarrage (AD-27). La
+	// disponibilité reste inconnue jusqu'au premier message.
+	Initial map[string]modele.Instantane
 }
 
 type cleRessource struct{ genre, id string }
@@ -126,6 +129,13 @@ func Nouveau(opts Options, equipements []modele.Equipement, log *slog.Logger) (*
 		a.equipement[e.ID] = e
 		a.etats[e.ID] = modele.Etat{}
 		a.emissions[e.ID] = make(chan struct{}, 1)
+		// Dernier état connu, repris sans rien envoyer (AD-27).
+		if i, ok := opts.Initial[e.ID]; ok {
+			for c, v := range i.Etat {
+				a.etats[e.ID][c] = v
+			}
+			a.misAJour[e.ID] = i.MisAJour
+		}
 	}
 	ctx, arreter := context.WithCancel(context.Background())
 	a.vie, a.arreter = ctx, arreter
