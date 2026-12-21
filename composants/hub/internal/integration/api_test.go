@@ -360,7 +360,7 @@ func TestLireConfiguration(t *testing.T) {
 	}
 	m := r.json(t)
 	fichiers := m["fichiers"].([]any)
-	if len(fichiers) != 2 || len(m["empreinte"].(string)) != 64 {
+	if len(fichiers) != 3 || len(m["empreinte"].(string)) != 64 {
 		t.Fatalf("configuration %v", m)
 	}
 	eqs := fichiers[1].(map[string]any)

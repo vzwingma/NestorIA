@@ -47,6 +47,7 @@ func configuration(t *testing.T) string {
 		"pieces.yaml": "pieces:\n  - { id: " + piece + ", nom: Salon }\n",
 		"equipements.yaml": "equipements:\n  - { id: " + lampe + ", nom: Lampe, pieceId: " + piece +
 			", type: lumiere_switch, protocole: zigbee2mqtt, adresse: { nom: lampe } }\n",
+		"groupes.yaml": "groupes: []\n",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, nom), []byte(contenu), 0o600); err != nil {
 			t.Fatal(err)

@@ -1,13 +1,13 @@
 # Modèle de données
 
-Validé par VinZ & Caro le 19/12/2026 (document de revue « NestorIA : API locale, modèle de données et déploiement »). Le hub connaît des **pièces**, des **équipements** et, en story 1.2, des **groupes**, déclarés dans des fichiers YAML versionnés dans [`config/`](../../config). Ces fichiers sont la **seule source de vérité** : l'application les affiche en lecture seule dans un écran technique (`GET /api/v1/configuration`) et ne peut pas les modifier.
+Validé par VinZ & Caro le 19/12/2026 (document de revue « NestorIA : API locale, modèle de données et déploiement »). Le hub connaît des **pièces**, des **équipements** et des **groupes**, déclarés dans des fichiers YAML versionnés dans [`config/`](../../config). Ces fichiers sont la **seule source de vérité** : l'application les affiche en lecture seule dans un écran technique (`GET /api/v1/configuration`) et ne peut pas les modifier.
 
-Deux configurations vivent dans le dépôt et dans l'image du hub (AD-7) : [`config/`](../../config), la maison réelle (6 pièces, 16 équipements Zigbee pilotés par deCONZ, repris de `ZIGBEE_DEVICES` de `global_data.lua`), utilisée sur le Pi ; [`tests/config/`](../../tests/config), la maison simulée (équipements `sim_` et équipements deCONZ fictifs du faux deCONZ), utilisée par les tests et la pile e2e. `NESTOR_IA_CONFIG` choisit le dossier.
+Deux configurations vivent dans le dépôt et dans l'image du hub (AD-7) : [`config/`](../../config), la maison réelle (6 pièces, 16 équipements Zigbee pilotés par deCONZ, 3 groupes, repris de `ZIGBEE_DEVICES` de `global_data.lua`), utilisée sur le Pi ; [`tests/config/`](../../tests/config), la maison simulée (équipements `sim_` et équipements deCONZ fictifs du faux deCONZ), utilisée par les tests et la pile e2e. `NESTOR_IA_CONFIG` choisit le dossier.
 
 ## Identifiants
 
 - `id` : UUID (version 7 conseillée, horodatée et triable), en minuscules, attribué une fois à la création et **jamais modifié**. Renommer, déplacer ou changer de type un équipement ne change pas son `id`.
-- Les références entre objets (`pieceId`, plus tard `membres` d'un groupe) utilisent l'UUID, jamais un nom.
+- Les références entre objets (`pieceId`, `membres` d'un groupe) utilisent l'UUID, jamais un nom.
 - L'API, le journal et l'historique n'utilisent que l'UUID. Le `nom` est un libellé d'affichage, libre et modifiable.
 - `alias` : nom court facultatif (`^[a-z0-9][a-z0-9-]{0,63}$`, unique), pour se repérer dans les fichiers et les journaux. Il n'est **jamais** une référence.
 - Un UUID se génère avec `nestor-ia-hub id` (ou `docker exec nestor-ia-hub /nestor-ia-hub id`), ou n'importe quel outil. Un `id` est unique parmi tous les objets (pièces, équipements, groupes).
@@ -52,7 +52,7 @@ equipements:
 | Type | Capacités | Epic |
 |---|---|---|
 | `lumiere` | `marche`, `niveau` (lumière variable) | E01 |
-| `lumiere_switch` | `marche` (lumière pilotée par un interrupteur) | E01 |
+| `lumiere_switch` | `marche` (lumière pilotée par un interrupteur, prise qui alimente une lumière comprise) | E01 |
 | `prise` | `marche` | E01 |
 | `capteur_climat` | `temperature`, `humidite` | E01 |
 | `capteur_ouverture` | `ouvert` (lecture seule) | E01 |
@@ -126,40 +126,45 @@ Un équipement présenté par une passerelle sans entrée dans `equipements.yaml
 
 Ne sont jamais hors inventaire : la pression (E01-REQ-52), la passerelle elle-même (`Configuration tool`) et les capteurs virtuels de deCONZ (`Daylight`, `CLIP…`). Zigbee2MQTT ne s'abonne qu'aux équipements déclarés : sa liste est vide.
 
-## Groupes (`groupes.yaml`, story 1.2)
+## Groupes (`groupes.yaml`)
 
-Un groupe rassemble des équipements de même famille, ou d'autres groupes, et se commande comme un équipement ; son état se recalcule quand un membre change, sans commander les autres (E01-REQ-12 à 15).
+Un groupe rassemble des équipements admis par sa famille, ou d'autres groupes de la même famille, et se commande comme un équipement (E01-REQ-12 à 15). Le fichier est obligatoire ; sans groupe, il contient `groupes: []`.
 
 | Champ | Type | Obligatoire | Valeurs possibles |
 |---|---|---|---|
 | `id` | UUID | oui | unique parmi tous les objets, immuable |
 | `alias` | texte | non | voir Identifiants |
-| `nom` | texte | oui | 1 à 64 caractères |
-| `famille` | énumération | oui | `lumieres`, `prises`, `volets` |
+| `nom` | texte | oui | 1 à 64 caractères, unique parmi les groupes |
+| `famille` | énumération | oui | `lumieres`, `prises` (`volets` arrive en E02) |
 | `pieceId` | UUID | non | pièce du groupe ; absent pour un groupe de plusieurs pièces |
-| `membres` | liste d'UUID | oui | au moins 1 ; équipements de la famille ou groupes de la même famille |
+| `membres` | liste d'UUID | oui | au moins 1, sans doublon |
 
-- Capacités du groupe = celles de sa famille (volets : `ouvert`, `position`).
-- Une commande s'applique une fois à chaque équipement final, même atteint par deux sous-groupes ; un membre qui ne répond pas est signalé (réponse 207), les autres sont commandés quand même.
-- Ouvrir un groupe mixte : chaque volet revient à sa propre position mémorisée.
-- État : valeur commune si tous les équipements finals l'ont, sinon `mixte` avec le minimum et le maximum.
-- Refusés au démarrage : un groupe qui se contient lui-même (directement ou par imbrication), un membre inconnu, un membre d'une autre famille.
+| Famille | Types admis | Capacités du groupe |
+|---|---|---|
+| `lumieres` | `lumiere`, `lumiere_switch` | `marche` ; `niveau` si au moins un équipement final l'a |
+| `prises` | `prise` | `marche` |
+
+- Une commande s'applique une fois à chaque équipement final, même atteint par deux sous-groupes, tous en même temps ; elle va à son terme même si le client abandonne.
+- « Allumer » rend à chaque lumière son niveau mémorisé ; un niveau va à toutes les lumières variables, et allume (au-dessus de 0) ou éteint (0) les autres.
+- Un membre qui ne répond pas est signalé (réponse 207), les autres sont commandés. Une lumière `murale` injoignable est seulement signalée « coupée au mur ».
+- État, calculé à la lecture sur les équipements disponibles : `marche.valeur` vrai si au moins un est allumé, `mixte` s'ils diffèrent ; `niveau` commun, sinon `min` et `max`. Les autres sont listés dans `indisponibles` (E01-REQ-14 : aucun recalcul ne commande quoi que ce soit).
+- Refusés au démarrage : un groupe circulaire (le cycle est nommé), un membre inconnu, en double ou d'une autre famille.
 
 ```yaml
 groupes:
   - id: 0194e2b0-0001-7a00-8000-000000000001
-    nom: Volets Salon
-    famille: volets
-    membres: [<volet salon 1>, <volet salon 2>]
+    nom: Lumières Bébé
+    famille: lumieres
+    membres: [<lumière bébé>, <veilleuse bébé>]
   - id: 0194e2b0-0003-7a00-8000-000000000003
-    nom: Tous Volets
-    famille: volets
-    membres: [0194e2b0-0001-7a00-8000-000000000001, <Volets Chambres>]
+    nom: Toutes lumières
+    famille: lumieres
+    membres: [0194e2b0-0001-7a00-8000-000000000001, <lumière nous>]
 ```
 
 ## Validation
 
-Le hub refuse de démarrer (et `nestor-ia-hub config verifier` échoue) en nommant le fichier, la ligne et l'erreur si un champ est inconnu ou manquant, si une valeur sort de ses valeurs possibles, si un `id`, un `alias`, un nom de pièce, un nom d'équipement ou une adresse est en double, si aucune pièce ou aucun équipement n'est déclaré, ou si une référence ne renvoie à rien. Exemple :
+Le hub refuse de démarrer (et `nestor-ia-hub config verifier` échoue) en nommant le fichier, la ligne et l'erreur si un champ est inconnu ou manquant, si une valeur sort de ses valeurs possibles, si un `id`, un `alias`, un nom de pièce, d'équipement ou de groupe, ou une adresse est en double, si aucune pièce ou aucun équipement n'est déclaré, ou si une référence ne renvoie à rien. Exemple :
 
 ```
 configuration invalide : config/equipements.yaml, ligne 9 : équipement n°2 : pieceId "…" ne renvoie à aucune pièce

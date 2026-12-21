@@ -1,0 +1,18 @@
+# Groupes de la maison simulée des tests. « Lumières du salon » mêle les deux
+# passerelles ; « Toutes les lumières » le contient, avec le plafonnier mural.
+groupes:
+  - id: 01a29a9a-0001-7000-8000-000000000001
+    alias: lumieres-salon
+    nom: Lumières du salon
+    famille: lumieres
+    pieceId: 01a28e1d-9f65-79de-990e-9a89139f2dbb
+    membres:
+      - 01a28e1d-9f6a-7b74-b2cd-02d7616c5602 # Lumière du salon (Zigbee2MQTT)
+      - 01a29939-7590-79cd-85d3-3df55c013a10 # Lumière deCONZ du salon
+  - id: 01a29a9a-0002-7000-8000-000000000002
+    alias: toutes-lumieres
+    nom: Toutes les lumières
+    famille: lumieres
+    membres:
+      - 01a29a9a-0001-7000-8000-000000000001
+      - 01a28e1d-9f72-7aa7-8de4-5fcfa35e9aaa # Plafonnier de la chambre
