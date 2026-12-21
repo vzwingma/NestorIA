@@ -6,7 +6,7 @@
     "locale": "fr",
     "output": "docs/.archify/architecture-hub/architecture-hub.html",
     "quality_profile": "standard",
-    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "e3c527e2631eb062e3d312414883187f8e97e330" }
+    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "f8f2baeebbb6bf8fe0c6c0f87c30c577853574f7" }
   },
   "layout": { "mode": "auto" },
   "components": [
