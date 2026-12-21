@@ -1,0 +1,28 @@
+meta {
+  name: Données après la commande (refus 400)
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/v1/equipements/{{lumiere}}/commandes
+  body: text
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:text {
+  {"capacite":"marche","valeur":true}{"capacite":"marche","valeur":true}
+}
+
+assert {
+  res.status: eq 400
+  res.body.motif: eq requete_invalide
+}

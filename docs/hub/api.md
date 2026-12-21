@@ -7,6 +7,7 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 - Préfixe versionné `/api/v1` ; une rupture de contrat crée `/api/v2`, jamais une modification silencieuse.
 - Chaque requête porte `Authorization: Bearer <jeton>` : jeton d'appareil JWT signé EdDSA par le hub ([ADR-0005](../architecture/adr/0005-jetons-identite-emis-par-le-hub.md)). Sans jeton valide : 401, aucune action, refus journalisé.
 - Ressources et champs en français, en camelCase (`pieceId`, `delaiMs`), identifiants UUID.
+- Une route existante appelée avec une méthode non prévue répond 405 avec l'en-tête `Allow` (401 sans jeton).
 - Une commande est synchrone : la réponse arrive quand l'équipement a confirmé le nouvel état, au plus tard après 2 s.
 - Erreurs au format RFC 9457 (`application/problem+json`) avec un champ `motif` stable.
 - Chaque route a sa requête Bruno ([`tests/bruno`](../../tests/bruno)), son test d'intégration et un parcours Playwright ([`tests/playwright`](../../tests/playwright)) ; la CI échoue sinon.
@@ -21,7 +22,7 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 | GET | `/api/v1/equipements` | Équipements avec état et disponibilité ; filtre `?pieceId=` | 200, 400, 401 | 1.1 |
 | GET | `/api/v1/equipements/hors-inventaire` | Équipements vus par une passerelle sans entrée dans la configuration ; aucune commande possible | 200, 401 | 1.5 |
 | GET | `/api/v1/equipements/{id}` | Un équipement | 200, 401, 404 | 1.1 |
-| POST | `/api/v1/equipements/{id}/commandes` | Commander une capacité ; réponse = état confirmé | 200, 400, 401, 404, 409, 422, 503, 504 | 1.1 |
+| POST | `/api/v1/equipements/{id}/commandes` | Commander une capacité ; réponse = état confirmé | 200, 400, 401, 404, 409, 413, 422, 503, 504 | 1.1 |
 | GET | `/api/v1/configuration` | Fichiers YAML chargés et leur empreinte, pour l'écran technique | 200, 401 | 1.1 |
 | GET | `/api/v1/journal` | Dernières entrées, la plus récente d'abord ; `?limite=` 1 à 500, 50 par défaut | 200, 400, 401 | 1.1 |
 | GET | `/api/v1/openapi.yaml` | Le contrat de cette version | 200, 401 | 1.1 |
@@ -75,7 +76,7 @@ POST /api/v1/equipements/01a28e1d-9f6a-7b74-b2cd-02d7616c5602/commandes
 
 Réponse 200 : `{ "equipement": { … état confirmé … }, "delaiMs": 4.2 }`. `delaiMs` est le délai entre la réception de la commande et l'accusé de l'équipement (OKR-3, cible ≤ 160 ms).
 
-Accusé selon la passerelle : Zigbee2MQTT, le message d'état qui suit `/set` ; deCONZ, l'événement `changed` du flux WebSocket qui porte la valeur demandée après le `PUT /lights/<id>/state` (AD-3). deCONZ n'émettant rien quand l'état ne change pas, une commande vers un état déjà atteint est confirmée par la réponse au `PUT`.
+Accusé selon la passerelle : Zigbee2MQTT, le message d'état qui suit `/set` (jamais un message retenu) ; deCONZ, l'événement `changed` du flux WebSocket qui porte la valeur demandée après le `PUT /lights/<id>/state` (AD-3). deCONZ n'émettant rien quand l'état ne change pas, une commande vers un état déjà atteint est confirmée par la réponse au `PUT`.
 
 Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `position`, nombre 5 à 30 par pas de 0,5 pour `consigne`. Règle de la mémoire : [modele-donnees.md](modele-donnees.md#état-binaire-et-niveau-mémorisé).
 
@@ -83,13 +84,16 @@ Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `
 
 | Statut | `motif` | Cas |
 |---|---|---|
-| 400 | `requete_invalide` | corps illisible, capacité inconnue, paramètre hors bornes |
+| 400 | `requete_invalide` | corps illisible ou suivi d'autres données, capacité inconnue, paramètre hors bornes |
 | 401 | `non_authentifie` | jeton absent, expiré, `kid` inconnu, algorithme autre qu'EdDSA |
 | 404 | `introuvable` | équipement ou route inconnus |
+| 405 | `methode_non_prevue` | route existante, méthode non prévue ; non journalisé |
 | 409 | `remplacee` | une commande plus récente sur le même équipement a remplacé celle-ci |
+| 413 | `corps_trop_grand` | corps de commande de plus de 4 096 octets |
 | 422 | `capacite_absente` | l'équipement n'a pas cette capacité, ou elle est en lecture seule |
 | 422 | `valeur_invalide` | valeur hors de ses valeurs possibles |
 | 503 | `injoignable` | équipement hors ligne, broker MQTT ou flux deCONZ perdus, erreur renvoyée par deCONZ |
+| 503 | `journal_indisponible` | le journal ne peut pas être écrit (fichier, moins de 1 Mio libre, entrée précédente en échec) ; rien n'est envoyé à l'équipement, et ce refus n'est que dans les logs du conteneur (AD-14) |
 | 503 | `annulee` | le client a abandonné la requête avant l'accusé |
 | 504 | `sans_accuse` | aucune confirmation de l'équipement en 2 s |
 
@@ -98,6 +102,8 @@ Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `
 `GET /api/v1/configuration` → `{ "empreinte": "<sha256>", "fichiers": [{ "nom": "pieces.yaml", "contenu": "…" }, { "nom": "equipements.yaml", "contenu": "…" }] }`, en lecture seule.
 
 ## Entrée du journal
+
+Les textes venus d'un client (`action`, `motif`, `equipementId`, `capacite`, `valeur` textuelle) sont coupés à 200 caractères. Une entrée dont l'écriture échoue est gardée en mémoire et réécrite avant les suivantes.
 
 | Champ | Valeurs possibles |
 |---|---|

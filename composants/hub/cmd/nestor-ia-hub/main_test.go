@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 	"testing"
@@ -57,6 +58,9 @@ func configuration(t *testing.T) string {
 // E01-REQ-57, AD-11 : SIGTERM pendant une commande. Elle aboutit, son résultat
 // est au journal et le hub sort sans erreur.
 func TestArretPendantUneCommande(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows ne sait pas envoyer SIGTERM ; le hub tourne sous Linux")
+	}
 	broker := adresseLibre(t)
 	b := mochi.New(&mochi.Options{Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	_ = b.AddHook(new(auth.AllowHook), nil)
@@ -118,7 +122,11 @@ func TestArretPendantUneCommande(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("commande non publiée")
 	}
-	if err := syscall.Kill(os.Getpid(), syscall.SIGTERM); err != nil {
+	moi, err := os.FindProcess(os.Getpid())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := moi.Signal(syscall.SIGTERM); err != nil {
 		t.Fatal(err)
 	}
 	select {
