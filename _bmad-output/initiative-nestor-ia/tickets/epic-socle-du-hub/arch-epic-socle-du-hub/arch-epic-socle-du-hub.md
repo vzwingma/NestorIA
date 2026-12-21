@@ -14,6 +14,7 @@ sources:
   - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Devices_Telephones.lua
   - https://dev.freebox.fr/sdk/os/login
   - https://dev.freebox.fr/sdk/os/wifi
+  - https://github.com/davlgd/freebox-openapi
   - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Groupes_Lampes.lua
   - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Devices_Lampes_Groupe.lua
   - _bmad-output/initiative-nestor-ia/initiative-nestor-ia.md
@@ -41,7 +42,7 @@ sources:
 - [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-10
 - [Story 6 : fiabiliser le pilotage local](#story-6--fiabiliser-le-pilotage-local) : arrêt, broker, journal, jetons, API, AD-11 à AD-17
 - [Story 2 : piloter des groupes](#story-2--piloter-des-groupes) : modèle, API, journal, AD-18 à AD-22
-- [Story 3 : présence, Freebox et alertes](#story-3--présence-freebox-et-alertes) : relevé, modèle, API, déploiement, AD-23 à AD-30
+- [Story 3 : présence, Freebox et alertes](#story-3--présence-freebox-et-alertes) : relevé, modèle, API, déploiement, AD-23 à AD-31
 - [Stack](#stack) : dépendance WebSocket
 - [Spine impact and deferred](#spine-impact-and-deferred) : ce qui reste aux autres stories
 - [Assumptions](#assumptions)
@@ -586,7 +587,7 @@ Toutes les 10 s, un relevé complet, en lecture seule :
 | `GET /connection/` | Connexion internet : `up`, `going_up`, `going_down`, `down` |
 | `GET /lan/browser/pub/` | Player : champ `active`, comme Domoticz |
 
-`POST /login/authorize/` (une fois), `POST /login/session/` et `POST /login/logout/` sont les seules écritures. La version de l'API vient de `GET /api_version`.
+`POST /login/authorize/` (une fois), `POST /login/session/` et `POST /login/logout/` sont les seules écritures. Version de l'API : v16 (AD-31).
 
 ### Modèle de données
 
@@ -648,7 +649,7 @@ Trois routes en lecture. Aucune commande, aucune route existante modifiée.
 
 ```json
 { "mesures": [
-  { "cle": "freebox", "nom": "Freebox", "etat": "normale", "connexion": "up",
+  { "cle": "freebox", "nom": "Freebox", "etat": "normale", "connexion": "up", "versionApi": "16.1",
     "depuis": "2026-12-20T03:10:00Z", "misAJour": "2026-12-21T22:40:00Z" },
   { "cle": "player", "nom": "Player Freebox", "etat": "normale",
     "depuis": "2026-12-21T22:05:00Z", "misAJour": "2026-12-21T22:40:00Z" } ] }
@@ -671,13 +672,13 @@ Trois routes en lecture. Aucune commande, aucune route existante modifiée.
 | --- | --- | --- |
 | `NESTOR_IA_FREEBOX_URL` | `https://mafreebox.freebox.fr` par défaut | Valeur par défaut |
 | `NESTOR_IA_TELEPHONES` | Adresses MAC des téléphones, séparées par des virgules | Présence `inconnue`, avertissement dans les logs |
-| `NESTOR_IA_CLE_SECRETS` | Clé aléatoire produite par `nestor-ia-hub secrets generer` | Alerte `freebox_non_autorisee` ; `freebox autoriser` refuse de continuer |
+| `NESTOR_IA_CHIFFREMENT_CLE` | Clé qui chiffre les jetons gardés par le hub, celui de la Freebox d'abord. Clé aléatoire produite par `nestor-ia-hub chiffrement generer` | Alerte `freebox_non_autorisee` ; `freebox autoriser` refuse de continuer |
 
 Une valeur présente mais illisible (adresse MAC, URL, clé) fait refuser le démarrage, en nommant la variable. Une valeur absente ne bloque jamais les lumières. Aucun port, aucune image ni aucun conteneur en plus.
 
 Étapes humaines, une seule fois, à écrire dans la page Déploiement du wiki :
 
-1. Ajouter `NESTOR_IA_CLE_SECRETS` dans Portainer et redéployer.
+1. Ajouter `NESTOR_IA_CHIFFREMENT_CLE` dans Portainer et redéployer.
 2. Lancer `docker exec nestor-ia-hub /nestor-ia-hub freebox autoriser`, puis valider sur l'écran de la Freebox.
 3. Dans Freebox OS, retirer à l'application NestorIA toutes ses permissions : la lecture n'en demande pas [ASSUMPTION : à vérifier sur la vraie Freebox pour les appels Wi-Fi].
 4. Lancer `docker exec nestor-ia-hub /nestor-ia-hub freebox appareils`, qui liste les appareils Wi-Fi avec leur adresse, et recopier celles des deux téléphones dans `NESTOR_IA_TELEPHONES`.
@@ -715,7 +716,7 @@ sequenceDiagram
 - **Rule:** Un téléphone est connecté s'il figure parmi les stations d'au moins un point d'accès de la Freebox. Le champ `active` n'est pas utilisé pour la présence.
 - **Why:** c'est aussi le signal principal de l'intégration [FreeboxHA](https://github.com/FOEDI/FreeboxHA), qui ne garde la liste réseau qu'en repli. Les événements WebSocket de la Freebox signalent une adresse IP joignable, pas une association Wi-Fi : ils ne sont pas utilisés.
 - **Limite:** le délai de 30 s part du moment où la Freebox constate le départ. Un téléphone qui sort de portée sans se déconnecter peut rester associé plus longtemps [ASSUMPTION : durée inconnue, à mesurer à la recette].
-- **Limite:** un appareil relié à un répéteur Wi-Fi peut ne pas figurer dans ces listes, d'après les limites connues de FreeboxHA (voir [Open questions](#open-questions)).
+- **Limite:** un appareil relié à un répéteur Wi-Fi pourrait manquer dans ces listes. Sans objet ici : pas de répéteur à la maison (VinZ & Caro, 21/12/2026).
 
 #### AD-24 — Deux relevés complets pour Absents, un seul pour Présents
 - **Binds:** E01-REQ-17, 18, 21, 22, INV-11
@@ -735,7 +736,7 @@ sequenceDiagram
 #### AD-26 — Jeton Freebox chiffré, clé dans Portainer
 - **Binds:** E01-REQ-16
 - **Prevents:** un jeton lisible dans une copie du volume, dont la sauvegarde vers le NAS (story 4).
-- **Rule:** `freebox.jeton` est chiffré en AES-256-GCM avec `NESTOR_IA_CLE_SECRETS` (32 octets en base64), par un paquet `secrets` que Tydom réutilisera (E02). La clé n'est jamais écrite dans le volume. Écriture atomique (AD-17).
+- **Rule:** `freebox.jeton` est chiffré en AES-256-GCM avec `NESTOR_IA_CHIFFREMENT_CLE` (32 octets en base64), par un paquet `secrets` que Tydom réutilisera (E02). La clé n'est jamais écrite dans le volume. Écriture atomique (AD-17).
 - **Rule:** Les jetons et l'en-tête de session sont masqués dans chaque erreur et chaque log, comme la clé deCONZ (AD-6).
 - **Rule:** Le hub garde une session ouverte et la rouvre quand la Freebox la refuse. IF la Freebox refuse le jeton, THEN le hub ouvre `freebox_non_autorisee` et ne réessaie que toutes les 5 minutes, car la Freebox bloque une adresse après trop d'échecs.
 - **Why:** clé perdue : relancer `freebox autoriser` suffit. Aucune dépendance ajoutée, tout est dans la bibliothèque standard de Go.
@@ -775,6 +776,15 @@ sequenceDiagram
 - **Prevents:** une mesure presque toujours dégradée ou injoignable, qu'on finirait par ignorer.
 - **Rule:** Le hub suit le Freebox Player POP, sous la clé `player`. La TV LG n'est pas suivie.
 - **Why:** VinZ & Caro, 21/12/2026 : la TV est éteinte la plupart du temps. Écart voulu avec Domoticz, qui réunit les deux sous « TV » ; la clé et le nom disent « Player » pour ne pas laisser croire que la TV est allumée.
+
+#### AD-31 — API Freebox v16, version fixée
+- **Binds:** E01-REQ-16, 17, 19, INV-9
+- **Prevents:** un changement de version de la Freebox qui modifie les réponses sans que personne ne le voie.
+- **Rule:** Le hub appelle `/api/v16/`, la version écrite dans le code et couverte par les tests. Au démarrage puis une fois par jour, il lit la version annoncée par `GET /api_version` et la publie dans `versionApi`. Si elle dépasse 16, il l'écrit dans les logs et continue en v16.
+- **Rule:** Si la Freebox annonce une version inférieure à 16, le hub l'écrit dans les logs et ouvre `freebox_muette`.
+- **Why:** la version 16.1 est la plus récente trouvée le 21/12/2026 ([freebox-openapi](https://github.com/davlgd/freebox-openapi), généré depuis la documentation servie par une Freebox). La documentation publique de Free s'arrête à la v4. Les appels Wi-Fi et connexion y sont décrits depuis les v9 et v11.
+- **Limite:** Free garantit une ancienne version pendant « au moins une mise à jour » seulement. Le passage à la version suivante est un changement de code, comme une dépendance.
+- [ASSUMPTION : la Freebox de la maison annonce 16.x ; à confirmer par VinZ & Caro.]
 
 ### Sans décision à prendre
 
@@ -820,10 +830,10 @@ Laissé à la story 4 : supervision, `/topology` et cartes Zigbee. Elle reçoit 
 
 Story 3, à trancher par VinZ & Caro :
 
-1. **Répéteur Wi-Fi** : y en a-t-il un à la maison ? Si oui, AD-23 doit d'abord être vérifiée avec un téléphone relié au répéteur.
+1. **Version de l'API** : la Freebox annonce-t-elle bien 16.x (`http://mafreebox.freebox.fr/api_version`) ?
 2. **Conception d'ensemble** : présence sur les associations Wi-Fi, adresses des téléphones dans Portainer, trois routes en lecture.
 
-Tranché par VinZ & Caro le 21/12/2026 : suivre le Player seul, pas la TV (AD-30).
+Tranché par VinZ & Caro le 21/12/2026 : suivre le Player seul, pas la TV (AD-30) ; pas de répéteur Wi-Fi.
 
 Story 2 : aucune. Tranché par VinZ & Caro le 21/12/2026 : la cuisine reste dans « Lumières Salon » ; « Lumières Bébé » s'ajoute ; « Toutes lumières » allume tout, veilleuse comprise ; « Allumer » rend à chacun son niveau, un niveau en % est commun à tous ; une lumière coupée au mur est seulement signalée. Conception d'ensemble validée le 21/12/2026, les 5 lumières Hue confirmées variables.
 
