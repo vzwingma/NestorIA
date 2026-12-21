@@ -5,9 +5,13 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/v1/equipements?pieceId=01a28e1d-9f65-79de-990e-9a89139f2dbb
+  url: {{baseUrl}}/api/v1/equipements?pieceId={{pieceSalon}}
   body: none
   auth: bearer
+}
+
+params:query {
+  pieceId: {{pieceSalon}}
 }
 
 auth:bearer {

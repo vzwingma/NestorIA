@@ -47,7 +47,9 @@ def p95(valeurs):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--host", default="http://127.0.0.1:8080")
-    ap.add_argument("--equipement", default="01a28e1d-9f6a-7b74-b2cd-02d7616c5602")  # lumière du salon simulée
+    # Prise Veilleuse Bébé (config/) : équipement réel de la mesure OKR-3 sur le Pi.
+    # Pile de tests (maison simulée) : --equipement 01a28e1d-9f6a-7b74-b2cd-02d7616c5602.
+    ap.add_argument("--equipement", default="01a29939-22a8-78e8-8f4b-94ecc5b99574")
     ap.add_argument("--runs", type=int, default=100)
     ap.add_argument("--timeout", type=float, default=5.0, help="secondes par commande")
     ap.add_argument("--cible", type=float, default=160.0, help="p95 maximal en ms")
