@@ -4,7 +4,7 @@
   "meta": {
     "title": "Modèle de données NestorIA (configuration YAML)",
     "locale": "fr",
-    "output": "docs/.archify/erd-modele-20261221-184900/erd-modele.html",
+    "output": "docs/.archify/erd-modele/erd-modele.html",
     "quality_profile": "standard"
   },
   "layout": { "mode": "grid", "gapX": 72, "gapY": 40 },

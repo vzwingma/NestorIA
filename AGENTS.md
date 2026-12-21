@@ -42,3 +42,8 @@ Application domotique familiale qui remplace Domoticz : un hub local en Go (`com
 - Une story livrée reste au statut `built` tant que personne ne la passe à `done` : mettez à jour le plan après le déploiement vérifié.
 
 <!-- /bmad:context -->
+
+## Diagrammes et analyse de code
+
+- Pour les agents : `docs/.archify/architecture-hub/candidate.json` (architecture du hub), `docs/.archify/erd-modele/candidate.json` (modèle de données) et `docs/.archify/analyse-code/analysis/{module-graph,findings,overview}.json` (dépendances, observations). Chemins fixes, sans date : les HTML sont pour l'humain.
+- Régénérez dans ces mêmes dossiers, sans créer de dossier daté : `finalize … --out-dir docs/.archify/<dossier>/review` (preuves ignorées par git), et `code-analysis prepare composants/hub --language go --out docs/.archify/analyse-code` (Go dans le PATH ; `GOTMPDIR` et `GOCACHE` hors du profil si Defender bloque). Mettez à jour `meta.repository.revision` du diagramme d'architecture quand le code change.
