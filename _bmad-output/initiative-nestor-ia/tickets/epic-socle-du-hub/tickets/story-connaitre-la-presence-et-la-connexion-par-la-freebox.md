@@ -66,6 +66,7 @@ Verify: le téléphone d'un administrateur quitte le Wi-Fi : Absents sous 30 s ;
 
 ## Notes
 
+- Decision: 2026-12-22 (VinZ & Caro, recette) — le log de présence donne le nombre de téléphones connectés et leurs noms, jamais les adresses (AD-24).
 - Decision: 2026-12-19 (revue du PRD, OQ-11) — passage en Absents sous 30 s sur le statut de connexion Freebox, sans bouton manuel ; Freebox injoignable : la présence ne change pas.
 - La relecture de la phase après l'horloge synchronisée relève d'E03 (OQ-15).
 - Decision: 2026-12-21 (VinZ & Caro) — conception validée (AD-23 à AD-31) ; le Player Freebox remplace la TV ; pas de répéteur Wi-Fi.

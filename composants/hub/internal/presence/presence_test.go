@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -148,5 +149,24 @@ func TestVersionAncienne(t *testing.T) {
 	}
 	if v := m.Mesures()[0].VersionAPI; v != "15.0" {
 		t.Fatal(v)
+	}
+}
+
+// Le log de présence donne le nombre et le nom des téléphones connectés,
+// jamais leur adresse (AD-25).
+func TestLogPresence(t *testing.T) {
+	var sortie strings.Builder
+	m := Nouveau(Options{Telephones: []string{tel}, Alertes: alertes.Nouveau(nil), Depot: etats.Ouvrir("", muet),
+		Log: slog.New(slog.NewTextHandler(&sortie, nil))})
+	r := freebox.Releve{Connexion: "up", Stations: []freebox.Station{{MAC: strings.ToUpper(tel), Nom: "Pixel de Caro"}}}
+	m.Appliquer(r, nil, time.Now())
+	m.Appliquer(r, nil, time.Now())
+	log := sortie.String()
+	if strings.Count(log, "msg=présence") != 1 || !strings.Contains(log, `connectes=1 declares=1 telephones="Pixel de Caro"`) {
+		t.Fatal(log)
+	}
+	m.Appliquer(freebox.Releve{Connexion: "up"}, nil, time.Now())
+	if log = sortie.String(); !strings.Contains(log, "connectes=0") || strings.Contains(strings.ToLower(log), tel) {
+		t.Fatal(log)
 	}
 }
