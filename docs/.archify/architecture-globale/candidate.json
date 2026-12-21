@@ -1,0 +1,567 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "NestorIA : architecture globale (cible)",
+    "locale": "fr",
+    "output": "docs/.archify/architecture-globale/architecture-globale.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/vzwingma/NestorIA",
+      "revision": "d900b42498321da456c48cb3cadf80ec7d7b8485"
+    },
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "Clients"
+        },
+        "backend": {
+          "label": "Services NestorIA"
+        },
+        "external": {
+          "label": "Équipements et passerelles"
+        },
+        "messagebus": {
+          "label": "MQTT"
+        },
+        "database": {
+          "label": "Stockage"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "Application Android",
+      "sublabel": "2 administrateurs",
+      "tag": "E06",
+      "sources": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 67
+        }
+      ],
+      "icon": "mobile"
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Web",
+      "sublabel": "pass invité par QR code",
+      "tag": "E06, E07",
+      "sources": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 68
+        }
+      ],
+      "icon": "globe"
+    },
+    {
+      "id": "signal",
+      "type": "frontend",
+      "label": "Signal",
+      "sublabel": "2 administrateurs",
+      "tag": "E11",
+      "sources": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 69
+        }
+      ],
+      "icon": "mail"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "API + Cognito",
+      "sublabel": "comptes, rôles, jetons",
+      "tag": "E05",
+      "sources": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 72
+        }
+      ]
+    },
+    {
+      "id": "agent",
+      "type": "backend",
+      "label": "Agent IA (Go)",
+      "sublabel": "Claude, outils du hub",
+      "tag": "E09",
+      "sources": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 73
+        }
+      ],
+      "icon": "ai"
+    },
+    {
+      "id": "signalcli",
+      "type": "backend",
+      "label": "signal-cli",
+      "sublabel": "petite instance ARM",
+      "tag": "E11",
+      "sources": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 74
+        }
+      ]
+    },
+    {
+      "id": "iot",
+      "type": "messagebus",
+      "label": "AWS IoT Core",
+      "sublabel": "MQTT, certificat client",
+      "tag": "E05",
+      "sources": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 75
+        }
+      ]
+    },
+    {
+      "id": "histo",
+      "type": "database",
+      "label": "Historique S3",
+      "sublabel": "et notifications push",
+      "tag": "E05",
+      "sources": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 76
+        }
+      ]
+    },
+    {
+      "id": "linky",
+      "type": "backend",
+      "label": "Connecteur Linky",
+      "sublabel": "Conso API, 3 appels/jour",
+      "tag": "E08",
+      "sources": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 77
+        }
+      ]
+    },
+    {
+      "id": "hub",
+      "type": "backend",
+      "label": "Hub NestorIA (Go)",
+      "sublabel": "équipements, groupes, scénarios",
+      "tag": "E01",
+      "sources": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 81
+        }
+      ],
+      "emphasis": true,
+      "drilldowns": [
+        {
+          "label": "Architecture détaillée du hub",
+          "href": "architecture-hub.html"
+        }
+      ]
+    },
+    {
+      "id": "mosquitto",
+      "type": "messagebus",
+      "label": "Mosquitto",
+      "sublabel": "broker MQTT local",
+      "tag": "E04",
+      "sources": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 82
+        }
+      ]
+    },
+    {
+      "id": "z2m",
+      "type": "external",
+      "label": "Zigbee2MQTT",
+      "sublabel": "clé ConBee III",
+      "tag": "E04",
+      "sources": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 83
+        }
+      ]
+    },
+    {
+      "id": "tydom",
+      "type": "external",
+      "label": "Box Tydom",
+      "sublabel": "volets, thermostats",
+      "tag": "E02",
+      "sources": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 85
+        }
+      ]
+    },
+    {
+      "id": "freebox",
+      "type": "external",
+      "label": "Freebox",
+      "sublabel": "présence, invités Wi-Fi",
+      "tag": "E01",
+      "sources": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 86
+        }
+      ]
+    },
+    {
+      "id": "nas",
+      "type": "database",
+      "label": "NAS",
+      "sublabel": "sauvegardes",
+      "tag": "E01",
+      "sources": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 87
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "AWS",
+      "wraps": [
+        "api",
+        "agent",
+        "signalcli",
+        "iot",
+        "histo",
+        "linky"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Maison, en local",
+      "wraps": [
+        "hub",
+        "mosquitto",
+        "z2m",
+        "tydom",
+        "freebox",
+        "nas"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Raspberry Pi 3",
+      "wraps": [
+        "hub",
+        "mosquitto",
+        "z2m"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "app-api",
+      "from": "app",
+      "to": "api",
+      "label": "À distance",
+      "citations": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 89
+        }
+      ],
+      "variant": "emphasis"
+    },
+    {
+      "id": "web-api",
+      "from": "web",
+      "to": "api",
+      "label": "À distance",
+      "citations": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 90
+        }
+      ]
+    },
+    {
+      "id": "app-hub",
+      "from": "app",
+      "to": "hub",
+      "label": "En local, sans internet",
+      "citations": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 103
+        }
+      ],
+      "variant": "dashed"
+    },
+    {
+      "id": "signal-cli",
+      "from": "signal",
+      "to": "signalcli",
+      "label": "Messages",
+      "citations": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 91
+        }
+      ]
+    },
+    {
+      "id": "cli-signal",
+      "from": "signalcli",
+      "to": "signal",
+      "label": "Réponses, alertes",
+      "citations": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 91
+        }
+      ]
+    },
+    {
+      "id": "cli-agent",
+      "from": "signalcli",
+      "to": "agent",
+      "label": "Demandes",
+      "citations": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 92
+        }
+      ]
+    },
+    {
+      "id": "api-agent",
+      "from": "api",
+      "to": "agent",
+      "label": "Demandes à l'IA",
+      "citations": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 93
+        }
+      ]
+    },
+    {
+      "id": "api-iot",
+      "from": "api",
+      "to": "iot",
+      "label": "Commandes",
+      "citations": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 94
+        }
+      ],
+      "variant": "emphasis"
+    },
+    {
+      "id": "agent-iot",
+      "from": "agent",
+      "to": "iot",
+      "label": "Appels d'outils",
+      "citations": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 95
+        }
+      ]
+    },
+    {
+      "id": "iot-histo",
+      "from": "iot",
+      "to": "histo",
+      "label": "Mesures, alertes",
+      "citations": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 96
+        }
+      ]
+    },
+    {
+      "id": "linky-histo",
+      "from": "linky",
+      "to": "histo",
+      "label": "Relevés à J-1",
+      "citations": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 97
+        }
+      ]
+    },
+    {
+      "id": "hub-iot",
+      "from": "hub",
+      "to": "iot",
+      "label": "Ouvre la connexion, états",
+      "citations": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 98
+        }
+      ],
+      "detail": "Connexion sortante chiffrée ouverte par le hub (MQTT sur TLS, certificat client) : aucun port ouvert à la maison.",
+      "variant": "security"
+    },
+    {
+      "id": "iot-hub",
+      "from": "iot",
+      "to": "hub",
+      "label": "Commandes distantes",
+      "citations": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 98
+        }
+      ],
+      "detail": "Les commandes distantes redescendent par la connexion que le hub a ouverte.",
+      "variant": "emphasis"
+    },
+    {
+      "id": "hub-mqtt",
+      "from": "hub",
+      "to": "mosquitto",
+      "label": "Commandes",
+      "citations": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 99
+        }
+      ]
+    },
+    {
+      "id": "mqtt-hub",
+      "from": "mosquitto",
+      "to": "hub",
+      "label": "États",
+      "citations": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 99
+        }
+      ]
+    },
+    {
+      "id": "mqtt-z2m",
+      "from": "mosquitto",
+      "to": "z2m",
+      "label": "Commandes",
+      "citations": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 100
+        }
+      ]
+    },
+    {
+      "id": "z2m-mqtt",
+      "from": "z2m",
+      "to": "mosquitto",
+      "label": "États Zigbee",
+      "citations": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 100
+        }
+      ]
+    },
+    {
+      "id": "hub-tydom",
+      "from": "hub",
+      "to": "tydom",
+      "label": "Commandes",
+      "citations": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 101
+        }
+      ]
+    },
+    {
+      "id": "tydom-hub",
+      "from": "tydom",
+      "to": "hub",
+      "label": "États",
+      "citations": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 101
+        }
+      ]
+    },
+    {
+      "id": "hub-freebox",
+      "from": "hub",
+      "to": "freebox",
+      "label": "Lit la présence",
+      "citations": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 102
+        }
+      ]
+    },
+    {
+      "id": "hub-nas",
+      "from": "hub",
+      "to": "nas",
+      "label": "Copie quotidienne",
+      "citations": [
+        {
+          "path": "_bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md",
+          "line": 99
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Local d'abord",
+      "items": [
+        "Sans internet, la maison continue de fonctionner : le cloud n'est jamais sur le chemin d'une commande locale.",
+        "Aucun port ouvert : c'est toujours le hub qui appelle AWS."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Cible et transition",
+      "items": [
+        "Le schéma montre la cible (§4 de docs/architecture/architecture.md), pas encore tout ce qui tourne.",
+        "Aujourd'hui, le hub pilote le Zigbee par deCONZ, jusqu'à la bascule Zigbee2MQTT (E04) ; Domoticz garde les automatisations jusqu'à son arrêt (E12)."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Quel epic livre quoi",
+      "items": [
+        "E01 : hub, Freebox, NAS. E02 : Tydom. E04 : Zigbee2MQTT et Mosquitto.",
+        "E05 : API, IoT Core, historique. E06 : application et web. E07 : pass invité.",
+        "E08 : Linky. E09 : agent IA. E11 : Signal."
+      ]
+    }
+  ]
+}
