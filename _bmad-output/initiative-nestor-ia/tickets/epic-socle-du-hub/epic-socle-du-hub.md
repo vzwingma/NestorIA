@@ -79,11 +79,11 @@ Freebox et présence :
 - **E01-REQ-17 — Départ :** WHEN la Freebox ne voit plus aucun téléphone déclaré connecté au Wi-Fi, le hub shall passer la présence à Absents sous 30 s.
 - **E01-REQ-18 — Retour :** WHEN un téléphone déclaré réapparaît sur le réseau, le hub shall passer la présence à Présents.
 - **E01-REQ-19 — Connexion internet :** IF la Freebox signale une perte de la connexion internet, THEN le hub shall ouvrir une alerte.
-- **E01-REQ-20 — TV joignable :** Le hub shall publier l'état joignable ou injoignable de la TV d'après la Freebox.
+- **E01-REQ-20 — Player joignable :** Le hub shall publier l'état joignable ou injoignable du Player Freebox d'après la Freebox.
 - **E01-REQ-21 — Freebox muette :** IF l'API de la Freebox ne répond plus, THEN le hub shall conserver la dernière présence connue.
 - **E01-REQ-22 — Alerte Freebox muette :** IF l'API de la Freebox ne répond plus, THEN le hub shall ouvrir une alerte.
 - **E01-REQ-23 — Redémarrage :** WHEN le hub redémarre, le hub shall restaurer la présence et les états connus sans envoyer de commande aux équipements.
-- **E01-REQ-49 — Mesures techniques :** Le hub shall décrire chaque mesure technique (Raspberry Pi, Freebox, TV, box Tydom, NAS) par un état normale, dégradée ou injoignable, distinct des équipements.
+- **E01-REQ-49 — Mesures techniques :** Le hub shall décrire chaque mesure technique (Raspberry Pi, Freebox, Player Freebox, box Tydom, NAS) par un état normale, dégradée ou injoignable, distinct des équipements.
 - **E01-REQ-50 — Statuts :** Le hub shall publier ses statuts calculés, dont la présence et le nombre d'équipements connectés, distincts des équipements.
 - **E01-REQ-54 — Horloge non synchronisée :** IF l'horloge du Raspberry Pi n'est pas synchronisée au démarrage, THEN le hub shall ouvrir une alerte.
 - **E01-REQ-24 — Fin d'alerte :** WHEN la condition d'une alerte disparaît, le hub shall passer l'alerte à résolue.
@@ -217,3 +217,4 @@ Industrialisation :
 - Assumption: tolérance d'horloge des jetons de 5 minutes et troncature du journal à 200 caractères (E01-REQ-62, 63), à confirmer pendant la story 6.
 - Assumption: les autres seuils (alertes du Pi) reprennent les valeurs des scripts dzVents, relevées pendant la story concernée.
 - Decision: 2026-12-21 (VinZ & Caro) — groupes (S2) : lumière murale coupée signalée sans échec ; « Lumières Bébé » ajouté ; les prises qui alimentent une lumière sont des `lumiere_switch` ; conception arch-epic AD-18 à AD-22 validée.
+- Decision: 2026-12-21 (VinZ & Caro) — le Player Freebox remplace la TV comme mesure technique : la TV est éteinte la plupart du temps (E01-REQ-20, 49 ; AD-30). Le PRD parle encore de la TV.
