@@ -106,7 +106,7 @@ type Equipement struct {
 	PieceID   string
 	Type      Type
 	Protocole string
-	Adresse   string // nom Zigbee2MQTT (friendly_name)
+	Adresse   string // valeur de la clé d'adresse du protocole (ex. friendly_name Zigbee2MQTT)
 	Murale    bool
 	Capacites []Capacite
 }

@@ -1,40 +1,122 @@
-# Équipements déclarés. Modèle et valeurs possibles : docs/hub/modele-donnees.md.
-# En story 1.1, seuls les équipements simulés par nestor-ia-sim existent :
-# adresse.nom = friendly_name Zigbee2MQTT, préfixé sim_ pour le simulateur.
+# Équipements réels de la maison. Modèle et valeurs possibles : docs/hub/modele-donnees.md.
+# Repris de ZIGBEE_DEVICES et ZIGBEE_LUMIERES_MURALES (global_data.lua de Domoticz),
+# pilotés par deCONZ jusqu'à la bascule Zigbee2MQTT (ADR-0006, story 1.5).
+# adresse.uniqueid : MAC et endpoint deCONZ, sans cluster ; un capteur climat
+# rassemble ses ressources -0402 (température) et -0405 (humidité), la
+# pression (-0403) est ignorée. L'interrupteur de la veilleuse bébé
+# (00:15:8d:00:07:b7:f6:fc-01) reste hors inventaire : aucun état pilotable.
 equipements:
-  - id: 01a28e1d-9f6a-7b74-b2cd-02d7616c5602
+  - id: 01a29939-1f6a-75dd-a64a-0e4ad3174b00
     alias: lumiere-salon
-    nom: Lumière du salon
-    pieceId: 01a28e1d-9f65-79de-990e-9a89139f2dbb
+    nom: Lumière Salon
+    pieceId: 01a29939-1dc5-79bf-8293-3be1eb23d8b9
     type: lumiere
-    protocole: zigbee2mqtt
-    adresse: { nom: sim_lumiere_salon }
-  - id: 01a28e1d-9f6c-7d51-97db-840de01d761f
-    alias: prise-salon
-    nom: Prise du salon
-    pieceId: 01a28e1d-9f65-79de-990e-9a89139f2dbb
-    type: prise
-    protocole: zigbee2mqtt
-    adresse: { nom: sim_prise_salon }
-  - id: 01a28e1d-9f72-7aa7-8de4-5fcfa35e9aaa
-    alias: plafonnier-chambre
-    nom: Plafonnier de la chambre
-    pieceId: 01a28e1d-9f68-793a-8213-af5fbae01a7c
-    type: lumiere_switch
-    protocole: zigbee2mqtt
-    adresse: { nom: sim_plafonnier_chambre }
+    protocole: deconz
+    adresse: { uniqueid: "00:17:88:01:09:ae:9a:8c-0b" }
     murale: true
-  - id: 01a28e1d-9f6e-7649-a1cf-fb8613b9df11
-    alias: climat-chambre
-    nom: Température et humidité de la chambre
-    pieceId: 01a28e1d-9f68-793a-8213-af5fbae01a7c
+  - id: 01a29939-1fb5-70e7-9123-6dc433b1ca2f
+    alias: lumiere-tv-g
+    nom: Lumière TV G.
+    pieceId: 01a29939-1dc5-79bf-8293-3be1eb23d8b9
+    type: lumiere
+    protocole: deconz
+    adresse: { uniqueid: "00:17:88:01:0b:22:22:6a-0b" }
+  - id: 01a29939-2004-7478-96f6-7f44d47eda0f
+    alias: prise-lumiere-tv-d
+    nom: Prise Lumière TV D.
+    pieceId: 01a29939-1dc5-79bf-8293-3be1eb23d8b9
+    type: prise
+    protocole: deconz
+    adresse: { uniqueid: "54:ef:44:10:01:17:9d:f0-01" }
+  - id: 01a29939-2051-7bb1-9fd2-a05451b8aaf2
+    alias: climat-salon
+    nom: Temp+H Salon
+    pieceId: 01a29939-1dc5-79bf-8293-3be1eb23d8b9
     type: capteur_climat
-    protocole: zigbee2mqtt
-    adresse: { nom: sim_climat_chambre }
-  - id: 01a28e1d-9f70-783d-b9af-ab2a44c4abb2
-    alias: fenetre-chambre
-    nom: Fenêtre de la chambre
-    pieceId: 01a28e1d-9f68-793a-8213-af5fbae01a7c
+    protocole: deconz
+    adresse: { uniqueid: "00:15:8d:00:07:05:03:ec-01" }
+  - id: 01a29939-2099-7263-b1f0-5e4e45f51d4e
+    alias: balcon-d
+    nom: Balcon D
+    pieceId: 01a29939-1dc5-79bf-8293-3be1eb23d8b9
     type: capteur_ouverture
-    protocole: zigbee2mqtt
-    adresse: { nom: sim_fenetre_chambre }
+    protocole: deconz
+    adresse: { uniqueid: "00:15:8d:00:06:c3:c5:a7-01" }
+  - id: 01a29939-20e4-7b72-b7af-df34bbb2ee9d
+    alias: balcon-g
+    nom: Balcon G
+    pieceId: 01a29939-1dc5-79bf-8293-3be1eb23d8b9
+    type: capteur_ouverture
+    protocole: deconz
+    adresse: { uniqueid: "00:15:8d:00:06:c3:c5:2a-01" }
+  - id: 01a29939-2132-7bd4-9152-0b5e7a0411bf
+    alias: lumiere-cuisine
+    nom: Lumière Cuisine
+    pieceId: 01a29939-1e11-7f20-a6b6-8903bf238a5a
+    type: lumiere
+    protocole: deconz
+    adresse: { uniqueid: "00:17:88:01:09:ad:6a:62-0b" }
+    murale: true
+  - id: 01a29939-2178-7c71-a300-e38d88b3bd42
+    alias: climat-cuisine
+    nom: Temp+H Cuisine
+    pieceId: 01a29939-1e11-7f20-a6b6-8903bf238a5a
+    type: capteur_climat
+    protocole: deconz
+    adresse: { uniqueid: "00:15:8d:00:07:08:90:07-01" }
+  - id: 01a29939-21c3-7bda-bcb8-d6098f2eb3f4
+    alias: lumiere-nous
+    nom: Lumière Nous
+    pieceId: 01a29939-1e57-77ff-94b2-04d794e81c5f
+    type: lumiere
+    protocole: deconz
+    adresse: { uniqueid: "00:17:88:01:09:42:66:70-0b" }
+  - id: 01a29939-220e-7f01-9d6a-2d4286e38b55
+    alias: climat-chambre-nous
+    nom: Temp+H Chambre Nous
+    pieceId: 01a29939-1e57-77ff-94b2-04d794e81c5f
+    type: capteur_climat
+    protocole: deconz
+    adresse: { uniqueid: "00:15:8d:00:8c:7a:7a:c1-01" }
+  - id: 01a29939-2257-7d83-92fc-0b7c59303399
+    alias: lumiere-bebe
+    nom: Lumière Bébé
+    pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57
+    type: lumiere
+    protocole: deconz
+    adresse: { uniqueid: "00:17:88:01:0b:1d:30:2f-0b" }
+  - id: 01a29939-22a8-78e8-8f4b-94ecc5b99574
+    alias: prise-veilleuse-bebe
+    nom: Prise Veilleuse Bébé
+    pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57
+    type: prise
+    protocole: deconz
+    adresse: { uniqueid: "54:ef:44:10:00:21:2e:b6-01" }
+  - id: 01a29939-22f3-7cd0-abe2-800593dbf1b7
+    alias: climat-chambre-bebe
+    nom: Temp+H Chambre Bébé
+    pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57
+    type: capteur_climat
+    protocole: deconz
+    adresse: { uniqueid: "00:15:8d:00:07:05:02:c8-01" }
+  - id: 01a29939-233a-7efe-bcc7-aa19e63a648d
+    alias: fenetre-bebe
+    nom: Fenêtre bébé
+    pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57
+    type: capteur_ouverture
+    protocole: deconz
+    adresse: { uniqueid: "00:15:8d:00:06:c3:cb:26-01" }
+  - id: 01a29939-237e-758d-8d9d-7a270f6231c7
+    alias: climat-salle-de-bain
+    nom: Temp+H Salle de bain
+    pieceId: 01a29939-1ee1-7a2e-80d2-0be8bb12d910
+    type: capteur_climat
+    protocole: deconz
+    adresse: { uniqueid: "00:15:8d:00:8c:84:d5:b8-01" }
+  - id: 01a29939-23c8-7d27-863c-ed51cc726657
+    alias: porte-entree
+    nom: Porte
+    pieceId: 01a29939-1f25-7211-95c1-1ad36116bfb5
+    type: capteur_ouverture
+    protocole: deconz
+    adresse: { uniqueid: "00:15:8d:00:06:c3:cb:a4-01" }

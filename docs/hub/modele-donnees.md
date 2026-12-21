@@ -2,6 +2,8 @@
 
 Validé par VinZ & Caro le 19/12/2026 (document de revue « NestorIA : API locale, modèle de données et déploiement »). Le hub connaît des **pièces**, des **équipements** et, en story 1.2, des **groupes**, déclarés dans des fichiers YAML versionnés dans [`config/`](../../config). Ces fichiers sont la **seule source de vérité** : l'application les affiche en lecture seule dans un écran technique (`GET /api/v1/configuration`) et ne peut pas les modifier.
 
+Deux configurations vivent dans le dépôt et dans l'image du hub (AD-7) : [`config/`](../../config), la maison réelle (6 pièces, 16 équipements Zigbee pilotés par deCONZ, repris de `ZIGBEE_DEVICES` de `global_data.lua`), utilisée sur le Pi ; [`tests/config/`](../../tests/config), la maison simulée (équipements `sim_` et équipements deCONZ fictifs du faux deCONZ), utilisée par les tests et la pile e2e. `NESTOR_IA_CONFIG` choisit le dossier.
+
 ## Identifiants
 
 - `id` : UUID (version 7 conseillée, horodatée et triable), en minuscules, attribué une fois à la création et **jamais modifié**. Renommer, déplacer ou changer de type un équipement ne change pas son `id`.
@@ -28,7 +30,7 @@ Validé par VinZ & Caro le 19/12/2026 (document de revue « NestorIA : API local
 | `nom` | texte | oui | 1 à 64 caractères |
 | `pieceId` | UUID | oui | `id` d'une pièce déclarée |
 | `type` | énumération | oui | voir Types |
-| `protocole` | énumération | oui | `zigbee2mqtt` (story 1.1) ; `deconz` (story 1.5, transitoire) et `tydom` (E02) à venir |
+| `protocole` | énumération | oui | `zigbee2mqtt` (story 1.1), `deconz` (story 1.5, transitoire jusqu'à la bascule E04, puis repli, ADR-0006) ; `tydom` (E02) à venir |
 | `adresse` | objet | oui | dépend du protocole, voir Adresses |
 | `murale` | booléen | non | `true` : lumière commandée aussi par un interrupteur mural, « coupée au mur » sans alerte (E01-REQ-43) ; `lumiere` et `lumiere_switch` seulement ; `false` par défaut |
 
@@ -57,17 +59,21 @@ equipements:
 | `volet` | `ouvert`, `position` | E02 |
 | `thermostat` | `consigne`, `temperature` | E02 |
 
-| Capacité | Valeur | Bornes et unité | Commandable | Zigbee2MQTT |
-|---|---|---|---|---|
-| `marche` | booléen | `true` allumé, `false` éteint | oui | `state` ON / OFF |
-| `niveau` | entier | 1 à 100 %, mémorisé (commande : 0 à 100) | oui | `brightness` 0 à 254 |
-| `ouvert` | booléen | `true` ouvert, `false` fermé | volet oui, capteur non | `contact` inversé (capteur) |
-| `position` | entier | 0 à 100 %, mémorisée, 100 = ouvert en grand | oui | `position` |
-| `consigne` | décimal | 5 à 30 °C, pas de 0,5 | oui | `current_heating_setpoint` |
-| `temperature` | décimal | °C | non | `temperature` |
-| `humidite` | décimal | 0 à 100 % | non | `humidity` |
+| Capacité | Valeur | Bornes et unité | Commandable | Zigbee2MQTT | deCONZ |
+|---|---|---|---|---|---|
+| `marche` | booléen | `true` allumé, `false` éteint | oui | `state` ON / OFF | `/lights` `state.on` |
+| `niveau` | entier | 1 à 100 %, mémorisé (commande : 0 à 100) | oui | `brightness` 0 à 254 | `/lights` `state.bri` 1 à 254 : % = arrondi(bri × 100 / 254), au moins 1 |
+| `ouvert` | booléen | `true` ouvert, `false` fermé | volet oui, capteur non | `contact` inversé (capteur) | ZHAOpenClose `state.open` |
+| `position` | entier | 0 à 100 %, mémorisée, 100 = ouvert en grand | oui | `position` | — |
+| `consigne` | décimal | 5 à 30 °C, pas de 0,5 | oui | `current_heating_setpoint` | — |
+| `temperature` | décimal | °C | non | `temperature` | ZHATemperature `state.temperature` ÷ 100 |
+| `humidite` | décimal | 0 à 100 % | non | `humidity` | ZHAHumidity `state.humidity` ÷ 100 |
 
-La pression publiée par certains capteurs est ignorée (E01-REQ-52).
+La pression publiée par certains capteurs est ignorée (E01-REQ-52) : ni dans l'état, ni hors inventaire.
+
+### Mesure de pièce
+
+Une pièce qui a un équipement `capteur_climat` porte sa **mesure** (`GET /api/v1/pieces`, E01-REQ-51) : `equipementId`, `temperature`, `humidite`, `misAJour`, celles du premier capteur climat déclaré de la pièce qui a publié une valeur. Sous deCONZ, un même capteur expose une ressource par grandeur (`…-01-0402` température, `…-01-0405` humidité, `…-01-0403` pression) : une seule entrée YAML d'adresse `…-01` les rassemble (voir Adresses).
 
 ### État binaire et niveau mémorisé
 
@@ -89,18 +95,36 @@ Story 1.1 : la mémoire est celle de l'état courant tenu par le hub ; sa persis
 | Valeur | Sens |
 |---|---|
 | `disponible` | l'équipement répond (dernier message de disponibilité « en ligne » ou un état reçu) |
-| `injoignable` | la passerelle le signale hors ligne, ou le hub a perdu le broker MQTT ; toute commande est refusée |
-| `inconnue` | aucun message reçu depuis le démarrage du hub |
+| `injoignable` | la passerelle le signale hors ligne (deCONZ : `reachable: false`), le hub a perdu le broker MQTT ou le flux d'événements de deCONZ, ou deCONZ ne présente aucune ressource à cette adresse ; toute commande est refusée |
+| `inconnue` | aucun message reçu depuis le démarrage du hub (deCONZ : jamais joint depuis le démarrage) |
 
 ## Adresses
 
 | Protocole | Champs de `adresse` | Exemple |
 |---|---|---|
 | `zigbee2mqtt` | `nom` : friendly_name Zigbee2MQTT, sans `#`, `+` ni `/`, unique | `{ nom: sim_lumiere_salon }` |
-| `deconz` | `uniqueid` : identifiant unique deCONZ | story 1.5 |
+| `deconz` | `uniqueid` : MAC et endpoint deCONZ, **sans cluster**, en minuscules (`^([0-9a-f]{2}:){7}[0-9a-f]{2}-[0-9a-f]{2}$`), unique | `{ uniqueid: "00:15:8d:00:07:05:03:ec-01" }` |
 | `tydom` | à définir | E02 |
 
-Les adresses commençant par `sim_` sont jouées par le simulateur `nestor-ia-sim`.
+`adresse` porte une seule clé, celle du protocole. Chaque protocole est enregistré par sa commande (`cmd/`) avec sa clé et sa validation : `config` ne connaît pas leurs formats (AD-10).
+
+deCONZ : l'équipement d'adresse `A` rassemble chaque ressource `/lights` ou `/sensors` dont le `uniqueid` vaut `A` ou commence par `A-` (AD-2). Une lumière ou une prise se commande par sa ressource `/lights` ; un capteur climat rassemble ses ressources température et humidité.
+
+Les adresses `zigbee2mqtt` commençant par `sim_` sont jouées par le simulateur `nestor-ia-sim` ; les adresses `deconz` de `tests/config/` par le faux deCONZ (`nestor-ia-sim deconz`).
+
+## Hors inventaire
+
+Un équipement présenté par une passerelle sans entrée dans `equipements.yaml` est publié **hors inventaire** (`GET /api/v1/equipements/hors-inventaire`, E01-REQ-39), une fois par adresse, et ne se commande pas. Il suffit de le déclarer avec cette adresse pour le piloter.
+
+| Champ | Valeurs possibles |
+|---|---|
+| `protocole` | `zigbee2mqtt`, `deconz` |
+| `uniqueid` | adresse à déclarer (deCONZ : MAC et endpoint) |
+| `nomPasserelle` | nom donné dans la passerelle (Phoscon) |
+| `modele`, `fabricant` | `modelid`, `manufacturername` deCONZ, s'ils sont connus |
+| `vuLe` | première vue par le hub depuis son démarrage (UTC) |
+
+Ne sont jamais hors inventaire : la pression (E01-REQ-52), la passerelle elle-même (`Configuration tool`) et les capteurs virtuels de deCONZ (`Daylight`, `CLIP…`). Zigbee2MQTT ne s'abonne qu'aux équipements déclarés : sa liste est vide.
 
 ## Groupes (`groupes.yaml`, story 1.2)
 

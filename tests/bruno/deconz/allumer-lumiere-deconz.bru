@@ -1,0 +1,25 @@
+meta {
+  name: Allumer une lumière deCONZ (vrai hub ou pile de tests selon l'environnement)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/equipements/{{lumiereDeconz}}/commandes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  { "capacite": "marche", "valeur": true }
+}
+
+assert {
+  res.status: eq 200
+  res.body.equipement.protocole: eq deconz
+  res.body.equipement.etat.marche: eq true
+}

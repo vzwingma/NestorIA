@@ -1,0 +1,71 @@
+# Équipements simulés des tests (intégration, Bruno, Playwright, pile e2e).
+# Modèle et valeurs possibles : docs/hub/modele-donnees.md.
+# - zigbee2mqtt : adresse.nom = friendly_name, préfixé sim_, joué par
+#   « nestor-ia-sim » (simulateur Zigbee2MQTT) ;
+# - deconz : adresse.uniqueid fictive, servie par le faux deCONZ
+#   (« nestor-ia-sim deconz », données fixes de internal/deconz/faux).
+equipements:
+  - id: 01a28e1d-9f6a-7b74-b2cd-02d7616c5602
+    alias: lumiere-salon
+    nom: Lumière du salon
+    pieceId: 01a28e1d-9f65-79de-990e-9a89139f2dbb
+    type: lumiere
+    protocole: zigbee2mqtt
+    adresse: { nom: sim_lumiere_salon }
+  - id: 01a28e1d-9f6c-7d51-97db-840de01d761f
+    alias: prise-salon
+    nom: Prise du salon
+    pieceId: 01a28e1d-9f65-79de-990e-9a89139f2dbb
+    type: prise
+    protocole: zigbee2mqtt
+    adresse: { nom: sim_prise_salon }
+  - id: 01a28e1d-9f72-7aa7-8de4-5fcfa35e9aaa
+    alias: plafonnier-chambre
+    nom: Plafonnier de la chambre
+    pieceId: 01a28e1d-9f68-793a-8213-af5fbae01a7c
+    type: lumiere_switch
+    protocole: zigbee2mqtt
+    adresse: { nom: sim_plafonnier_chambre }
+    murale: true
+  - id: 01a28e1d-9f6e-7649-a1cf-fb8613b9df11
+    alias: climat-chambre
+    nom: Température et humidité de la chambre
+    pieceId: 01a28e1d-9f68-793a-8213-af5fbae01a7c
+    type: capteur_climat
+    protocole: zigbee2mqtt
+    adresse: { nom: sim_climat_chambre }
+  - id: 01a28e1d-9f70-783d-b9af-ab2a44c4abb2
+    alias: fenetre-chambre
+    nom: Fenêtre de la chambre
+    pieceId: 01a28e1d-9f68-793a-8213-af5fbae01a7c
+    type: capteur_ouverture
+    protocole: zigbee2mqtt
+    adresse: { nom: sim_fenetre_chambre }
+  - id: 01a29939-7590-79cd-85d3-3df55c013a10
+    alias: lumiere-deconz
+    nom: Lumière deCONZ du salon
+    pieceId: 01a28e1d-9f65-79de-990e-9a89139f2dbb
+    type: lumiere
+    protocole: deconz
+    adresse: { uniqueid: "00:17:88:01:00:00:00:01-0b" }
+  - id: 01a29939-75d9-71cc-863c-bf24d0419ef3
+    alias: prise-deconz
+    nom: Prise deCONZ du salon
+    pieceId: 01a28e1d-9f65-79de-990e-9a89139f2dbb
+    type: prise
+    protocole: deconz
+    adresse: { uniqueid: "54:ef:44:10:00:00:00:02-01" }
+  - id: 01a29939-761d-75c7-a18f-a6a37fdc401f
+    alias: climat-deconz
+    nom: Temp+H deCONZ du salon
+    pieceId: 01a28e1d-9f65-79de-990e-9a89139f2dbb
+    type: capteur_climat
+    protocole: deconz
+    adresse: { uniqueid: "00:15:8d:00:00:00:00:03-01" }
+  - id: 01a29939-765e-7abe-8cb3-ada53d70f694
+    alias: ouverture-deconz
+    nom: Porte-fenêtre deCONZ du salon
+    pieceId: 01a28e1d-9f65-79de-990e-9a89139f2dbb
+    type: capteur_ouverture
+    protocole: deconz
+    adresse: { uniqueid: "00:15:8d:00:00:00:00:04-01" }

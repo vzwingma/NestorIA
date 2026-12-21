@@ -20,7 +20,6 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
-	"github.com/vzwingma/NestorIA/composants/hub/internal/z2m"
 )
 
 // enTeteContentType est l'en-tête HTTP du type de contenu des réponses.
@@ -31,10 +30,12 @@ const enTeteContentType = "Content-Type"
 //go:embed openapi.yaml
 var OpenAPI []byte
 
-// Pilote commande les équipements et donne leur état.
+// Pilote commande les équipements, donne leur état et les équipements vus
+// par les passerelles sans être déclarés (pilotage.Multi, AD-1).
 type Pilote interface {
 	Etat(id string) modele.Instantane
 	Commander(ctx context.Context, id string, c modele.Capacite, v any) (modele.Etat, error)
+	HorsInventaire() []modele.Inconnu
 }
 
 // Serveur de l'API locale.
@@ -63,6 +64,7 @@ func (s *Serveur) Routes() []Route {
 	return []Route{
 		{"GET", "/api/v1/pieces", s.listerPieces},
 		{"GET", "/api/v1/equipements", s.listerEquipements},
+		{"GET", "/api/v1/equipements/hors-inventaire", s.listerHorsInventaire},
 		{"GET", "/api/v1/equipements/{id}", s.lireEquipement},
 		{"POST", "/api/v1/equipements/{id}/commandes", s.commander},
 		{"GET", "/api/v1/configuration", s.lireConfiguration},
@@ -167,8 +169,59 @@ func (s *Serveur) trouver(id string) (modele.Equipement, bool) {
 
 // Gestionnaires.
 
+// vuePiece : la pièce et, si elle a un capteur climat, sa mesure (E01-REQ-51).
+type vuePiece struct {
+	modele.Piece
+	Mesure *vueMesure `json:"mesure,omitempty"`
+}
+
+type vueMesure struct {
+	EquipementID string     `json:"equipementId"`
+	Temperature  any        `json:"temperature,omitempty"`
+	Humidite     any        `json:"humidite,omitempty"`
+	MisAJour     *time.Time `json:"misAJour,omitempty"`
+}
+
+// mesure de la pièce : celle du premier capteur climat déclaré qui a publié
+// une valeur, sinon le premier capteur climat ; nil sans capteur climat.
+func (s *Serveur) mesure(pieceID string) *vueMesure {
+	var m *vueMesure
+	for _, e := range s.Equipements {
+		if e.PieceID != pieceID || e.Type != modele.CapteurClimat {
+			continue
+		}
+		inst := s.Pilote.Etat(e.ID)
+		v := &vueMesure{EquipementID: e.ID, Temperature: inst.Etat[modele.Temperature], Humidite: inst.Etat[modele.Humidite]}
+		if !inst.MisAJour.IsZero() {
+			t := inst.MisAJour.UTC()
+			v.MisAJour = &t
+		}
+		if v.Temperature != nil || v.Humidite != nil {
+			return v
+		}
+		if m == nil {
+			m = v
+		}
+	}
+	return m
+}
+
 func (s *Serveur) listerPieces(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
-	ecrireJSON(w, http.StatusOK, map[string]any{"pieces": s.Pieces})
+	out := make([]vuePiece, 0, len(s.Pieces))
+	for _, p := range s.Pieces {
+		out = append(out, vuePiece{Piece: p, Mesure: s.mesure(p.ID)})
+	}
+	ecrireJSON(w, http.StatusOK, map[string]any{"pieces": out})
+}
+
+// listerHorsInventaire : équipements présentés par une passerelle sans
+// entrée dans la configuration (E01-REQ-39) ; aucune commande possible.
+func (s *Serveur) listerHorsInventaire(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
+	elements := s.Pilote.HorsInventaire()
+	if elements == nil {
+		elements = []modele.Inconnu{}
+	}
+	ecrireJSON(w, http.StatusOK, map[string]any{"elements": elements})
 }
 
 func (s *Serveur) listerEquipements(w http.ResponseWriter, r *http.Request, _ *jeton.Revendications) {
@@ -245,17 +298,17 @@ func (s *Serveur) commander(w http.ResponseWriter, r *http.Request, rev *jeton.R
 	entree.Valeur = v
 	etat, err := s.Pilote.Commander(r.Context(), e.ID, d.Capacite, v)
 	switch {
-	case errors.Is(err, z2m.ErrInjoignable):
+	case errors.Is(err, modele.ErrInjoignable):
 		refuser(http.StatusServiceUnavailable, "injoignable", "L'équipement est injoignable.")
 		return
 	case errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded):
 		// Le client est parti : ce n'est pas l'équipement qui est en cause.
 		refuser(http.StatusServiceUnavailable, "annulee", "Requête annulée par le client avant l'accusé.")
 		return
-	case errors.Is(err, z2m.ErrRemplacee):
+	case errors.Is(err, modele.ErrRemplacee):
 		refuser(http.StatusConflict, "remplacee", "Une commande plus récente a remplacé celle-ci.")
 		return
-	case errors.Is(err, z2m.ErrSansAccuse):
+	case errors.Is(err, modele.ErrSansAccuse):
 		refuser(http.StatusGatewayTimeout, "sans_accuse", "L'équipement n'a pas confirmé la commande.")
 		return
 	case err != nil:

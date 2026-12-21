@@ -1,15 +1,19 @@
 // Package integration teste chaque route de l'API locale contre un hub démarré
-// avec le simulateur et un broker MQTT (E01-REQ-47), et vérifie chaque réponse
-// contre le document OpenAPI (E01-REQ-45).
+// avec le simulateur et un broker MQTT (E01-REQ-47), plus les passerelles
+// transitoires inscrites dans passerelles, sur la configuration simulée
+// tests/config/ (AD-7), et vérifie chaque réponse contre le document OpenAPI
+// (E01-REQ-45).
 //
 // Deux modes :
-//   - interne (par défaut) : broker MQTT, simulateur et hub démarrés dans le
-//     processus de test ;
+//   - interne (par défaut) : broker MQTT, simulateur, faux des passerelles
+//     transitoires et hub démarrés dans le processus de test ;
 //   - externe : NESTOR_IA_URL désigne un hub déjà démarré (binaire), avec
-//     NESTOR_IA_BROKER, NESTOR_IA_DONNEES (dossier de la clé) et NESTOR_IA_HUB_ID.
+//     NESTOR_IA_BROKER, NESTOR_IA_DONNEES (dossier de la clé) et
+//     NESTOR_IA_HUB_ID.
 //
 // À la fin, toute opération du document OpenAPI non appelée fait échouer la
-// suite : une route sans test d'intégration casse la CI.
+// suite : une route sans test d'intégration casse la CI. Chaque passerelle
+// transitoire y ajoute ses propres vérifications.
 package integration
 
 import (
@@ -44,11 +48,31 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/pilotage"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/simulateur"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/z2m"
 )
 
-const dossierConfig = "../../../../config"
+// Configuration simulée (AD-7) : équipements sim_ et ceux des passerelles
+// transitoires.
+const dossierConfig = "../../../../tests/config"
+
+// passerelleTransitoire : point d'accroche d'une passerelle retirable d'un bloc
+// (AD-10). Le fichier de tests qui lui est propre s'inscrit dans passerelles
+// par init() et y enregistre son protocole auprès de config ; le harnais
+// n'importe pas son paquet.
+type passerelleTransitoire struct {
+	protocole string
+	// interne démarre le faux et l'adaptateur de la passerelle ; arreter les arrête.
+	interne func(equipements []modele.Equipement, log *slog.Logger) (p pilotage.Passerelle, arreter func(), err error)
+	// externe lit la configuration du mode externe (hub déjà démarré).
+	externe func() error
+	// verifier contrôle la suite terminée (exécutée seulement si tout est passé).
+	verifier func() error
+}
+
+var passerelles []passerelleTransitoire
 
 var (
 	baseURL   string
@@ -73,12 +97,21 @@ func TestMain(m *testing.M) {
 			fmt.Fprintf(os.Stderr, "routes sans test d'intégration (E01-REQ-47) : %s\n", strings.Join(manquantes, ", "))
 			code = 1
 		}
+		for _, p := range passerelles {
+			if err := p.verifier(); err != nil {
+				fmt.Fprintf(os.Stderr, "%s : %v\n", p.protocole, err)
+				code = 1
+			}
+		}
 	}
 	arreter()
 	os.Exit(code)
 }
 
 func demarrer() (func(), error) {
+	// Mêmes protocoles que cmd/nestor-ia-hub (les passerelles transitoires
+	// enregistrent le leur dans leur init()).
+	config.EnregistrerProtocole(config.Protocole{Nom: z2m.Protocole, CleAdresse: z2m.CleAdresse, Valider: z2m.ValiderAdresse})
 	var err error
 	doc, err = openapi3.NewLoader().LoadFromData(api.OpenAPI)
 	if err != nil {
@@ -102,6 +135,11 @@ func demarrer() (func(), error) {
 			return nil, err
 		}
 		emetteur = &jeton.Emetteur{HubID: envOu("NESTOR_IA_HUB_ID", "hub-maison"), Cle: cle}
+		for _, p := range passerelles {
+			if err := p.externe(); err != nil {
+				return nil, err
+			}
+		}
 	} else {
 		log := slog.New(slog.NewTextHandler(io.Discard, nil))
 		// Broker MQTT en mémoire.
@@ -123,8 +161,12 @@ func demarrer() (func(), error) {
 			return nil, err
 		}
 		var sims []simulateur.Equipement
+		parProtocole := map[string][]modele.Equipement{}
 		for _, e := range cfg.Equipements {
-			sims = append(sims, simulateur.Equipement{Nom: e.Adresse, Type: e.Type})
+			parProtocole[e.Protocole] = append(parProtocole[e.Protocole], e)
+			if e.Protocole == z2m.Protocole {
+				sims = append(sims, simulateur.Equipement{Nom: e.Adresse, Type: e.Type})
+			}
 		}
 		sim, err := simulateur.Demarrer(broker, sims, 0, log)
 		if err != nil {
@@ -132,12 +174,27 @@ func demarrer() (func(), error) {
 			return nil, err
 		}
 		arrets = append(arrets, sim.Arreter)
-		pilote, err := z2m.Nouveau(z2m.Options{Broker: broker, ClientID: "hub-test", DelaiAccuse: 2 * time.Second}, cfg.Equipements, log)
+		pz, err := z2m.Nouveau(z2m.Options{Broker: broker, ClientID: "hub-test", DelaiAccuse: 2 * time.Second}, parProtocole[z2m.Protocole], log)
 		if err != nil {
 			arreter()
 			return nil, err
 		}
-		arrets = append(arrets, pilote.Fermer)
+		arrets = append(arrets, pz.Fermer)
+		parNom := map[string]pilotage.Passerelle{z2m.Protocole: pz}
+		for _, p := range passerelles {
+			pt, arret, err := p.interne(parProtocole[p.protocole], log)
+			if err != nil {
+				arreter()
+				return nil, err
+			}
+			arrets = append(arrets, arret)
+			parNom[p.protocole] = pt
+		}
+		pilote, err := pilotage.Nouveau(cfg.Equipements, parNom)
+		if err != nil {
+			arreter()
+			return nil, err
+		}
 		dir, _ := os.MkdirTemp("", "nestor-ia-test")
 		arrets = append(arrets, func() { _ = os.RemoveAll(dir) })
 		cle, err := jeton.Generer(filepath.Join(dir, "cle.pem"))
@@ -310,4 +367,22 @@ func attendreDispo(t *testing.T, id, dispo string) {
 		time.Sleep(50 * time.Millisecond)
 	}
 	t.Fatalf("%s n'est pas passé à %s", id, dispo)
+}
+
+func attendreEtat(t *testing.T, id, capacite string, valeur any, delai time.Duration) {
+	t.Helper()
+	fin := time.Now().Add(delai)
+	for time.Now().Before(fin) {
+		e := appeler(t, "GET", "/api/v1/equipements/"+id, nil, jetonOK).json(t)
+		if e["etat"].(map[string]any)[capacite] == valeur {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Fatalf("%s : %s n'est pas passé à %v en %v", id, capacite, valeur, delai)
+}
+
+func derniereEntree(t *testing.T) map[string]any {
+	t.Helper()
+	return appeler(t, "GET", "/api/v1/journal?limite=1", nil, jetonOK).json(t)["entrees"].([]any)[0].(map[string]any)
 }

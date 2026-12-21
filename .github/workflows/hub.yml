@@ -46,8 +46,11 @@ jobs:
       # route couverte par un test d'intégration (E01-REQ-44 à 47).
       - name: Tests
         run: go test -race -count=1 -coverpkg=./... -coverprofile=coverage.out ./...
+      # La maison (config/) et la maison simulée des tests (tests/config/), AD-7.
       - name: Configuration du dépôt
-        run: go run ./cmd/nestor-ia-hub config verifier --config ../../config
+        run: |
+          go run ./cmd/nestor-ia-hub config verifier --config ../../config
+          go run ./cmd/nestor-ia-hub config verifier --config ../../tests/config
       # INV-9 : aucune vulnérabilité Go connue et atteignable par le code
       # (bibliothèque standard comprise).
       - name: Vulnérabilités Go
@@ -103,10 +106,12 @@ jobs:
           cache-dependency-path: tests/playwright/package-lock.json
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       # Les images testées sont construites par le même Dockerfile que les
-      # images publiées.
+      # images publiées. AD-7 : hub = image de production (analysée par Trivy),
+      # hub-tests = la même plus la maison simulée (pile e2e, jamais publiée).
       - name: Images
         run: |
           docker buildx build --load -f composants/hub/Dockerfile --target hub -t nestor-ia-hub:e2e .
+          docker buildx build --load -f composants/hub/Dockerfile --target hub-tests -t nestor-ia-hub-tests:e2e .
           docker buildx build --load -f composants/hub/Dockerfile --target sim -t nestor-ia-sim:e2e .
       - name: Binaires de test
         working-directory: composants/hub
@@ -150,7 +155,7 @@ jobs:
         if: failure()
         env:
           NESTOR_IA_BIN_TESTS: ${{ runner.temp }}/bin
-        run: docker compose -f deploy/pi/docker-compose.yml -f deploy/pi/docker-compose.e2e.yml logs hub sim mosquitto
+        run: docker compose -f deploy/pi/docker-compose.yml -f deploy/pi/docker-compose.e2e.yml logs hub sim deconz mosquitto
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
