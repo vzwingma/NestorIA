@@ -209,8 +209,26 @@ func TestAbonnementNonConfirme(t *testing.T) {
 	}
 	// Broker perdu pendant l'abonnement : sa confirmation tardive ne compte pas.
 	session := a.ouvrirSession()
-	a.perdre()
+	a.perdre(func() bool { return false })
 	if a.confirmer(session) || a.Etat("l1").Disponibilite != modele.Injoignable {
 		t.Fatal("abonnement d'une connexion perdue pris en compte")
+	}
+}
+
+// AD-12 : signalée après la reconnexion, une perte ne coupe pas la nouvelle
+// liaison ; la commande de l'ancienne est libérée à la reconnexion.
+func TestPerteSignaleeApresReconnexion(t *testing.T) {
+	a := nouvelAdaptateur(time.Second, []modele.Equipement{lampe}, muet)
+	at := &attente{coupe: make(chan struct{})}
+	a.attentes["l1"] = []*attente{at}
+	session := a.ouvrirSession()
+	select {
+	case <-at.coupe:
+	default:
+		t.Fatal("commande de l'ancienne liaison non libérée")
+	}
+	a.perdre(func() bool { return true })
+	if !a.confirmer(session) {
+		t.Fatal("nouvelle liaison coupée par une perte signalée en retard")
 	}
 }

@@ -77,25 +77,30 @@ func TestEntreeEnEchecReecrite(t *testing.T) {
 	if err := os.Mkdir(chemin, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	for _, a := range []string{"a", "b", "c"} {
-		if err := j.Ecrire(Entree{Action: a}); err == nil {
+	for _, e := range []Entree{
+		{Action: "a", Resultat: ResultatSucces},
+		{Action: "b", Resultat: ResultatRefus},
+		{Action: "c", Resultat: ResultatRefus},
+		{Action: "d", Resultat: ResultatSucces},
+	} {
+		if err := j.Ecrire(e); err == nil {
 			t.Fatal("échec d'écriture non signalé")
 		}
 	}
 	if err := j.Pret(); err == nil {
 		t.Fatal("journal en panne déclaré prêt")
 	}
-	// Réparation : les entrées gardées (bornées à la capacité) sont écrites.
+	// Réparation : tout est écrit, sauf le refus reçu au-delà de la capacité.
 	if err := os.Remove(chemin); err != nil {
 		t.Fatal(err)
 	}
 	if err := j.Pret(); err != nil {
 		t.Fatal(err)
 	}
-	if err := j.Ecrire(Entree{Action: "d"}); err != nil {
+	if err := j.Ecrire(Entree{Action: "e"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := actions(ouvrir(t, chemin, 10)); got != "d,c,b" {
+	if got := actions(ouvrir(t, chemin, 10)); got != "e,d,b,a" {
 		t.Fatalf("relecture %q", got)
 	}
 }
@@ -127,6 +132,22 @@ func TestRelectureCompactee(t *testing.T) {
 		}
 	}
 	if got := actions(ouvrir(t, chemin, 3)); got != "h,g,f" {
+		t.Fatalf("relecture %q", got)
+	}
+}
+
+// AD-14 : réparé sans nouvelle commande, le journal est complété à l'arrêt.
+func TestEntreeEnEchecEcriteALaFermeture(t *testing.T) {
+	chemin := filepath.Join(t.TempDir(), "journal.jsonl")
+	j := ouvrir(t, chemin, 2)
+	_ = j.f.Close()
+	if err := j.Ecrire(Entree{Action: "a"}); err == nil {
+		t.Fatal("échec d'écriture non signalé")
+	}
+	if err := j.Fermer(); err != nil {
+		t.Fatal(err)
+	}
+	if got := actions(ouvrir(t, chemin, 10)); got != "a" {
 		t.Fatalf("relecture %q", got)
 	}
 }

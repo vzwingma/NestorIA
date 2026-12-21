@@ -171,9 +171,12 @@ func TestDelaiAccuseInvalide(t *testing.T) {
 
 // E01-REQ-76 : l'aide de chaque sous-commande s'affiche sans erreur.
 func TestAide(t *testing.T) {
-	for _, sc := range []string{"serve", "config verifier", "cle generer", "jeton emettre"} {
+	for sc, attendu := range map[string]string{
+		"serve": "-donnees", "config verifier": "-donnees", "cle generer": "-donnees", "jeton emettre": "-donnees",
+		"id": "Usage of id", "version": "Usage of version",
+	} {
 		var aide bytes.Buffer
-		if err := executer(append(strings.Fields(sc), "-h"), io.Discard, &aide); err != nil || !strings.Contains(aide.String(), "-donnees") {
+		if err := executer(append(strings.Fields(sc), "-h"), io.Discard, &aide); err != nil || !strings.Contains(aide.String(), attendu) {
 			t.Errorf("%s -h : %v, %q", sc, err, aide.String())
 		}
 	}

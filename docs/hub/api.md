@@ -103,7 +103,7 @@ Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `
 
 ## Entrée du journal
 
-Les textes venus d'un client (`action`, `motif`, `equipementId`, `capacite`, `valeur` textuelle) sont coupés à 200 caractères. Une entrée dont l'écriture échoue est gardée en mémoire et réécrite avant les suivantes.
+Les textes venus d'un client (`action`, `motif`, `equipementId`, `capacite`, `valeur` textuelle) sont coupés à 200 caractères. Une entrée dont l'écriture échoue est gardée en mémoire et réécrite avant les suivantes ; pendant une panne, au-delà de 1 000 entrées gardées, les refus ne le sont plus, les commandes envoyées toujours.
 
 | Champ | Valeurs possibles |
 |---|---|

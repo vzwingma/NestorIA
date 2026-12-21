@@ -80,6 +80,7 @@ type options struct {
 const (
 	delaiAccuseMax = 15 * time.Second
 	margeArret     = 3 * time.Second
+	lectureMax     = 10 * time.Second // en-tête et corps d'une requête
 )
 
 func (o *options) verifierDelai() error {
@@ -148,6 +149,13 @@ func lancer(args []string, sortie, erreurs io.Writer) error {
 		return nil
 	case "jeton emettre":
 		return emettreJeton(args[2:], sortie, erreurs)
+	}
+	if args[0] == "version" || args[0] == "id" { // sans option, sauf -h
+		fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
+		fs.SetOutput(erreurs)
+		if err := fs.Parse(args[1:]); err != nil {
+			return err
+		}
 	}
 	switch args[0] {
 	case "serve":
@@ -222,7 +230,9 @@ func servir(o *options) error {
 	}
 	hs := &http.Server{
 		Addr: o.ecoute, Handler: srv.Handler(),
-		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second,
+		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: lectureMax,
+		// Laisse répondre après une lecture lente et le plus long délai d'accusé.
+		WriteTimeout: lectureMax + delaiAccuseMax + margeArret,
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

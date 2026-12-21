@@ -106,9 +106,9 @@ func Nouveau(opts Options, equipements []modele.Equipement, log *slog.Logger) (*
 		SetConnectRetryInterval(2 * time.Second).
 		SetOrderMatters(false).
 		SetOnConnectHandler(func(c mqtt.Client) { a.abonner(c) }).
-		SetConnectionLostHandler(func(_ mqtt.Client, err error) {
+		SetConnectionLostHandler(func(c mqtt.Client, err error) {
 			log.Warn("connexion MQTT perdue : équipements injoignables jusqu'à la reconnexion", "erreur", err)
-			a.perdre()
+			a.perdre(c.IsConnectionOpen)
 		})
 	a.client = mqtt.NewClient(co)
 	tok := a.client.Connect()
@@ -201,13 +201,12 @@ func attendreAbonnement(tok mqtt.Token, delai time.Duration) error {
 	return nil
 }
 
-// ouvrirSession oublie les disponibilités d'avant la coupure : chacune reprend
-// au premier message reçu (E01-REQ-58).
+// ouvrirSession clôt la connexion précédente et oublie ses disponibilités :
+// chacune reprend au premier message reçu (E01-REQ-58).
 func (a *Adaptateur) ouvrirSession() int {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	a.session++
-	a.connecte = false
+	a.couper()
 	for id := range a.dispo {
 		a.dispo[id] = modele.Inconnue
 	}
@@ -232,11 +231,21 @@ func (a *Adaptateur) enCours(session int) bool {
 	return a.session == session
 }
 
-// perdre marque la perte du broker et libère les commandes en attente d'accusé :
-// elles ne le recevront plus (503 injoignable, comme deCONZ).
-func (a *Adaptateur) perdre() {
+// perdre marque la perte du broker. paho signale la perte et la reconnexion
+// sans ordre garanti : si la liaison est déjà rouverte, ouvrirSession a clos ou
+// va clore l'ancienne, et la nouvelle ne doit pas être coupée.
+func (a *Adaptateur) perdre(rouverte func() bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if !rouverte() {
+		a.couper()
+	}
+}
+
+// couper clôt la connexion en cours et libère les commandes en attente
+// d'accusé : elles ne le recevront plus (503 injoignable, comme deCONZ).
+// Appelé sous a.mu.
+func (a *Adaptateur) couper() {
 	a.session++
 	a.connecte = false
 	for id, l := range a.attentes {

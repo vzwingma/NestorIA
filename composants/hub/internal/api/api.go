@@ -5,6 +5,7 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	_ "embed"
 	"encoding/json"
@@ -281,7 +282,12 @@ const corpsMax = 4096
 // lireDemande lit le corps d'une commande : un seul objet JSON, sans reste
 // (E01-REQ-71), de taille bornée (E01-REQ-70, *http.MaxBytesError).
 func lireDemande(w http.ResponseWriter, r *http.Request) (d demandeCommande, err error) {
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, corpsMax))
+	// Lu en entier d'abord : la taille passe avant la forme (413, pas 400).
+	corps, err := io.ReadAll(http.MaxBytesReader(w, r.Body, corpsMax))
+	if err != nil {
+		return d, err
+	}
+	dec := json.NewDecoder(bytes.NewReader(corps))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&d); err != nil {
 		return d, err

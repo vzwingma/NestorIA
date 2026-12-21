@@ -220,9 +220,11 @@ func (j *Journal) Ecrire(e Entree) error {
 	if err != nil {
 		return err
 	}
-	// Bornée comme les entrées en mémoire : une longue panne ne remplit pas la RAM.
-	if len(j.enAttente) >= j.capacite {
-		j.enAttente = j.enAttente[1:]
+	// Une longue panne ne remplit pas la RAM : au-delà de la capacité, un refus
+	// n'est plus gardé. Les commandes envoyées le sont toujours (AD-14) ; Pret
+	// n'en laisse plus partir pendant la panne.
+	if err := j.vider(); err != nil && e.Resultat == ResultatRefus && len(j.enAttente) >= j.capacite {
+		return err
 	}
 	j.enAttente = append(j.enAttente, append(ligne, '\n'))
 	return j.vider()
@@ -252,12 +254,19 @@ func (j *Journal) Dernieres(n int) []Entree {
 	return out
 }
 
-// Fermer ferme le fichier.
+// Fermer tente une dernière fois d'écrire les entrées en échec, puis ferme le
+// fichier.
 func (j *Journal) Fermer() error {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	if j.f == nil {
 		return nil
 	}
-	return j.f.Close()
+	var err error
+	if len(j.enAttente) > 0 {
+		if err = j.rouvrir(); err == nil {
+			err = j.vider()
+		}
+	}
+	return errors.Join(err, j.f.Close())
 }

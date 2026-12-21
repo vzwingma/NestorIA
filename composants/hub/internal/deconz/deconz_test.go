@@ -299,6 +299,25 @@ func TestMisAJourNeReculePas(t *testing.T) {
 	}
 }
 
+// AD-13, E01-REQ-61 : un état reçu avant l'envoi ne confirme rien ; un état
+// postérieur confirme.
+func TestAccusePosterieurALEnvoi(t *testing.T) {
+	a, _ := demarrer(t, time.Second)
+	at := &attente{depuis: time.Now(), attendu: map[modele.Capacite]any{modele.Marche: true}, fin: make(chan modele.Etat, 1)}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.attentes[lumiere.ID] = []*attente{at}
+	allumee := map[string]any{"on": true}
+	a.appliquer(lumiere.ID, genreLumieres, allumee, at.depuis, at.depuis.Add(-time.Millisecond))
+	if len(at.fin) != 0 {
+		t.Fatal("commande confirmée par un état antérieur")
+	}
+	a.appliquer(lumiere.ID, genreLumieres, allumee, at.depuis, at.depuis.Add(time.Millisecond))
+	if len(at.fin) != 1 {
+		t.Fatal("état postérieur non pris pour accusé")
+	}
+}
+
 // Flux coupé pendant l'attente de l'accusé : 503 injoignable, pas 504.
 func TestCoupurePendantAttente(t *testing.T) {
 	a, f := demarrer(t, 3*time.Second)

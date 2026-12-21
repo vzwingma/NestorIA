@@ -75,6 +75,7 @@ func TestCorpsMalFormes(t *testing.T) {
 	}{
 		"5 Ko dans l'objet": {`{"capacite":"marche","valeur":"` + strings.Repeat("x", 5000) + `"}`, 413, "corps_trop_grand"},
 		"5 Ko après":        {valide + strings.Repeat(" ", 5000), 413, "corps_trop_grand"},
+		"5 Ko de texte":     {valide + strings.Repeat("x", 5000), 413, "corps_trop_grand"},
 		"deux objets":       {valide + valide, 400, "requete_invalide"},
 		"texte après":       {valide + "x", 400, "requete_invalide"},
 	} {
