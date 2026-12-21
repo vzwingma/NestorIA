@@ -145,3 +145,61 @@ config.EnregistrerProtocole(config.Protocole{Nom: "deconz", CleAdresse: "uniquei
 - OKR-3 sur la Prise Veilleuse Bébé, 100 commandes, 0 échec : client p95 18,2 ms (médiane 16,7, max 202,1) ; hub p95 7,8 ms (médiane 7,2, max 9,1). Cible ≤ 160 ms déclarée tenue par VinZ & Caro.
 - Limite de la mesure : `delaiMs` s'arrête à la confirmation de deCONZ, qui précède très probablement le basculement physique de la prise. La comparaison avec Domoticz reste valable (sa mesure s'arrêtait à l'état rapporté par le logiciel).
 - E01-REQ-36 : un changement fait dans Domoticz est vu par le hub en moins de 2 s (confirmé par VinZ & Caro). Story passée à `done`.
+
+## Vérification de conception
+
+- Graphify : graphe régénéré dans une copie de revue de `dff4b6f` (925 nœuds, 2 346 arêtes). La relecture est appelée au démarrage de la session et sur les événements d'inventaire, deux chemins dans le diff.
+- Archify : comparaison de `e8836062` à `dff4b6f` non concluante ; Windows a refusé l'exécutable Go de l'analyse sur les deux révisions, même avec les caches hors du profil. Aucun chiffre d'écart nouveau ne peut en être déduit.
+- ERD : pas d'écart relevé dans les entités `piece` et `equipement` ; l'adresse reste un objet dépendant du protocole. Aucun diagramme versionné modifié ni publié.
+
+## Code Review
+
+### 2026-12-21 — Source, puis tests
+
+Base `e8836062`, source et tests `dff4b6f`. **1 décision, 26 corrections proposées, 1 report, 6 constats écartés.** Statut `done` inchangé.
+
+#### Décision
+
+- [ ] [Review][Decision] Ressource climat disparue — la relecture retire son association mais peut servir son ancienne valeur avec l'horodatage d'une autre mesure [composants/hub/internal/deconz/deconz.go:259]. Options : retirer la valeur dont la ressource a disparu, ou conserver la dernière valeur en l'identifiant comme telle. Recommandé : retirer la valeur ; le contrat actuel n'a ni horodatage ni indicateur de fraîcheur par valeur.
+
+#### Corrections — source
+
+- [ ] [Review][Patch] Ordonner les `PUT` par équipement : une commande déjà remplacée peut atteindre la passerelle après la nouvelle et en annuler l'effet [composants/hub/internal/deconz/deconz.go:477].
+- [ ] [Review][Patch] Tenir compte d'une coupure ou d'un remplacement pendant le `PUT` : la branche « déjà atteint » peut retourner 200 après la coupure, et un `PUT` bloqué peut retourner 504 au lieu de 503 [composants/hub/internal/deconz/deconz.go:489].
+- [ ] [Review][Patch] Séparer la mise à jour par REST de l'accusé WebSocket : une relecture d'inventaire peut terminer une commande sans l'événement requis par AD-3 [composants/hub/internal/deconz/deconz.go:301].
+- [ ] [Review][Patch] Désactiver les redirections du client REST authentifié pour empêcher la transmission de la clé hors de la passerelle [composants/hub/internal/deconz/deconz.go:93].
+- [ ] [Review][Patch] Valider l'enveloppe de succès deCONZ ; un HTTP 200 sans accusé valide ne doit pas confirmer une commande sans changement. Tester aussi un refus métier dans un HTTP 200 [composants/hub/internal/deconz/client.go:81].
+- [ ] [Review][Patch] Ne pas écraser une mesure issue d'un instantané récent par un événement antérieur encore en attente de lecture [composants/hub/internal/deconz/deconz.go:368].
+- [ ] [Review][Patch] Attendre le niveau demandé lors du rallumage d'une lumière variable, pas seulement `marche: true` [composants/hub/internal/deconz/conversion.go:141].
+- [ ] [Review][Patch] Recharger l'inventaire sans bloquer les accusés et le ping sur la seule boucle de lecture du flux [composants/hub/internal/deconz/deconz.go:352].
+- [ ] [Review][Patch] Traiter l'activité `attr.lastseen` du relevé deCONZ et vérifier son effet sur `misAJour` [composants/hub/internal/deconz/deconz.go:331].
+
+#### Corrections — tests
+
+- [ ] [Review][Patch] Remonter les erreurs du worker de test et borner l'attente : `t.Fatal` peut quitter la goroutine avant l'envoi sur `premiere` [composants/hub/internal/integration/deconz_test.go:269].
+- [ ] [Review][Patch] Sélectionner le salon selon l'environnement Bruno et vérifier des équipements attendus, pas seulement HTTP 200 [tests/bruno/equipements/lister-equipements.bru:21].
+- [ ] [Review][Patch] Exercer le démarrage du vrai binaire avec deCONZ seul, sans broker MQTT, comme sur le Pi [deploy/pi/docker-compose.e2e.yml:16].
+- [ ] [Review][Patch] Exercer la connexion à un port WebSocket distinct du port REST [composants/hub/internal/deconz/deconz_test.go:366].
+- [ ] [Review][Patch] Vérifier qu'une nouvelle valeur de capteur, pas seulement sa disponibilité, est relue après reconnexion [composants/hub/internal/integration/deconz_test.go:238].
+- [ ] [Review][Patch] Vérifier une découverte hors inventaire pendant la session, sans redémarrage [composants/hub/internal/integration/deconz_test.go:295].
+- [ ] [Review][Patch] Couvrir la non-régression du temps de réponse dans le trajet deCONZ simulé, séparément de la mesure matérielle du Pi [tests/playwright/tests/piloter-equipement-simule.spec.ts:69].
+- [ ] [Review][Patch] Synchroniser les tests de remplacement et de coupure sur un `PUT` reçu mais pas encore confirmé, au lieu de temporisations fixes [composants/hub/internal/deconz/deconz_test.go:196].
+- [ ] [Review][Patch] Vérifier l'horodatage exact du capteur et non sa seule année [composants/hub/internal/deconz/deconz_test.go:216].
+- [ ] [Review][Patch] Attendre l'inscription du faux flux pour éviter de perdre le premier événement après la poignée de main [composants/hub/internal/deconz/faux/faux.go:305].
+- [ ] [Review][Patch] Dissocier le test de rejeu du libellé du capteur en production [composants/hub/internal/deconz/releve_test.go:100].
+- [ ] [Review][Patch] Attendre les mesures MQTT, pas seulement la disponibilité, avant de vérifier la projection de la pièce [composants/hub/internal/integration/api_test.go:32].
+- [ ] [Review][Patch] Vérifier l'ensemble exact des UUID renvoyés, sans doublon, dans le test d'inventaire [composants/hub/internal/integration/api_test.go:66].
+- [ ] [Review][Patch] Vérifier les deux nouvelles entrées de journal, avec leurs valeurs respectives, dans le parcours deCONZ [tests/playwright/tests/deconz/piloter-equipement-deconz.spec.ts:28].
+- [ ] [Review][Patch] Couvrir un changement survenant entre l'instantané et la reprise de la lecture du flux [composants/hub/internal/deconz/deconz_test.go:162].
+- [ ] [Review][Patch] Vérifier le refus `remplacee`, avec l'identité et l'origine, dans le journal [composants/hub/internal/integration/deconz_test.go:264].
+- [ ] [Review][Patch] Vérifier que `delaiMs` inclut l'attente d'un événement volontairement retardé [composants/hub/internal/integration/deconz_test.go:163].
+
+#### Report et constats écartés
+
+- [x] [Review][Defer] Échec de persistance du journal après une commande [composants/hub/internal/api/api.go:127] — défaut préexistant déjà recensé dans le travail reporté de la story 1.1.
+- Écarté : ajouter ici une restriction au rôle administrateur ; le contrat partagé n'a pas changé et la story ne déclare pas une exclusivité de rôle.
+- Écarté : supprimer l'exception « déjà atteint » ; elle est explicitement prévue par le plan, sous réserve d'un `PUT` valide.
+- Écarté : commander par UUID un élément hors inventaire dans ce parcours ; ces éléments ne reçoivent pas d'UUID commandable et la garde commune refuse déjà les UUID absents.
+- Écarté : assouplir la comparaison du JSON brut du faux ; le sérialiseur utilisé ordonne les clés et le scénario exerce déjà les valeurs attendues.
+- Écarté : exiger que la requête Bruno du capteur teste aussi la pièce ; les deux routes ont leurs requêtes et la mesure de pièce est exercée en intégration et Playwright.
+- Écarté : rejeter la mesure du Pi faute de timestamp de commutation physique ; l'objectif mesuré est l'accusé logiciel et la limite physique est notée.
