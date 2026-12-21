@@ -3,7 +3,7 @@ title: 'Fiabiliser le pilotage local du hub'
 type: feature
 ticket: 6
 created: '2026-12-21'
-status: built
+status: done
 baseline_revision: '733ac24db1fe1e3b9e6eb02c4b2fdb744cd6ea2a'
 route: full
 route_source: auto
@@ -90,7 +90,7 @@ context:
 - 405 : un second routeur, sans méthode, retrouve la route et l'en-tête `Allow` ; ServeMux refuse les deux formes dans le même routeur.
 - `main` (PR 47) est fusionné dans la branche : le diff de la story se lit depuis `origin/main`, pas depuis `baseline_revision`.
 - La pile Docker, Bruno et Playwright n'ont pas été lancés en session : ils le sont par la CI de la PR 46.
-- À faire avec le déploiement : redémarrer le hub pendant une commande sur le Pi et relire le journal, puis passer la story à `done`.
+- 2026-12-21 : vérification sur le Pi faite par VinZ & Caro. Story passée à `done`.
 
 ## Vérification de conception
 

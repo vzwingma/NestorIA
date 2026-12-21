@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Publie les HTML Archify et Graphify sur GitHub Pages (branche gh-pages) et met à jour le wiki.
 
@@ -104,7 +104,7 @@ $tableau = ($pages | ForEach-Object { "| [$($_.Titre)]($urlPages/$($_.Cible)) | 
 $md = @"
 # Diagrammes
 
-Pages interactives publiées sur GitHub Pages par ``outils/publier-pages.ps1`` : [accueil]($urlPages/).
+Pages interactives Graphify de [Nestor.IA]($urlPages/).
 
 | Page | Contenu |
 |---|---|
