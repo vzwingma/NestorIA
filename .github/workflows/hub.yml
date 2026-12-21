@@ -5,24 +5,64 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      forcer:
+        description: Publier même si rien n'a changé dans l'image du hub ni dans la pile
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 # Sur main, un seul run à la fois, dans l'ordre des commits : un run en
 # attente est remplacé par celui du commit plus récent, qui publiera donc en
-# dernier (un run plus ancien s'abstient d'écrire ses empreintes, voir
-# « Empreintes dans la pile »). Sur une PR, un nouveau push annule le run en
-# cours.
+# dernier (un run plus ancien s'abstient d'écrire son empreinte, voir
+# « Empreinte sur la branche deploy »). Sur une PR, un nouveau push annule le
+# run en cours.
 concurrency:
   group: hub-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   IMAGE_HUB: docker.io/vzwingmann/nestor-ia-hub
-  IMAGE_SIM: docker.io/vzwingmann/nestor-ia-sim
+  # Ce qui entre dans l'image du hub (composants/hub/Dockerfile,
+  # .dockerignore), la pile et la publication elle-même. Une fusion qui ne
+  # touche à rien d'autre ne publie pas : le hub du Pi ne redémarre pas.
+  CHEMINS_PUBLICATION: >-
+    composants/hub/Dockerfile composants/hub/go.mod composants/hub/go.sum
+    composants/hub/cmd composants/hub/internal config .dockerignore
+    deploy/pi/docker-compose.yml .github/workflows/hub.yml
+    :(exclude,glob)composants/hub/**/*_test.go
 
 jobs:
+  # Sur main : compare avec le commit de la dernière image publiée (étiquette
+  # écrite sur deploy), pas avec la fusion précédente : le code d'une
+  # publication échouée ou remplacée dans la file est ainsi rattrapé.
+  perimetre:
+    name: Faut-il publier ?
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    outputs:
+      publier: ${{ steps.diff.outputs.publier }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # commit de la dernière image publiée
+      - id: diff
+        env:
+          FORCER: ${{ inputs.forcer }}
+        run: |
+          publier=true
+          publie=$(git show origin/deploy:deploy/pi/docker-compose.yml 2> /dev/null \
+            | sed -nE "s#^ *image: ${IMAGE_HUB}:[^@]*-([0-9a-f]{8})@.*#\1#p") || true
+          # Dans le doute (deploy absente, commit inconnu), on publie.
+          if [ "$FORCER" != true ] && [ -n "$publie" ] && git cat-file -e "${publie}^{commit}"; then
+            read -ra chemins <<< "$CHEMINS_PUBLICATION"
+            if git diff --quiet "$publie" HEAD -- "${chemins[@]}"; then publier=false; fi
+          fi
+          echo "publier=$publier" >> "$GITHUB_OUTPUT"
+          echo "Dernière image : ${publie:-inconnue} ; publier : $publier" >> "$GITHUB_STEP_SUMMARY"
+
   tests:
     name: Tests unitaires, intégration et contrat OpenAPI
     runs-on: ubuntu-latest
@@ -31,11 +71,18 @@ jobs:
         working-directory: composants/hub
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Version de Go de l'image publiée : tests et govulncheck portent sur la
+      # même bibliothèque standard, y compris après une mise à jour Dependabot.
+      - name: Version de Go du Dockerfile
+        id: go
+        working-directory: .
+        run: |
+          v=$(sed -nE 's/^FROM .*golang:([0-9]+\.[0-9]+)[.0-9]*-alpine.*/\1/p' composants/hub/Dockerfile)
+          test -n "$v"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          # Dernier correctif de la 1.26 (go.mod ne fixe que le minimum) :
-          # bibliothèque standard à jour pour govulncheck.
-          go-version: "1.26.x"
+          go-version: ${{ steps.go.outputs.version }}
           check-latest: true
           cache-dependency-path: composants/hub/go.sum
       - name: Format
@@ -89,14 +136,23 @@ jobs:
   e2e:
     name: Pile Docker sans internet (intégration, Bruno, Playwright)
     runs-on: ubuntu-latest
-    needs: tests
+    # En parallèle des tests unitaires ; la publication attend les deux. Sur
+    # main, seulement avant une publication : la PR a déjà passé ces tests.
+    needs: perimetre
+    if: ${{ !cancelled() && (github.ref != 'refs/heads/main' || needs.perimetre.outputs.publier == 'true') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Version de Go de l'image publiée : tests et govulncheck portent sur la
+      # même bibliothèque standard, y compris après une mise à jour Dependabot.
+      - name: Version de Go du Dockerfile
+        id: go
+        run: |
+          v=$(sed -nE 's/^FROM .*golang:([0-9]+\.[0-9]+)[.0-9]*-alpine.*/\1/p' composants/hub/Dockerfile)
+          test -n "$v"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          # Dernier correctif de la 1.26 (go.mod ne fixe que le minimum) :
-          # bibliothèque standard à jour pour govulncheck.
-          go-version: "1.26.x"
+          go-version: ${{ steps.go.outputs.version }}
           check-latest: true
           cache-dependency-path: composants/hub/go.sum
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -105,9 +161,10 @@ jobs:
           cache: npm
           cache-dependency-path: tests/playwright/package-lock.json
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      # Les images testées sont construites par le même Dockerfile que les
-      # images publiées. AD-7 : hub = image de production (analysée par Trivy),
-      # hub-tests = la même plus la maison simulée (pile e2e, jamais publiée).
+      # Les images testées sont construites par le même Dockerfile que l'image
+      # publiée. AD-7 : hub = image de production (analysée par Trivy) ;
+      # hub-tests = la même plus la maison simulée, et sim = les simulateurs
+      # (pile e2e), jamais publiées.
       - name: Images
         run: |
           docker buildx build --load -f composants/hub/Dockerfile --target hub -t nestor-ia-hub:e2e .
@@ -126,8 +183,8 @@ jobs:
         working-directory: tests/playwright
         run: npm audit --audit-level=high
       # INV-9 : images sans vulnérabilité élevée ou critique corrigeable. Les
-      # mêmes Dockerfile et sources produisent les images publiées, donc un
-      # échec ici bloque la publication.
+      # mêmes Dockerfile et sources produisent l'image publiée, donc un échec
+      # ici bloque la publication.
       - name: Vulnérabilités de l'image du hub
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -164,17 +221,16 @@ jobs:
           retention-days: 14
 
   publication:
-    name: Images signées sur Docker Hub, empreintes dans la pile
+    name: Image signée sur Docker Hub, empreinte dans la pile
     runs-on: ubuntu-latest
-    needs: [tests, e2e]
+    needs: [perimetre, tests, e2e]
     # workflow_dispatch : relance après une fusion automatique de Dependabot
     # (.github/workflows/dependances.yml).
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && needs.perimetre.outputs.publier == 'true'
     permissions:
       contents: read # la branche deploy est écrite avec la clé DEPLOY_CLE_SSH
       id-token: write # signature cosign sans clé (identité OIDC du workflow)
     steps:
-      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # historique de main et deploy pour la fusion
@@ -189,6 +245,7 @@ jobs:
           password: ${{ secrets.DOCKERHUB_JETON }}
       - name: Version
         run: echo "VERSION=0.1.0-$(date -u +%Y%m%d)-${GITHUB_SHA::8}" >> "$GITHUB_ENV"
+      # ARM64 seulement (Raspberry Pi), par compilation croisée : sans QEMU.
       - name: Image du hub
         id: hub
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -196,22 +253,9 @@ jobs:
           context: .
           file: composants/hub/Dockerfile
           target: hub
-          platforms: linux/arm64,linux/amd64
+          platforms: linux/arm64
           build-args: VERSION=${{ env.VERSION }}
           tags: ${{ env.IMAGE_HUB }}:${{ env.VERSION }},${{ env.IMAGE_HUB }}:latest
-          push: true
-          provenance: true
-          sbom: true
-      - name: Image du simulateur
-        id: sim
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: composants/hub/Dockerfile
-          target: sim
-          platforms: linux/arm64,linux/amd64
-          build-args: VERSION=${{ env.VERSION }}
-          tags: ${{ env.IMAGE_SIM }}:${{ env.VERSION }},${{ env.IMAGE_SIM }}:latest
           push: true
           provenance: true
           sbom: true
@@ -221,37 +265,35 @@ jobs:
       - name: Signature
         env:
           HUB: ${{ env.IMAGE_HUB }}@${{ steps.hub.outputs.digest }}
-          SIM: ${{ env.IMAGE_SIM }}@${{ steps.sim.outputs.digest }}
         run: |
           cosign sign --yes "$HUB"
-          cosign sign --yes "$SIM"
           ID="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/hub.yml@refs/heads/main"
           # Docker Hub ne sert pas toujours aussitôt la signature qu'il vient
           # de recevoir : la vérification est retentée, et reste bloquante.
-          for img in "$HUB" "$SIM"; do
-            for essai in 1 2 3 4 5 6; do
-              cosign verify "$img" --certificate-identity "$ID" \
-                --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null && break
-              if [ "$essai" = 6 ]; then exit 1; fi
-              sleep $((essai * 5))
-            done
+          for essai in 1 2 3 4 5 6; do
+            cosign verify "$HUB" --certificate-identity "$ID" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null && break
+            if [ "$essai" = 6 ]; then exit 1; fi
+            sleep $((essai * 5))
           done
       # Portainer suit la branche deploy (et non main, protégée par le check
-      # Sonar) : deploy = dernier main + les empreintes des images signées.
-      # Si main contient du code plus récent que ce run, sa publication
-      # écrira des images plus récentes : on s'abstient. Jamais de push forcé.
-      - name: Empreintes sur la branche deploy
+      # Sonar) : deploy = dernier main + l'empreinte de l'image signée.
+      # Si main contient plus récent à publier (CHEMINS_PUBLICATION), le run
+      # suivant écrira une image plus récente : on s'abstient. Une fusion de
+      # documentation, elle, ne publie pas et n'arrête donc pas ce run. Jamais
+      # de push forcé.
+      - name: Empreinte sur la branche deploy
         env:
           HUB: ${{ env.IMAGE_HUB }}:${{ env.VERSION }}@${{ steps.hub.outputs.digest }}
-          SIM: ${{ env.IMAGE_SIM }}:${{ env.VERSION }}@${{ steps.sim.outputs.digest }}
           PILE: deploy/pi/docker-compose.yml
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          read -ra chemins <<< "$CHEMINS_PUBLICATION"
           for essai in 1 2 3; do
             git fetch origin main
-            if [ -n "$(git log --format=%H "${GITHUB_SHA}..origin/main")" ]; then
-              echo "main contient du code plus récent : sa publication écrira ses empreintes."
+            if ! git diff --quiet "$GITHUB_SHA" origin/main -- "${chemins[@]}"; then
+              echo "main contient du code plus récent : sa publication écrira son empreinte."
               exit 0
             fi
             if git fetch origin deploy; then
@@ -261,9 +303,9 @@ jobs:
             else
               git checkout -B deploy origin/main
             fi
-            sed -i -E "s#image: ${IMAGE_HUB}[:@].*#image: ${HUB}#; s#image: ${IMAGE_SIM}[:@].*#image: ${SIM}#" "$PILE"
+            sed -i -E "s#image: ${IMAGE_HUB}[:@].*#image: ${HUB}#" "$PILE"
             git diff --stat
-            git commit -am "deploy: images ${VERSION} [skip ci]"
+            git commit -am "deploy: image ${VERSION} [skip ci]"
             git push origin deploy && exit 0
             sleep $((essai * 5))
           done

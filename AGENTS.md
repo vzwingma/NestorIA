@@ -25,7 +25,7 @@ Application domotique familiale qui remplace Domoticz : un hub local en Go (`com
 
 ## Running and verifying
 
-- Lancez les commandes Go depuis `composants/hub/` (le module est `composants/hub/go.mod`, pas la racine), avec Go 1.26.x.
+- Lancez les commandes Go depuis `composants/hub/` (le module est `composants/hub/go.mod`, pas la racine), avec Go 1.27.x : la CI prend la version de l'image `golang` du `Dockerfile`.
 - Après une modification de `config/`, lancez `go run ./cmd/nestor-ia-hub config verifier --config ../../config` depuis `composants/hub/` ; la CI le fait aussi.
 - Les parcours de bout en bout ne tournent que dans la pile Docker sans internet : suivez `docs/exploitation/deploiement.md#tests-de-bout-en-bout` ; `tests/parcours.sh` échoue volontairement si internet est joignable.
 - BMAD : recréez `_bmad/custom/config.user.toml` (ignoré par git) avec `[core]` puis `active_initiative = "initiative-nestor-ia"` au début de chaque session.

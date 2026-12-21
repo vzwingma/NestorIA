@@ -38,7 +38,12 @@ type reglagesFreebox struct {
 	client     *freebox.Client
 	cle        secrets.Cle
 	telephones []string
+	periode    time.Duration
 }
+
+// periodeFreeboxMin : NESTOR_IA_FREEBOX_PERIODE ne sert qu'à accélérer les
+// tests de bout en bout ; le Pi garde presence.Periode (AD-24).
+const periodeFreeboxMin = time.Second
 
 // configurerFreebox lit les variables de la story 3 : absentes, elles
 // n'empêchent pas de démarrer ; illisibles, elles sont refusées en les nommant.
@@ -51,8 +56,22 @@ func configurerFreebox(o *options) (reglagesFreebox, error) {
 	if r.cle, err = secrets.Lire(os.Getenv("NESTOR_IA_CHIFFREMENT_CLE")); err != nil {
 		return r, fmt.Errorf("NESTOR_IA_CHIFFREMENT_CLE : %w", err)
 	}
+	if r.periode, err = lirePeriodeFreebox(env("NESTOR_IA_FREEBOX_PERIODE", presence.Periode.String())); err != nil {
+		return r, err
+	}
 	r.telephones, err = lireTelephones(os.Getenv("NESTOR_IA_TELEPHONES"))
 	return r, err
+}
+
+func lirePeriodeFreebox(s string) (time.Duration, error) {
+	d, err := time.ParseDuration(s)
+	if err == nil && (d < periodeFreeboxMin || d > presence.Periode) {
+		err = fmt.Errorf("%v hors bornes", d)
+	}
+	if err != nil {
+		return 0, fmt.Errorf("NESTOR_IA_FREEBOX_PERIODE : %w ; durée attendue, de %v à %v", err, periodeFreeboxMin, presence.Periode)
+	}
+	return d, nil
 }
 
 // lireTelephones normalise la liste d'adresses ; l'erreur ne cite pas la
@@ -141,6 +160,7 @@ func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, f
 	maison := presence.Nouveau(presence.Options{
 		Source:     &freebox.Acces{Client: fbx.client, Cle: fbx.cle, Chemin: filepath.Join(o.donnees, freebox.FichierJeton)},
 		Telephones: fbx.telephones, Mesures: cfg.Mesures, Alertes: registre, Depot: depot, Log: log,
+		Periode: fbx.periode,
 	})
 	ctx, annuler := context.WithCancel(ctx)
 	var wg sync.WaitGroup

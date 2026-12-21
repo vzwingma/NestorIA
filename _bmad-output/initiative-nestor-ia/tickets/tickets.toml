@@ -101,7 +101,7 @@ after = [{ epic = 9, needs = "l'agent IA" }]
 id = 12
 slug = "epic-exploitation-arret-domoticz"
 title = "Exploitation et arrêt de Domoticz"
-description = "Déploiement signé, sauvegardes, supervision ; journal déplacé hors de la carte SD (base de données ou cloud) pour limiter les écritures ; Domoticz arrêté."
+description = "Déploiement signé, sauvegardes, supervision ; journal déplacé hors de la carte SD (base de données ou cloud) pour limiter les écritures ; niveau de log du hub (INFO, DEBUG) modifiable à chaud ; Domoticz arrêté."
 covers = ["E12", "CAP-5", "CAP-11"]
 okrs = ["OKR-2", "OKR-4"]
 after = [{ epic = 1, needs = "la signature et les sauvegardes" }, { epic = 2, needs = "Tydom natif" }, { epic = 3, needs = "les scénarios" }, { epic = 4, needs = "la bascule Zigbee faite" }]
