@@ -61,6 +61,8 @@ Cible de performance (hypothèse à valider) : moins de 300 ms entre l'appui dan
 
 ## 4. Solution cible
 
+Version interactive (Archify) : [architecture globale](https://vzwingma.github.io/NestorIA/architecture-globale.html), source `docs/.archify/architecture-globale/candidate.json`, à mettre à jour avec le schéma ci-dessous.
+
 ```mermaid
 flowchart TB
   subgraph Clients
