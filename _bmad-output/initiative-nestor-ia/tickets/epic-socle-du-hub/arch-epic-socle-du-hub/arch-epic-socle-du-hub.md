@@ -9,6 +9,11 @@ sources:
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-piloter-les-vrais-equipements-zigbee-par-deconz.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-fiabiliser-le-pilotage-local-du-hub.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-piloter-des-groupes-natifs.md
+  - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-connaitre-la-presence-et-la-connexion-par-la-freebox.md
+  - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Freebox_LAN_statuts.lua
+  - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Devices_Telephones.lua
+  - https://dev.freebox.fr/sdk/os/login
+  - https://dev.freebox.fr/sdk/os/wifi
   - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Groupes_Lampes.lua
   - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Devices_Lampes_Groupe.lua
   - _bmad-output/initiative-nestor-ia/initiative-nestor-ia.md
@@ -36,6 +41,7 @@ sources:
 - [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-10
 - [Story 6 : fiabiliser le pilotage local](#story-6--fiabiliser-le-pilotage-local) : arrêt, broker, journal, jetons, API, AD-11 à AD-17
 - [Story 2 : piloter des groupes](#story-2--piloter-des-groupes) : modèle, API, journal, AD-18 à AD-22
+- [Story 3 : présence, Freebox et alertes](#story-3--présence-freebox-et-alertes) : relevé, modèle, API, déploiement, AD-23 à AD-29
 - [Stack](#stack) : dépendance WebSocket
 - [Spine impact and deferred](#spine-impact-and-deferred) : ce qui reste aux autres stories
 - [Assumptions](#assumptions)
@@ -44,7 +50,7 @@ sources:
 ## Context and inherited spine
 
 - Epic : [Le hub pilote en local des équipements simulés et la Freebox](../epic-socle-du-hub.md) (E01).
-- Story détaillée ici : [Piloter les vrais équipements Zigbee par deCONZ](../tickets/story-piloter-les-vrais-equipements-zigbee-par-deconz.md), exigences E01-REQ-35, 36, 38, 39, 51, 52. Les stories de fiabilisation et des groupes ont leur section ([story 6](#story-6--fiabiliser-le-pilotage-local), [story 2](#story-2--piloter-des-groupes)). Les stories Freebox et supervision recevront leur section avant leur build.
+- Story détaillée ici : [Piloter les vrais équipements Zigbee par deCONZ](../tickets/story-piloter-les-vrais-equipements-zigbee-par-deconz.md), exigences E01-REQ-35, 36, 38, 39, 51, 52. Les stories de fiabilisation et des groupes ont leur section ([story 6](#story-6--fiabiliser-le-pilotage-local), [story 2](#story-2--piloter-des-groupes)), comme celle de la Freebox ([story 3](#story-3--présence-freebox-et-alertes)). La story de supervision recevra la sienne avant son build.
 - OKR : délai local (OKR-3), Passable < 500 ms, Bien ≤ 160 ms au p95 ; parité Domoticz (OKR-1).
 - Invariants : local d'abord (INV-1), identité obligatoire (INV-3), journal complet (INV-6), déploiement industrialisé (INV-7).
 - Pas d'`arch-spine` parent : l'architecture de référence est [docs/architecture/architecture.md](../../../../../docs/architecture/architecture.md) et les ADR. Décision liée : pilotage transitoire par deCONZ ([ADR-0006](../../../../../docs/architecture/adr/0006-deconz-transitoire.md)). Les `AD-n` de ce document commencent donc à AD-1.
@@ -554,6 +560,239 @@ sequenceDiagram
 - Archify : aucun module ni lien ajouté, donc `architecture-hub` ne change pas. Dans `erd-modele`, `groupe.nom` devient unique ; mise à jour après validation. Contrôle d'écart non relancé ici, aucun code n'étant modifié.
 - Fiche : après validation, REPLAN avec Sofia pour les cas de vérification 207, `coupee_au_mur` et `commandeId`, et pour retirer l'hypothèse sur l'état.
 
+## Story 3 : présence, Freebox et alertes
+
+Story : [Connaître la présence et la connexion par la Freebox](../tickets/story-connaitre-la-presence-et-la-connexion-par-la-freebox.md), exigences E01-REQ-16 à 24, 49, 50 et 54. **À valider par VinZ & Caro avant tout code.**
+
+### Constats dans l'existant
+
+| Constat | Source | Conséquence |
+| --- | --- | --- |
+| Domoticz interroge la Freebox chaque minute et passe en Absents dès la première lecture sans téléphone | `Freebox_login.lua`, `Devices_Telephones.lua` (seuil de 1) | Le délai de 30 s demande un relevé plus fréquent ; deux lectures protègent des erreurs (AD-24) |
+| Il se fie au champ `active` de la liste réseau, « l'appareil envoie du trafic » | `Freebox_LAN_statuts.lua`, [API LAN](https://dev.freebox.fr/sdk/os/lan) | Un utilisateur Jeedom a vu `active: false` sur un téléphone pourtant connecté ([fil](https://community.jeedom.com/t/appareil-connectes-ne-fonctionne-pas-correctement-avec-appareils-en-wifi/37674)). Le hub lit plutôt les appareils associés au Wi-Fi (AD-23) |
+| Les téléphones sont reconnus par leur nom, dans une variable Domoticz non versionnée | `freebox_devices` | Le dépôt NestorIA est public : les adresses des téléphones n'y vont pas (AD-25) |
+| « TV » réunit deux appareils : « TV LG » et « Freebox Player POP ». Vert si les deux répondent, orange pour un seul, rouge pour aucun | `Freebox_LAN_statuts.lua` | Correspond à normale, dégradée, injoignable. Voir [Open questions](#open-questions) |
+| Le même script suit aussi le NAS et la box Tydom | `Freebox_LAN_statuts.lua` | NAS en story 4, Tydom en E02 ; le modèle les accepte déjà |
+| Après trois échecs, Domoticz écrit une erreur dans ses logs et abandonne | `Freebox_statut.lua` | Le hub ouvre une alerte |
+| Après un redémarrage, le hub ne connaît plus aucun état tant que les passerelles n'ont pas répondu | `z2m`, `deconz`, `api` | États conservés dans un fichier (AD-27) |
+
+### Lecture de la Freebox
+
+Toutes les 10 s, un relevé complet, en lecture seule :
+
+| Appel | Usage |
+| --- | --- |
+| `GET /wifi/ap/`, puis `GET /wifi/ap/{id}/stations/` | Téléphones associés au Wi-Fi, reconnus par leur adresse MAC |
+| `GET /connection/` | Connexion internet : `up`, `going_up`, `going_down`, `down` |
+| `GET /lan/browser/pub/` | TV : champ `active`, comme Domoticz |
+
+`POST /login/authorize/` (une fois), `POST /login/session/` et `POST /login/logout/` sont les seules écritures. La version de l'API vient de `GET /api_version`.
+
+### Modèle de données
+
+**Statuts et mesures techniques.** Listes fermées, définies par le hub. Elles portent une `cle` stable et non un UUID : ce ne sont ni des pièces, ni des équipements, ni des groupes.
+
+| Objet | `cle` | Valeurs possibles | Règle |
+| --- | --- | --- | --- |
+| Statut | `presence` | `presents`, `absents`, `inconnue` | `inconnue` seulement avant la toute première lecture, ou si aucun téléphone n'est déclaré |
+| Mesure technique | `freebox` | `normale` | L'API répond et la connexion est `up` |
+| | | `degradee` | L'API répond, la connexion n'est pas `up` |
+| | | `injoignable` | Aucun relevé complet depuis 30 s |
+| Mesure technique | `tv` | `normale`, `degradee`, `injoignable` | Tous, une partie ou aucun des appareils de la mesure sont joignables |
+
+**`config/mesures.yaml`**, quatrième fichier obligatoire (`mesures: []` admis), repris dans l'empreinte et dans `GET /api/v1/configuration` :
+
+```yaml
+mesures:
+  - cle: tv               # valeur admise en story 3 : tv ; nas arrive en story 4
+    nom: TV
+    appareils:            # noms donnés par la Freebox, repris de Freebox_LAN_statuts.lua
+      - { nom: TV LG, nomFreebox: TV LG }
+      - { nom: Player, nomFreebox: Freebox Player POP }
+```
+
+Refus au démarrage : `cle` inconnue ou en double, `appareils` vide, `nomFreebox` en double. Un appareil que la Freebox ne liste pas compte comme injoignable et est signalé dans les logs.
+
+**Alerte** :
+
+| Champ | Valeurs possibles |
+| --- | --- |
+| `id` | UUID v7 |
+| `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee` ; la story 4 ajoutera les siens |
+| `cible` | `{ genre, id }`, absent si l'alerte concerne le hub. `genre` : `mesure` (`id` = sa `cle`), puis `equipement` en story 4 |
+| `etat` | `ouverte`, `resolue`. `acquittee`, prévu par le PRD, viendra avec l'application (E06) |
+| `message` | Phrase en français, sans adresse ni nom de téléphone |
+| `ouverteLe`, `resolueLe` | Dates UTC |
+
+**Fichiers du volume `/donnees`** :
+
+| Fichier | Contenu | Droits |
+| --- | --- | --- |
+| `freebox.jeton` | Jeton d'application, chiffré (AD-26) | 0600 |
+| `etats.json` | Présence, mesures, alertes (ouvertes et 200 dernières résolues), dernier état connu des équipements | 0600 |
+
+### API
+
+Trois routes en lecture. Aucune commande, aucune route existante modifiée.
+
+| Méthode | Route | Réponses |
+| --- | --- | --- |
+| GET | `/api/v1/statuts` | 200 `{statuts: [Statut]}`, 401 |
+| GET | `/api/v1/mesures-techniques` | 200 `{mesures: [MesureTechnique]}`, 401 |
+| GET | `/api/v1/alertes` | 200 `{alertes: [Alerte]}`, la plus récente d'abord ; `?etat=ouverte\|resolue`, `?limite=` 1 à 200, 50 par défaut ; 400, 401 |
+
+```json
+{ "statuts": [
+  { "cle": "presence", "nom": "Présence", "valeur": "presents",
+    "depuis": "2026-12-21T17:42:10Z", "misAJour": "2026-12-21T22:40:00Z",
+    "telephones": { "declares": 2, "connectes": 1 } } ] }
+```
+
+```json
+{ "mesures": [
+  { "cle": "freebox", "nom": "Freebox", "etat": "normale", "connexion": "up",
+    "depuis": "2026-12-20T03:10:00Z", "misAJour": "2026-12-21T22:40:00Z" },
+  { "cle": "tv", "nom": "TV", "etat": "degradee",
+    "appareils": [ { "nom": "TV LG", "joignable": false }, { "nom": "Player", "joignable": true } ],
+    "depuis": "2026-12-21T22:05:00Z", "misAJour": "2026-12-21T22:40:00Z" } ] }
+```
+
+```json
+{ "alertes": [
+  { "id": "01a29b10-…", "type": "internet_coupe", "cible": { "genre": "mesure", "id": "freebox" },
+    "etat": "resolue", "message": "Connexion internet coupée.",
+    "ouverteLe": "2026-12-21T20:01:10Z", "resolueLe": "2026-12-21T20:09:40Z" } ] }
+```
+
+- `depuis` : début de la valeur actuelle. `misAJour` : dernier relevé complet ; une date ancienne montre une valeur conservée.
+- L'API donne le nombre de téléphones connectés, comme « Equipements Personnels » dans Domoticz, jamais lequel.
+- `etat` et `misAJour` sont absents d'une mesure jamais relevée.
+
+### Déploiement
+
+| Variable Portainer | Valeur | Si elle manque |
+| --- | --- | --- |
+| `NESTOR_IA_FREEBOX_URL` | `https://mafreebox.freebox.fr` par défaut | Valeur par défaut |
+| `NESTOR_IA_TELEPHONES` | Adresses MAC des téléphones, séparées par des virgules | Présence `inconnue`, avertissement dans les logs |
+| `NESTOR_IA_CLE_SECRETS` | Clé aléatoire produite par `nestor-ia-hub secrets generer` | Alerte `freebox_non_autorisee` ; `freebox autoriser` refuse de continuer |
+
+Une valeur présente mais illisible (adresse MAC, URL, clé) fait refuser le démarrage, en nommant la variable. Une valeur absente ne bloque jamais les lumières. Aucun port, aucune image ni aucun conteneur en plus.
+
+Étapes humaines, une seule fois, à écrire dans la page Déploiement du wiki :
+
+1. Ajouter `NESTOR_IA_CLE_SECRETS` dans Portainer et redéployer.
+2. Lancer `docker exec nestor-ia-hub /nestor-ia-hub freebox autoriser`, puis valider sur l'écran de la Freebox.
+3. Dans Freebox OS, retirer à l'application NestorIA toutes ses permissions : la lecture n'en demande pas [ASSUMPTION : à vérifier sur la vraie Freebox pour les appels Wi-Fi].
+4. Lancer `docker exec nestor-ia-hub /nestor-ia-hub freebox appareils`, qui liste les appareils Wi-Fi avec leur adresse, et recopier celles des deux téléphones dans `NESTOR_IA_TELEPHONES`.
+
+Domoticz garde sa propre autorisation et continue en parallèle. Retour arrière : revert du commit ; l'ancienne version ignore les deux nouveaux fichiers.
+
+**Tests.** Une fausse Freebox, `nestor-ia-sim freebox`, sur le modèle du faux deCONZ (AD-9) : autorisation, session, stations Wi-Fi, connexion, liste réseau, pannes provoquées. Elle échoue si elle reçoit une autre écriture que les trois appels de connexion.
+
+### Passage en Absents
+
+```mermaid
+sequenceDiagram
+  participant T as Dernier téléphone
+  participant F as Freebox
+  participant H as Hub
+  T--xF: quitte le Wi-Fi
+  Note over F: la Freebox constate la déconnexion
+  H->>F: relevé 1 (au plus 10 s après)
+  F-->>H: aucun téléphone déclaré
+  Note over H: présence inchangée
+  H->>F: relevé 2 (10 s plus tard)
+  F-->>H: aucun téléphone déclaré
+  Note over H: Absents, 25 s au plus après le constat
+  T->>F: revient
+  H->>F: relevé suivant
+  F-->>H: un téléphone déclaré
+  Note over H: Présents dès ce relevé
+```
+
+### Décisions
+
+#### AD-23 — Présence lue sur les associations Wi-Fi
+- **Binds:** E01-REQ-17, E01-REQ-18, OQ-11
+- **Prevents:** un téléphone en veille compté absent parce qu'il n'envoie plus de trafic.
+- **Rule:** Un téléphone est connecté s'il figure parmi les stations d'au moins un point d'accès de la Freebox. Le champ `active` n'est pas utilisé pour la présence.
+- **Why:** c'est aussi le signal principal de l'intégration [FreeboxHA](https://github.com/FOEDI/FreeboxHA), qui ne garde la liste réseau qu'en repli. Les événements WebSocket de la Freebox signalent une adresse IP joignable, pas une association Wi-Fi : ils ne sont pas utilisés.
+- **Limite:** le délai de 30 s part du moment où la Freebox constate le départ. Un téléphone qui sort de portée sans se déconnecter peut rester associé plus longtemps [ASSUMPTION : durée inconnue, à mesurer à la recette].
+- **Limite:** un appareil relié à un répéteur Wi-Fi peut ne pas figurer dans ces listes, d'après les limites connues de FreeboxHA (voir [Open questions](#open-questions)).
+
+#### AD-24 — Deux relevés complets pour Absents, un seul pour Présents
+- **Binds:** E01-REQ-17, 18, 21, 22, INV-11
+- **Prevents:** une maison déclarée vide à cause d'une lecture ratée.
+- **Rule:** Un relevé complet a lieu toutes les 10 s, avec 5 s au plus de réponse. La présence passe à `absents` après deux relevés complets consécutifs sans téléphone déclaré, à `presents` au premier relevé qui en voit un.
+- **Rule:** Un relevé incomplet ne compte ni comme une absence, ni comme une présence. Présence et TV gardent leur dernière valeur.
+- **Rule:** Aucun changement de présence n'envoie de commande. Chaque changement est écrit dans les logs, sans nom ni adresse.
+- **Why:** 10 s d'attente, 10 s de confirmation et 5 s de réponse donnent 25 s au pire. Les logs diront, avant l'arrivée des scénarios (E03), si la veille d'un téléphone provoque de faux départs.
+
+#### AD-25 — Adresses des téléphones hors du dépôt
+- **Binds:** OQ-16, E01-REQ-17
+- **Prevents:** la publication sur GitHub et Docker Hub des adresses des téléphones de la famille.
+- **Rule:** Les adresses MAC des téléphones viennent seulement de `NESTOR_IA_TELEPHONES`. Le hub ne les écrit ni dans l'API, ni dans le journal, ni dans les logs, ni dans `etats.json`. Seule la commande `freebox appareils` les affiche, à la personne qui la lance.
+- **Why:** exception assumée à « `config/*.yaml` est la source de vérité » : le dépôt et l'image publiée sont publics.
+- **Limite:** Android utilise une adresse aléatoire propre à chaque réseau Wi-Fi. Elle reste stable tant que le réseau n'est pas oublié ; si le téléphone utilise deux réseaux de la maison, il faut déclarer ses deux adresses. `declares` compte alors des adresses, pas des téléphones.
+
+#### AD-26 — Jeton Freebox chiffré, clé dans Portainer
+- **Binds:** E01-REQ-16
+- **Prevents:** un jeton lisible dans une copie du volume, dont la sauvegarde vers le NAS (story 4).
+- **Rule:** `freebox.jeton` est chiffré en AES-256-GCM avec `NESTOR_IA_CLE_SECRETS` (32 octets en base64), par un paquet `secrets` que Tydom réutilisera (E02). La clé n'est jamais écrite dans le volume. Écriture atomique (AD-17).
+- **Rule:** Les jetons et l'en-tête de session sont masqués dans chaque erreur et chaque log, comme la clé deCONZ (AD-6).
+- **Rule:** Le hub garde une session ouverte et la rouvre quand la Freebox la refuse. IF la Freebox refuse le jeton, THEN le hub ouvre `freebox_non_autorisee` et ne réessaie que toutes les 5 minutes, car la Freebox bloque une adresse après trop d'échecs.
+- **Why:** clé perdue : relancer `freebox autoriser` suffit. Aucune dépendance ajoutée, tout est dans la bibliothèque standard de Go.
+
+#### AD-27 — États conservés dans un fichier, jamais bloquant
+- **Binds:** E01-REQ-23, UJ-6
+- **Prevents:** un hub amnésique après une coupure, ou un hub qui ne démarre plus à cause d'un fichier abîmé.
+- **Rule:** Présence, mesures et alertes sont écrites à chaque changement ; l'état des équipements, au plus une fois par minute et à l'arrêt. Chaque écriture est atomique.
+- **Rule:** Au démarrage, un équipement retrouve son dernier état connu, niveau mémorisé compris, avec la disponibilité `inconnue` jusqu'au premier message de sa passerelle. La restauration n'envoie aucune commande.
+- **Rule:** IF le fichier est illisible, THEN le hub le met de côté (`etats.json.illisible`), le signale dans ses logs et démarre sans lui.
+- **Why:** une écriture par minute au plus ménage la carte SD. Une coupure brutale perd au pire la dernière minute d'état des équipements, que les passerelles redonnent.
+
+#### AD-28 — Une alerte par condition
+- **Binds:** E01-REQ-19, 20, 22, 24, E01-REQ-54
+- **Prevents:** des alertes en double, ou une alerte restée ouverte après un redémarrage.
+- **Rule:** Le paquet `alertes` identifie une condition par `type` et `cible`. Signaler une condition déjà ouverte ne fait rien. Sa disparition passe l'alerte à `resolue`. Une alerte ouverte survit au redémarrage, puis suit la condition.
+- **Rule:** La TV n'ouvre jamais d'alerte.
+
+| Alerte | Ouverture | Résolution |
+| --- | --- | --- |
+| `internet_coupe` | Connexion autre que `up` sur deux relevés | Un relevé `up` |
+| `freebox_muette` | Aucun relevé complet depuis 30 s | Un relevé complet |
+| `freebox_non_autorisee` | Jeton absent, illisible, refusé ou révoqué ; prend alors la place de `freebox_muette` | Session ouverte |
+| `horloge_non_synchronisee` | Horloge Linux non synchronisée 60 s après le démarrage | Horloge synchronisée, vérifiée chaque minute |
+
+- **Rule:** L'horloge se lit par l'appel système `adjtimex` en lecture seule, que le profil de sécurité par défaut de Docker autorise. Les 60 s évitent une alerte à chaque redémarrage du Pi, le temps qu'il se synchronise.
+- **Limite:** l'alerte se lit par l'API seulement. Les notifications arrivent avec l'application (E06) et Signal (E11).
+
+#### AD-29 — HTTPS local, certificat vérifié
+- **Binds:** INV-1, INV-2, E01-REQ-16
+- **Prevents:** un jeton de session lisible sur le réseau, ou une vérification désactivée pour contourner une erreur de certificat.
+- **Rule:** Le hub appelle la Freebox en HTTPS et vérifie son certificat avec les deux autorités racines publiées par Free, embarquées dans le binaire. `http://` n'est accepté que si l'URL le demande, pour les tests.
+- **Limite:** `mafreebox.freebox.fr` doit rester résolu par la Freebox quand internet est coupé [ASSUMPTION : à vérifier à la recette, internet coupé].
+
+### Sans décision à prendre
+
+Appliqués comme dans la fiche : statut de la TV, séparation entre équipements, mesures et statuts. Laissé aux autres stories : NAS, nombre d'équipements connectés et autres alertes (story 4), invités (E07), rejeu de la phase au changement de présence (E03).
+
+### Recette sur le Pi
+
+| Vérification | Attendu |
+| --- | --- |
+| Wi-Fi coupé sur les deux téléphones, puis remis | Absents sous 30 s, puis Présents |
+| Départ réel des deux téléphones, à pied | Délai mesuré jusqu'à Absents ; s'il dépasse nettement 30 s, revoir AD-23 ensemble |
+| Deux nuits, téléphones en veille à la maison | Aucun passage en Absents dans les logs |
+| Câble internet débranché, puis rebranché | Hub toujours relié à la Freebox ; `internet_coupe` ouverte une fois, puis résolue |
+| Redémarrage du hub en Absents | Absents conservé, aucune commande envoyée |
+
+### Vérification de conception
+
+- Graphify : `pilotage` est importé par `api`, la commande du hub et les tests. La story touche `config` (quatrième fichier), `z2m` et `deconz` (état initial), `api` (trois routes) et les deux commandes.
+- Archify : modules à ajouter au diagramme `architecture-hub` après validation : `freebox`, `presence`, `alertes`, `etats`, `secrets`, `horloge`. Liens prévus : `api` lit `presence` et `alertes` ; `presence` consomme les relevés de `freebox` ; `freebox` utilise `secrets`. Dans `erd-modele` : `mesure`, `statut`, `alerte`. Contrôle d'écart non lancé, aucun code n'étant modifié.
+- Fiche : après validation, REPLAN avec Sofia pour l'alerte `freebox_non_autorisee`, la réserve d'AD-23 sur le délai et le cas de la TV.
+
 ## Stack
 
 | Nom | Version |
@@ -566,14 +805,21 @@ Pas d'`arch-spine` : impact sur [docs/hub/modele-donnees.md](../../../../../docs
 
 Laissé à `bmad-build` : noms des fichiers et des fonctions, format exact des données fixes du faux deCONZ, découpage des commits.
 
-Laissé aux autres stories : Freebox et présence (story 3), supervision, `/topology` et cartes Zigbee (story 4). Chacune reçoit sa section ici avant son build.
+Laissé à la story 4 : supervision, `/topology` et cartes Zigbee. Elle reçoit sa section ici avant son build.
 
 ## Assumptions
 
 - L'événement WebSocket de deCONZ arrive dans le budget de 160 ms au p95 (AD-3) ; à mesurer sur le Pi.
+- Story 3 : lecture Wi-Fi sans permission Freebox, `mafreebox.freebox.fr` résolu sans internet, durée d'association d'un téléphone parti ; à vérifier à la recette.
 - Les 5 lumières Hue sont variables (`lumiere`), Lumière TV G. comprise (confirmé par VinZ & Caro le 21/12/2026).
 
 ## Open questions
+
+Story 3, à trancher par VinZ & Caro :
+
+1. **TV** : garder les deux appareils de Domoticz (TV LG et Freebox Player POP), ou suivre la TV LG seule ? Proposé : les deux, par parité. Conséquence : TV éteinte et Player allumé donnent « dégradée », pas « injoignable » comme l'écrit la fiche.
+2. **Répéteur Wi-Fi** : y en a-t-il un à la maison ? Si oui, AD-23 doit d'abord être vérifiée avec un téléphone relié au répéteur.
+3. **Conception d'ensemble** : présence sur les associations Wi-Fi, adresses des téléphones dans Portainer, trois routes en lecture.
 
 Story 2 : aucune. Tranché par VinZ & Caro le 21/12/2026 : la cuisine reste dans « Lumières Salon » ; « Lumières Bébé » s'ajoute ; « Toutes lumières » allume tout, veilleuse comprise ; « Allumer » rend à chacun son niveau, un niveau en % est commun à tous ; une lumière coupée au mur est seulement signalée. Conception d'ensemble validée le 21/12/2026, les 5 lumières Hue confirmées variables.
 
