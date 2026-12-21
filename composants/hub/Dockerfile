@@ -12,7 +12,7 @@
 # Raspberry Pi, amd64 pour la CI). Images finales distroless, sans shell,
 # utilisateur non root (65532).
 
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS construction
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS construction
 ARG TARGETOS TARGETARCH
 ARG VERSION=dev
 WORKDIR /src
