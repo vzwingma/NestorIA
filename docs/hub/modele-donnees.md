@@ -27,7 +27,7 @@ Deux configurations vivent dans le dépôt et dans l'image du hub (AD-7) : [`con
 |---|---|---|---|
 | `id` | UUID | oui | unique, immuable |
 | `alias` | texte | non | voir Identifiants |
-| `nom` | texte | oui | 1 à 64 caractères |
+| `nom` | texte | oui | 1 à 64 caractères, unique parmi les équipements de la maison |
 | `pieceId` | UUID | oui | `id` d'une pièce déclarée |
 | `type` | énumération | oui | voir Types |
 | `protocole` | énumération | oui | `zigbee2mqtt` (story 1.1), `deconz` (story 1.5, transitoire jusqu'à la bascule E04, puis repli, ADR-0006) ; `tydom` (E02) à venir |
@@ -95,8 +95,8 @@ Story 1.1 : la mémoire est celle de l'état courant tenu par le hub ; sa persis
 | Valeur | Sens |
 |---|---|
 | `disponible` | l'équipement répond (dernier message de disponibilité « en ligne » ou un état reçu) |
-| `injoignable` | la passerelle le signale hors ligne (deCONZ : `reachable: false`), le hub a perdu le broker MQTT ou le flux d'événements de deCONZ, ou deCONZ ne présente aucune ressource à cette adresse ; toute commande est refusée |
-| `inconnue` | aucun message reçu depuis le démarrage du hub (deCONZ : jamais joint depuis le démarrage) |
+| `injoignable` | la passerelle le signale hors ligne (deCONZ : `reachable: false`), le hub n'a pas de connexion confirmée au broker MQTT, ou a perdu le flux d'événements de deCONZ, ou deCONZ ne présente aucune ressource à cette adresse ; toute commande est refusée |
+| `inconnue` | aucun message reçu depuis la connexion au broker (deCONZ : jamais joint depuis le démarrage) |
 
 ## Adresses
 
@@ -159,7 +159,7 @@ groupes:
 
 ## Validation
 
-Le hub refuse de démarrer (et `nestor-ia-hub config verifier` échoue) en nommant le fichier, la ligne et l'erreur si un champ est inconnu ou manquant, si une valeur sort de ses valeurs possibles, si un `id`, un `alias`, un nom de pièce ou une adresse est en double, ou si une référence ne renvoie à rien. Exemple :
+Le hub refuse de démarrer (et `nestor-ia-hub config verifier` échoue) en nommant le fichier, la ligne et l'erreur si un champ est inconnu ou manquant, si une valeur sort de ses valeurs possibles, si un `id`, un `alias`, un nom de pièce, un nom d'équipement ou une adresse est en double, si aucune pièce ou aucun équipement n'est déclaré, ou si une référence ne renvoie à rien. Exemple :
 
 ```
 configuration invalide : config/equipements.yaml, ligne 9 : équipement n°2 : pieceId "…" ne renvoie à aucune pièce

@@ -209,7 +209,7 @@ Vérification : AD-3 seul touche OKR-3. Le hub mesuré en story 1.1 ajoute 6,6 m
 
 ## Story 6 : fiabiliser le pilotage local
 
-Story : [Fiabiliser le pilotage local du hub](../tickets/story-fiabiliser-le-pilotage-local-du-hub.md), exigences E01-REQ-57 à 76. Conception proposée le 21/12/2026, à valider par VinZ & Caro avant le build. Elle passe avant les groupes (décision du 20/12/2026).
+Story : [Fiabiliser le pilotage local du hub](../tickets/story-fiabiliser-le-pilotage-local-du-hub.md), exigences E01-REQ-57 à 76. Conception validée par VinZ & Caro le 21/12/2026, avec le format du journal inchangé (AD-14). Elle passe avant les groupes (décision du 20/12/2026).
 
 ### Constats dans le code livré
 
@@ -244,18 +244,13 @@ Aucune route ajoutée. Réponses ajoutées à `openapi.yaml` et à [docs/hub/api
 | 405 + en-tête `Allow` | `methode_non_prevue` | Route existante, méthode non prévue, jeton valide. Sans jeton : 401 | Non (401 : oui) |
 | 413 | `corps_trop_grand` | Corps de commande de plus de 4 096 octets | Oui, refus |
 | 400 | `requete_invalide` (existant) | Données après l'objet JSON | Oui, refus |
-| 503 | `journal_indisponible` | Le journal ne peut pas être écrit ; rien n'est envoyé à l'équipement | Non, par nature ; consigné dans les logs du conteneur |
+| 503 | `journal_indisponible` | Le contrôle du journal échoue avant l'envoi ; rien n'est envoyé à l'équipement | Non, par nature ; consigné dans les logs du conteneur |
 
 Les motifs existants ne changent pas. `GET /api/v1/journal` rend toujours une entrée par commande.
 
 ### Modèle de données
 
-Journal (`journal.jsonl`), ajouts compatibles avec les fichiers existants :
-
-| Champ | Valeurs possibles | Règle |
-| --- | --- | --- |
-| `commandeId` | UUID v7 | Relie les deux lignes d'une même commande ; absent des anciennes entrées et des refus d'identité |
-| `resultat` | `en_cours` ajouté à `succes`, `refus`, `echec` | `en_cours` : envoi décidé, résultat pas encore connu. S'il reste après un redémarrage, le hub s'est arrêté avant de connaître le résultat |
+Journal (`journal.jsonl`) : format, champs et valeurs inchangés, une ligne par commande.
 
 Configuration : `equipements.yaml` déclare au moins un équipement ; le `nom` d'un équipement devient unique dans toute la maison. `config/` et `tests/config/` respectent déjà ces deux règles.
 
@@ -277,14 +272,14 @@ sequenceDiagram
   participant J as Journal
   participant P as Passerelle
   C->>A: POST commande (valide)
-  A->>J: ligne « en_cours » + commandeId
-  alt écriture impossible
+  A->>J: contrôle préalable (AD-14)
+  alt journal indisponible
     A-->>C: 503 journal_indisponible, rien n'est envoyé
-  else écrite
+  else journal prêt
     A->>P: Commander
     Note over A,P: SIGTERM ici : nouvelles requêtes refusées, celle-ci continue
     P-->>A: accusé, ou erreur
-    A->>J: ligne de résultat, même commandeId
+    A->>J: ligne de résultat
     A-->>C: réponse
   end
   Note over A,P: arrêt : API, puis passerelles, puis journal
@@ -311,14 +306,13 @@ sequenceDiagram
 - **Why:** le début de l'envoi, pas sa fin : l'accusé peut arriver avant que l'envoi rende la main. La confirmation par la réponse au `PUT` d'un état déjà atteint (AD-3, story deCONZ) ne change pas.
 - **Limite:** un état émis avant la commande mais reçu juste après l'envoi reste indiscernable ; ni Zigbee2MQTT ni deCONZ ne donnent de numéro de commande.
 
-#### AD-14 — Journal en deux temps [À VALIDER]
+#### AD-14 — Journal contrôlé avant la commande [ADOPTED]
 - **Binds:** E01-REQ-65, INV-6
-- **Prevents:** une commande exécutée sans trace.
-- **Rule:** Le hub écrit la ligne `en_cours` après les contrôles et avant l'envoi. Il écrit la ligne de résultat ensuite. Un refus avant envoi garde une seule ligne.
-- **Rule:** L'API et la relecture réunissent les deux lignes par `commandeId`.
-- **Rule:** IF la ligne de résultat échoue, THEN le hub répond quand même le résultat et consigne l'erreur ; la ligne `en_cours` reste la trace.
-- **Autre option:** garder le format et refuser les commandes si l'espace libre est trop faible ou si l'écriture précédente a échoué. Pas de ligne en plus, mais la première commande touchée par une panne de carte SD s'exécute sans trace, contrairement à E01-REQ-65.
-- **Impact:** la fiche de la story interdit de changer le format du journal. Si cette décision est validée, Sofia met la fiche à jour (REPLAN) avant le build. La story groupes a de toute façon besoin d'un identifiant pour rattacher les membres à la commande du groupe.
+- **Prevents:** des commandes exécutées sans trace tant que le journal est en panne.
+- **Rule:** Avant l'envoi, le hub vérifie que le fichier du journal s'ouvre en écriture et que son volume a au moins 1 Mio libre. Sinon, il refuse la commande (503 `journal_indisponible`).
+- **Rule:** IF l'écriture d'une entrée échoue, THEN le hub garde cette entrée et la réécrit avant toute autre. Tant qu'elle ne passe pas, il refuse les commandes.
+- **Limite acceptée:** une panne qui survient entre le contrôle et l'écriture laisse passer une commande ; son entrée est gardée en mémoire, et perdue seulement si le hub redémarre avant la réparation. E01-REQ-65 est donc tenue en partie.
+- **Why:** choix de VinZ & Caro le 21/12/2026, contre deux lignes par commande (`en_cours`, puis résultat) : la fiche interdit de changer le format du journal. L'identifiant qui rattache les membres à la commande d'un groupe est laissé à la story groupes.
 
 #### AD-15 — Journal borné et réparé à l'ouverture
 - **Binds:** E01-REQ-63, 64
@@ -366,6 +360,6 @@ Laissé aux autres stories : groupes (story 2), Freebox et présence (story 3), 
 
 ## Open questions
 
-Story 6 : forme du journal avant commande (AD-14), à trancher par VinZ & Caro.
+Story 6 : aucune, conception validée par VinZ & Caro le 21/12/2026.
 
 Story deCONZ : aucune, les questions de la revue ont été tranchées par VinZ & Caro le 19/12/2026 (16 équipements, mesure sur la Prise Veilleuse Bébé, faux deCONZ d'après la documentation puis calé sur un relevé du Pi, Mosquitto retiré du Pi, adaptateur isolé).

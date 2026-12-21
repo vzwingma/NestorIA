@@ -7,8 +7,10 @@ import (
 	"bufio"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"sync"
 	"time"
 )
@@ -56,30 +58,113 @@ type Entree struct {
 	DelaiMs      *float64  `json:"delaiMs,omitempty"`
 }
 
+// Bornes du journal (AD-14, AD-15).
+const (
+	longueurMax = 200     // caractères gardés d'un texte venu d'un client
+	espaceMin   = 1 << 20 // place libre exigée avant une commande, en octets
+)
+
 // Journal append-only.
 type Journal struct {
 	mu       sync.Mutex
+	chemin   string
 	f        *os.File
 	recents  []Entree
 	capacite int
+	// enAttente : lignes dont l'écriture a échoué, réécrites avant toute autre.
+	enAttente [][]byte
+	// coupee : le fichier ne finit pas par un saut de ligne.
+	coupee bool
+	espace func(dossier string) (uint64, error)
 }
 
 // Ouvrir ouvre (ou crée) le fichier de journal en ajout, lisible par le seul
 // service (0600), et relit ses dernières entrées : l'API montre l'historique
 // d'avant un redémarrage. Un chemin vide garde le journal en mémoire seulement.
 func Ouvrir(chemin string, capacite int) (*Journal, error) {
-	j := &Journal{capacite: capacite}
+	j := &Journal{chemin: chemin, capacite: capacite, espace: espaceLibre}
 	if chemin != "" {
 		if err := j.relire(chemin); err != nil {
 			return nil, err
 		}
-		f, err := os.OpenFile(chemin, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o600)
-		if err != nil {
+		if err := j.rouvrir(); err != nil {
 			return nil, err
 		}
-		j.f = f
 	}
 	return j, nil
+}
+
+// rouvrir ouvre le fichier en ajout et note si sa dernière ligne est coupée
+// (E01-REQ-64). Appelé sous j.mu, sauf à l'ouverture.
+func (j *Journal) rouvrir() error {
+	f, err := os.OpenFile(j.chemin, os.O_RDWR|os.O_CREATE|os.O_APPEND, 0o600)
+	if err != nil {
+		return err
+	}
+	coupee, err := finitSansSaut(f)
+	if err != nil {
+		_ = f.Close()
+		return err
+	}
+	if j.f != nil {
+		_ = j.f.Close()
+	}
+	j.f, j.coupee = f, coupee
+	return nil
+}
+
+func finitSansSaut(f *os.File) (bool, error) {
+	info, err := f.Stat()
+	if err != nil || info.Size() == 0 {
+		return false, err
+	}
+	fin := make([]byte, 1)
+	if _, err := f.ReadAt(fin, info.Size()-1); err != nil {
+		return false, err
+	}
+	return fin[0] != '\n', nil
+}
+
+// Pret contrôle, avant l'envoi d'une commande, que son entrée pourra être
+// écrite : fichier ouvrable, place libre, aucune entrée en échec (AD-14,
+// E01-REQ-65).
+func (j *Journal) Pret() error {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	if j.chemin == "" {
+		return nil
+	}
+	if err := j.rouvrir(); err != nil {
+		return err
+	}
+	libre, err := j.espace(filepath.Dir(j.chemin))
+	if err != nil {
+		return err
+	}
+	if libre < espaceMin {
+		return fmt.Errorf("%d octets libres pour le journal, %d attendus", libre, espaceMin)
+	}
+	return j.vider()
+}
+
+// vider écrit les lignes en attente, dans l'ordre. Appelé sous j.mu.
+func (j *Journal) vider() error {
+	for len(j.enAttente) > 0 {
+		ligne := j.enAttente[0]
+		if j.coupee {
+			ligne = append([]byte{'\n'}, ligne...)
+		}
+		n, err := j.f.Write(ligne)
+		if err != nil {
+			if n > 0 {
+				j.coupee = true
+			}
+			return err
+		}
+		j.coupee = false
+		j.enAttente = j.enAttente[1:]
+	}
+	return nil
 }
 
 func (j *Journal) relire(chemin string) error {
@@ -109,13 +194,19 @@ func (j *Journal) relire(chemin string) error {
 	return sc.Err()
 }
 
-// Ecrire ajoute une entrée. Une erreur d'écriture est renvoyée : l'appelant
-// doit la signaler (le journal est un invariant).
+// Ecrire ajoute une entrée, ses textes bornés (E01-REQ-63). Une erreur
+// d'écriture est renvoyée : l'appelant doit la signaler (le journal est un
+// invariant) ; l'entrée est gardée et réécrite avant toute autre (AD-14).
 func (j *Journal) Ecrire(e Entree) error {
 	if e.Heure.IsZero() {
 		e.Heure = time.Now()
 	}
 	e.Heure = e.Heure.UTC()
+	e.Action, e.Motif = tronquer(e.Action), tronquer(e.Motif)
+	e.EquipementID, e.Capacite = tronquer(e.EquipementID), tronquer(e.Capacite)
+	if texte, ok := e.Valeur.(string); ok {
+		e.Valeur = tronquer(texte)
+	}
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	j.recents = append(j.recents, e)
@@ -129,8 +220,24 @@ func (j *Journal) Ecrire(e Entree) error {
 	if err != nil {
 		return err
 	}
-	_, err = j.f.Write(append(ligne, '\n'))
-	return err
+	// Une longue panne ne remplit pas la RAM : au-delà de la capacité, un refus
+	// n'est plus gardé. Les commandes envoyées le sont toujours (AD-14) ; Pret
+	// n'en laisse plus partir pendant la panne.
+	if err := j.vider(); err != nil && e.Resultat == ResultatRefus && len(j.enAttente) >= j.capacite {
+		return err
+	}
+	j.enAttente = append(j.enAttente, append(ligne, '\n'))
+	return j.vider()
+}
+
+func tronquer(s string) string {
+	if len(s) <= longueurMax { // autant d'octets que de caractères, au plus
+		return s
+	}
+	if r := []rune(s); len(r) > longueurMax {
+		return string(r[:longueurMax])
+	}
+	return s
 }
 
 // Dernieres renvoie au plus n entrées, la plus récente en premier.
@@ -147,12 +254,19 @@ func (j *Journal) Dernieres(n int) []Entree {
 	return out
 }
 
-// Fermer ferme le fichier.
+// Fermer tente une dernière fois d'écrire les entrées en échec, puis ferme le
+// fichier.
 func (j *Journal) Fermer() error {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	if j.f == nil {
 		return nil
 	}
-	return j.f.Close()
+	var err error
+	if len(j.enAttente) > 0 {
+		if err = j.rouvrir(); err == nil {
+			err = j.vider()
+		}
+	}
+	return errors.Join(err, j.f.Close())
 }

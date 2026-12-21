@@ -1,0 +1,20 @@
+meta {
+  name: Méthode non prévue (refus 405)
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/v1/pieces
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 405
+  res.headers.allow: eq GET, HEAD
+}

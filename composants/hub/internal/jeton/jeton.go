@@ -16,7 +16,9 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"io"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -24,6 +26,10 @@ import (
 
 // Durée de validité d'un jeton d'appareil (ADR-0005).
 const Validite = 90 * 24 * time.Hour
+
+// toleranceHorloge : retard admis de l'horloge du Raspberry Pi (sans pile)
+// sur l'émission d'un jeton ; l'expiration reste stricte (E01-REQ-62, AD-16).
+const toleranceHorloge = 5 * time.Minute
 
 // TypeAppareil est le type de jeton d'un téléphone appairé.
 const TypeAppareil = "appareil"
@@ -67,15 +73,35 @@ func Generer(chemin string) (*Cle, error) {
 	if err != nil {
 		return nil, err
 	}
-	f, err := os.OpenFile(chemin, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	err = poser(chemin, func(w io.Writer) error {
+		return pem.Encode(w, &pem.Block{Type: "PRIVATE KEY", Bytes: der})
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
-	if err := pem.Encode(f, &pem.Block{Type: "PRIVATE KEY", Bytes: der}); err != nil {
-		return nil, err
-	}
 	return &Cle{Privee: priv, Publique: pub, KID: KIDDe(pub)}, nil
+}
+
+// poser écrit un fichier entier ou rien (E01-REQ-66, AD-17) : fichier
+// temporaire (0600) du même dossier, synchronisé, puis mis en place par un
+// lien, qui échoue si le fichier existe déjà.
+func poser(chemin string, ecrire func(io.Writer) error) error {
+	f, err := os.CreateTemp(filepath.Dir(chemin), filepath.Base(chemin)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	err = ecrire(f)
+	if err == nil {
+		err = f.Sync()
+	}
+	if errFermeture := f.Close(); err == nil {
+		err = errFermeture
+	}
+	if err != nil {
+		return err
+	}
+	return os.Link(f.Name(), chemin)
 }
 
 // Charger lit la clé du hub. Refuse un fichier lisible par d'autres que son
@@ -138,6 +164,9 @@ func (e *Emetteur) Emettre(d Demande) (string, error) {
 	if d.Role != RoleAdmin && d.Role != RoleEnfant {
 		return "", fmt.Errorf("rôle %q inconnu (admin ou enfant)", d.Role)
 	}
+	if d.Validite < 0 {
+		return "", fmt.Errorf("validité %v négative", d.Validite)
+	}
 	if d.Validite == 0 {
 		d.Validite = Validite
 	}
@@ -177,11 +206,14 @@ func (e *Emetteur) Verifier(brut string) (*Revendications, error) {
 		jwt.WithValidMethods([]string{jwt.SigningMethodEdDSA.Alg()}),
 		jwt.WithIssuer(e.HubID),
 		jwt.WithExpirationRequired(),
-		jwt.WithIssuedAt(),
 		jwt.WithTimeFunc(e.maintenant),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("%w : %v", ErrJeton, err)
+	}
+	// Pas de jwt.WithLeeway : il assouplirait aussi l'expiration.
+	if rev.IssuedAt != nil && rev.IssuedAt.After(e.maintenant().Add(toleranceHorloge)) {
+		return nil, fmt.Errorf("%w : émis dans le futur", ErrJeton)
 	}
 	if rev.Type != TypeAppareil {
 		return nil, fmt.Errorf("%w : type %q refusé", ErrJeton, rev.Type)

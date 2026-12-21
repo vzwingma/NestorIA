@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -71,6 +72,26 @@ func env(nom, defaut string) string {
 type options struct {
 	config, donnees, ecoute, broker, hubID, deconzURL string
 	delaiAccuse                                       time.Duration
+	erreurDelai                                       error // NESTOR_IA_DELAI_ACCUSE illisible
+}
+
+// Délai d'accusé : borne exclue (E01-REQ-67), et marge laissée à l'arrêt pour
+// journaliser et répondre (AD-11 ; stop_grace_period de la pile en dépend).
+const (
+	delaiAccuseMax = 15 * time.Second
+	margeArret     = 3 * time.Second
+	lectureMax     = 10 * time.Second // en-tête et corps d'une requête
+)
+
+func (o *options) verifierDelai() error {
+	err := o.erreurDelai
+	if err == nil && (o.delaiAccuse <= 0 || o.delaiAccuse >= delaiAccuseMax) {
+		err = fmt.Errorf("%v hors bornes", o.delaiAccuse)
+	}
+	if err != nil {
+		return fmt.Errorf("NESTOR_IA_DELAI_ACCUSE (--delai-accuse) : %w ; durée attendue, plus de 0 s et moins de %v, ex. 2s", err, delaiAccuseMax)
+	}
+	return nil
 }
 
 func drapeaux(nom string, sortie io.Writer) (*flag.FlagSet, *options) {
@@ -83,12 +104,23 @@ func drapeaux(nom string, sortie io.Writer) (*flag.FlagSet, *options) {
 	fs.StringVar(&o.broker, "broker", env("NESTOR_IA_BROKER", "tcp://127.0.0.1:1883"), "broker MQTT local")
 	fs.StringVar(&o.deconzURL, "deconz-url", env("NESTOR_IA_DECONZ_URL", ""), "API REST de deCONZ, obligatoire si un équipement deconz est déclaré (la clé vient de NESTOR_IA_DECONZ_CLE ; valeur du Pi dans deploy/pi/docker-compose.yml)")
 	fs.StringVar(&o.hubID, "hub-id", env("NESTOR_IA_HUB_ID", "hub-maison"), "identifiant du hub (émetteur des jetons)")
-	delai, _ := time.ParseDuration(env("NESTOR_IA_DELAI_ACCUSE", "2s"))
+	delai, err := time.ParseDuration(env("NESTOR_IA_DELAI_ACCUSE", "2s"))
+	o.erreurDelai = err
 	fs.DurationVar(&o.delaiAccuse, "delai-accuse", delai, "attente maximale de l'accusé d'une commande")
 	return fs, o
 }
 
+// executer lance une sous-commande ; demander son aide n'est pas une erreur
+// (E01-REQ-76).
 func executer(args []string, sortie, erreurs io.Writer) error {
+	err := lancer(args, sortie, erreurs)
+	if errors.Is(err, flag.ErrHelp) {
+		return nil
+	}
+	return err
+}
+
+func lancer(args []string, sortie, erreurs io.Writer) error {
 	if len(args) == 0 {
 		return errors.New("sous-commande attendue : serve, config verifier, cle generer, jeton emettre, id, version")
 	}
@@ -117,6 +149,13 @@ func executer(args []string, sortie, erreurs io.Writer) error {
 		return nil
 	case "jeton emettre":
 		return emettreJeton(args[2:], sortie, erreurs)
+	}
+	if args[0] == "version" || args[0] == "id" { // sans option, sauf -h
+		fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
+		fs.SetOutput(erreurs)
+		if err := fs.Parse(args[1:]); err != nil {
+			return err
+		}
 	}
 	switch args[0] {
 	case "serve":
@@ -162,6 +201,9 @@ func emettreJeton(args []string, sortie, erreurs io.Writer) error {
 }
 
 func servir(o *options) error {
+	if err := o.verifierDelai(); err != nil {
+		return err
+	}
 	log := slog.New(slog.NewJSONHandler(os.Stderr, nil))
 	cfg, err := config.Charger(o.config)
 	if err != nil {
@@ -188,20 +230,37 @@ func servir(o *options) error {
 	}
 	hs := &http.Server{
 		Addr: o.ecoute, Handler: srv.Handler(),
-		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second,
+		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: lectureMax,
+		// Laisse répondre après une lecture lente et le plus long délai d'accusé.
+		WriteTimeout: lectureMax + delaiAccuseMax + margeArret,
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	go func() {
-		<-ctx.Done()
-		c, annuler := context.WithTimeout(context.Background(), 5*time.Second)
-		defer annuler()
-		_ = hs.Shutdown(c)
-	}()
+	l, err := net.Listen("tcp", o.ecoute)
+	if err != nil {
+		return err
+	}
 	log.Info("hub démarré", "version", version, "ecoute", o.ecoute, "kid", cle.KID,
 		"pieces", len(cfg.Pieces), "equipements", len(cfg.Equipements))
-	if err := hs.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+	return servirJusquALArret(ctx, hs, l, o.delaiAccuse+margeArret, log)
+}
+
+// servirJusquALArret rend la main quand les requêtes en cours sont terminées :
+// les passerelles et le journal ne se ferment qu'ensuite (E01-REQ-57, AD-11).
+func servirJusquALArret(ctx context.Context, hs *http.Server, l net.Listener, attente time.Duration, log *slog.Logger) error {
+	fini := make(chan error, 1)
+	go func() { fini <- hs.Serve(l) }()
+	select {
+	case err := <-fini:
 		return err
+	case <-ctx.Done():
+	}
+	log.Info("arrêt demandé : fin des requêtes en cours")
+	c, annuler := context.WithTimeout(context.Background(), attente)
+	defer annuler()
+	if err := hs.Shutdown(c); err != nil {
+		log.Warn("requêtes encore ouvertes à l'arrêt", "erreur", err)
+		_ = hs.Close()
 	}
 	return nil
 }

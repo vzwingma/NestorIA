@@ -22,7 +22,7 @@ Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API lo
 | `internal/deconz` | Adaptateur deCONZ, **transitoire et isolé** (AD-10) : client REST (GET et `PUT /lights/<id>/state` seulement, clé masquée), flux WebSocket, accusé, reconnexion, rattachement par `uniqueid` |
 | `internal/deconz/faux` | Faux deCONZ (REST + WebSocket, données fixes, journal des requêtes, canal de contrôle) pour les tests |
 | `internal/jeton` | Clé Ed25519 du hub, émission et vérification JWT (`alg: EdDSA` seul, `kid`) |
-| `internal/journal` | Journal JSON Lines des commandes et refus d'identité |
+| `internal/journal` | Journal JSON Lines des commandes et refus d'identité ; contrôlé avant chaque commande (AD-14), textes bornés, ligne coupée réparée |
 | `internal/api` | API `/api/v1` et contrat [`openapi.yaml`](internal/api/openapi.yaml) embarqué |
 | `internal/integration` | Tests de chaque route contre hub + simulateur + broker + faux deCONZ (configuration [`tests/config/`](../../tests/config)), validés contre l'OpenAPI |
 
@@ -41,9 +41,9 @@ curl -H "Authorization: Bearer $NESTOR_IA_JETON" -d '{"capacite":"marche","valeu
   localhost:8080/api/v1/equipements/01a28e1d-9f6a-7b74-b2cd-02d7616c5602/commandes
 ```
 
-Chaque option a sa variable `NESTOR_IA_*` (`NESTOR_IA_CONFIG`, `NESTOR_IA_DONNEES`, `NESTOR_IA_ECOUTE`, `NESTOR_IA_BROKER`, `NESTOR_IA_HUB_ID`, `NESTOR_IA_DELAI_ACCUSE`, `NESTOR_IA_MQTT_UTILISATEUR`, `NESTOR_IA_MQTT_MOT_DE_PASSE`, `NESTOR_IA_DECONZ_URL`). La clé deCONZ ne se lit que dans `NESTOR_IA_DECONZ_CLE`, jamais en option de ligne de commande. Le hub ne démarre un adaptateur que si un équipement déclaré utilise son protocole (AD-1) : avec [`config/`](../../config), deCONZ seul, sans broker MQTT.
+Chaque option a sa variable `NESTOR_IA_*` (`NESTOR_IA_CONFIG`, `NESTOR_IA_DONNEES`, `NESTOR_IA_ECOUTE`, `NESTOR_IA_BROKER`, `NESTOR_IA_HUB_ID`, `NESTOR_IA_DELAI_ACCUSE`, `NESTOR_IA_MQTT_UTILISATEUR`, `NESTOR_IA_MQTT_MOT_DE_PASSE`, `NESTOR_IA_DECONZ_URL`). La clé deCONZ ne se lit que dans `NESTOR_IA_DECONZ_CLE`, jamais en option de ligne de commande. `NESTOR_IA_DELAI_ACCUSE` : plus de 0 s et moins de 15 s ; à l'arrêt, le hub termine les commandes en cours pendant ce délai plus 3 s (`stop_grace_period` de la pile : 20 s). Le hub ne démarre un adaptateur que si un équipement déclaré utilise son protocole (AD-1) : avec [`config/`](../../config), deCONZ seul, sans broker MQTT.
 
-Retirer deCONZ (après son arrêt, OQ-9) : supprimer `internal/deconz/`, `internal/integration/deconz_test.go`, `tests/bruno/deconz/`, `tests/playwright/tests/deconz/`, les lignes `deconz` de `cmd/nestor-ia-hub` et `cmd/nestor-ia-sim`, le service `deconz` de la pile e2e et de l'étape de journaux de `.github/workflows/hub.yml`, la valeur `deconz` des `enum` `protocole` et les mentions de deCONZ dans les deux `openapi.yaml` (`internal/api/` et `docs/hub/`), et les entrées `deconz` des YAML. `internal/deconz/isolation_test.go` vérifie, tests compris, qu'aucun autre paquet ni aucun autre fichier de `internal/integration` n'en dépend.
+Retirer deCONZ (après son arrêt, OQ-9) : supprimer `internal/deconz/`, `internal/integration/deconz_test.go`, `tests/bruno/deconz/`, `tests/playwright/tests/deconz/`, les lignes `deconz` de `cmd/nestor-ia-hub` et `cmd/nestor-ia-sim`, le service `deconz` de la pile e2e et de l'étape de journaux de `.github/workflows/hub.yml`, la valeur `deconz` des `enum` `protocole` et les mentions de deCONZ dans `internal/api/openapi.yaml`, et les entrées `deconz` des YAML. `internal/deconz/isolation_test.go` vérifie, tests compris, qu'aucun autre paquet ni aucun autre fichier de `internal/integration` n'en dépend.
 
 Capacités, valeurs possibles et motifs d'erreur : voir [modele-donnees.md](../../docs/hub/modele-donnees.md) et [api.md](../../docs/hub/api.md#erreurs).
 

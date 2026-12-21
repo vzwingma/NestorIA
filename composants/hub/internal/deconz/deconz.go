@@ -46,6 +46,7 @@ type Options struct {
 type cleRessource struct{ genre, id string }
 
 type attente struct {
+	depuis   time.Time // début de l'envoi : un état reçu avant ne confirme rien (AD-13)
 	attendu  modele.Etat
 	fin      chan modele.Etat
 	remplace chan struct{}
@@ -245,6 +246,7 @@ func (a *Adaptateur) deconnecter() {
 // relire lit /lights et /sensors : correspondance uniqueid → ressources,
 // état initial et équipements hors inventaire.
 func (a *Adaptateur) relire(ctx context.Context) error {
+	recu := time.Now() // avant la lecture : l'état lu date au plus tôt d'ici
 	lus := map[string]map[string]ressource{}
 	for _, genre := range []string{genreLumieres, genreCapteurs} {
 		var l map[string]ressource
@@ -298,7 +300,7 @@ func (a *Adaptateur) relire(ctx context.Context) error {
 			if !ok {
 				heure = maintenant
 			}
-			a.appliquer(eqID, genre, r.State, heure)
+			a.appliquer(eqID, genre, r.State, heure, recu)
 		}
 	}
 	for adr := range a.inconnus {
@@ -340,6 +342,7 @@ type evenement struct {
 // traiter applique un événement : « changed » met à jour l'état ou la
 // disponibilité (E01-REQ-36), « added » et « deleted » relancent la relecture.
 func (a *Adaptateur) traiter(ctx context.Context, data []byte) error {
+	recu := time.Now()
 	var ev evenement
 	if err := json.Unmarshal(data, &ev); err != nil {
 		a.log.Warn("événement deCONZ illisible", "erreur", err)
@@ -366,20 +369,21 @@ func (a *Adaptateur) traiter(ctx context.Context, data []byte) error {
 		a.joignables[k] = j
 	}
 	if len(ev.State) > 0 {
-		a.appliquer(eqID, ev.R, ev.State, time.Now())
+		a.appliquer(eqID, ev.R, ev.State, recu, recu)
 	}
 	return nil
 }
 
 // appliquer fusionne un état reçu et libère les commandes qu'il confirme
-// (AD-3). Appelé sous a.mu.
-func (a *Adaptateur) appliquer(eqID, genre string, state map[string]any, heure time.Time) {
-	recu := depuisDeconz(a.equipement[eqID], genre, state)
-	if len(recu) == 0 {
+// (AD-3) : celles envoyées avant sa réception recu (AD-13). heure est celle de
+// l'état lui-même. Appelé sous a.mu.
+func (a *Adaptateur) appliquer(eqID, genre string, state map[string]any, heure, recu time.Time) {
+	valeurs := depuisDeconz(a.equipement[eqID], genre, state)
+	if len(valeurs) == 0 {
 		return
 	}
 	etat := a.etats[eqID]
-	for c, v := range recu {
+	for c, v := range valeurs {
 		etat[c] = v
 	}
 	// Plusieurs ressources par équipement : misAJour ne recule jamais.
@@ -388,7 +392,7 @@ func (a *Adaptateur) appliquer(eqID, genre string, state map[string]any, heure t
 	}
 	restantes := a.attentes[eqID][:0]
 	for _, at := range a.attentes[eqID] {
-		if concerne(recu, at.attendu) && satisfait(etat, at.attendu) {
+		if !recu.Before(at.depuis) && concerne(valeurs, at.attendu) && satisfait(etat, at.attendu) {
 			at.fin <- copie(etat)
 			continue
 		}
@@ -478,7 +482,7 @@ func (a *Adaptateur) Commander(ctx context.Context, id string, c modele.Capacite
 	for _, ancienne := range a.attentes[id] {
 		close(ancienne.remplace)
 	}
-	at := &attente{attendu: attendu, fin: make(chan modele.Etat, 1), remplace: make(chan struct{}), coupe: make(chan struct{})}
+	at := &attente{depuis: time.Now(), attendu: attendu, fin: make(chan modele.Etat, 1), remplace: make(chan struct{}), coupe: make(chan struct{})}
 	a.attentes[id] = []*attente{at}
 	a.mu.Unlock()
 

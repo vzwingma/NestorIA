@@ -5,10 +5,12 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	_ "embed"
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -76,13 +78,34 @@ func (s *Serveur) Routes() []Route {
 // Handler construit le routeur HTTP.
 func (s *Serveur) Handler() http.Handler {
 	mux := http.NewServeMux()
+	methodes := map[string][]string{}
 	for _, r := range s.Routes() {
 		mux.Handle(r.Methode+" "+r.Chemin, s.authentifier(r.h))
+		methodes[r.Chemin] = append(methodes[r.Chemin], r.Methode)
+		if r.Methode == http.MethodGet { // ServeMux sert aussi HEAD
+			methodes[r.Chemin] = append(methodes[r.Chemin], http.MethodHead)
+		}
 	}
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+	// Chemins sans méthode, dans un second routeur : ServeMux refuse
+	// « /equipements/hors-inventaire » à côté de « GET /equipements/{id} ».
+	autres := http.NewServeMux()
+	for chemin, m := range methodes {
+		autres.Handle(chemin, s.authentifier(methodeNonPrevue(strings.Join(m, ", "))))
+	}
+	autres.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		probleme(w, http.StatusNotFound, "introuvable", "Route inconnue.")
 	})
+	mux.Handle("/", autres)
 	return mux
+}
+
+// methodeNonPrevue répond 405 à une requête identifiée sur une route existante
+// (E01-REQ-69) ; sans jeton, authentifier a déjà répondu 401.
+func methodeNonPrevue(permises string) func(http.ResponseWriter, *http.Request, *jeton.Revendications) {
+	return func(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
+		w.Header().Set("Allow", permises)
+		probleme(w, http.StatusMethodNotAllowed, "methode_non_prevue", "Méthodes permises : "+permises+".")
+	}
 }
 
 type cleRecu struct{}
@@ -253,6 +276,34 @@ type demandeCommande struct {
 	Valeur   any             `json:"valeur"`
 }
 
+// corpsMax est la taille maximale du corps d'une commande, en octets.
+const corpsMax = 4096
+
+// lireDemande lit le corps d'une commande : un seul objet JSON, sans reste
+// (E01-REQ-71), de taille bornée (E01-REQ-70, *http.MaxBytesError).
+func lireDemande(w http.ResponseWriter, r *http.Request) (d demandeCommande, err error) {
+	// Lu en entier d'abord : la taille passe avant la forme (413, pas 400).
+	corps, err := io.ReadAll(http.MaxBytesReader(w, r.Body, corpsMax))
+	if err != nil {
+		return d, err
+	}
+	dec := json.NewDecoder(bytes.NewReader(corps))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&d); err != nil {
+		return d, err
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		if err == nil {
+			err = errors.New("données après l'objet JSON")
+		}
+		return d, err
+	}
+	if d.Valeur == nil {
+		return d, errors.New("valeur absente")
+	}
+	return d, nil
+}
+
 func (s *Serveur) commander(w http.ResponseWriter, r *http.Request, rev *jeton.Revendications) {
 	recu, _ := r.Context().Value(cleRecu{}).(time.Time)
 	id := r.PathValue("id")
@@ -274,10 +325,13 @@ func (s *Serveur) commander(w http.ResponseWriter, r *http.Request, rev *jeton.R
 		refuser(http.StatusNotFound, "introuvable", "Équipement inconnu.")
 		return
 	}
-	var d demandeCommande
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&d); err != nil || d.Valeur == nil {
+	d, err := lireDemande(w, r)
+	var tropGrand *http.MaxBytesError
+	if errors.As(err, &tropGrand) {
+		refuser(http.StatusRequestEntityTooLarge, "corps_trop_grand", "Corps de "+strconv.Itoa(corpsMax)+" octets au plus.")
+		return
+	}
+	if err != nil {
 		refuser(http.StatusBadRequest, "requete_invalide", "Corps attendu : {\"capacite\": ..., \"valeur\": ...}.")
 		return
 	}
@@ -296,6 +350,12 @@ func (s *Serveur) commander(w http.ResponseWriter, r *http.Request, rev *jeton.R
 		return
 	}
 	entree.Valeur = v
+	// Rien n'est envoyé si la commande ne peut pas être journalisée (AD-14).
+	if err := s.Journal.Pret(); err != nil {
+		s.Log.Error("journal indisponible : commande refusée", "equipement", e.ID, "capacite", d.Capacite, "erreur", err)
+		probleme(w, http.StatusServiceUnavailable, "journal_indisponible", "Le journal ne peut pas être écrit ; commande non envoyée.")
+		return
+	}
 	etat, err := s.Pilote.Commander(r.Context(), e.ID, d.Capacite, v)
 	switch {
 	case errors.Is(err, modele.ErrInjoignable):

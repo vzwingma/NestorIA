@@ -161,7 +161,10 @@ func Charger(dir string) (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
-	adresses := map[string]bool{}
+	if len(fe.Equipements) == 0 {
+		return nil, &Erreur{cheminE, 0, errors.New("aucun équipement déclaré")}
+	}
+	adresses, nomsE := map[string]bool{}, map[string]bool{}
 	for i, e := range fe.Equipements {
 		ko := func(format string, a ...any) error {
 			return &Erreur{cheminE, ligne(lignesE, i), fmt.Errorf("équipement n°%d : "+format, append([]any{i + 1}, a...)...)}
@@ -169,6 +172,10 @@ func Charger(dir string) (*Config, error) {
 		if err := verifierIdentite(e.ID, e.Alias, e.Nom, ids, alias); err != nil {
 			return nil, ko("%v", err)
 		}
+		if nomsE[e.Nom] {
+			return nil, ko("nom %q déjà utilisé par un autre équipement", e.Nom)
+		}
+		nomsE[e.Nom] = true
 		if !pieces[e.PieceID] {
 			return nil, ko("pieceId %q ne renvoie à aucune pièce", e.PieceID)
 		}
