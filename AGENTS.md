@@ -20,6 +20,7 @@ Application domotique familiale qui remplace Domoticz : un hub local en Go (`com
 - Modèle de données et valeurs possibles : `docs/hub/modele-donnees.md` ; API : `docs/hub/api.md` ; déploiement et e2e : `docs/exploitation/deploiement.md`.
 - Pièces et équipements de la maison : `config/*.yaml`, source de vérité copiée dans les images ; un changement de config = une nouvelle image via la CI.
 - Story en cours : `_bmad-output/initiative-nestor-ia/tickets/<epic>/tickets/story-<slug>.md` et son `-plan.md`.
+- Skills d'agent du projet (Claude Code) : `.claude/skills/` ; Archify (`archify`, `archify-pr`, diagrammes HTML interactifs) suivi par `skills-lock.json`, mis à jour par `npx skills update` ; Graphify (graphe de connaissance du code, `/graphify .` puis `graphify update .`) installé par `uv tool install graphifyy` puis `graphify install --project --platform claude`, qui gère aussi `.claude/settings.json`, `.claude/CLAUDE.md` et la section graphify de `CLAUDE.md`.
 
 ## Running and verifying
 
