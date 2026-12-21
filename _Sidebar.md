@@ -6,4 +6,5 @@
 - [API locale](API-locale)
 - [Déploiement](Deploiement)
 - [Exploitation](Exploitation)
+- [Obsolescence](Obsolescence)
 - [Diagrammes](Diagrammes)

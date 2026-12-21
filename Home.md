@@ -2,7 +2,7 @@
 
 NestorIA est l'application domotique familiale qui remplace Domoticz : un **hub local en Go** pilote la maison sans internet, **AWS** ajoute l'accès distant, l'application mobile, l'IA (Claude) et Signal. Projet personnel, open source par commodité, pas un produit.
 
-> Ce wiki synthétise la documentation du dépôt [vzwingma/NestorIA](https://github.com/vzwingma/NestorIA). **Les documents du dépôt font foi** : en cas d'écart, ils priment (chaque page indique sa source).
+> **Qui fait foi ?** Les pages [Déploiement](Deploiement), [Exploitation](Exploitation) et [Obsolescence](Obsolescence) vivent ici : ce wiki est leur seule source. Architecture, modèle de données et API sont des résumés du dépôt [vzwingma/NestorIA](https://github.com/vzwingma/NestorIA), qui prime en cas d'écart.
 
 ## Où en est le projet
 
@@ -16,7 +16,8 @@ Seul le socle du hub est construit (epic E01) : pilotage local avec accusé, jet
 | [Modèle de données](Modele-de-donnees) | Diagramme interactif du modèle (pièces, équipements, groupes) |
 | [API locale](API-locale) | Routes, commandes, erreurs, journal |
 | [Déploiement](Deploiement) | Images signées, pile Portainer sur le Raspberry Pi |
-| [Exploitation](Exploitation) | Jetons, mesures de latence, obsolescence, CI |
+| [Exploitation](Exploitation) | Jetons, vérifications, mesures de latence, supervision, CI |
+| [Obsolescence](Obsolescence) | Mises à jour automatiques, contrôles de vulnérabilités |
 | [Diagrammes](Diagrammes) | Pages interactives (GitHub Pages) |
 
 ## Conventions du projet

@@ -1,8 +1,8 @@
 # Déploiement
 
-Source : [docs/exploitation/deploiement.md](https://github.com/vzwingma/NestorIA/blob/main/docs/exploitation/deploiement.md) (validé le 19/12/2026). Opérations courantes : [Exploitation](Exploitation).
+**Cette page fait foi** pour la mise en place du hub sur le Raspberry Pi (validée par VinZ & Caro le 19/12/2026). Au quotidien : [Exploitation](Exploitation). Les règles que la CI et les agents doivent respecter restent dans le dépôt : [docs/exploitation/deploiement.md](https://github.com/vzwingma/NestorIA/blob/main/docs/exploitation/deploiement.md).
 
-La CI publie sur Docker Hub des images **signées** ; Portainer (portail sur le NAS, agent sur le Pi) déploie la pile `deploy/pi/docker-compose.yml` lue depuis la branche **`deploy`**. Aucun script d'installation : le Pi ne reçoit que des images construites, testées et signées par la CI (INV-7).
+La CI publie sur Docker Hub des images **signées** ; Portainer (portail sur le NAS, agent sur le Pi) déploie la pile [`deploy/pi/docker-compose.yml`](https://github.com/vzwingma/NestorIA/blob/main/deploy/pi/docker-compose.yml), lue depuis la branche **`deploy`**. Aucun script d'installation : le Pi ne reçoit que des images que la CI a construites, testées et signées (INV-7).
 
 ```mermaid
 flowchart LR
@@ -16,38 +16,41 @@ Une modification sur `main` (y compris un YAML de `config/`) arrive sur le Pi en
 
 ## Images
 
-| Image | Contenu |
-|---|---|
-| `vzwingmann/nestor-ia-hub` | binaire du hub, distroless, non root, sans shell ; `/config` (la maison) seulement |
-| `vzwingmann/nestor-ia-sim` | simulateurs de test : Zigbee2MQTT (`sim_`) et faux deCONZ (`nestor-ia-sim deconz`) |
-| `nestor-ia-hub-tests` | image de test (maison simulée en `/config-tests`), **jamais publiée** |
-| `eclipse-mosquitto` | broker MQTT officiel (pile de tests seulement jusqu'à E04) |
+| Image | Contenu | Étiquettes |
+|---|---|---|
+| `vzwingmann/nestor-ia-hub` | binaire du hub, distroless, utilisateur non root, sans shell ; `/config` (la maison) seulement, aucune donnée de test | `0.1.0-<date>-<commit>`, `latest` |
+| `vzwingmann/nestor-ia-sim` | simulateurs des tests : Zigbee2MQTT (équipements `sim_`) et faux deCONZ (`nestor-ia-sim deconz`) ; `/config-tests` | mêmes étiquettes |
+| `eclipse-mosquitto` | broker MQTT officiel (pile de tests seulement jusqu'à E04) | version et empreinte épinglées |
 
-Étiquettes : `0.1.0-<date>-<commit>` et `latest`. Dockerfile : `composants/hub/Dockerfile` (cibles `hub`, `hub-tests`, `sim`). Chaque image est signée par cosign (signature sans clé, identité du workflow) puis vérifiée avant d'écrire son empreinte dans la pile.
+Construction : [`composants/hub/Dockerfile`](https://github.com/vzwingma/NestorIA/blob/main/composants/hub/Dockerfile) (cibles `hub` et `sim`, contexte = racine du dépôt, code Go, `config/` et `tests/config/`). La CI ne publie que depuis `main`, après les tests et les parcours ; chaque image est signée par cosign avec l'identité du workflow (signature sans clé, stockée à côté de l'image sur Docker Hub) puis vérifiée avant que son empreinte soit écrite dans la pile.
 
 ## La pile du Pi
 
-- Un seul service jusqu'à la bascule Zigbee2MQTT : `hub` (conteneur `nestor-ia-hub`).
-- Le hub pilote les équipements par **deCONZ**, installé à part sur le Pi : `NESTOR_IA_DECONZ_URL` (fixée à `http://192.168.1.83:9102`), flux d'événements sur le port WebSocket annoncé (9143), clé `NESTOR_IA_DECONZ_CLE`. Il ne fait que lire et commander l'état des lumières et prises. Sans clé, le hub refuse de démarrer.
-- Seul le hub publie le port **8080** sur le réseau de la maison (INV-2).
-- `config/` est copiée dans l'image par la CI (Portainer Community ne monte aucun chemin du dépôt).
+- Un seul service jusqu'à la bascule Zigbee2MQTT (E04) : `hub` (conteneur `nestor-ia-hub`), décision du 19/12/2026 (AD-8). Mosquitto et le simulateur restent dans la pile de tests ; Mosquitto reviendra sur le Pi avec Zigbee2MQTT.
+- Le hub pilote les équipements réels par deCONZ, déjà installé sur le Pi dans son propre conteneur (hors de cette pile) : API REST `NESTOR_IA_DECONZ_URL` (obligatoire, fixée à `http://192.168.1.83:9102` dans la pile), flux d'événements sur le `websocketport` annoncé par deCONZ (9143), clé `NESTOR_IA_DECONZ_CLE`. Le hub ne fait que lire et commander l'état des lumières et prises : ni configuration, ni appairage, ni groupe deCONZ (E01-REQ-38). Sans clé, le hub refuse de démarrer.
+- Seul le hub publie le port 8080 sur le réseau de la maison (INV-2).
+- `config/` du dépôt (la maison) est copiée dans les images par la CI (Portainer Community ne monte pas de chemin du dépôt ; décision du 19/12/2026) : les YAML du dépôt restent la source de vérité et sont signés avec le code. Modifier un YAML sur `main` produit une nouvelle image, déployée comme une version du hub (environ 5 minutes).
+- `tests/config/` (la maison simulée) n'est pas dans l'image publiée : elle est dans l'image de test `nestor-ia-hub-tests` (cible `hub-tests` du Dockerfile, en `/config-tests`), construite par la CI pour la pile de tests et jamais publiée (AD-7).
 - Volume `nestor-ia-donnees` : clé des jetons (créée au premier démarrage) et journal.
 - Conteneurs en lecture seule, sans capacité Linux, sans élévation de privilèges.
-- La branche `deploy` n'est écrite que par la CI (jamais de push forcé ni de modification manuelle).
-- **Retour arrière** : revert du changement fautif sur `main` (par PR) ; la publication suivante reconstruit, signe et redéploie.
+- Branche `deploy` : écrite uniquement par la CI (merge de `main` puis empreintes, jamais de push forcé). `main` reste protégée par le check Sonar et garde les images en `latest`. Si `main` a reçu du code plus récent pendant une publication, celle-ci s'abstient : la suivante écrira les images plus récentes.
+- Retour arrière : revert du changement fautif sur `main` (par PR) ; la publication qui suit reconstruit, signe et écrit les images sur `deploy`, que Portainer redéploie. La branche `deploy` n'est jamais modifiée à la main.
 
 ## Mise en place (une seule fois)
 
 ### 1. Docker Hub et GitHub
 
-1. Docker Hub : jeton « nestor-ia-ci » (*Read & Write*, limité aux dépôts `nestor-ia-hub` et `nestor-ia-sim`).
-2. Secrets Actions du dépôt : `DOCKERHUB_UTILISATEUR`, `DOCKERHUB_JETON`.
-3. Clé de déploiement SSH (ed25519) avec écriture autorisée, secret `DEPLOY_CLE_SSH` ; supprimer ensuite les fichiers de clé du poste.
-4. Ruleset sur la branche `deploy` : restreindre création, mise à jour, suppression, bloquer les push forcés ; seule la *Deploy key* est autorisée à contourner.
+1. Docker Hub → Account settings → Personal access tokens : créer un jeton « nestor-ia-ci », droits *Read & Write*, limité si possible aux dépôts `nestor-ia-hub` et `nestor-ia-sim`.
+2. GitHub → dépôt → Settings → Secrets and variables → Actions : créer `DOCKERHUB_UTILISATEUR` (nom du compte Docker Hub) et `DOCKERHUB_JETON` (le jeton).
+3. Clé de déploiement, seule identité autorisée à écrire sur `deploy` (sur un dépôt personnel, GitHub ne propose pas l'application GitHub Actions dans la liste de contournement) :
+   - sur un poste : `ssh-keygen -t ed25519 -N "" -C nestor-ia-deploy -f nestor-ia-deploy` ;
+   - Settings → Deploy keys → *Add deploy key* : titre « nestor-ia-ci », contenu de `nestor-ia-deploy.pub`, **Allow write access** coché ;
+   - Settings → Secrets and variables → Actions → *New repository secret* `DEPLOY_CLE_SSH` : contenu de `nestor-ia-deploy` (clé privée) ; supprimer ensuite les deux fichiers du poste.
+4. Protéger la branche `deploy` : Settings → Rules → Rulesets → *New branch ruleset* « deploy », *Enforcement* actif, cible `deploy`, règles *Restrict creations*, *Restrict updates*, *Restrict deletions* et *Block force pushes*, et dans *Bypass list* uniquement **Deploy keys** (*Always allow*). Seule la publication de la CI, qui détient la clé, peut alors modifier la pile déployée ; un retour arrière passe par un revert sur `main` puis une publication.
 
 ### 2. Portainer
 
-Environnement du Pi → Stacks → Add stack → **Repository** :
+Portail (NAS) → environnement du Pi (agent) → Stacks → Add stack → **Repository** :
 
 | Champ | Valeur |
 |---|---|
@@ -55,27 +58,43 @@ Environnement du Pi → Stacks → Add stack → **Repository** :
 | Repository URL | `https://github.com/vzwingma/NestorIA` |
 | Repository reference | `refs/heads/deploy` |
 | Compose path | `deploy/pi/docker-compose.yml` |
-| GitOps updates | activé (polling 5 min ou webhook) |
-| Variables | `NESTOR_IA_DECONZ_CLE` (obligatoire) ; `NESTOR_IA_DECONZ_URL`, `NESTOR_IA_HUB_ID=hub-maison` (facultatives) |
+| GitOps updates | activé, *Polling* (5 min) ou *Webhook* |
+| Environment variables | `NESTOR_IA_DECONZ_CLE=<clé deCONZ du hub>` (obligatoire, étape 3) ; `NESTOR_IA_DECONZ_URL` et `NESTOR_IA_HUB_ID=hub-maison` (facultatifs) |
+
+La pile ne monte aucun chemin du dépôt : Portainer Community suffit.
 
 ### 3. Clé API deCONZ du hub (étape humaine)
 
-Le hub a sa propre clé, distincte de celle de Domoticz, pour être révoqué seul.
+Le hub a sa propre clé deCONZ, distincte de celle de Domoticz, pour être révoqué seul (ADR-0006).
 
-1. Phoscon → *Settings* → *Gateway* → *Advanced* → **Authenticate app** (60 s).
-2. Pendant ces 60 s : `curl -s -X POST http://192.168.1.83:9102/api -d '{"devicetype":"nestor-ia-hub"}'` → renvoie la clé.
-3. La déclarer dans Portainer (`NESTOR_IA_DECONZ_CLE`) puis *Update the stack*. Ne jamais la coller dans un fichier versionné ni une conversation (le hub la masque par `***`).
-4. Révocation : Phoscon → *Gateway* → *Advanced* → supprimer l'application `nestor-ia-hub`.
+1. Phoscon (`http://192.168.1.83:9102`) → *Settings* → *Gateway* → *Advanced* → **Authenticate app** : la passerelle accepte une nouvelle application pendant 60 s.
+2. Pendant ces 60 s, depuis le PC :
+
+   ```bash
+   curl -s -X POST http://192.168.1.83:9102/api -d '{"devicetype":"nestor-ia-hub"}'
+   # [{"success":{"username":"<clé>"}}]
+   ```
+
+3. Déclarer la clé dans Portainer (sans elle, le hub refuse de démarrer) :
+   1. Portail Portainer (NAS) → environnement du Pi → *Stacks* → `nestor-ia`.
+   2. Section *Environment variables* → *Add an environment variable* : nom `NESTOR_IA_DECONZ_CLE`, valeur `<clé>`.
+   3. *Update the stack* (pile Git : *Pull and redeploy*).
+   4. Contrôle après déploiement : `docker exec nestor-ia-hub /nestor-ia-hub version` répond, et `docker logs nestor-ia-hub` montre « connecté au flux deCONZ » sans « clé API deCONZ absente ».
+
+   Ne collez la clé ni dans un fichier versionné, ni dans une conversation ; le hub la remplace par `***` dans ses journaux et ses erreurs. Pour la changer : même écran, nouvelle valeur, *Update the stack*. Pour la révoquer : Phoscon → *Gateway* → *Advanced* → liste des applications → supprimer `nestor-ia-hub`.
+4. Relevé pour caler le faux deCONZ (AD-9) : depuis le PC, `curl -s http://192.168.1.83:9102/api/<clé>/lights > lights.json` et `curl -s http://192.168.1.83:9102/api/<clé>/sensors > sensors.json`. Comparez-les aux données fixes de [`internal/deconz/faux/donnees.go`](https://github.com/vzwingma/NestorIA/blob/main/composants/hub/internal/deconz/faux/donnees.go) (types, champs `state` et `config`, format de `lastupdated`) et vérifiez qu'un capteur climat expose bien des ressources `-0402`, `-0405` (et `-0403`) de même MAC et endpoint ; corrigez le faux par PR si besoin. Ne versionnez pas ces relevés tels quels : retirez-en la clé si elle y figure.
 
 ### 4. Vérifier
 
 ```bash
-docker ps --filter name=nestor-ia                       # nestor-ia-hub seul
-docker logs nestor-ia-hub | head                        # « hub démarré », « connecté au flux deCONZ »
+docker ps --filter name=nestor-ia                              # nestor-ia-hub seul
+docker logs nestor-ia-hub | head                               # « hub démarré », « connecté au flux deCONZ »
 curl -s -o /dev/null -w '%{http_code}\n' http://<ip-du-pi>:8080/api/v1/equipements   # 401 sans jeton
 ```
 
-Vérifier la signature d'une image :
+Avec un jeton (voir [Exploitation](Exploitation#émettre-un-jeton-dappareil)) : `GET /api/v1/equipements` liste les 16 équipements `disponible` ; `GET /api/v1/equipements/hors-inventaire` liste les équipements deCONZ non déclarés (au moins l'interrupteur de la veilleuse bébé).
+
+Vérifier la signature d'une image (sur un poste avec cosign) :
 
 ```bash
 cosign verify docker.io/vzwingmann/nestor-ia-hub@sha256:<empreinte> \
@@ -85,4 +104,4 @@ cosign verify docker.io/vzwingmann/nestor-ia-hub@sha256:<empreinte> \
 
 ## Tests de bout en bout
 
-La CI démarre la même pile sur un réseau Docker **sans sortie vers internet** (`deploy/pi/docker-compose.e2e.yml`) : image de test, Mosquitto, simulateur Zigbee2MQTT et faux deCONZ. Un conteneur lance `tests/parcours.sh` (intégration Go, Bruno, Playwright) contre les images construites ; le script échoue volontairement si internet est joignable. Les tests échouent aussi si le faux deCONZ reçoit autre chose qu'un `GET` ou un `PUT /lights/<id>/state`. Commandes locales : voir [la documentation du dépôt](https://github.com/vzwingma/NestorIA/blob/main/docs/exploitation/deploiement.md#tests-de-bout-en-bout).
+Avant chaque publication, la CI démarre la même pile sur un réseau Docker sans sortie vers internet et y lance les parcours (intégration Go, Bruno, Playwright). Pour les lancer en local : [docs/exploitation/deploiement.md](https://github.com/vzwingma/NestorIA/blob/main/docs/exploitation/deploiement.md#tests-de-bout-en-bout).
