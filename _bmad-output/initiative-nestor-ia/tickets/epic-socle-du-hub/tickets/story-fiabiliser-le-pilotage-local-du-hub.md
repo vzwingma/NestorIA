@@ -89,3 +89,4 @@ Verify: Mosquitto est redémarré pendant que le hub tourne avec le simulateur :
 
 - Decision: 2026-12-20 (VinZ) — story construite avant la story 2 ; les stories 3 et 5, qui touchent le même pilote MQTT, restent `after: [1]`.
 - Risque moyen : en plus des critères, relancer les parcours de bout en bout dans la pile Docker sans internet après les changements d'arrêt et de journal.
+- Decision: 2026-12-21 (VinZ & Caro) — conception validée (arch-epic, AD-11 à AD-17) : tolérance d'horloge de 5 minutes, troncature à 200 caractères et refus de commande si le journal est indisponible confirmés ; format du journal inchangé, contrôle avant l'envoi. Limite acceptée : une panne entre le contrôle et l'écriture laisse passer une commande (AD-14).
