@@ -10,14 +10,16 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 - Une commande est synchrone : la réponse arrive quand l'équipement a confirmé le nouvel état, au plus tard après 2 s.
 - Erreurs au format RFC 9457 (`application/problem+json`) avec un champ `motif` stable.
 - Chaque route a sa requête Bruno ([`tests/bruno`](../../tests/bruno)), son test d'intégration et un parcours Playwright ([`tests/playwright`](../../tests/playwright)) ; la CI échoue sinon.
+- Les requêtes Bruno visent le hub de l'environnement choisi : `local` (pile de tests, maison simulée) ou `pi` (vrai hub du Pi, `http://192.168.1.83:8080`). Les équipements sont des variables d'environnement (`lumiereDeconz`, `climatDeconz`) : avec `pi`, les requêtes de `tests/bruno/deconz/` pilotent la vraie Lumière Salon et lisent le vrai capteur du salon par deCONZ (`bru run deconz --env pi --env-var jeton=<jeton>`). Les requêtes de `equipements/` visent les équipements simulés `sim_` et ne servent qu'avec `local`.
 - Aucune route n'écrit la configuration : les YAML restent la source de vérité.
 
 ## Routes
 
 | Méthode | Route | Rôle | Réponses | Story |
 |---|---|---|---|---|
-| GET | `/api/v1/pieces` | Liste des pièces | 200, 401 | 1.1 |
+| GET | `/api/v1/pieces` | Liste des pièces, avec la `mesure` de leur capteur climat (1.5) | 200, 401 | 1.1 |
 | GET | `/api/v1/equipements` | Équipements avec état et disponibilité ; filtre `?pieceId=` | 200, 400, 401 | 1.1 |
+| GET | `/api/v1/equipements/hors-inventaire` | Équipements vus par une passerelle sans entrée dans la configuration ; aucune commande possible | 200, 401 | 1.5 |
 | GET | `/api/v1/equipements/{id}` | Un équipement | 200, 401, 404 | 1.1 |
 | POST | `/api/v1/equipements/{id}/commandes` | Commander une capacité ; réponse = état confirmé | 200, 400, 401, 404, 409, 422, 503, 504 | 1.1 |
 | GET | `/api/v1/configuration` | Fichiers YAML chargés et leur empreinte, pour l'écran technique | 200, 401 | 1.1 |
@@ -44,7 +46,25 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 }
 ```
 
-`etat` ne contient que les capacités dont une valeur a été reçue ; `niveau` reste en mémoire quand la lumière est éteinte. `misAJour` est l'heure du dernier message de l'équipement.
+`etat` ne contient que les capacités dont une valeur a été reçue ; `niveau` reste en mémoire quand la lumière est éteinte. `misAJour` est l'heure du dernier message de l'équipement. `protocole` vaut `zigbee2mqtt` ou `deconz` (transitoire, ADR-0006) : il ne change rien d'autre à l'API.
+
+## Pièce et mesure
+
+```json
+{
+  "id": "01a28e1d-9f65-79de-990e-9a89139f2dbb",
+  "alias": "salon",
+  "nom": "Salon",
+  "ordre": 1,
+  "mesure": { "equipementId": "01a29939-761d-75c7-a18f-a6a37fdc401f", "temperature": 21.5, "humidite": 48, "misAJour": "2026-12-19T10:00:00Z" }
+}
+```
+
+`mesure` n'est présente que si la pièce a un `capteur_climat` ; `temperature` et `humidite` en sont absentes tant qu'aucune valeur n'a été reçue (E01-REQ-51).
+
+## Hors inventaire
+
+`GET /api/v1/equipements/hors-inventaire` → `{ "elements": [{ "protocole": "deconz", "uniqueid": "00:15:8d:00:07:b7:f6:fc-01", "nomPasserelle": "Interrupteur Veilleuse Bébé", "modele": "…", "fabricant": "…", "vuLe": "2026-12-21T08:00:00Z" }] }` : un élément par adresse, à déclarer dans `equipements.yaml` pour le piloter (E01-REQ-39). Détail : [modele-donnees.md](modele-donnees.md#hors-inventaire).
 
 ## Commander
 
@@ -54,6 +74,8 @@ POST /api/v1/equipements/01a28e1d-9f6a-7b74-b2cd-02d7616c5602/commandes
 ```
 
 Réponse 200 : `{ "equipement": { … état confirmé … }, "delaiMs": 4.2 }`. `delaiMs` est le délai entre la réception de la commande et l'accusé de l'équipement (OKR-3, cible ≤ 160 ms).
+
+Accusé selon la passerelle : Zigbee2MQTT, le message d'état qui suit `/set` ; deCONZ, l'événement `changed` du flux WebSocket qui porte la valeur demandée après le `PUT /lights/<id>/state` (AD-3). deCONZ n'émettant rien quand l'état ne change pas, une commande vers un état déjà atteint est confirmée par la réponse au `PUT`.
 
 Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `position`, nombre 5 à 30 par pas de 0,5 pour `consigne`. Règle de la mémoire : [modele-donnees.md](modele-donnees.md#état-binaire-et-niveau-mémorisé).
 
@@ -67,7 +89,7 @@ Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `
 | 409 | `remplacee` | une commande plus récente sur le même équipement a remplacé celle-ci |
 | 422 | `capacite_absente` | l'équipement n'a pas cette capacité, ou elle est en lecture seule |
 | 422 | `valeur_invalide` | valeur hors de ses valeurs possibles |
-| 503 | `injoignable` | équipement hors ligne ou broker MQTT perdu |
+| 503 | `injoignable` | équipement hors ligne, broker MQTT ou flux deCONZ perdus, erreur renvoyée par deCONZ |
 | 503 | `annulee` | le client a abandonné la requête avant l'accusé |
 | 504 | `sans_accuse` | aucune confirmation de l'équipement en 2 s |
 

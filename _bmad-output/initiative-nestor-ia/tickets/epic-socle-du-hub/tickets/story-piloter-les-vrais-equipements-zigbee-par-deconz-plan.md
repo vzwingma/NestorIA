@@ -3,14 +3,14 @@ title: 'Piloter les vrais équipements Zigbee par deCONZ'
 type: feature
 ticket: 5
 created: '2026-12-20'
-status: draft
-baseline_revision: ''
+status: built
+baseline_revision: 'e8836062c91b67f7566ac55690f60e171099d18d'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md
@@ -72,18 +72,18 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `composants/hub/internal/modele/` -- erreurs de pilotage et type `Inconnu` partagés -- AD-1.
-- [ ] `composants/hub/internal/config/config.go` (+ tests) -- registre de protocoles, adresse générique -- AD-10.
-- [ ] `composants/hub/internal/pilotage/multi.go` (+ tests) -- aiguilleur `Pilote` par protocole, `HorsInventaire` agrégé -- AD-1.
-- [ ] `composants/hub/internal/deconz/` (+ tests unitaires) -- client REST (masque la clé), WebSocket `github.com/coder/websocket` v1.8.17, état, accusé, reconnexion, rattachement par préfixe, conversions -- AD-2 à AD-6.
-- [ ] `composants/hub/internal/deconz/faux/` -- faux deCONZ REST + WebSocket, journal des requêtes, données fixes -- AD-9.
-- [ ] `composants/hub/internal/deconz/isolation_test.go` -- `go list -deps` : seul `cmd/` importe `deconz` -- AD-10.
-- [ ] `composants/hub/internal/api/` -- `mesure` dans `/pieces`, route hors inventaire, OpenAPI -- AD-1, E01-REQ-39, 51.
-- [ ] `composants/hub/cmd/` -- câblage hub et mode `deconz` du simulateur.
-- [ ] `config/`, `tests/config/`, `Dockerfile`, `deploy/pi/` -- AD-7, AD-8.
-- [ ] `composants/hub/internal/integration/` -- tests de la matrice sur le faux deCONZ, dont le contrôle E01-REQ-38 en fin de suite.
-- [ ] `tests/bruno/deconz/`, `tests/playwright/tests/deconz/` -- requêtes et parcours des routes ajoutées et d'une commande deCONZ.
-- [ ] `docs/` -- modèle, API, déploiement (étape humaine : clé deCONZ, relevé `lights.json` / `sensors.json`).
+- [x] `composants/hub/internal/modele/` -- erreurs de pilotage et type `Inconnu` partagés -- AD-1.
+- [x] `composants/hub/internal/config/config.go` (+ tests) -- registre de protocoles, adresse générique -- AD-10.
+- [x] `composants/hub/internal/pilotage/multi.go` (+ tests) -- aiguilleur `Pilote` par protocole, `HorsInventaire` agrégé -- AD-1.
+- [x] `composants/hub/internal/deconz/` (+ tests unitaires) -- client REST (masque la clé), WebSocket `github.com/coder/websocket` v1.8.17, état, accusé, reconnexion, rattachement par préfixe, conversions -- AD-2 à AD-6.
+- [x] `composants/hub/internal/deconz/faux/` -- faux deCONZ REST + WebSocket, journal des requêtes, données fixes -- AD-9.
+- [x] `composants/hub/internal/deconz/isolation_test.go` -- `go list -deps` : seul `cmd/` importe `deconz` -- AD-10.
+- [x] `composants/hub/internal/api/` -- `mesure` dans `/pieces`, route hors inventaire, OpenAPI -- AD-1, E01-REQ-39, 51.
+- [x] `composants/hub/cmd/` -- câblage hub et mode `deconz` du simulateur.
+- [x] `config/`, `tests/config/`, `Dockerfile`, `deploy/pi/` -- AD-7, AD-8.
+- [x] `composants/hub/internal/integration/` -- tests de la matrice sur le faux deCONZ, dont le contrôle E01-REQ-38 en fin de suite.
+- [x] `tests/bruno/deconz/`, `tests/playwright/tests/deconz/` -- requêtes et parcours des routes ajoutées et d'une commande deCONZ.
+- [x] `docs/` -- modèle, API, déploiement (étape humaine : clé deCONZ, relevé `lights.json` / `sensors.json`).
 
 **Acceptance Criteria:**
 - AD-10: The `deconz` package shall be imported only by `cmd/nestor-ia-hub` and `cmd/nestor-ia-sim`.
@@ -92,9 +92,32 @@ context:
 
 ## Implementation Notes
 
+- Accusé deCONZ (AD-3) : l'état attendu est un ensemble (`marche: true` ; `marche: true` + `niveau: n` pour un niveau ; `marche: false`), confirmé par le premier événement `changed` qui porte l'une de ces capacités et rend l'état conforme. deCONZ n'émettant pas d'événement quand rien ne change, une commande vers un état déjà atteint est confirmée par la réponse au PUT (sinon 504 à chaque commande redondante). À vérifier sur le Pi avec le vrai deCONZ.
+- Disponibilité deCONZ : `inconnue` avant la première connexion ; `injoignable` si le flux est coupé, si une ressource rattachée a `reachable: false` ou si aucune ressource ne porte l'adresse. Le hub démarre même si deCONZ est absent (reconnexion 1 s → 30 s) ; il refuse de démarrer sans `NESTOR_IA_DECONZ_CLE`.
+- Hors inventaire : un élément par adresse (MAC + endpoint) ; ignorés : `ZHAPressure`, `Configuration tool`, `Daylight`, `CLIP*`, ressources sans `uniqueid`. `vuLe` = première vue depuis le démarrage.
+- Mesure de pièce : celle du premier capteur climat déclaré de la pièce qui a publié une valeur.
+- Faux deCONZ : REST et WebSocket sur le même port (annoncé en `websocketport`) ; canal `/controle` (réglages muet, refus et coupure du flux, délai, erreur PUT ; changement de ressource ; journal) hors du journal des requêtes, utilisé par les tests d'intégration en mémoire comme dans la pile e2e (`NESTOR_IA_DECONZ_URL`).
+- Image `sim` : ne contient plus que `/config-tests` (le simulateur ne joue que la maison simulée) ; l'image `hub` contient `/config` et `/config-tests`. Revu le 21/12/2026 (revue de la PR 35, AD-7) : l'image publiée `hub` ne contient plus que `/config` ; la nouvelle cible `hub-tests` (jamais publiée) ajoute `/config-tests` pour la pile e2e. Les requêtes Bruno deCONZ prennent leurs équipements dans l'environnement (`local` ou `pi`).
+- Inventaire réel : UUID v7 neufs ; noms repris des libellés Domoticz (« Temp+H Salon »…) ; Lumière Salon et Lumière Cuisine `murale`. La forme réelle des capteurs climat (une ressource par grandeur sur une même MAC + endpoint) reste à confirmer par le relevé `sensors.json` du Pi (étape humaine documentée).
+- `outils/mesure_latence_hub.py` inchangé : sa valeur par défaut vise la lumière simulée, absente du Pi ; la doc passe `--equipement` (Prise Veilleuse Bébé).
+- CI : `config verifier` aussi sur `tests/config` ; journaux du service `deconz` en cas d'échec e2e.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+Passe 1 (quick) : 7 réelles (medium 3, low 4), 1 rejetée (hors code).
+
+| Constat | Verdict | Route | Preuve / action |
+|---|---|---|---|
+| Tests d'intégration importent `deconz` ; `TestIsolation` sans `-test` ne le voit pas ; liste de retrait du README incomplète (AD-10) | medium | patch | vérifié dans `harnais_test.go`, `api_test.go` ; câblage deCONZ regroupé dans un seul fichier de test, contrôle `-test`, README complété |
+| Tests deCONZ sans citation dzVents (`getLevelFromState`, `Devices_TempHumidity.lua`) | low | patch | règle `composants/hub/README.md` ; citations ajoutées |
+| `misAJour` peut reculer pour un capteur à plusieurs ressources | low | patch | `appliquer` écrase ; garder la plus récente |
+| Commande en vol à la coupure du flux : 504 au lieu de 503 | medium | patch | `deconnecter` ne libère pas `attentes` ; libération en `ErrInjoignable` |
+| Raccourci « déjà atteint » sur un état périmé | medium | patch | contrôle refait sous verrou après le PUT |
+| URL WebSocket IPv6 et port 0 | low | patch | `net.JoinHostPort`, erreur si port absent |
+| `exec.Command("go")` (Sonar S4036) | low | patch | binaire pris dans `runtime.GOROOT()` |
+| Vérifications manuelles sur le Pi non faites | false | rejet | prévues après déploiement, hors diff |
 
 ## Design Notes
 

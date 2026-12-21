@@ -4,6 +4,8 @@ Hub local en Go ([ADR-0001](../../docs/architecture/adr/0001-langage-go.md)) : i
 
 Story 1.1 (socle) : équipements Zigbee2MQTT **simulés** sur Mosquitto, modèle d'équipement unifié, commande locale avec accusé, jetons EdDSA, journal, contrat OpenAPI, images Docker.
 
+Story 1.5 : les **vrais équipements Zigbee** par deCONZ (REST pour commander, WebSocket pour l'état et l'accusé), en transition jusqu'à la bascule Zigbee2MQTT ([ADR-0006](../../docs/architecture/adr/0006-deconz-transitoire.md)) ; mesure de pièce, équipements hors inventaire.
+
 Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API locale](../../docs/hub/api.md), [déploiement](../../docs/exploitation/deploiement.md).
 
 ## Arborescence
@@ -11,28 +13,37 @@ Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API lo
 | Chemin | Rôle |
 |---|---|
 | `cmd/nestor-ia-hub` | Binaire du hub : `serve`, `config verifier`, `cle generer`, `jeton emettre`, `id`, `version` |
-| `cmd/nestor-ia-sim` | Simulateur Zigbee2MQTT des équipements dont l'adresse commence par `sim_` |
-| `Dockerfile` | Images `hub` et `sim` (distroless, non root, multi-architecture, avec `config/`) ; contexte = racine du dépôt |
+| `cmd/nestor-ia-sim` | Simulateur Zigbee2MQTT des équipements dont l'adresse commence par `sim_` ; `nestor-ia-sim deconz` : faux deCONZ |
+| `Dockerfile` | Images `hub` (production, publiée : `config/` en `/config`), `hub-tests` (la même plus `tests/config/` en `/config-tests`, pour la pile e2e, jamais publiée) et `sim` (distroless, non root, multi-architecture) ; contexte = racine du dépôt |
 | `internal/modele` | Capacités communes, types d'équipement, UUID |
-| `internal/config` | Chargement et validation de [`config/`](../../config) (YAML strict, fichier et ligne en cas d'erreur) |
+| `internal/config` | Chargement et validation de [`config/`](../../config) (YAML strict, fichier et ligne en cas d'erreur) ; registre des protocoles (nom, clé d'adresse, validation), alimenté par `cmd/` |
+| `internal/pilotage` | Aiguilleur `Multi` : chaque équipement vers l'adaptateur de son protocole ; hors inventaire agrégé |
 | `internal/z2m` | Adaptateur Zigbee2MQTT (état, disponibilité, niveau mémorisé, commande `/set`, accusé) |
+| `internal/deconz` | Adaptateur deCONZ, **transitoire et isolé** (AD-10) : client REST (GET et `PUT /lights/<id>/state` seulement, clé masquée), flux WebSocket, accusé, reconnexion, rattachement par `uniqueid` |
+| `internal/deconz/faux` | Faux deCONZ (REST + WebSocket, données fixes, journal des requêtes, canal de contrôle) pour les tests |
 | `internal/jeton` | Clé Ed25519 du hub, émission et vérification JWT (`alg: EdDSA` seul, `kid`) |
 | `internal/journal` | Journal JSON Lines des commandes et refus d'identité |
 | `internal/api` | API `/api/v1` et contrat [`openapi.yaml`](internal/api/openapi.yaml) embarqué |
-| `internal/integration` | Tests de chaque route contre hub + simulateur + broker, validés contre l'OpenAPI |
+| `internal/integration` | Tests de chaque route contre hub + simulateur + broker + faux deCONZ (configuration [`tests/config/`](../../tests/config)), validés contre l'OpenAPI |
 
 ## Lancer en local
 
+Avec la maison simulée ([`tests/config/`](../../tests/config)) :
+
 ```bash
-mosquitto -p 1883 &                                          # broker local
-go run ./cmd/nestor-ia-sim --config ../../config &               # équipements simulés
-go run ./cmd/nestor-ia-hub serve --config ../../config --donnees /tmp/nestor-ia &   # crée la clé au 1er démarrage
+mosquitto -p 1883 &                                                   # broker local
+go run ./cmd/nestor-ia-sim --config ../../tests/config &              # équipements sim_
+NESTOR_IA_DECONZ_CLE=cle-dev go run ./cmd/nestor-ia-sim deconz --ecoute :9102 &   # faux deCONZ
+NESTOR_IA_DECONZ_CLE=cle-dev go run ./cmd/nestor-ia-hub serve --config ../../tests/config \
+  --deconz-url http://127.0.0.1:9102 --donnees /tmp/nestor-ia &       # crée la clé au 1er démarrage
 export NESTOR_IA_JETON=$(go run ./cmd/nestor-ia-hub jeton emettre --donnees /tmp/nestor-ia --sujet moi --appareil pc)
 curl -H "Authorization: Bearer $NESTOR_IA_JETON" -d '{"capacite":"marche","valeur":true}' \
   localhost:8080/api/v1/equipements/01a28e1d-9f6a-7b74-b2cd-02d7616c5602/commandes
 ```
 
-Chaque option a sa variable `NESTOR_IA_*` (`NESTOR_IA_CONFIG`, `NESTOR_IA_DONNEES`, `NESTOR_IA_ECOUTE`, `NESTOR_IA_BROKER`, `NESTOR_IA_HUB_ID`, `NESTOR_IA_DELAI_ACCUSE`, `NESTOR_IA_MQTT_UTILISATEUR`, `NESTOR_IA_MQTT_MOT_DE_PASSE`).
+Chaque option a sa variable `NESTOR_IA_*` (`NESTOR_IA_CONFIG`, `NESTOR_IA_DONNEES`, `NESTOR_IA_ECOUTE`, `NESTOR_IA_BROKER`, `NESTOR_IA_HUB_ID`, `NESTOR_IA_DELAI_ACCUSE`, `NESTOR_IA_MQTT_UTILISATEUR`, `NESTOR_IA_MQTT_MOT_DE_PASSE`, `NESTOR_IA_DECONZ_URL`). La clé deCONZ ne se lit que dans `NESTOR_IA_DECONZ_CLE`, jamais en option de ligne de commande. Le hub ne démarre un adaptateur que si un équipement déclaré utilise son protocole (AD-1) : avec [`config/`](../../config), deCONZ seul, sans broker MQTT.
+
+Retirer deCONZ (après son arrêt, OQ-9) : supprimer `internal/deconz/`, `internal/integration/deconz_test.go`, `tests/bruno/deconz/`, `tests/playwright/tests/deconz/`, les lignes `deconz` de `cmd/nestor-ia-hub` et `cmd/nestor-ia-sim`, le service `deconz` de la pile e2e et de l'étape de journaux de `.github/workflows/hub.yml`, la valeur `deconz` des `enum` `protocole` et les mentions de deCONZ dans les deux `openapi.yaml` (`internal/api/` et `docs/hub/`), et les entrées `deconz` des YAML. `internal/deconz/isolation_test.go` vérifie, tests compris, qu'aucun autre paquet ni aucun autre fichier de `internal/integration` n'en dépend.
 
 Capacités, valeurs possibles et motifs d'erreur : voir [modele-donnees.md](../../docs/hub/modele-donnees.md) et [api.md](../../docs/hub/api.md#erreurs).
 
@@ -51,4 +62,4 @@ go test -race ./...          # unitaires + intégration en processus (broker MQT
 
 ## Hors périmètre de la story 1.1
 
-Registre des appareils, appairage, renouvellement, rejeu, révocation et TLS local (E05, ADR-0005) : en attendant, l'API locale est en HTTP sur le réseau de la maison et un jeton reste valable jusqu'à son expiration. Groupes (1.2, modèle déjà décrit), deCONZ (1.5), Freebox et alertes (1.3), supervision (1.4).
+Registre des appareils, appairage, renouvellement, rejeu, révocation et TLS local (E05, ADR-0005) : en attendant, l'API locale est en HTTP sur le réseau de la maison et un jeton reste valable jusqu'à son expiration. Groupes (1.2, modèle déjà décrit), Freebox et alertes (1.3), supervision, `/topology`, pile et LQI (1.4).

@@ -1,11 +1,28 @@
 # Pièces de la maison. Modèle et valeurs possibles : docs/hub/modele-donnees.md.
 # id : UUID immuable (« nestor-ia-hub id » en génère un) ; alias : facultatif.
+# Reprises de ZIGBEE_DEVICES (global_data.lua de Domoticz), story 1.5.
 pieces:
-  - id: 01a28e1d-9f65-79de-990e-9a89139f2dbb
+  - id: 01a29939-1dc5-79bf-8293-3be1eb23d8b9
     alias: salon
     nom: Salon
     ordre: 1
-  - id: 01a28e1d-9f68-793a-8213-af5fbae01a7c
-    alias: chambre
-    nom: Chambre
+  - id: 01a29939-1e11-7f20-a6b6-8903bf238a5a
+    alias: cuisine
+    nom: Cuisine
     ordre: 2
+  - id: 01a29939-1e57-77ff-94b2-04d794e81c5f
+    alias: chambre-nous
+    nom: Chambre Nous
+    ordre: 3
+  - id: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57
+    alias: chambre-bebe
+    nom: Chambre Bébé
+    ordre: 4
+  - id: 01a29939-1ee1-7a2e-80d2-0be8bb12d910
+    alias: salle-de-bain
+    nom: Salle de bain
+    ordre: 5
+  - id: 01a29939-1f25-7211-95c1-1ad36116bfb5
+    alias: entree
+    nom: Entrée
+    ordre: 6

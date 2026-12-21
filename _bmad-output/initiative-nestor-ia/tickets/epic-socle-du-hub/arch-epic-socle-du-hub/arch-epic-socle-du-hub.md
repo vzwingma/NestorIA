@@ -179,10 +179,10 @@ Un événement `added` relance la relecture. Une erreur REST (ressource absente,
 - **Prevents:** une fuite de la clé par un message d'erreur Go qui recopie l'URL.
 - **Rule:** Le client remplace la clé par `***` dans chaque erreur et chaque log. La clé vient de `NESTOR_IA_DECONZ_CLE`, définie dans Portainer, jamais dans le dépôt.
 
-### AD-7 — Deux configurations dans l'image
+### AD-7 — Une image de production, une image de test [ADOPTED]
 - **Binds:** INV-7, E01-REQ-39
-- **Prevents:** des équipements `sim_` injoignables sur le Pi, ou des équipements réels dans la CI.
-- **Rule:** L'image contient `config/` (la maison) et `tests/config/` (simulée). `NESTOR_IA_CONFIG` choisit le dossier. La pile du Pi utilise `config/` ; la pile e2e utilise `tests/config/`.
+- **Prevents:** des équipements `sim_` injoignables sur le Pi, des données de test dans l'image de production, ou des équipements réels dans la CI.
+- **Rule:** L'image publiée `nestor-ia-hub` (cible `hub`) contient seulement `config/` (la maison). L'image de test `nestor-ia-hub-tests` (cible `hub-tests`) reprend les couches de `hub` et ajoute `tests/config/` en `/config-tests`, choisie par `NESTOR_IA_CONFIG` ; la CI la construit pour la pile e2e et ne la publie jamais. Revu par VinZ & Caro le 21/12/2026 (revue de la PR 35) : remplace « deux configurations dans la même image ».
 
 ### AD-8 — Pile du Pi réduite au hub [ADOPTED]
 - **Binds:** INV-1, INV-2

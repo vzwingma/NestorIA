@@ -1,0 +1,23 @@
+meta {
+  name: Lire un capteur climat deCONZ (température et humidité, sans pression)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/equipements/{{climatDeconz}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.protocole: eq deconz
+  res.body.etat.temperature: isNumber
+  res.body.etat.humidite: isNumber
+  res.body.etat.pression: isUndefined
+}
