@@ -1,11 +1,11 @@
 meta {
-  name: Éteindre la lumière deCONZ du salon (faux deCONZ)
+  name: Éteindre une lumière deCONZ (vrai hub ou pile de tests selon l'environnement)
   type: http
   seq: 2
 }
 
 post {
-  url: {{baseUrl}}/api/v1/equipements/01a29939-7590-79cd-85d3-3df55c013a10/commandes
+  url: {{baseUrl}}/api/v1/equipements/{{lumiereDeconz}}/commandes
   body: json
   auth: bearer
 }

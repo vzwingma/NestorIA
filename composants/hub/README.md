@@ -14,7 +14,7 @@ Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API lo
 |---|---|
 | `cmd/nestor-ia-hub` | Binaire du hub : `serve`, `config verifier`, `cle generer`, `jeton emettre`, `id`, `version` |
 | `cmd/nestor-ia-sim` | Simulateur Zigbee2MQTT des équipements dont l'adresse commence par `sim_` ; `nestor-ia-sim deconz` : faux deCONZ |
-| `Dockerfile` | Images `hub` et `sim` (distroless, non root, multi-architecture, avec `config/` en `/config` et `tests/config/` en `/config-tests`) ; contexte = racine du dépôt |
+| `Dockerfile` | Images `hub` (production, publiée : `config/` en `/config`), `hub-tests` (la même plus `tests/config/` en `/config-tests`, pour la pile e2e, jamais publiée) et `sim` (distroless, non root, multi-architecture) ; contexte = racine du dépôt |
 | `internal/modele` | Capacités communes, types d'équipement, UUID |
 | `internal/config` | Chargement et validation de [`config/`](../../config) (YAML strict, fichier et ligne en cas d'erreur) ; registre des protocoles (nom, clé d'adresse, validation), alimenté par `cmd/` |
 | `internal/pilotage` | Aiguilleur `Multi` : chaque équipement vers l'adaptateur de son protocole ; hors inventaire agrégé |

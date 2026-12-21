@@ -10,6 +10,7 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 - Une commande est synchrone : la réponse arrive quand l'équipement a confirmé le nouvel état, au plus tard après 2 s.
 - Erreurs au format RFC 9457 (`application/problem+json`) avec un champ `motif` stable.
 - Chaque route a sa requête Bruno ([`tests/bruno`](../../tests/bruno)), son test d'intégration et un parcours Playwright ([`tests/playwright`](../../tests/playwright)) ; la CI échoue sinon.
+- Les requêtes Bruno visent le hub de l'environnement choisi : `local` (pile de tests, maison simulée) ou `pi` (vrai hub du Pi, `http://192.168.1.83:8080`). Les équipements sont des variables d'environnement (`lumiereDeconz`, `climatDeconz`) : avec `pi`, les requêtes de `tests/bruno/deconz/` pilotent la vraie Lumière Salon et lisent le vrai capteur du salon par deCONZ (`bru run deconz --env pi --env-var jeton=<jeton>`). Les requêtes de `equipements/` visent les équipements simulés `sim_` et ne servent qu'avec `local`.
 - Aucune route n'écrit la configuration : les YAML restent la source de vérité.
 
 ## Routes

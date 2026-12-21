@@ -1,11 +1,11 @@
 meta {
-  name: Lire le capteur climat deCONZ du salon (température et humidité, sans pression)
+  name: Lire un capteur climat deCONZ (température et humidité, sans pression)
   type: http
   seq: 3
 }
 
 get {
-  url: {{baseUrl}}/api/v1/equipements/01a29939-761d-75c7-a18f-a6a37fdc401f
+  url: {{baseUrl}}/api/v1/equipements/{{climatDeconz}}
   body: none
   auth: bearer
 }
@@ -16,6 +16,8 @@ auth:bearer {
 
 assert {
   res.status: eq 200
-  res.body.etat.temperature: eq 21.5
-  res.body.etat.humidite: eq 48
+  res.body.protocole: eq deconz
+  res.body.etat.temperature: isNumber
+  res.body.etat.humidite: isNumber
+  res.body.etat.pression: isUndefined
 }

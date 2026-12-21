@@ -106,10 +106,12 @@ jobs:
           cache-dependency-path: tests/playwright/package-lock.json
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       # Les images testées sont construites par le même Dockerfile que les
-      # images publiées.
+      # images publiées. AD-7 : hub = image de production (analysée par Trivy),
+      # hub-tests = la même plus la maison simulée (pile e2e, jamais publiée).
       - name: Images
         run: |
           docker buildx build --load -f composants/hub/Dockerfile --target hub -t nestor-ia-hub:e2e .
+          docker buildx build --load -f composants/hub/Dockerfile --target hub-tests -t nestor-ia-hub-tests:e2e .
           docker buildx build --load -f composants/hub/Dockerfile --target sim -t nestor-ia-sim:e2e .
       - name: Binaires de test
         working-directory: composants/hub
