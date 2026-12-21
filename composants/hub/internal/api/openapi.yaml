@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: NestorIA, API locale du hub
-  version: 0.3.0
+  version: 0.4.0
   description: |
     API REST locale du hub NestorIA, servie sur le réseau de la maison et
     utilisable sans internet (INV-1). Toute route exige un jeton d'appareil
@@ -18,6 +18,9 @@ info:
     Éteindre ou fermer garde le niveau ou la position en mémoire ; allumer ou
     ouvrir y revient (100 % sans mémoire) ; un niveau ou une position de 1 à
     100 se règle directement ; 0 vaut éteindre ou fermer.
+
+    Une méthode non prévue sur une route de ce document reçoit 405 (motif
+    methode_non_prevue) avec l'en-tête Allow, ou 401 sans jeton valide.
 servers:
   - url: http://localhost:8080
     description: Hub local
@@ -153,6 +156,11 @@ paths:
         "400": { $ref: "#/components/responses/Probleme" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
         "404": { $ref: "#/components/responses/Probleme" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
         "409":
           description: Commande remplacée par une commande plus récente (motif remplacee)
           content:
@@ -164,7 +172,7 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Probleme" }
         "503":
-          description: Équipement injoignable, broker MQTT ou flux deCONZ perdus (motif injoignable) ou requête annulée par le client (annulee)
+          description: Équipement injoignable, broker MQTT ou flux deCONZ perdus (motif injoignable), requête annulée par le client (annulee) ou journal impossible à écrire, commande non envoyée (journal_indisponible)
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Probleme" }
@@ -401,5 +409,5 @@ components:
         status: { type: integer }
         motif:
           type: string
-          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee]
+          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible]
         detail: { type: string }

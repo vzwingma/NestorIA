@@ -127,7 +127,7 @@ func TestRegistreDesProtocoles(t *testing.T) {
 
 // L'empreinte change avec le contenu des fichiers.
 func TestEmpreinte(t *testing.T) {
-	base := "equipements: []\n"
+	base := "equipements:\n  - { id: " + idLampe + ", nom: Lampe, pieceId: " + idSalon + ", type: prise, protocole: zigbee2mqtt, adresse: { nom: lampe } }\n"
 	a, err := Charger(ecrire(t, piecesOK, base))
 	if err != nil {
 		t.Fatal(err)
@@ -150,7 +150,7 @@ func TestConfigurationInvalide(t *testing.T) {
 	second := func(corps string) string {
 		return eq(base) + "  - " + strings.ReplaceAll(corps, "\n", "\n    ") + "\n"
 	}
-	autre := strings.NewReplacer(idLampe, idAutre, "alias: lampe", "alias: autre", "nom: lampe", "nom: autre").Replace(base)
+	autre := strings.NewReplacer(idLampe, idAutre, "nom: Lampe", "nom: Autre", "alias: lampe", "alias: autre", "nom: lampe", "nom: autre").Replace(base)
 	cas := []struct {
 		nom, pieces, equipements, fichier, message string
 		ligne                                      int
@@ -173,6 +173,8 @@ func TestConfigurationInvalide(t *testing.T) {
 		{"pièce sans nom", "pieces:\n  - id: " + idSalon + "\n", eq(base), FichierPieces, "nom obligatoire", 2},
 		{"pièces homonymes", strings.Replace(piecesOK, "Chambre", "Salon", 1), eq(base), FichierPieces, "déjà utilisé", 5},
 		{"aucune pièce", "pieces: []\n", eq(base), FichierPieces, "aucune pièce", 0},
+		{"aucun équipement", piecesOK, "equipements: []\n", FichierEquipements, "aucun équipement", 0},
+		{"équipements homonymes", piecesOK, second(strings.Replace(autre, "nom: Autre", "nom: Lampe", 1)), FichierEquipements, "nom \"Lampe\" déjà utilisé", 9},
 		{"yaml cassé", piecesOK, "equipements: [", FichierEquipements, "yaml", 0},
 	}
 	for _, c := range cas {

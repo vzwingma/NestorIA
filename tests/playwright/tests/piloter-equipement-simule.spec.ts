@@ -59,6 +59,19 @@ test('une commande impossible est refusée avec son motif', async ({ request }) 
   expect((await r.json()).motif).toBe('capacite_absente');
 });
 
+test('une requête mal formée est refusée avec son motif (E01-REQ-69 à 71)', async ({ request }) => {
+  const methode = await request.post('/api/v1/pieces');
+  expect(methode.status()).toBe(405);
+  expect(methode.headers()['allow']).toBe('GET, HEAD');
+  const envoyer = (data: string) => request.post(COMMANDES, { data: Buffer.from(data), headers: { 'Content-Type': 'application/json' } });
+  const commande = JSON.stringify({ capacite: 'marche', valeur: true });
+  for (const [corps, statut, motif] of [[commande + ' '.repeat(5000), 413, 'corps_trop_grand'], [commande + commande, 400, 'requete_invalide']] as const) {
+    const r = await envoyer(corps);
+    expect(r.status()).toBe(statut);
+    expect((await r.json()).motif).toBe(motif);
+  }
+});
+
 test('sans jeton, la lumière ne s’allume pas (INV-3)', async ({ baseURL }) => {
   const anonyme = await request.newContext({ baseURL, extraHTTPHeaders: {} });
   const r = await anonyme.post(COMMANDES, { data: { capacite: 'marche', valeur: true } });
