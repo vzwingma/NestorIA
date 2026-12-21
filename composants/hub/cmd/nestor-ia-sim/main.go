@@ -6,6 +6,9 @@
 //	nestor-ia-sim deconz [options]  faux deCONZ : API REST et flux WebSocket,
 //	                                données fixes (AD-9).
 //
+//	nestor-ia-sim freebox [options] fausse Freebox : autorisation, Wi-Fi, connexion,
+//	                                réseau local et pannes par /controle.
+//
 // Il ne touche ni le vrai deCONZ ni la clé ConBee.
 package main
 
@@ -27,6 +30,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/deconz"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/deconz/faux"
+	fauxfbx "github.com/vzwingma/NestorIA/composants/hub/internal/freebox/faux"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/simulateur"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/z2m"
 )
@@ -47,6 +51,8 @@ func main() {
 	var err error
 	if len(os.Args) > 1 && os.Args[1] == "deconz" {
 		err = fauxDeconz(os.Args[2:], log)
+	} else if len(os.Args) > 1 && os.Args[1] == "freebox" {
+		err = fausseFreebox(os.Args[2:], log)
 	} else {
 		err = simulateurZ2M(os.Args[1:], log)
 	}
@@ -122,6 +128,33 @@ func fauxDeconz(args []string, log *slog.Logger) error {
 		_ = hs.Shutdown(ctx)
 	}()
 	log.Info("faux deCONZ démarré", "ecoute", *ecoute)
+	if err := hs.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
+}
+
+// fausseFreebox sert la Freebox simulée des tests (AD-9). « --telephone »
+// associe un appareil au Wi-Fi dès le démarrage.
+func fausseFreebox(args []string, log *slog.Logger) error {
+	fs := flag.NewFlagSet("nestor-ia-sim freebox", flag.ContinueOnError)
+	ecoute := fs.String("ecoute", env("NESTOR_IA_ECOUTE", ":9103"), "adresse d'écoute")
+	telephone := fs.String("telephone", env("NESTOR_IA_SIM_TELEPHONE", ""), "adresse d'un téléphone associé au Wi-Fi")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	f := fauxfbx.Nouvelle()
+	if *telephone != "" {
+		f.Modifier(func(e *fauxfbx.Etat) { e.Stations[*telephone] = "telephone-simule" })
+	}
+	hs := &http.Server{Addr: *ecoute, Handler: f, ReadHeaderTimeout: 5 * time.Second}
+	go func() {
+		attendreArret()
+		ctx, annuler := context.WithTimeout(context.Background(), 2*time.Second)
+		defer annuler()
+		_ = hs.Shutdown(ctx)
+	}()
+	log.Info("fausse Freebox démarrée", "ecoute", *ecoute)
 	if err := hs.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}

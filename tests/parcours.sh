@@ -20,6 +20,11 @@ done
 NESTOR_IA_JETON="$("$NESTOR_IA_BIN/nestor-ia-hub" jeton emettre --sujet admin-e2e --appareil e2e)"
 export NESTOR_IA_JETON
 
+# Autorisation sur la fausse Freebox par la vraie commande ; le hub la prend en
+# compte sans redémarrer. 65532 : utilisateur de l'image du hub.
+"$NESTOR_IA_BIN/nestor-ia-hub" freebox autoriser --donnees "$NESTOR_IA_DONNEES" --hub-id "$NESTOR_IA_HUB_ID"
+chown 65532:65532 "$NESTOR_IA_DONNEES/freebox.jeton"
+
 echo "== Tests d'intégration (hub démarré) =="
 (cd composants/hub/internal/integration && "$NESTOR_IA_BIN/integration.test" -test.count=1)
 

@@ -111,7 +111,15 @@ Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `
 
 ## Configuration (écran technique)
 
-`GET /api/v1/configuration` → `{ "empreinte": "<sha256>", "fichiers": [{ "nom": "pieces.yaml", "contenu": "…" }, { "nom": "equipements.yaml", "contenu": "…" }, { "nom": "groupes.yaml", "contenu": "…" }] }`, en lecture seule.
+`GET /api/v1/configuration` → `{ "empreinte": "<sha256>", "fichiers": [{ "nom": "pieces.yaml", "contenu": "…" }, { "nom": "equipements.yaml", "contenu": "…" }, { "nom": "groupes.yaml", "contenu": "…" }, { "nom": "mesures.yaml", "contenu": "…" }] }`, en lecture seule.
+
+## Présence, mesures techniques et alertes
+
+Lecture seule ; les valeurs possibles sont dans [modele-donnees.md](modele-donnees.md#présence-mesures-techniques-et-alertes).
+
+- `GET /api/v1/statuts` → `{ "statuts": [{ "cle": "presence", "nom": "Présence", "valeur": "presents", "depuis": "…", "misAJour": "…", "telephones": { "declares": 2, "connectes": 1 } }] }`. Jamais quels téléphones.
+- `GET /api/v1/mesures-techniques` → `{ "mesures": [{ "cle": "freebox", "nom": "Freebox", "etat": "normale", "connexion": "up", "versionApi": "16.1", "depuis": "…", "misAJour": "…" }, …] }` ; `etat` et `misAJour` absents si jamais lue.
+- `GET /api/v1/alertes?etat=ouverte|resolue&limite=1..200` (50 par défaut) → `{ "alertes": [{ "id", "type", "cible": { "genre": "mesure", "id": "freebox" }, "etat", "message", "ouverteLe", "resolueLe" }] }`, la plus récente d'abord ; `cible` absente si l'alerte concerne le hub.
 
 ## Entrée du journal
 

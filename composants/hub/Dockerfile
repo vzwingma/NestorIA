@@ -11,7 +11,7 @@
 #   hub        image de production (publiée) : la maison seule, config/ en /config ;
 #   hub-tests  image de test (jamais publiée) : la même image hub, plus la
 #              maison simulée tests/config/ en /config-tests, choisie par défaut ;
-#   sim        simulateurs des tests (Zigbee2MQTT et faux deCONZ).
+#   sim        simulateurs des tests (Zigbee2MQTT et faux deCONZ, fausse Freebox).
 #
 # Construction croisée : le compilateur tourne sur l'architecture de la machine
 # de construction et produit un binaire statique pour la cible (arm64 pour le
@@ -65,7 +65,7 @@ LABEL org.opencontainers.image.title="nestor-ia-sim" \
       org.opencontainers.image.source="https://github.com/vzwingma/NestorIA"
 COPY --from=construction /sortie/nestor-ia-sim /nestor-ia-sim
 COPY --from=construction /sortie/config-tests /config-tests
-# « nestor-ia-sim » : équipements sim_ ; « nestor-ia-sim deconz » : faux
+# « nestor-ia-sim freebox » : fausse Freebox ; « nestor-ia-sim » : équipements sim_ ; « nestor-ia-sim deconz » : faux
 # deCONZ sur le port 9102 (REST et WebSocket).
 ENV NESTOR_IA_CONFIG=/config-tests \
     NESTOR_IA_BROKER=tcp://mosquitto:1883

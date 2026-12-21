@@ -155,7 +155,7 @@ jobs:
         if: failure()
         env:
           NESTOR_IA_BIN_TESTS: ${{ runner.temp }}/bin
-        run: docker compose -f deploy/pi/docker-compose.yml -f deploy/pi/docker-compose.e2e.yml logs hub sim deconz mosquitto
+        run: docker compose -f deploy/pi/docker-compose.yml -f deploy/pi/docker-compose.e2e.yml logs hub sim deconz freebox mosquitto
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -226,9 +226,15 @@ jobs:
           cosign sign --yes "$HUB"
           cosign sign --yes "$SIM"
           ID="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/hub.yml@refs/heads/main"
+          # Docker Hub ne sert pas toujours aussitôt la signature qu'il vient
+          # de recevoir : la vérification est retentée, et reste bloquante.
           for img in "$HUB" "$SIM"; do
-            cosign verify "$img" --certificate-identity "$ID" \
-              --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+            for essai in 1 2 3 4 5 6; do
+              cosign verify "$img" --certificate-identity "$ID" \
+                --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null && break
+              if [ "$essai" = 6 ]; then exit 1; fi
+              sleep $((essai * 5))
+            done
           done
       # Portainer suit la branche deploy (et non main, protégée par le check
       # Sonar) : deploy = dernier main + les empreintes des images signées.

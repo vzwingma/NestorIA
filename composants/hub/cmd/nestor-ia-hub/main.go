@@ -5,6 +5,9 @@
 //	nestor-ia-hub cle generer      crée la clé Ed25519 des jetons (serve la crée aussi si absente)
 //	nestor-ia-hub jeton emettre    émet un jeton d'appareil (secours, ADR-0005 voie c)
 //	nestor-ia-hub id               génère un UUID v7 pour un nouvel objet de configuration
+//	nestor-ia-hub chiffrement generer  produit une valeur pour NESTOR_IA_CHIFFREMENT_CLE
+//	nestor-ia-hub freebox autoriser    autorise le hub sur la Freebox (à valider sur son écran)
+//	nestor-ia-hub freebox appareils    liste les appareils Wi-Fi, pour remplir NESTOR_IA_TELEPHONES
 //	nestor-ia-hub version          affiche la version
 //
 // Chaque option a une variable d'environnement NESTOR_IA_* équivalente.
@@ -31,10 +34,13 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/api"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/deconz"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/etats"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/freebox"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/pilotage"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/secrets"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/z2m"
 )
 
@@ -71,6 +77,7 @@ func env(nom, defaut string) string {
 
 type options struct {
 	config, donnees, ecoute, broker, hubID, deconzURL string
+	freeboxURL                                        string
 	delaiAccuse                                       time.Duration
 	erreurDelai                                       error // NESTOR_IA_DELAI_ACCUSE illisible
 }
@@ -104,6 +111,7 @@ func drapeaux(nom string, sortie io.Writer) (*flag.FlagSet, *options) {
 	fs.StringVar(&o.broker, "broker", env("NESTOR_IA_BROKER", "tcp://127.0.0.1:1883"), "broker MQTT local")
 	fs.StringVar(&o.deconzURL, "deconz-url", env("NESTOR_IA_DECONZ_URL", ""), "API REST de deCONZ, obligatoire si un équipement deconz est déclaré (la clé vient de NESTOR_IA_DECONZ_CLE ; valeur du Pi dans deploy/pi/docker-compose.yml)")
 	fs.StringVar(&o.hubID, "hub-id", env("NESTOR_IA_HUB_ID", "hub-maison"), "identifiant du hub (émetteur des jetons)")
+	fs.StringVar(&o.freeboxURL, "freebox-url", env("NESTOR_IA_FREEBOX_URL", freebox.URLDefaut), "adresse de la Freebox (les téléphones viennent de NESTOR_IA_TELEPHONES, la clé de NESTOR_IA_CHIFFREMENT_CLE)")
 	delai, err := time.ParseDuration(env("NESTOR_IA_DELAI_ACCUSE", "2s"))
 	o.erreurDelai = err
 	fs.DurationVar(&o.delaiAccuse, "delai-accuse", delai, "attente maximale de l'accusé d'une commande")
@@ -122,7 +130,7 @@ func executer(args []string, sortie, erreurs io.Writer) error {
 
 func lancer(args []string, sortie, erreurs io.Writer) error {
 	if len(args) == 0 {
-		return errors.New("sous-commande attendue : serve, config verifier, cle generer, jeton emettre, id, version")
+		return errors.New("sous-commande attendue : serve, config verifier, cle generer, jeton emettre, chiffrement generer, freebox autoriser, freebox appareils, id, version")
 	}
 	switch strings.Join(args[:min(2, len(args))], " ") {
 	case "config verifier":
@@ -149,6 +157,22 @@ func lancer(args []string, sortie, erreurs io.Writer) error {
 		return nil
 	case "jeton emettre":
 		return emettreJeton(args[2:], sortie, erreurs)
+	case "chiffrement generer":
+		fs := flag.NewFlagSet("chiffrement generer", flag.ContinueOnError)
+		fs.SetOutput(erreurs)
+		if err := fs.Parse(args[2:]); err != nil {
+			return err
+		}
+		cle, err := secrets.Generer()
+		if err != nil {
+			return err
+		}
+		fmt.Fprintln(sortie, cle)
+		return nil
+	case "freebox autoriser":
+		return autoriserFreebox(args[2:], sortie, erreurs)
+	case "freebox appareils":
+		return listerAppareils(args[2:], sortie, erreurs)
 	}
 	if args[0] == "version" || args[0] == "id" { // sans option, sauf -h
 		fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
@@ -209,6 +233,11 @@ func servir(o *options) error {
 	if err != nil {
 		return err
 	}
+	// Avant tout démarrage : une valeur présente mais illisible est refusée.
+	fbx, err := configurerFreebox(o)
+	if err != nil {
+		return err
+	}
 	cle, err := chargerOuCreerCle(filepath.Join(o.donnees, fichierCle), log)
 	if err != nil {
 		return err
@@ -218,15 +247,21 @@ func servir(o *options) error {
 		return err
 	}
 	defer jl.Fermer()
-	pilote, fermer, err := demarrerPasserelles(o, cfg.Equipements, log)
+	depot := etats.Ouvrir(filepath.Join(o.donnees, fichierEtats), log)
+	pilote, fermer, err := demarrerPasserelles(o, cfg.Equipements, etatsConserves(depot, cfg.Equipements), log)
 	if err != nil {
 		return err
 	}
 	defer fermer()
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	maison, registre, arreter := demarrerSurveillance(ctx, o, cfg, fbx, depot, pilote, log)
+	defer arreter()
 
 	srv := &api.Serveur{
 		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Config: cfg, Pilote: pilote,
 		Jetons: &jeton.Emetteur{HubID: o.hubID, Cle: cle}, Journal: jl, Log: log, Version: version,
+		Maison: maison, Alertes: registre,
 	}
 	hs := &http.Server{
 		Addr: o.ecoute, Handler: srv.Handler(),
@@ -234,8 +269,6 @@ func servir(o *options) error {
 		// Laisse répondre après une lecture lente et le plus long délai d'accusé.
 		WriteTimeout: lectureMax + delaiAccuseMax + margeArret,
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
 	l, err := net.Listen("tcp", o.ecoute)
 	if err != nil {
 		return err
@@ -256,7 +289,8 @@ func servirJusquALArret(ctx context.Context, hs *http.Server, l net.Listener, at
 	case <-ctx.Done():
 	}
 	log.Info("arrêt demandé : fin des requêtes en cours")
-	c, annuler := context.WithTimeout(context.Background(), attente)
+	// ctx est déjà annulé ici : le délai de grâce ne doit pas en hériter.
+	c, annuler := context.WithTimeout(context.WithoutCancel(ctx), attente)
 	defer annuler()
 	if err := hs.Shutdown(c); err != nil {
 		log.Warn("requêtes encore ouvertes à l'arrêt", "erreur", err)
@@ -267,7 +301,7 @@ func servirJusquALArret(ctx context.Context, hs *http.Server, l net.Listener, at
 
 // demarrerPasserelles démarre un adaptateur par protocole utilisé dans la
 // configuration (AD-1) et l'aiguilleur qui les réunit.
-func demarrerPasserelles(o *options, equipements []modele.Equipement, log *slog.Logger) (*pilotage.Multi, func(), error) {
+func demarrerPasserelles(o *options, equipements []modele.Equipement, initial map[string]modele.Instantane, log *slog.Logger) (*pilotage.Multi, func(), error) {
 	parProtocole := map[string][]modele.Equipement{}
 	for _, e := range equipements {
 		parProtocole[e.Protocole] = append(parProtocole[e.Protocole], e)
@@ -283,6 +317,7 @@ func demarrerPasserelles(o *options, equipements []modele.Equipement, log *slog.
 		a, err := z2m.Nouveau(z2m.Options{
 			Broker: o.broker, ClientID: "nestor-ia-hub-" + o.hubID, DelaiAccuse: o.delaiAccuse,
 			Utilisateur: os.Getenv("NESTOR_IA_MQTT_UTILISATEUR"), MotDePasse: os.Getenv("NESTOR_IA_MQTT_MOT_DE_PASSE"),
+			Initial: initial,
 		}, eqs, log)
 		if err != nil {
 			return nil, nil, err
@@ -290,7 +325,7 @@ func demarrerPasserelles(o *options, equipements []modele.Equipement, log *slog.
 		passerelles[z2m.Protocole], fermetures = a, append(fermetures, a.Fermer)
 	}
 	if eqs := parProtocole[deconz.Protocole]; len(eqs) > 0 {
-		a, err := deconz.Nouveau(deconz.Options{URL: o.deconzURL, Cle: os.Getenv("NESTOR_IA_DECONZ_CLE"), DelaiAccuse: o.delaiAccuse}, eqs, log)
+		a, err := deconz.Nouveau(deconz.Options{URL: o.deconzURL, Cle: os.Getenv("NESTOR_IA_DECONZ_CLE"), DelaiAccuse: o.delaiAccuse, Initial: initial}, eqs, log)
 		if err != nil {
 			fermer()
 			return nil, nil, err

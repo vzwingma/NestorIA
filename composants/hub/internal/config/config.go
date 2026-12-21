@@ -29,6 +29,7 @@ const (
 	FichierPieces      = "pieces.yaml"
 	FichierEquipements = "equipements.yaml"
 	FichierGroupes     = "groupes.yaml"
+	FichierMesures     = "mesures.yaml"
 )
 
 // Protocole d'équipement accepté dans equipements.yaml. Chaque adaptateur de
@@ -84,6 +85,7 @@ type Config struct {
 	Pieces      []modele.Piece
 	Equipements []modele.Equipement
 	Groupes     []modele.Groupe
+	Mesures     []modele.MesureDeclaree
 	Fichiers    []Fichier
 	Empreinte   string // SHA-256 des fichiers, dans l'ordre de lecture
 }
@@ -207,6 +209,9 @@ func Charger(dir string) (*Config, error) {
 		})
 	}
 	if err := chargerGroupes(dir, cfg, h, pieces, ids, alias); err != nil {
+		return nil, err
+	}
+	if err := chargerMesures(dir, cfg, h); err != nil {
 		return nil, err
 	}
 	cfg.Empreinte = hex.EncodeToString(h.Sum(nil))

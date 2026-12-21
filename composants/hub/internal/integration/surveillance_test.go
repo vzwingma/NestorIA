@@ -1,0 +1,179 @@
+package integration
+
+// Story 3 : présence, mesures techniques et alertes contre la fausse Freebox.
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/etats"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/freebox"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/freebox/faux"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/presence"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/secrets"
+)
+
+// telephone déclaré dans la pile de tests (docker-compose.e2e.yml).
+const telephone = "aa:bb:cc:00:00:01"
+
+var urlFreebox string
+
+// demarrerSurveillance : mode interne, avec une fausse Freebox autorisée et
+// des cadences courtes.
+func demarrerSurveillance(cfg *config.Config, dir string, log *slog.Logger) (*presence.Moniteur, *alertes.Registre, func(), error) {
+	f := faux.Nouvelle()
+	f.Modifier(func(e *faux.Etat) { e.Stations[telephone] = "telephone-simule" })
+	srv := httptest.NewServer(f)
+	urlFreebox = srv.URL
+	client, err := freebox.Nouveau(srv.URL)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	b64, err := secrets.Generer()
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	cle, err := secrets.Lire(b64)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	ctx, annuler := context.WithCancel(context.Background())
+	jeton, _, err := client.DemanderAutorisation(ctx, "test", "integration")
+	if err != nil {
+		annuler()
+		return nil, nil, nil, err
+	}
+	chemin := filepath.Join(dir, freebox.FichierJeton)
+	if err := cle.Ecrire(chemin, []byte(jeton)); err != nil {
+		annuler()
+		return nil, nil, nil, err
+	}
+	registre := alertes.Nouveau(nil)
+	m := presence.Nouveau(presence.Options{
+		Source:     &freebox.Acces{Client: client, Cle: cle, Chemin: chemin},
+		Telephones: []string{telephone}, Mesures: cfg.Mesures, Alertes: registre,
+		Depot: etats.Ouvrir("", log), Log: log, Periode: 50 * time.Millisecond, Silence: 300 * time.Millisecond,
+	})
+	fini := make(chan struct{})
+	go func() { defer close(fini); m.Surveiller(ctx) }()
+	return m, registre, func() { annuler(); <-fini; srv.Close() }, nil
+}
+
+func simulerFreebox(t *testing.T, champs map[string]any) map[string]any {
+	t.Helper()
+	b, _ := json.Marshal(champs)
+	methode := http.MethodPost
+	if champs == nil {
+		methode = http.MethodGet
+	}
+	req, _ := http.NewRequest(methode, urlFreebox+"/controle", bytes.NewReader(b))
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	var m map[string]any
+	if err := json.NewDecoder(res.Body).Decode(&m); err != nil || res.StatusCode != http.StatusOK {
+		t.Fatalf("contrôle de la fausse Freebox : %d %v", res.StatusCode, err)
+	}
+	return m
+}
+
+// attendre interroge un chemin jusqu'à ce que la condition soit vraie ; au
+// rythme du hub réel, un changement prend jusqu'à 30 s.
+func attendre(t *testing.T, chemin string, condition func(map[string]any) bool) map[string]any {
+	t.Helper()
+	var dernier map[string]any
+	for fin := time.Now().Add(45 * time.Second); time.Now().Before(fin); time.Sleep(100 * time.Millisecond) {
+		r := appeler(t, "GET", chemin, nil, jetonOK)
+		if r.statut != http.StatusOK {
+			t.Fatalf("%s : %d %s", chemin, r.statut, r.corps)
+		}
+		if dernier = r.json(t); condition(dernier) {
+			return dernier
+		}
+	}
+	t.Fatalf("%s : condition jamais atteinte : %v", chemin, dernier)
+	return nil
+}
+
+func presenceVaut(valeur string) func(map[string]any) bool {
+	return func(m map[string]any) bool { return m["statuts"].([]any)[0].(map[string]any)["valeur"] == valeur }
+}
+
+func mesureVaut(cle, etat string) func(map[string]any) bool {
+	return func(m map[string]any) bool {
+		for _, v := range m["mesures"].([]any) {
+			if v := v.(map[string]any); v["cle"] == cle {
+				return v["etat"] == etat
+			}
+		}
+		return false
+	}
+}
+
+func alerte(typ, etat string) func(map[string]any) bool {
+	return func(m map[string]any) bool {
+		liste := m["alertes"].([]any)
+		for _, v := range liste {
+			if v := v.(map[string]any); v["type"] == typ {
+				return v["etat"] == etat // la plus récente de ce type
+			}
+		}
+		return false
+	}
+}
+
+// E01-REQ-17 à 22, 24, 49.
+func TestPresenceMesuresEtAlertes(t *testing.T) {
+	present := map[string]any{"stations": map[string]string{strings.ToUpper(telephone): "telephone-simule"},
+		"connexion": "up", "appareils": map[string]bool{"Freebox Player POP": true}}
+	t.Cleanup(func() { simulerFreebox(t, present) })
+	simulerFreebox(t, present)
+	attendre(t, "/api/v1/statuts", presenceVaut(presence.Presents))
+	attendre(t, "/api/v1/mesures-techniques", mesureVaut("freebox", presence.Normale))
+	attendre(t, "/api/v1/mesures-techniques", mesureVaut("player", presence.Normale))
+
+	simulerFreebox(t, map[string]any{"stations": map[string]string{}, "connexion": "down", "appareils": map[string]bool{"Freebox Player POP": false}})
+	attendre(t, "/api/v1/statuts", presenceVaut(presence.Absents))
+	attendre(t, "/api/v1/mesures-techniques", mesureVaut("player", presence.Injoignable))
+	attendre(t, "/api/v1/alertes?etat=ouverte", alerte(alertes.InternetCoupe, alertes.Ouverte))
+
+	simulerFreebox(t, present)
+	attendre(t, "/api/v1/alertes?limite=200", alerte(alertes.InternetCoupe, alertes.Resolue))
+	attendre(t, "/api/v1/statuts", presenceVaut(presence.Presents))
+
+	// AD-25 : aucune adresse de téléphone ne sort de l'API.
+	for _, chemin := range []string{"/api/v1/statuts", "/api/v1/mesures-techniques", "/api/v1/alertes", "/api/v1/journal?limite=500"} {
+		if r := appeler(t, "GET", chemin, nil, jetonOK); strings.Contains(strings.ToLower(string(r.corps)), telephone) {
+			t.Errorf("%s contient une adresse : %s", chemin, r.corps)
+		}
+	}
+	// Lecture seule : aucune écriture hors connexion.
+	if e := simulerFreebox(t, nil)["ecrituresRefusees"].([]any); len(e) != 0 {
+		t.Errorf("écritures sur la Freebox : %v", e)
+	}
+}
+
+func TestAlertesRefus(t *testing.T) {
+	for _, chemin := range []string{"/api/v1/alertes?etat=acquittee", "/api/v1/alertes?limite=0", "/api/v1/alertes?limite=201"} {
+		if r := appeler(t, "GET", chemin, nil, jetonOK); r.statut != http.StatusBadRequest {
+			t.Errorf("%s : %d", chemin, r.statut)
+		}
+	}
+	for _, chemin := range []string{"/api/v1/statuts", "/api/v1/mesures-techniques", "/api/v1/alertes"} {
+		if r := appeler(t, "GET", chemin, nil, ""); r.statut != http.StatusUnauthorized {
+			t.Errorf("%s sans jeton : %d", chemin, r.statut)
+		}
+	}
+}

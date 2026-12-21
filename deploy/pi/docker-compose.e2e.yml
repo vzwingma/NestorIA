@@ -7,7 +7,7 @@
 # - image de test du hub (cible hub-tests, jamais publiée) avec la maison
 #   simulée (tests/config/ en /config-tests, AD-7) ;
 # - Mosquitto, simulateur Zigbee2MQTT et faux deCONZ (« nestor-ia-sim
-#   deconz »), absents de la pile du Pi (AD-8, AD-9) ;
+#   deconz ») et fausse Freebox (« nestor-ia-sim freebox »), absents de la pile du Pi (AD-8, AD-9) ;
 # - réseau interne : aucune sortie vers internet (E01-REQ-11, INV-1) ;
 # - service « tests » : intégration Go (mode externe), Bruno, Playwright
 #   (E01-REQ-46 à 48), lancés par tests/parcours.sh.
@@ -15,13 +15,17 @@
 services:
   hub:
     image: ${NESTOR_IA_IMAGE_HUB:-nestor-ia-hub-tests:e2e}
-    depends_on: [mosquitto, deconz]
+    depends_on: [mosquitto, deconz, freebox]
     environment:
       NESTOR_IA_HUB_ID: hub-e2e
       NESTOR_IA_CONFIG: /config-tests
       NESTOR_IA_BROKER: tcp://mosquitto:1883
       NESTOR_IA_DECONZ_URL: http://deconz:9102
       NESTOR_IA_DECONZ_CLE: cle-e2e
+      NESTOR_IA_FREEBOX_URL: http://freebox:9103
+      # Clé nulle, propre aux tests.
+      NESTOR_IA_CHIFFREMENT_CLE: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      NESTOR_IA_TELEPHONES: aa:bb:cc:00:00:01
     ports: !reset []
 
   mosquitto:
@@ -51,9 +55,18 @@ services:
     security_opt: ["no-new-privileges:true"]
     networks: [nestor-ia]
 
+  # Fausse Freebox : autorisation, Wi-Fi, connexion et réseau local.
+  freebox:
+    image: ${NESTOR_IA_IMAGE_SIM:-nestor-ia-sim:e2e}
+    command: ["freebox", "--ecoute", ":9103", "--telephone", "aa:bb:cc:00:00:01"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [nestor-ia]
+
   tests:
     image: mcr.microsoft.com/playwright:v1.66.1-noble
-    depends_on: [hub, sim, deconz]
+    depends_on: [hub, sim, deconz, freebox]
     working_dir: /depot
     environment:
       CI: "true"
@@ -63,10 +76,14 @@ services:
       NESTOR_IA_DONNEES: /donnees
       NESTOR_IA_HUB_ID: hub-e2e
       NESTOR_IA_BIN: /bin-tests
+      NESTOR_IA_FREEBOX_URL: http://freebox:9103
+      NESTOR_IA_SIM_FREEBOX_URL: http://freebox:9103
+      NESTOR_IA_CHIFFREMENT_CLE: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
     volumes:
       - ../..:/depot
       - ${NESTOR_IA_BIN_TESTS:?dossier de nestor-ia-hub et integration.test (linux/amd64)}:/bin-tests:ro
-      - nestor-ia-donnees:/donnees:ro
+      # En écriture pour déposer le jeton de la fausse Freebox (parcours.sh).
+      - nestor-ia-donnees:/donnees
     command: ["bash", "tests/parcours.sh"]
     networks: [nestor-ia]
 

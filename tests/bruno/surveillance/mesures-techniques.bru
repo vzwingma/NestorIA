@@ -1,0 +1,20 @@
+meta {
+  name: Lire les mesures techniques
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/mesures-techniques
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.mesures[0].cle: eq freebox
+}
