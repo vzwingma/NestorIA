@@ -1,6 +1,6 @@
 # Diagrammes
 
-Pages interactives publiées sur GitHub Pages par `outils/publier-pages.ps1` : [accueil](https://vzwingma.github.io/NestorIA/).
+Pages interactives Graphify de [Nestor.IA](https://vzwingma.github.io/NestorIA/).
 
 | Page | Contenu |
 |---|---|
