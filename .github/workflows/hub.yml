@@ -31,7 +31,7 @@ jobs:
         working-directory: composants/hub
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           # Dernier correctif de la 1.26 (go.mod ne fixe que le minimum) :
           # bibliothèque standard à jour pour govulncheck.
@@ -74,7 +74,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # historique complet : nouveau code et blame
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: couverture-go
           path: composants/hub
@@ -89,7 +89,7 @@ jobs:
     needs: tests
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           # Dernier correctif de la 1.26 (go.mod ne fixe que le minimum) :
           # bibliothèque standard à jour pour govulncheck.
@@ -101,7 +101,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: tests/playwright/package-lock.json
-      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       # Les images testées sont construites par le même Dockerfile que les
       # images publiées.
       - name: Images
@@ -166,16 +166,19 @@ jobs:
     # (.github/workflows/dependances.yml).
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     permissions:
-      contents: write # empreintes poussées sur la branche deploy
+      contents: read # la branche deploy est écrite avec la clé DEPLOY_CLE_SSH
       id-token: write # signature cosign sans clé (identité OIDC du workflow)
     steps:
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # historique de main et deploy pour la fusion
-      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
-      - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3
-      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+          # Clé de déploiement (écriture) : seule identité autorisée à écrire
+          # sur la branche deploy (ruleset « deploy », bypass « Deploy keys »).
+          ssh-key: ${{ secrets.DEPLOY_CLE_SSH }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ${{ secrets.DOCKERHUB_UTILISATEUR }}
           password: ${{ secrets.DOCKERHUB_JETON }}

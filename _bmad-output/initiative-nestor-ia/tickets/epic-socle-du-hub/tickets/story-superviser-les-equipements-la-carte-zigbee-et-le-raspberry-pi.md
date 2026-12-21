@@ -72,5 +72,6 @@ Verify: une panne provoquée de chaque type ouvre une alerte en moins de 1 h pui
 
 ## Notes
 
+- Open question: 2026-12-20 — la vivacité du hub (sonde de santé compatible INV-3) n'est couverte par aucune exigence ; décision reportée à E05 (Notes de l'epic). L'horloge au démarrage reste couverte par E01-REQ-54 (story 3).
 - Assumption: seuils du Pi (mémoire, processeur, température, disque) proposés au début de la story, faute d'équivalent dans Domoticz.
 - Risque élevé : en plus des critères, comparer la mémoire libre du Pi avant et après l'installation du hub.
