@@ -1,0 +1,64 @@
+---
+id: 7
+type: story
+title: "Fiabiliser la confirmation des commandes deCONZ"
+parent: epic-socle-du-hub
+covers: [E01-REQ-35, E01-REQ-36, E01-REQ-61]
+okrs: [OKR-3]
+invariants: [INV-1, INV-3, INV-6]
+context:
+  - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/arch-epic-socle-du-hub/arch-epic-socle-du-hub.md
+  - _bmad-output/initiative-nestor-ia/plan-1-5-corrections-revue.md
+  - docs/hub/api.md
+after: [5, 6]
+refined: true
+hitl: false
+risk: high
+---
+
+# Fiabiliser la confirmation des commandes deCONZ
+
+## Description
+
+Le hub ne confirme plus une commande deCONZ à partir d'un état rendu incertain par une commande précédente. Le pilotage et le journal conservent leurs contrats.
+
+## Requirements
+
+- **E01-REQ-35 — État incertain :** WHEN un `PUT` déjà entamé est remplacé ou expire sans confirmation, le hub shall rendre l'état de l'équipement incertain.
+- **E01-REQ-35 — Envoi non commencé :** IF la commande est remplacée ou expire avant le `PUT`, THEN le hub shall conserver la confiance dans l'état.
+- **E01-REQ-61 — Preuve complète :** IF l'état est incertain au début du `PUT`, THEN le hub shall exiger des événements postérieurs couvrant toutes les valeurs demandées.
+- **E01-REQ-35 — Succès REST insuffisant :** IF un `PUT` réussi manque encore d'accusé à l'échéance, THEN le hub shall renvoyer `504 sans_accuse`.
+- **E01-REQ-36 — Confiance rétablie par le flux :** WHEN des événements frais de la ressource couvrent toutes les valeurs potentiellement modifiées, le hub shall rétablir la confiance.
+- **E01-REQ-36 — Confiance rétablie par relecture :** WHEN une relecture admissible au sens d'AD-3 couvre toutes les valeurs potentiellement modifiées, le hub shall rétablir la confiance.
+- **E01-REQ-61 — Pas d'accusé par relecture :** WHILE une commande attend son événement, le hub shall ignorer les instantanés REST comme preuve d'accusé.
+- **E01-REQ-35 (OKR-3) — Aucun aller-retour ajouté :** WHILE l'état est fiable, le hub shall piloter deCONZ sans relecture REST supplémentaire.
+
+## Invariants & Boundaries
+
+- `INV-1` — Local d'abord ; `INV-3` — Identité obligatoire ; `INV-6` — Journal complet.
+- L'incertitude reste interne, par équipement ; elle ne change ni sa disponibilité à elle seule ni le contrat de `delaiMs`. Aucun changement d'API, de modèle, de déploiement, de Zigbee2MQTT, de Domoticz ou du traitement des capteurs disparus.
+- Conserver les corrections déjà contrôlées dans le plan de revue et le statut `done` de la story 1.5. Pas de commande sur le Pi dans cette story.
+
+## Verification
+
+| Case / ID | Input / Condition | Expected Observable Output | Check Method |
+| --- | --- | --- | --- |
+| E01-REQ-35, 61 | Cache éteint ; allumage envoyé, puis remplacé ; extinction acceptée en REST, sans événement | `409 remplacee` pour l'allumage, `504 sans_accuse` pour l'extinction ; journal des deux résultats | Intégration avec faux deCONZ |
+| E01-REQ-35, 61 | Même enchaînement, avec événement `on=false` postérieur à l'envoi de l'extinction | `200` pour l'extinction après l'événement et le succès REST | Intégration avec faux deCONZ |
+| E01-REQ-35, 61 | Expiration après début du `PUT` ; une commande suivante attend `on` et `bri` | Un champ fourni uniquement par le cache ne suffit pas ; les deux champs confirmés par des événements successifs suffisent | Test de régression |
+| E01-REQ-35 (OKR-3) | Commande annulée avant envoi par remplacement ou expiration, sur un état fiable | Aucun `PUT` pour cette commande ; le raccourci « déjà atteint » reste disponible sans lecture supplémentaire | Journal du faux deCONZ |
+| E01-REQ-36, 61 | Relecture lancée trop tôt, observation partielle, puis observation fraîche couvrant toutes les valeurs affectées | Seule la preuve complète rétablit la confiance ; une relecture ne confirme pas la commande en cours | Test de régression, événements et relectures |
+| E01-REQ-36 | Le flux se coupe pendant l'attente sur un état incertain | `503 injoignable` ; disponibilité rétablie après reconnexion et relecture selon AD-4 | Intégration avec faux deCONZ |
+
+Verify: exécuter les scénarios d'allumage remplacé dans la pile Docker hors ligne et distinguer au journal les réponses `409`, `504` et `200`.
+
+## References
+
+- parent — _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md, section Requirements
+- architecture — _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/arch-epic-socle-du-hub/arch-epic-socle-du-hub.md, sections État incertain après une commande deCONZ, AD-3, AD-4 et AD-13
+- revue — _bmad-output/initiative-nestor-ia/plan-1-5-corrections-revue.md, section Review Triage Log
+- contrat — docs/hub/api.md, section Commande synchrone avec accusé
+
+## Notes
+
+- Risque élevé : un faux succès masque l'état réel de la lumière. En plus des critères, exécuter les tests de concurrence ciblés sous `-race`.
