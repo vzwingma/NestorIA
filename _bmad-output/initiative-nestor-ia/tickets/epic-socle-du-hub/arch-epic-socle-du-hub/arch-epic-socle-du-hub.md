@@ -563,7 +563,7 @@ sequenceDiagram
 
 ## Story 3 : présence, Freebox et alertes
 
-Story : [Connaître la présence et la connexion par la Freebox](../tickets/story-connaitre-la-presence-et-la-connexion-par-la-freebox.md), exigences E01-REQ-16 à 24, 49, 50 et 54. **À valider par VinZ & Caro avant tout code.**
+Story : [Connaître la présence et la connexion par la Freebox](../tickets/story-connaitre-la-presence-et-la-connexion-par-la-freebox.md), exigences E01-REQ-16 à 24, 49, 50 et 54. **Validée par VinZ & Caro le 21/12/2026**, avant tout code.
 
 ### Constats dans l'existant
 
@@ -804,7 +804,7 @@ Appliqués comme dans la fiche : séparation entre équipements, mesures et stat
 
 - Graphify : `pilotage` est importé par `api`, la commande du hub et les tests. La story touche `config` (quatrième fichier), `z2m` et `deconz` (état initial), `api` (trois routes) et les deux commandes.
 - Archify : modules à ajouter au diagramme `architecture-hub` après validation : `freebox`, `presence`, `alertes`, `etats`, `secrets`, `horloge`. Liens prévus : `api` lit `presence` et `alertes` ; `presence` consomme les relevés de `freebox` ; `freebox` utilise `secrets`. Dans `erd-modele` : `mesure`, `statut`, `alerte`. Contrôle d'écart non lancé, aucun code n'étant modifié.
-- Fiche : après validation, REPLAN avec Sofia pour l'alerte `freebox_non_autorisee`, la réserve d'AD-23 sur le délai et le remplacement de la TV par le Player (E01-REQ-20, 49 et leurs cas de vérification).
+- Fiche : mise à jour par le REPLAN du 21/12/2026 pour l'alerte `freebox_non_autorisee`, la réserve d'AD-23 sur le délai et le remplacement de la TV par le Player (E01-REQ-20, 49 et leurs cas de vérification).
 
 ## Stack
 
@@ -828,11 +828,7 @@ Laissé à la story 4 : supervision, `/topology` et cartes Zigbee. Elle reçoit 
 
 ## Open questions
 
-Story 3, à trancher par VinZ & Caro :
-
-1. **Conception d'ensemble** : présence sur les associations Wi-Fi, adresses des téléphones dans Portainer, trois routes en lecture.
-
-Tranché par VinZ & Caro le 21/12/2026 : suivre le Player seul, pas la TV (AD-30) ; pas de répéteur Wi-Fi ; Freebox en API 16.1 (AD-31).
+Story 3 : aucune. Conception validée le 21/12/2026. Tranché par VinZ & Caro : suivre le Player seul, pas la TV (AD-30) ; pas de répéteur Wi-Fi ; Freebox en API 16.1 (AD-31).
 
 Story 2 : aucune. Tranché par VinZ & Caro le 21/12/2026 : la cuisine reste dans « Lumières Salon » ; « Lumières Bébé » s'ajoute ; « Toutes lumières » allume tout, veilleuse comprise ; « Allumer » rend à chacun son niveau, un niveau en % est commun à tous ; une lumière coupée au mur est seulement signalée. Conception d'ensemble validée le 21/12/2026, les 5 lumières Hue confirmées variables.
 
