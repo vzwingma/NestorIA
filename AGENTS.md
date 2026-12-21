@@ -20,7 +20,7 @@ Application domotique familiale qui remplace Domoticz : un hub local en Go (`com
 - Modèle de données et valeurs possibles : `docs/hub/modele-donnees.md` ; API : `docs/hub/api.md` ; déploiement et e2e : `docs/exploitation/deploiement.md`.
 - Pièces et équipements de la maison : `config/*.yaml`, source de vérité copiée dans les images ; un changement de config = une nouvelle image via la CI.
 - Story en cours : `_bmad-output/initiative-nestor-ia/tickets/<epic>/tickets/story-<slug>.md` et son `-plan.md`.
-- Skills d'agent du projet (Claude Code) : `.claude/skills/` ; Archify (`archify`, `archify-pr`, diagrammes HTML interactifs) suivi par `skills-lock.json`, mis à jour par `npx skills update` ; Graphify (graphe de connaissance du code, `/graphify .` puis `graphify update .`) installé par `uv tool install graphifyy` puis `graphify install --project --platform claude`, qui gère aussi `.claude/settings.json`, `.claude/CLAUDE.md` et la section graphify de `CLAUDE.md`.
+- Skills d'agent du projet (Claude Code) : `.claude/skills/` ; Archify (`archify`, `archify-pr`, diagrammes HTML interactifs) suivi par `skills-lock.json`, mis à jour par `npx skills update` ; Graphify (graphe de connaissance du code, `/graphify .` puis `graphify update .`, avec la variable d'environnement `GRAPHIFY_OUT=docs/graphify` : le graphe est dans `docs/graphify/`, pas dans `graphify-out/`) installé par `uv tool install graphifyy` puis `graphify install --project --platform claude`, qui gère aussi `.claude/settings.json`, `.claude/CLAUDE.md` et la section graphify de `CLAUDE.md`.
 
 ## Running and verifying
 
@@ -42,3 +42,8 @@ Application domotique familiale qui remplace Domoticz : un hub local en Go (`com
 - Une story livrée reste au statut `built` tant que personne ne la passe à `done` : mettez à jour le plan après le déploiement vérifié.
 
 <!-- /bmad:context -->
+
+## Diagrammes et analyse de code
+
+- Pour les agents : `docs/.archify/architecture-hub/candidate.json` (architecture du hub), `docs/.archify/erd-modele/candidate.json` (modèle de données) et `docs/.archify/analyse-code/analysis/{module-graph,findings,overview}.json` (dépendances, observations). Chemins fixes, sans date : les HTML sont pour l'humain.
+- Régénérez dans ces mêmes dossiers, sans créer de dossier daté : `finalize … --out-dir docs/.archify/<dossier>/review` (preuves ignorées par git), et `code-analysis prepare composants/hub --language go --out docs/.archify/analyse-code` (Go dans le PATH ; `GOTMPDIR` et `GOCACHE` hors du profil si Defender bloque). Mettez à jour `meta.repository.revision` du diagramme d'architecture quand le code change.
