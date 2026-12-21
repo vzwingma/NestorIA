@@ -21,91 +21,8 @@
     "mtime": 1797866895.087808,
     "seen": 1797875564.0608265,
     "ast_hash": "aa08707a53e2d505fcedaa9b8f1d1aa9",
-    "semantic_hash": "aa08707a53e2d505fcedaa9b8f1d1aa9"
-  },
-  "_bmad/method/scripts/frontmatter.py": {
-    "mtime": 1797720727.7656684,
-    "seen": 1797875564.0608265,
-    "ast_hash": "3fe77b2266d555143292f867f5d88af5",
-    "semantic_hash": "3fe77b2266d555143292f867f5d88af5"
-  },
-  "_bmad/method/scripts/spec_lint.py": {
-    "mtime": 1797720727.766665,
-    "seen": 1797875564.0608265,
-    "ast_hash": "0ee83bac4b144835057593e4e988752a",
-    "semantic_hash": "0ee83bac4b144835057593e4e988752a"
-  },
-  "_bmad/method/scripts/tickets.py": {
-    "mtime": 1797720727.768665,
-    "seen": 1797875564.0608265,
-    "ast_hash": "78e7b094c751d87e999bd87f2c8294aa",
-    "semantic_hash": "78e7b094c751d87e999bd87f2c8294aa"
-  },
-  "_bmad/scripts/bmod_utils.py": {
-    "mtime": 1797632601.3884773,
-    "seen": 1797875564.0608265,
-    "ast_hash": "33b96a78f213a2a06dc7a82133353b7e",
-    "semantic_hash": "33b96a78f213a2a06dc7a82133353b7e"
-  },
-  "_bmad/scripts/config_utils.py": {
-    "mtime": 1797632601.3904796,
-    "seen": 1797875564.0608265,
-    "ast_hash": "ba4445da264d7843f2a1be6d117812f7",
-    "semantic_hash": "ba4445da264d7843f2a1be6d117812f7"
-  },
-  "_bmad/scripts/detect_env.py": {
-    "mtime": 1797632601.3940144,
-    "seen": 1797875564.0608265,
-    "ast_hash": "494fb916065cbd74687f90003ea276b7",
-    "semantic_hash": "494fb916065cbd74687f90003ea276b7"
-  },
-  "_bmad/scripts/frontmatter.py": {
-    "mtime": 1797632601.395022,
-    "seen": 1797875564.0608265,
-    "ast_hash": "3fe77b2266d555143292f867f5d88af5",
-    "semantic_hash": "3fe77b2266d555143292f867f5d88af5"
-  },
-  "_bmad/scripts/knowledge.py": {
-    "mtime": 1797632601.3970222,
-    "seen": 1797875564.0608265,
-    "ast_hash": "5d5e80d163d00d0d978ae38167078b9f",
-    "semantic_hash": "5d5e80d163d00d0d978ae38167078b9f"
-  },
-  "_bmad/scripts/list_templates.py": {
-    "mtime": 1797632601.3990228,
-    "seen": 1797875564.0608265,
-    "ast_hash": "4d354d8cfb29d905afe689f2c69f9d00",
-    "semantic_hash": "4d354d8cfb29d905afe689f2c69f9d00"
-  },
-  "_bmad/scripts/render_skill.py": {
-    "mtime": 1797632601.4040377,
-    "seen": 1797875564.0608265,
-    "ast_hash": "30a28a5f76c761f430005d517683b248",
-    "semantic_hash": "30a28a5f76c761f430005d517683b248"
-  },
-  "_bmad/scripts/resolve_config.py": {
-    "mtime": 1797632601.4060454,
-    "seen": 1797875564.0608265,
-    "ast_hash": "33fb6cf3e63a21a9cec35b9f1a823b9a",
-    "semantic_hash": "33fb6cf3e63a21a9cec35b9f1a823b9a"
-  },
-  "_bmad/scripts/resolve_customization.py": {
-    "mtime": 1797632601.4070475,
-    "seen": 1797875564.0608265,
-    "ast_hash": "3b16413ff666bdb3b8f80933faafc2d3",
-    "semantic_hash": "3b16413ff666bdb3b8f80933faafc2d3"
-  },
-  "_bmad/scripts/roster.py": {
-    "mtime": 1797632601.408048,
-    "seen": 1797875564.0608265,
-    "ast_hash": "28de323c2fceabf1e5be6afdbbfa7304",
-    "semantic_hash": "28de323c2fceabf1e5be6afdbbfa7304"
-  },
-  "_bmad/scripts/setup_check.py": {
-    "mtime": 1797632601.4120476,
-    "seen": 1797875564.0608265,
-    "ast_hash": "3adea35b8887ee2552e92e8bb61c0789",
-    "semantic_hash": "3adea35b8887ee2552e92e8bb61c0789"
+    "semantic_hash": "aa08707a53e2d505fcedaa9b8f1d1aa9",
+    "ast_empty": true
   },
   "composants/hub/cmd/nestor-ia-hub/main.go": {
     "mtime": 1797871571.4827943,
@@ -135,7 +52,8 @@
     "mtime": 1797871571.492932,
     "seen": 1797875564.0608265,
     "ast_hash": "1153e25eaca325227d8f1d9fd55961cc",
-    "semantic_hash": "1153e25eaca325227d8f1d9fd55961cc"
+    "semantic_hash": "1153e25eaca325227d8f1d9fd55961cc",
+    "ast_empty": true
   },
   "composants/hub/internal/config/config.go": {
     "mtime": 1797871571.4959319,
@@ -207,13 +125,15 @@
     "mtime": 1797871571.5149422,
     "seen": 1797875564.0608265,
     "ast_hash": "9bf571397112d9d0449e052c5c0ab5c3",
-    "semantic_hash": "9bf571397112d9d0449e052c5c0ab5c3"
+    "semantic_hash": "9bf571397112d9d0449e052c5c0ab5c3",
+    "ast_empty": true
   },
   "composants/hub/internal/deconz/testdata/releve-sensors.json": {
     "mtime": 1797871571.5164502,
     "seen": 1797875564.0608265,
     "ast_hash": "6f3b696cadc5f5ca8055bcd637770ab5",
-    "semantic_hash": "6f3b696cadc5f5ca8055bcd637770ab5"
+    "semantic_hash": "6f3b696cadc5f5ca8055bcd637770ab5",
+    "ast_empty": true
   },
   "composants/hub/internal/integration/api_test.go": {
     "mtime": 1797871571.5184631,
@@ -345,7 +265,8 @@
     "mtime": 1797871571.5610642,
     "seen": 1797875564.0608265,
     "ast_hash": "1153e25eaca325227d8f1d9fd55961cc",
-    "semantic_hash": "1153e25eaca325227d8f1d9fd55961cc"
+    "semantic_hash": "1153e25eaca325227d8f1d9fd55961cc",
+    "ast_empty": true
   },
   "outils/mesure_latence_domoticz.py": {
     "mtime": 1797717014.3579762,
@@ -369,13 +290,15 @@
     "mtime": 1797874678.6946232,
     "seen": 1797875564.0608265,
     "ast_hash": "da02d1dd4df55dee934373964149b788",
-    "semantic_hash": "da02d1dd4df55dee934373964149b788"
+    "semantic_hash": "da02d1dd4df55dee934373964149b788",
+    "ast_empty": true
   },
   "tests/bruno/bruno.json": {
     "mtime": 1797712682.5592093,
     "seen": 1797875564.0608265,
     "ast_hash": "6a6301eb9fa054ccf7c88eaca8a376fe",
-    "semantic_hash": "6a6301eb9fa054ccf7c88eaca8a376fe"
+    "semantic_hash": "6a6301eb9fa054ccf7c88eaca8a376fe",
+    "ast_empty": true
   },
   "tests/config/equipements.yaml": {
     "mtime": 1797871571.5758386,
@@ -420,16 +343,16 @@
     "semantic_hash": "29af6b5d396d594a3f385511a91dc050"
   },
   "AGENTS.md": {
-    "mtime": 1797874678.6640556,
-    "seen": 1797875564.0608265,
-    "ast_hash": "aed7bc2449ced442896bd52ce9543e31",
-    "semantic_hash": "aed7bc2449ced442896bd52ce9543e31"
+    "mtime": 1797876690.647243,
+    "seen": 1797877033.9855778,
+    "ast_hash": "82d1322721162db11466ab907da2557d",
+    "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1797874678.668599,
-    "seen": 1797875564.0608265,
-    "ast_hash": "0eca13d87127c47f90dbcdec50574b65",
-    "semantic_hash": "0eca13d87127c47f90dbcdec50574b65"
+    "mtime": 1797876690.600143,
+    "seen": 1797877033.9855778,
+    "ast_hash": "76708d6e52ac15f3744f6ac21b2e27a1",
+    "semantic_hash": ""
   },
   "README.md": {
     "mtime": 1797720727.7462263,
@@ -616,5 +539,85 @@
     "seen": 1797875564.061888,
     "ast_hash": "c650d9b49b1bd4f81dd15d6b874a48af",
     "semantic_hash": "c650d9b49b1bd4f81dd15d6b874a48af"
+  },
+  "docs/.archify/architecture-hub-20261221-184900/candidate.json": {
+    "mtime": 1797875541.1487336,
+    "seen": 1797876664.867041,
+    "ast_hash": "29d2a274be76ce293e6e71994799a769",
+    "semantic_hash": "29d2a274be76ce293e6e71994799a769",
+    "ast_empty": true
+  },
+  "docs/.archify/architecture-hub-20261221-184900/review-1/architecture-hub.browser-check.json": {
+    "mtime": 1797875705.0661373,
+    "seen": 1797876664.867041,
+    "ast_hash": "47feacf3bc1a24a522243dbd6797e200",
+    "semantic_hash": "47feacf3bc1a24a522243dbd6797e200",
+    "ast_empty": true
+  },
+  "docs/.archify/architecture-hub-20261221-184900/review-1/architecture-hub.finalize-summary.json": {
+    "mtime": 1797875706.0981314,
+    "seen": 1797876664.867041,
+    "ast_hash": "dde3f2a0a6578f7543df25d89da87fe1",
+    "semantic_hash": "dde3f2a0a6578f7543df25d89da87fe1",
+    "ast_empty": true
+  },
+  "docs/.archify/architecture-hub-20261221-184900/review-1/architecture-hub.finalize.json": {
+    "mtime": 1797875705.903694,
+    "seen": 1797876664.867041,
+    "ast_hash": "e6740df2c468b25d3ca83528efd88666",
+    "semantic_hash": "e6740df2c468b25d3ca83528efd88666",
+    "ast_empty": true
+  },
+  "docs/.archify/erd-modele-20261221-184900/candidate.json": {
+    "mtime": 1797875541.1876402,
+    "seen": 1797876664.867041,
+    "ast_hash": "e2ece33171c073eb8ebbb9943a8c6101",
+    "semantic_hash": "e2ece33171c073eb8ebbb9943a8c6101",
+    "ast_empty": true
+  },
+  "docs/.archify/erd-modele-20261221-184900/review-1/erd-modele.browser-check.json": {
+    "mtime": 1797875715.546264,
+    "seen": 1797876664.867041,
+    "ast_hash": "06216a43beb6a3ccd66233f79a5ecbfc",
+    "semantic_hash": "06216a43beb6a3ccd66233f79a5ecbfc",
+    "ast_empty": true
+  },
+  "docs/.archify/erd-modele-20261221-184900/review-1/erd-modele.finalize-summary.json": {
+    "mtime": 1797875716.513466,
+    "seen": 1797876664.867041,
+    "ast_hash": "1f35422c509750a3f14531c94c6f896c",
+    "semantic_hash": "1f35422c509750a3f14531c94c6f896c",
+    "ast_empty": true
+  },
+  "docs/.archify/erd-modele-20261221-184900/review-1/erd-modele.finalize.json": {
+    "mtime": 1797875716.3714056,
+    "seen": 1797876664.867041,
+    "ast_hash": "b11ae8175a5b62e9d82607726bd673f3",
+    "semantic_hash": "b11ae8175a5b62e9d82607726bd673f3",
+    "ast_empty": true
+  },
+  "docs/.archify/analyse-code.config.json": {
+    "mtime": 1797876858.794219,
+    "seen": 1797877033.98458,
+    "ast_hash": "46cf4a505bf813c0ce52d7d5ca750697",
+    "semantic_hash": ""
+  },
+  "docs/.archify/architecture-hub-20261221-184900/architecture-hub.html": {
+    "mtime": 1797875696.9649394,
+    "seen": 1797877033.9855778,
+    "ast_hash": "edfb812cf972bc72cc28c8568f70db9e",
+    "semantic_hash": ""
+  },
+  "docs/.archify/erd-modele-20261221-184900/erd-modele.html": {
+    "mtime": 1797875708.5009828,
+    "seen": 1797877033.9855778,
+    "ast_hash": "5525f37a62392b7a30aa732a052cf69e",
+    "semantic_hash": ""
+  },
+  "tests/playwright/package-lock.json": {
+    "mtime": 1797717014.36698,
+    "seen": 1797876664.886569,
+    "ast_hash": "5f83affbfa0b011a47dfc8f777cbd1a6",
+    "semantic_hash": "5f83affbfa0b011a47dfc8f777cbd1a6"
   }
 }
