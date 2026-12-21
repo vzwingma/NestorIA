@@ -32,6 +32,7 @@ if (-not $Wiki) { $Wiki = Join-Path (Split-Path $racine -Parent) "$depot.wiki" }
 
 # Source locale -> chemin publié
 $pages = @(
+    @{ Source = 'docs\.archify\architecture-globale\architecture-globale.html'; Cible = 'architecture-globale.html'; Titre = 'Architecture globale'; Desc = 'Vue d''ensemble cible : clients, services AWS, hub et équipements de la maison.' },
     @{ Source = 'docs\.archify\architecture-hub\architecture-hub.html'; Cible = 'architecture-hub.html'; Titre = 'Architecture du hub'; Desc = 'Composants du hub Go, adaptateurs Zigbee2MQTT et deCONZ, jetons, configuration.' },
     @{ Source = 'docs\.archify\erd-modele\erd-modele.html'; Cible = 'erd-modele.html'; Titre = 'Modèle de données'; Desc = 'Pièces, équipements et groupes (configuration YAML), références par UUID.' },
     @{ Source = 'docs\.archify\analyse-code\analysis\repo.analysis.html'; Cible = 'analyse-code.html'; Titre = 'Analyse de code du hub'; Desc = 'Couplage, cycles et complexité du code Go (Archify code-analysis).' },
