@@ -3,15 +3,15 @@ title: 'Corriger les constats de la revue deCONZ (story 1.5)'
 type: bugfix
 ticket: ''
 created: '2026-12-21'
-status: in-progress
+status: in-review
 baseline_revision: '0a11ef362e51e68cc500efe51e9479caa0581a4a'
 route: full
 route_source: auto
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
-review_loop_iteration: 0
+review: quick
+review_source: pinned
+lenses_ran: [quick, ecart-conception]
+review_loop_iteration: 1
 context:
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-piloter-les-vrais-equipements-zigbee-par-deconz.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/arch-epic-socle-du-hub/arch-epic-socle-du-hub.md
@@ -76,6 +76,17 @@ context:
 
 ## Review Triage Log
 
+| Constat | Verdict | Route | Preuve |
+| --- | --- | --- | --- |
+| Faux succès si le cache précède une commande remplacée (`deconz.go`, `envoyer` et `accuse`) | high | intent_gap | Un allumage peut avoir reçu un succès REST sans que le flux ait encore publié son nouvel état. L'extinction suivante lit l'ancien `on=false`, active `dejaAtteint` puis répond sur le seul succès REST. Il faut décider quoi faire quand l'état avant le nouveau `PUT` n'est plus certain. |
+| Événement reçu entre la pose du seuil et l'envoi HTTP (`deconz.go`, `envoyer`) | medium | defer | Le seuil local précède le début du transport ; un événement indépendant peut arriver dans cet intervalle. Le même intervalle existait dans `0a11ef3` dès l'inscription de l'attente ; la correction le réduit, sans introduire d'identifiant de commande (limite AD-13). |
+| Traitement tardif d'un `PUT` après son échéance (`deconz.go`, `Commander`) | medium | defer | Le créneau ordonne les envois locaux. Après une expiration HTTP, la passerelle peut encore traiter l'ancien `PUT` ; elle ne confirme pas son annulation. L'absence de cette garantie est antérieure à la correction. |
+| `delaiMs` inclut la fin du REST si l'événement le précède (`api.go`, `commander`) | medium | defer | L'API horodate le retour du pilote, et le pilote attend un REST valide avant de rendre le résultat. La référence faisait déjà ce calcul et attendait aussi le retour REST ; le test ajouté couvre l'ordre inverse. |
+| Contrôles du graphe interactif disparus (`docs/graphify/graph.html`) | low | patch | Le rendu régénéré ne reprend ni `Hulls` ni `Group by first word` présents dans la référence ; préserver ces contrôles dans le rendu final. |
+| Publication de la page Diagrammes et du wiki en attente | low | defer | Le HTML Graphify a changé ; la publication est une opération distincte, à effectuer après résolution de la revue. Rien n'a été poussé. |
+
+Revue suspendue avant livraison : arbitrer avec Sofia la preuve requise après une commande remplacée dont l'effet reste inconnu, puis faire valider ce cas. Les résultats automatisés ci-dessous ne couvrent pas ce scénario. Le diff actuel est conservé localement ; la story d'origine reste `done`.
+
 ## Design Notes
 
 Sérialiser les émissions REST, pas les attentes WebSocket. Ne pas tenir le verrou global pendant le réseau. Une commande en file déjà remplacée n'est pas envoyée ; un `PUT` déjà parti termine son émission bornée avant le suivant. Un instantané met à jour l'état sans confirmer une commande. Aucune nouvelle dépendance, route ni contrat de déploiement.
@@ -86,10 +97,10 @@ Sérialiser les émissions REST, pas les attentes WebSocket. Ne pas tenir le ver
 - CI du hub : pile Docker isolée, exécution de `tests/parcours.sh` (intégration, Bruno, Playwright). Ne pas assouplir la règle Defender pour valider.
 - Revue BMAD : vérifier Graphify et le contrôle de conception du diff de correction avec l'outillage autorisé ; signaler ce qui reste non vérifiable, sans ajuster les diagrammes pour masquer un écart.
 
-Résultats locaux : `go vet ./...` et `go test -count=1 ./...` réussis en conteneur Linux sans réseau. Tests de concurrence ciblés réussis deux fois avec `-race` sous Linux. Pile Compose, syntaxe des scénarios et UUID Bruno vérifiés ; `tests/parcours.sh` non exécuté faute d'images et de dépendances e2e locales. Aucune nouvelle mesure matérielle sur le Pi.
+Résultats sur le diff final : `go vet ./...` et `go test -count=1 ./...` réussis sur une copie Linux propre ; tests ciblés de concurrence réussis avec `-race -count=2` (deCONZ et intégration). Le parcours officiel `tests/parcours.sh` réussit dans la pile Docker sans internet : intégration Go externe, 18/18 requêtes et 31/31 assertions Bruno, 11/11 tests Playwright. Aucune commande ni nouvelle mesure sur le Pi.
 
 ## Vérification de conception
 
-- Graphify : graphe régénéré localement ; `session` lance la relecture séparément du lecteur d'événements. Aucun envoi ni publication.
-- Archify, comparaison avec `0a11ef3` : 0 erreur, les mêmes 7 arêtes non déclarées et 3 modules non cartographiés, aucun changement de diagramme. Un signal informatif de complexité concerne le canal de contrôle du faux.
-- ERD : aucun changement d'entité, d'adresse ou de contrat public.
+- Graphify : graphe régénéré ; `demarrerPasserelles` reste l'appelant de production hors diff. Le démarrage sans MQTT et le passage par le pilote dans l'API sont exercés sans modification de ces appelants. Aucune publication.
+- Archify sous Linux, même diagramme sur `0a11ef3` et sur le diff final : 0 → 0 erreur, 7 → 7 arêtes non déclarées, 3 → 3 modules non cartographiés ; aucun écart de conception. Un signal informatif de complexité concerne le canal de contrôle du faux.
+- ERD : aucun changement d'entité, d'adresse ou de contrat public ; diagrammes de conception inchangés.
