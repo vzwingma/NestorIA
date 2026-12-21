@@ -26,8 +26,8 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet.
 | GET | `/api/v1/configuration` | Fichiers YAML chargés et empreinte (écran technique) | 200, 401 |
 | GET | `/api/v1/journal` | Dernières entrées, plus récente d'abord ; `?limite=` 1 à 500 (50 par défaut) | 200, 400, 401 |
 | GET | `/api/v1/openapi.yaml` | Le contrat de cette version | 200, 401 |
-| GET | `/api/v1/groupes`, `/api/v1/groupes/{id}` | Groupes, membres et état *(story 1.2, décrit mais pas encore construit)* | 200, 401, 404 |
-| POST | `/api/v1/groupes/{id}/commandes` | Commander les équipements finals ; résultat par membre *(idem)* | 200, 207, 400, 401, 404, 422 |
+| GET | `/api/v1/groupes`, `/api/v1/groupes/{id}` | Groupes, membres et état (commun ou mixte) | 200, 401, 404 |
+| POST | `/api/v1/groupes/{id}/commandes` | Commander les équipements finals ; résultat par membre ([mode d'emploi](Exploitation#groupes)) | 200, 207, 400, 401, 404, 413, 422, 503 |
 
 ## Équipement renvoyé
 
@@ -89,12 +89,14 @@ Chaque commande et chaque refus d'identité sont journalisés (JSON Lines, INV-6
 | `auteur` | `{ sujet, role }`, absent pour un refus d'identité |
 | `origine` | `canal` : `locale`, `distante`, `ia`, `signal`, `regle` ; plus `appareil` et `adresse` en local |
 | `nature` | `humain`, `ia`, `regle` |
-| `action` | `commande`, ou `requete_refusee <méthode> <chemin>` |
-| `equipementId`, `capacite`, `valeur` | la commande demandée |
+| `action` | `commande`, `commande_groupe`, ou `requete_refusee <méthode> <chemin>` |
+| `equipementId`, `capacite`, `valeur` | la commande demandée ; pour un membre d'un groupe, celle réellement envoyée |
+| `groupeId` | ligne d'un groupe (`action` `commande_groupe`) |
+| `commandeId` | le même sur les lignes des membres et du groupe |
 | `resultat` | `succes`, `refus`, `echec` |
-| `motif` | un motif d'erreur ci-dessus |
+| `motif` | un motif d'erreur ci-dessus, `coupee_au_mur` ou `membres_en_echec` |
 | `delaiMs` | délai jusqu'à l'accusé, pour un succès |
 
 ## Tester avec Bruno
 
-La collection [`tests/bruno`](https://github.com/vzwingma/NestorIA/tree/main/tests/bruno) vise l'environnement `local` (pile de tests, maison simulée) ou `pi` (vrai hub). Avec `pi`, les requêtes de `deconz/` pilotent les vrais équipements : `bru run deconz --env pi --env-var jeton=<jeton>`. Les requêtes de `equipements/` visent les équipements simulés et ne servent qu'avec `local`.
+La collection [`tests/bruno`](https://github.com/vzwingma/NestorIA/tree/main/tests/bruno) vise l'environnement `local` (pile de tests, maison simulée) ou `pi` (vrai hub). Avec `pi`, les requêtes de `deconz/` et de `groupes/` pilotent les vrais équipements : `bru run deconz --env pi --env-var jeton=<jeton>`. Les requêtes de `equipements/` visent les équipements simulés et ne servent qu'avec `local`.

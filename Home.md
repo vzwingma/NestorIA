@@ -6,7 +6,7 @@ NestorIA est l'application domotique familiale qui remplace Domoticz : un **hub 
 
 ## Où en est le projet
 
-Seul le socle du hub est construit (epic E01) : pilotage local avec accusé, jetons d'identité, journal, API OpenAPI, images Docker signées, et pilotage des vrais équipements Zigbee par deCONZ. Tout le reste (groupes, Freebox, supervision, Tydom, cloud, application, IA, Signal) est planifié. Les décisions d'architecture (ADR), la vision, la feuille de route et le guide de développement restent dans le dépôt.
+Seul le socle du hub est construit (epic E01) : pilotage local avec accusé, jetons d'identité, journal, API OpenAPI, images Docker signées, pilotage des vrais équipements Zigbee par deCONZ, et groupes de lumières (story 1.2 ; vérification sur le Pi : [Exploitation](Exploitation)). Tout le reste (Freebox, supervision, Tydom, cloud, application, IA, Signal) est planifié. Les décisions d'architecture (ADR), la vision, la feuille de route et le guide de développement restent dans le dépôt.
 
 ## Sommaire
 
@@ -18,7 +18,7 @@ Seul le socle du hub est construit (epic E01) : pilotage local avec accusé, jet
 | [Déploiement](Deploiement) | Images signées, pile Portainer sur le Raspberry Pi |
 | [Exploitation](Exploitation) | Jetons, vérifications, mesures de latence, supervision, CI |
 | [Obsolescence](Obsolescence) | Mises à jour automatiques, contrôles de vulnérabilités |
-| [Diagrammes](Diagrammes) | Pages interactives (GitHub Pages) |
+| [Diagrammes](Diagrammes) | Pages interactives (GitHub Pages) ; l'analyse de code n'a pas été régénérée pour le commit `570678d` |
 
 ## Conventions du projet
 
