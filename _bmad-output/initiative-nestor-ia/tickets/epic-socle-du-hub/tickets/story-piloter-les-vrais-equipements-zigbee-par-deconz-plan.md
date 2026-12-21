@@ -138,3 +138,10 @@ config.EnregistrerProtocole(config.Protocole{Nom: "deconz", CleAdresse: "uniquei
 
 **Manual checks (if no CLI):**
 - Sur le Pi : allumer une vraie lumière, l'éteindre depuis Domoticz (état suivi sous 2 s), mesure p95 sur la Prise Veilleuse Bébé.
+
+## Vérification après déploiement (2026-12-21)
+
+- Hub déployé sur le Pi (`0.1.0-20261221-d854e166`), connecté au flux deCONZ, 16 équipements ; vrais équipements pilotés (VinZ & Caro).
+- OKR-3 sur la Prise Veilleuse Bébé, 100 commandes, 0 échec : client p95 18,2 ms (médiane 16,7, max 202,1) ; hub p95 7,8 ms (médiane 7,2, max 9,1). Cible ≤ 160 ms déclarée tenue par VinZ & Caro.
+- Limite de la mesure : `delaiMs` s'arrête à la confirmation de deCONZ, qui précède très probablement le basculement physique de la prise. La comparaison avec Domoticz reste valable (sa mesure s'arrêtait à l'état rapporté par le logiciel).
+- Reste à vérifier avant `done` : un changement fait dans Domoticz est vu par le hub en moins de 2 s (E01-REQ-36).
