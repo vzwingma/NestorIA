@@ -3,14 +3,14 @@ title: 'Story 1.2 : piloter des groupes natifs'
 type: feature
 ticket: '2'
 created: '2026-12-21'
-status: in-progress
+status: in-review
 baseline_revision: '72e94cebea94416f86bdd14449b655ed47992f66'
 route: full
 route_source: auto
 risk: medium
 review: quick
 review_source: pinned
-lenses_ran: []
+lenses_ran: [quick, ecart-conception]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/arch-epic-socle-du-hub/arch-epic-socle-du-hub.md
@@ -62,13 +62,13 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `internal/modele` -- groupe, familles, membres finals, état (AD-18, AD-19)
-- [ ] `internal/config` -- `groupes.yaml` validé, cycles (E01-REQ-13)
-- [ ] `internal/pilotage` -- commande parallèle détachée du client (AD-20, AD-21)
-- [ ] `internal/api`, `internal/journal` -- 3 routes, journal 1 + N (AD-22)
-- [ ] `config/`, `tests/config/` -- groupes et types
-- [ ] tests unitaires, intégration, Bruno, Playwright
-- [ ] `docs/hub`, README du hub, `erd-modele`
+- [x] `internal/modele` -- groupe, familles, membres finals, état (AD-18, AD-19)
+- [x] `internal/config` -- `groupes.yaml` validé, cycles (E01-REQ-13)
+- [x] `internal/pilotage` -- commande parallèle détachée du client (AD-20, AD-21)
+- [x] `internal/api`, `internal/journal` -- 3 routes, journal 1 + N (AD-22)
+- [x] `config/`, `tests/config/` -- groupes et types
+- [x] tests unitaires, intégration, Bruno, Playwright
+- [x] `docs/hub`, README du hub, `erd-modele`
 
 **Acceptance Criteria:**
 - E01-REQ-12: WHEN un groupe imbriqué est commandé, le hub shall commander chaque équipement final une fois.
@@ -81,6 +81,12 @@ context:
 ## Plan Change Log
 
 ## Review Triage Log
+
+## Vérification de conception
+
+- Archify, avant (72e94ce) et après : 0 erreur, 7 liens non déclarés (les mêmes), 3 modules non cartographiés : aucun écart nouveau.
+- Modèle de données : `groupe.nom` unique reporté dans `erd-modele` (conception validée).
+- Graphify mis à jour ; `Pilote.Commander` gagne un appelant, `pilotage.Diffuser`.
 
 ## Verification
 

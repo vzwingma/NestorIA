@@ -51,11 +51,14 @@ type Entree struct {
 	Nature       string    `json:"nature"`
 	Action       string    `json:"action"`
 	EquipementID string    `json:"equipementId,omitempty"`
-	Capacite     string    `json:"capacite,omitempty"`
-	Valeur       any       `json:"valeur,omitempty"`
-	Resultat     string    `json:"resultat"`
-	Motif        string    `json:"motif,omitempty"`
-	DelaiMs      *float64  `json:"delaiMs,omitempty"`
+	GroupeID     string    `json:"groupeId,omitempty"`
+	// CommandeID rattache les membres à la commande de leur groupe (AD-22).
+	CommandeID string   `json:"commandeId,omitempty"`
+	Capacite   string   `json:"capacite,omitempty"`
+	Valeur     any      `json:"valeur,omitempty"`
+	Resultat   string   `json:"resultat"`
+	Motif      string   `json:"motif,omitempty"`
+	DelaiMs    *float64 `json:"delaiMs,omitempty"`
 }
 
 // Bornes du journal (AD-14, AD-15).
@@ -204,6 +207,7 @@ func (j *Journal) Ecrire(e Entree) error {
 	e.Heure = e.Heure.UTC()
 	e.Action, e.Motif = tronquer(e.Action), tronquer(e.Motif)
 	e.EquipementID, e.Capacite = tronquer(e.EquipementID), tronquer(e.Capacite)
+	e.GroupeID = tronquer(e.GroupeID)
 	if texte, ok := e.Valeur.(string); ok {
 		e.Valeur = tronquer(texte)
 	}

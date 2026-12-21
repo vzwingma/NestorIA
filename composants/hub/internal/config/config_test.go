@@ -45,7 +45,15 @@ func ecrire(t *testing.T, pieces, equipements string) string {
 	if err := os.WriteFile(filepath.Join(dir, FichierEquipements), []byte(equipements), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	ecrireGroupes(t, dir, "groupes: []\n")
 	return dir
+}
+
+func ecrireGroupes(t *testing.T, dir, groupes string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, FichierGroupes), []byte(groupes), 0o644); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // E01-REQ-01, E01-REQ-03, AD-7 : les deux configurations du dépôt se
@@ -56,10 +64,11 @@ func TestConfigurationsDuDepot(t *testing.T) {
 	for _, c := range []struct {
 		dossier             string
 		pieces, equipements int
+		groupes             int
 		protocoles          map[string]int
 	}{
-		{"../../../../config", 6, 16, map[string]int{"deconz": 16}},
-		{"../../../../tests/config", 2, 9, map[string]int{"zigbee2mqtt": 5, "deconz": 4}},
+		{"../../../../config", 6, 16, 3, map[string]int{"deconz": 16}},
+		{"../../../../tests/config", 2, 9, 2, map[string]int{"zigbee2mqtt": 5, "deconz": 4}},
 	} {
 		cfg, err := Charger(c.dossier)
 		if err != nil {
@@ -83,7 +92,7 @@ func TestConfigurationsDuDepot(t *testing.T) {
 				t.Errorf("%s : %d équipements %s, attendu %d", c.dossier, protos[p], p, n)
 			}
 		}
-		if len(cfg.Fichiers) != 2 || cfg.Fichiers[0].Nom != FichierPieces || len(cfg.Empreinte) != 64 {
+		if len(cfg.Groupes) != c.groupes || len(cfg.Fichiers) != 3 || cfg.Fichiers[0].Nom != FichierPieces || len(cfg.Empreinte) != 64 {
 			t.Errorf("fichiers %v, empreinte %q", cfg.Fichiers, cfg.Empreinte)
 		}
 	}

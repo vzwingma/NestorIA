@@ -6,6 +6,8 @@ Story 1.1 (socle) : équipements Zigbee2MQTT **simulés** sur Mosquitto, modèle
 
 Story 1.5 : les **vrais équipements Zigbee** par deCONZ (REST pour commander, WebSocket pour l'état et l'accusé), en transition jusqu'à la bascule Zigbee2MQTT ([ADR-0006](../../docs/architecture/adr/0006-deconz-transitoire.md)) ; mesure de pièce, équipements hors inventaire.
 
+Story 1.2 : **groupes** et groupes de groupes (`groupes.yaml`), commandés d'un coup, avec un résultat par équipement.
+
 Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API locale](../../docs/hub/api.md), [règles de déploiement](../../docs/exploitation/deploiement.md), [exploitation (wiki)](https://github.com/vzwingma/NestorIA/wiki/Exploitation).
 
 ## Arborescence
@@ -43,7 +45,7 @@ curl -H "Authorization: Bearer $NESTOR_IA_JETON" -d '{"capacite":"marche","valeu
 
 Chaque option a sa variable `NESTOR_IA_*` (`NESTOR_IA_CONFIG`, `NESTOR_IA_DONNEES`, `NESTOR_IA_ECOUTE`, `NESTOR_IA_BROKER`, `NESTOR_IA_HUB_ID`, `NESTOR_IA_DELAI_ACCUSE`, `NESTOR_IA_MQTT_UTILISATEUR`, `NESTOR_IA_MQTT_MOT_DE_PASSE`, `NESTOR_IA_DECONZ_URL`). La clé deCONZ ne se lit que dans `NESTOR_IA_DECONZ_CLE`, jamais en option de ligne de commande. `NESTOR_IA_DELAI_ACCUSE` : plus de 0 s et moins de 15 s ; à l'arrêt, le hub termine les commandes en cours pendant ce délai plus 3 s (`stop_grace_period` de la pile : 20 s). Le hub ne démarre un adaptateur que si un équipement déclaré utilise son protocole (AD-1) : avec [`config/`](../../config), deCONZ seul, sans broker MQTT.
 
-Retirer deCONZ (après son arrêt, OQ-9) : supprimer `internal/deconz/`, `internal/integration/deconz_test.go`, `tests/bruno/deconz/`, `tests/playwright/tests/deconz/`, les lignes `deconz` de `cmd/nestor-ia-hub` et `cmd/nestor-ia-sim`, le service `deconz` de la pile e2e et de l'étape de journaux de `.github/workflows/hub.yml`, la valeur `deconz` des `enum` `protocole` et les mentions de deCONZ dans `internal/api/openapi.yaml`, et les entrées `deconz` des YAML. `internal/deconz/isolation_test.go` vérifie, tests compris, qu'aucun autre paquet ni aucun autre fichier de `internal/integration` n'en dépend.
+Retirer deCONZ (après son arrêt, OQ-9) : supprimer `internal/deconz/`, `internal/integration/deconz_test.go`, `tests/bruno/deconz/`, `tests/playwright/tests/deconz/`, les lignes `deconz` de `cmd/nestor-ia-hub` et `cmd/nestor-ia-sim`, le service `deconz` de la pile e2e et de l'étape de journaux de `.github/workflows/hub.yml`, la valeur `deconz` des `enum` `protocole` et les mentions de deCONZ dans `internal/api/openapi.yaml`, et les entrées `deconz` des YAML, membres de groupes compris. `internal/deconz/isolation_test.go` vérifie, tests compris, qu'aucun autre paquet ni aucun autre fichier de `internal/integration` n'en dépend.
 
 Capacités, valeurs possibles et motifs d'erreur : voir [modele-donnees.md](../../docs/hub/modele-donnees.md) et [api.md](../../docs/hub/api.md#erreurs).
 
@@ -62,4 +64,4 @@ go test -race ./...          # unitaires + intégration en processus (broker MQT
 
 ## Hors périmètre de la story 1.1
 
-Registre des appareils, appairage, renouvellement, rejeu, révocation et TLS local (E05, ADR-0005) : en attendant, l'API locale est en HTTP sur le réseau de la maison et un jeton reste valable jusqu'à son expiration. Groupes (1.2, modèle déjà décrit), Freebox et alertes (1.3), supervision, `/topology`, pile et LQI (1.4).
+Registre des appareils, appairage, renouvellement, rejeu, révocation et TLS local (E05, ADR-0005) : en attendant, l'API locale est en HTTP sur le réseau de la maison et un jeton reste valable jusqu'à son expiration. Freebox et alertes (1.3), supervision, `/topology`, pile et LQI (1.4).

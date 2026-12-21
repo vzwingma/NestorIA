@@ -93,7 +93,7 @@ func TestInventaireReel(t *testing.T) {
 		}
 		parType[string(e.Type)]++
 	}
-	if parType["lumiere"] != 5 || parType["prise"] != 2 || parType["capteur_climat"] != 5 || parType["capteur_ouverture"] != 4 {
+	if parType["lumiere"] != 5 || parType["lumiere_switch"] != 2 || parType["capteur_climat"] != 5 || parType["capteur_ouverture"] != 4 {
 		t.Fatalf("répartition %v", parType)
 	}
 }

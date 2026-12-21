@@ -141,7 +141,7 @@ func hubIsole(t *testing.T, p api.Pilote, cheminJournal string) (*httptest.Serve
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = jl.Fermer() })
-	srv := &api.Serveur{Config: cfg, Equipements: cfg.Equipements, Pilote: p, Jetons: emetteur, Journal: jl, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	srv := &api.Serveur{Config: cfg, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: p, Jetons: emetteur, Journal: jl, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
 	return ts, jl
