@@ -22,7 +22,7 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet.
 | GET | `/api/v1/equipements` | Équipements avec état et disponibilité ; filtre `?pieceId=` | 200, 400, 401 |
 | GET | `/api/v1/equipements/hors-inventaire` | Équipements vus par une passerelle mais non déclarés | 200, 401 |
 | GET | `/api/v1/equipements/{id}` | Un équipement | 200, 401, 404 |
-| POST | `/api/v1/equipements/{id}/commandes` | Commander une capacité ; réponse = état confirmé | 200, 400, 401, 404, 409, 422, 503, 504 |
+| POST | `/api/v1/equipements/{id}/commandes` | Commander une capacité ; réponse = état confirmé | 200, 400, 401, 404, 409, 413, 422, 503, 504 |
 | GET | `/api/v1/configuration` | Fichiers YAML chargés et empreinte (écran technique) | 200, 401 |
 | GET | `/api/v1/journal` | Dernières entrées, plus récente d'abord ; `?limite=` 1 à 500 (50 par défaut) | 200, 400, 401 |
 | GET | `/api/v1/openapi.yaml` | Le contrat de cette version | 200, 401 |
@@ -65,15 +65,18 @@ Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `
 
 | Statut | `motif` | Cas |
 |---|---|---|
-| 400 | `requete_invalide` | corps illisible, capacité inconnue, paramètre hors bornes |
+| 400 | `requete_invalide` | corps illisible ou suivi d'autres données, capacité inconnue, paramètre hors bornes |
 | 401 | `non_authentifie` | jeton absent, expiré, `kid` inconnu, algorithme autre qu'EdDSA |
 | 404 | `introuvable` | équipement ou route inconnus |
+| 405 | `methode_non_prevue` | route existante, méthode non prévue ; l'en-tête `Allow` donne les méthodes admises |
 | 409 | `remplacee` | une commande plus récente a remplacé celle-ci |
+| 413 | `corps_trop_grand` | corps de plus de 4 096 octets |
 | 422 | `capacite_absente` | capacité absente ou en lecture seule |
 | 422 | `valeur_invalide` | valeur hors domaine |
 | 503 | `injoignable` | équipement hors ligne, broker ou flux deCONZ perdu |
 | 503 | `annulee` | le client a abandonné avant l'accusé |
-| 504 | `sans_accuse` | aucune confirmation en 2 s |
+| 503 | `journal_indisponible` | le journal ne peut pas être écrit ; commande non envoyée |
+| 504 | `sans_accuse` | aucune confirmation dans le délai (2 s par défaut) |
 
 ## Journal
 
