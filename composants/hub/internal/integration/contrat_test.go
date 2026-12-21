@@ -47,6 +47,8 @@ func TestRoutesEtOpenAPI(t *testing.T) {
 var (
 	reMethode = regexp.MustCompile(`(?m)^(get|post|put|patch|delete) \{`)
 	reURL     = regexp.MustCompile(`(?m)^\s+url: (\S+)`)
+	// reMethodeRefusee : requête qui attend un 405.
+	reMethodeRefusee = regexp.MustCompile(`(?m)^\s+res\.status: eq 405$`)
 )
 
 // E01-REQ-46 : chaque route de l'API locale a sa requête Bruno.
@@ -73,6 +75,9 @@ func TestBrunoParRoute(t *testing.T) {
 		url := strings.Replace(string(u[1]), "{{baseUrl}}", baseURL, 1)
 		req, _ := http.NewRequest(strings.ToUpper(string(m[1])), url, nil)
 		route, _, err := routeur.FindRoute(req)
+		if err != nil && reMethodeRefusee.Match(data) {
+			return nil // méthode non prévue, hors contrat par nature (E01-REQ-69)
+		}
 		if err != nil {
 			t.Errorf("%s : %s %s hors du document OpenAPI", chemin, req.Method, u[1])
 			return nil

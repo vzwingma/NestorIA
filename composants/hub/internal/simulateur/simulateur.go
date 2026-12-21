@@ -58,6 +58,7 @@ type Simulateur struct {
 	mu        sync.Mutex
 	appareils map[string]*appareil
 	arret     chan struct{}
+	arreter   sync.Once
 }
 
 func etatInitial(t modele.Type) map[string]any {
@@ -105,10 +106,13 @@ func Demarrer(broker string, equipements []Equipement, periode time.Duration, lo
 	return s, nil
 }
 
-// Arreter déconnecte le simulateur.
+// Arreter déconnecte le simulateur ; un second appel est sans effet
+// (E01-REQ-75).
 func (s *Simulateur) Arreter() {
-	close(s.arret)
-	s.client.Disconnect(250)
+	s.arreter.Do(func() {
+		close(s.arret)
+		s.client.Disconnect(250)
+	})
 }
 
 func (s *Simulateur) auDemarrage(c mqtt.Client) {

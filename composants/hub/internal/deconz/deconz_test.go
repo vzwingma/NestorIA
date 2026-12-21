@@ -285,14 +285,14 @@ func TestMisAJourNeReculePas(t *testing.T) {
 	a, _ := demarrer(t, time.Second)
 	avant := a.Etat(climat.ID).MisAJour
 	a.mu.Lock()
-	a.appliquer(climat.ID, genreCapteurs, map[string]any{"temperature": 1900.0}, avant.Add(-time.Hour))
+	a.appliquer(climat.ID, genreCapteurs, map[string]any{"temperature": 1900.0}, avant.Add(-time.Hour), avant)
 	a.mu.Unlock()
 	if i := a.Etat(climat.ID); !i.MisAJour.Equal(avant) || i.Etat[modele.Temperature] != 19.0 {
 		t.Fatalf("misAJour %v (avant %v), état %v", i.MisAJour, avant, i.Etat)
 	}
 	plusTard := avant.Add(time.Hour)
 	a.mu.Lock()
-	a.appliquer(climat.ID, genreCapteurs, map[string]any{"temperature": 2000.0}, plusTard)
+	a.appliquer(climat.ID, genreCapteurs, map[string]any{"temperature": 2000.0}, plusTard, plusTard)
 	a.mu.Unlock()
 	if i := a.Etat(climat.ID); !i.MisAJour.Equal(plusTard) {
 		t.Fatalf("misAJour %v, attendu %v", i.MisAJour, plusTard)

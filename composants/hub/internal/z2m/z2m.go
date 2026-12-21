@@ -45,18 +45,30 @@ func ValiderAdresse(nom string) error {
 	return nil
 }
 
+// delaiAbonnement : attente de la confirmation du broker, puis d'un nouvel
+// essai s'il a refusé (E01-REQ-60, AD-12).
+const delaiAbonnement = 5 * time.Second
+
+// refusAbonnement : code du broker pour un sujet refusé (MQTT 3.1.1, SUBACK).
+const refusAbonnement = 0x80
+
 type attente struct {
+	depuis   time.Time // début de l'envoi : un état reçu avant ne confirme rien (AD-13)
 	capacite modele.Capacite
 	valeur   any
 	fin      chan modele.Etat
 	remplace chan struct{}
+	coupe    chan struct{} // fermé quand le broker est perdu (ErrInjoignable)
 }
 
 // Adaptateur relie les équipements Zigbee2MQTT déclarés au broker MQTT.
 type Adaptateur struct {
-	client      mqtt.Client
-	delaiAccuse time.Duration
-	log         *slog.Logger
+	client          mqtt.Client
+	delaiAccuse     time.Duration
+	delaiAbonnement time.Duration
+	log             *slog.Logger
+	ferme           chan struct{}
+	fermer          sync.Once
 
 	mu         sync.Mutex
 	equipement map[string]modele.Equipement // par id
@@ -65,6 +77,8 @@ type Adaptateur struct {
 	dispo      map[string]modele.Disponibilite
 	misAJour   map[string]time.Time
 	attentes   map[string][]*attente
+	connecte   bool // liaison ouverte et abonnement confirmé (AD-12)
+	session    int  // change à chaque connexion et à chaque perte du broker
 }
 
 // Options de connexion.
@@ -81,22 +95,7 @@ func Nouveau(opts Options, equipements []modele.Equipement, log *slog.Logger) (*
 	if opts.DelaiAccuse <= 0 {
 		opts.DelaiAccuse = 2 * time.Second
 	}
-	a := &Adaptateur{
-		delaiAccuse: opts.DelaiAccuse,
-		log:         log,
-		equipement:  map[string]modele.Equipement{},
-		parAdresse:  map[string]string{},
-		etats:       map[string]modele.Etat{},
-		dispo:       map[string]modele.Disponibilite{},
-		misAJour:    map[string]time.Time{},
-		attentes:    map[string][]*attente{},
-	}
-	for _, e := range equipements {
-		a.equipement[e.ID] = e
-		a.parAdresse[e.Adresse] = e.ID
-		a.etats[e.ID] = modele.Etat{}
-		a.dispo[e.ID] = modele.Inconnue
-	}
+	a := nouvelAdaptateur(opts.DelaiAccuse, equipements, log)
 	co := mqtt.NewClientOptions().
 		AddBroker(opts.Broker).
 		SetClientID(opts.ClientID).
@@ -109,7 +108,7 @@ func Nouveau(opts Options, equipements []modele.Equipement, log *slog.Logger) (*
 		SetOnConnectHandler(func(c mqtt.Client) { a.abonner(c) }).
 		SetConnectionLostHandler(func(_ mqtt.Client, err error) {
 			log.Warn("connexion MQTT perdue : équipements injoignables jusqu'à la reconnexion", "erreur", err)
-			a.toutInjoignable()
+			a.perdre()
 		})
 	a.client = mqtt.NewClient(co)
 	tok := a.client.Connect()
@@ -122,22 +121,142 @@ func Nouveau(opts Options, equipements []modele.Equipement, log *slog.Logger) (*
 	return a, nil
 }
 
-// Fermer coupe la connexion au broker.
-func (a *Adaptateur) Fermer() { a.client.Disconnect(250) }
+func nouvelAdaptateur(delaiAccuse time.Duration, equipements []modele.Equipement, log *slog.Logger) *Adaptateur {
+	a := &Adaptateur{
+		delaiAccuse:     delaiAccuse,
+		delaiAbonnement: delaiAbonnement,
+		log:             log,
+		ferme:           make(chan struct{}),
+		equipement:      map[string]modele.Equipement{},
+		parAdresse:      map[string]string{},
+		etats:           map[string]modele.Etat{},
+		dispo:           map[string]modele.Disponibilite{},
+		misAJour:        map[string]time.Time{},
+		attentes:        map[string][]*attente{},
+	}
+	for _, e := range equipements {
+		a.equipement[e.ID] = e
+		a.parAdresse[e.Adresse] = e.ID
+		a.etats[e.ID] = modele.Etat{}
+		a.dispo[e.ID] = modele.Inconnue
+	}
+	return a
+}
 
+// Fermer coupe la connexion au broker.
+func (a *Adaptateur) Fermer() {
+	a.fermer.Do(func() {
+		close(a.ferme)
+		a.client.Disconnect(250)
+	})
+}
+
+// abonner s'abonne aux équipements à chaque connexion. Tant que le broker n'a
+// pas confirmé, les équipements restent injoignables et l'abonnement est
+// retenté : sans lui, le hub n'entendrait plus rien (AD-12).
 func (a *Adaptateur) abonner(c mqtt.Client) {
+	session := a.ouvrirSession()
 	filtres := map[string]byte{}
 	for adr := range a.parAdresse {
 		filtres[Racine+"/"+adr] = 0
 		filtres[Racine+"/"+adr+"/availability"] = 0
 	}
-	if tok := c.SubscribeMultiple(filtres, a.recevoir); tok.WaitTimeout(5*time.Second) && tok.Error() != nil {
-		a.log.Error("abonnement MQTT impossible", "erreur", tok.Error())
+	for {
+		essai := time.NewTimer(a.delaiAbonnement)
+		err := attendreAbonnement(c.SubscribeMultiple(filtres, a.recevoir), a.delaiAbonnement)
+		if err == nil {
+			essai.Stop()
+			if a.confirmer(session) {
+				a.log.Info("connecté au broker MQTT", "equipements", len(a.parAdresse))
+			}
+			return
+		}
+		a.log.Error("abonnement MQTT non confirmé : équipements injoignables, nouvel essai", "erreur", err)
+		select {
+		case <-essai.C:
+		case <-a.ferme:
+			essai.Stop()
+			return
+		}
+		if !a.enCours(session) {
+			return // broker perdu : la reconnexion relance l'abonnement
+		}
 	}
-	a.log.Info("connecté au broker MQTT", "equipements", len(a.parAdresse))
+}
+
+func attendreAbonnement(tok mqtt.Token, delai time.Duration) error {
+	if !tok.WaitTimeout(delai) {
+		return fmt.Errorf("aucune confirmation du broker en %v", delai)
+	}
+	if err := tok.Error(); err != nil {
+		return err
+	}
+	if abo, ok := tok.(interface{ Result() map[string]byte }); ok {
+		for sujet, code := range abo.Result() {
+			if code == refusAbonnement {
+				return fmt.Errorf("sujet %s refusé par le broker", sujet)
+			}
+		}
+	}
+	return nil
+}
+
+// ouvrirSession oublie les disponibilités d'avant la coupure : chacune reprend
+// au premier message reçu (E01-REQ-58).
+func (a *Adaptateur) ouvrirSession() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.session++
+	a.connecte = false
+	for id := range a.dispo {
+		a.dispo[id] = modele.Inconnue
+	}
+	return a.session
+}
+
+// confirmer rend les équipements joignables si la connexion est toujours celle
+// de l'abonnement.
+func (a *Adaptateur) confirmer(session int) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.session != session {
+		return false
+	}
+	a.connecte = true
+	return true
+}
+
+func (a *Adaptateur) enCours(session int) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.session == session
+}
+
+// perdre marque la perte du broker et libère les commandes en attente d'accusé :
+// elles ne le recevront plus (503 injoignable, comme deCONZ).
+func (a *Adaptateur) perdre() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.session++
+	a.connecte = false
+	for id, l := range a.attentes {
+		for _, at := range l {
+			close(at.coupe)
+		}
+		delete(a.attentes, id)
+	}
+}
+
+// disponibilite d'un équipement. Appelé sous a.mu.
+func (a *Adaptateur) disponibilite(id string) modele.Disponibilite {
+	if !a.connecte {
+		return modele.Injoignable
+	}
+	return a.dispo[id]
 }
 
 func (a *Adaptateur) recevoir(_ mqtt.Client, m mqtt.Message) {
+	recu := time.Now()
 	sujet := strings.TrimPrefix(m.Topic(), Racine+"/")
 	if adr, ok := strings.CutSuffix(sujet, "/availability"); ok {
 		if id, ok := a.parAdresse[adr]; ok {
@@ -154,7 +273,7 @@ func (a *Adaptateur) recevoir(_ mqtt.Client, m mqtt.Message) {
 		a.log.Warn("message Zigbee2MQTT illisible", "sujet", m.Topic(), "erreur", err)
 		return
 	}
-	a.majEtat(id, brut)
+	a.majEtat(id, brut, recu, m.Retained())
 }
 
 func lireDispo(p []byte) modele.Disponibilite {
@@ -174,30 +293,22 @@ func lireDispo(p []byte) modele.Disponibilite {
 	return modele.Inconnue
 }
 
-// toutInjoignable marque chaque équipement injoignable (broker perdu) ; les
-// messages de disponibilité retenus les rétablissent à la reconnexion.
-func (a *Adaptateur) toutInjoignable() {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	for id := range a.dispo {
-		a.dispo[id] = modele.Injoignable
-	}
-}
-
 func (a *Adaptateur) majDispo(id string, d modele.Disponibilite) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.dispo[id] = d
 }
 
-func (a *Adaptateur) majEtat(id string, brut map[string]any) {
+// majEtat fusionne un état reçu et libère les commandes qu'il confirme : celles
+// envoyées avant sa réception recu, jamais par un message retenu (AD-13).
+func (a *Adaptateur) majEtat(id string, brut map[string]any, recu time.Time, retenu bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	eq := a.equipement[id]
-	recu := DepuisZ2M(eq, brut)
-	a.misAJour[id] = time.Now()
+	valeurs := DepuisZ2M(eq, brut)
+	a.misAJour[id] = recu
 	etat := a.etats[id]
-	for c, v := range recu {
+	for c, v := range valeurs {
 		etat[c] = v
 	}
 	// Un message d'état prouve que l'équipement répond.
@@ -206,7 +317,7 @@ func (a *Adaptateur) majEtat(id string, brut map[string]any) {
 	}
 	restantes := a.attentes[id][:0]
 	for _, at := range a.attentes[id] {
-		if v, ok := recu[at.capacite]; ok && modele.MemeValeur(at.valeur, v) {
+		if v, ok := valeurs[at.capacite]; ok && !retenu && !recu.Before(at.depuis) && modele.MemeValeur(at.valeur, v) {
 			at.fin <- copie(etat)
 			continue
 		}
@@ -232,7 +343,7 @@ func (a *Adaptateur) HorsInventaire() []modele.Inconnu { return nil }
 func (a *Adaptateur) Etat(id string) modele.Instantane {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return modele.Instantane{Etat: copie(a.etats[id]), Disponibilite: a.dispo[id], MisAJour: a.misAJour[id]}
+	return modele.Instantane{Etat: copie(a.etats[id]), Disponibilite: a.disponibilite(id), MisAJour: a.misAJour[id]}
 }
 
 // Commander envoie la commande et attend l'état confirmé par l'équipement.
@@ -244,7 +355,8 @@ func (a *Adaptateur) Commander(ctx context.Context, id string, c modele.Capacite
 		a.mu.Unlock()
 		return nil, fmt.Errorf("équipement %q inconnu", id)
 	}
-	if a.dispo[id] == modele.Injoignable {
+	// Pendant une reconnexion, la bibliothèque abandonne un message sans erreur.
+	if a.disponibilite(id) == modele.Injoignable || !a.client.IsConnectionOpen() {
 		a.mu.Unlock()
 		return nil, ErrInjoignable
 	}
@@ -258,7 +370,10 @@ func (a *Adaptateur) Commander(ctx context.Context, id string, c modele.Capacite
 	for _, ancienne := range a.attentes[id] {
 		close(ancienne.remplace)
 	}
-	at := &attente{capacite: capAccuse, valeur: valAccuse, fin: make(chan modele.Etat, 1), remplace: make(chan struct{})}
+	at := &attente{
+		depuis: time.Now(), capacite: capAccuse, valeur: valAccuse,
+		fin: make(chan modele.Etat, 1), remplace: make(chan struct{}), coupe: make(chan struct{}),
+	}
 	a.attentes[id] = []*attente{at}
 	a.mu.Unlock()
 
@@ -279,6 +394,8 @@ func (a *Adaptateur) Commander(ctx context.Context, id string, c modele.Capacite
 		return etat, nil
 	case <-at.remplace:
 		return nil, ErrRemplacee
+	case <-at.coupe:
+		return nil, ErrInjoignable
 	case <-minuterie.C:
 		return nil, ErrSansAccuse
 	case <-ctx.Done():
