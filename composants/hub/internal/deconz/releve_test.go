@@ -1,0 +1,141 @@
+package deconz
+
+import (
+	"io"
+	"log/slog"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strconv"
+	"testing"
+	"time"
+
+	"github.com/coder/websocket"
+
+	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
+)
+
+// Relevé réel de la passerelle du Pi (deCONZ 2.33.2, API 1.16.0) du
+// 2026-12-21 : réponses de GET /lights et GET /sensors (testdata/) et
+// événements du flux WebSocket, recopiés tels quels. Ce test cale
+// l'adaptateur sur le vrai format, en plus du faux deCONZ écrit d'après la doc.
+var evenementsReels = []string{
+	`{"e":"changed","id":"40","r":"sensors","state":{"lastupdated":"2026-12-21T16:15:56.745","temperature":2073},"t":"event","uniqueid":"00:15:8d:00:8c:7a:7a:c1-01-0402"}`,
+	`{"e":"changed","id":"41","r":"sensors","state":{"humidity":4691,"lastupdated":"2026-12-21T16:15:56.761"},"t":"event","uniqueid":"00:15:8d:00:8c:7a:7a:c1-01-0405"}`,
+	`{"e":"changed","id":"42","r":"sensors","state":{"lastupdated":"2026-12-21T16:15:56.776","pressure":1005},"t":"event","uniqueid":"00:15:8d:00:8c:7a:7a:c1-01-0403"}`,
+	`{"attr":{"lastseen":"2026-12-21T16:18Z"},"e":"changed","id":"7","r":"lights","t":"event","uniqueid":"54:ef:44:10:00:21:2e:b6-01"}`,
+}
+
+// passerelleReelle sert le relevé et pousse les événements dans le flux.
+func passerelleReelle(t *testing.T) (*httptest.Server, chan<- string) {
+	t.Helper()
+	lights, err := os.ReadFile("testdata/releve-lights.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sensors, err := os.ReadFile("testdata/releve-sensors.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	flux := make(chan string, len(evenementsReels))
+	var port int
+	ts := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/":
+			conn, err := websocket.Accept(w, r, nil)
+			if err != nil {
+				return
+			}
+			defer conn.CloseNow()
+			ctx := conn.CloseRead(r.Context())
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case ev := <-flux:
+					if conn.Write(ctx, websocket.MessageText, []byte(ev)) != nil {
+						return
+					}
+				}
+			}
+		case "/api/" + cleTest + "/config":
+			_, _ = io.WriteString(w, `{"apiversion":"1.16.0","swversion":"2.33.2","websocketport":`+strconv.Itoa(port)+`}`)
+		case "/api/" + cleTest + "/lights":
+			_, _ = w.Write(lights)
+		case "/api/" + cleTest + "/sensors":
+			_, _ = w.Write(sensors)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	ts.Start()
+	port = ts.Listener.Addr().(*net.TCPAddr).Port
+	t.Cleanup(ts.Close)
+	return ts, flux
+}
+
+// E01-REQ-35, E01-REQ-39, E01-REQ-51, E01-REQ-52 : les 16 équipements de
+// config/ se rattachent au relevé réel ; seul le bouton de la veilleuse est
+// hors inventaire ; joignabilité, mesures et événements réels sont lus.
+func TestReleveReel(t *testing.T) {
+	config.EnregistrerProtocole(config.Protocole{Nom: Protocole, CleAdresse: CleAdresse, Valider: ValiderAdresse})
+	cfg, err := config.Charger("../../../../config")
+	if err != nil {
+		t.Fatal(err)
+	}
+	parNom := map[string]string{}
+	for _, e := range cfg.Equipements {
+		parNom[e.Nom] = e.ID
+	}
+	ts, flux := passerelleReelle(t)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	a, err := Nouveau(Options{URL: ts.URL, Cle: cleTest, DelaiAccuse: time.Second}, cfg.Equipements, log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(a.Fermer)
+	salon := parNom["Temp+H Salon"]
+	attendre(t, func() bool { return a.Etat(salon).Disponibilite == modele.Disponible }, "lecture du relevé")
+
+	injoignables := map[string]bool{"Lumière Cuisine": true, "Lumière Nous": true, "Temp+H Chambre Bébé": true}
+	for _, e := range cfg.Equipements {
+		attendu := modele.Disponible
+		if injoignables[e.Nom] {
+			attendu = modele.Injoignable
+		}
+		if d := a.Etat(e.ID).Disponibilite; d != attendu {
+			t.Errorf("%s : %s, attendu %s", e.Nom, d, attendu)
+		}
+	}
+	h := a.HorsInventaire()
+	if len(h) != 1 || h[0].UniqueID != "00:15:8d:00:07:b7:f6:fc-01" {
+		t.Fatalf("seul le bouton de la veilleuse est hors inventaire : %+v", h)
+	}
+	if m := a.Etat(salon).Etat; m[modele.Temperature] != 20.13 || m[modele.Humidite] != 51.07 || len(m) != 2 {
+		t.Fatalf("mesure Salon %v", m)
+	}
+	if e := a.Etat(parNom["Prise Veilleuse Bébé"]).Etat; e[modele.Marche] != false {
+		t.Fatalf("veilleuse %v", e)
+	}
+	if e := a.Etat(parNom["Balcon G"]).Etat; e[modele.Ouvert] != true {
+		t.Fatalf("Balcon G %v", e)
+	}
+	if e := a.Etat(parNom["Lumière Salon"]).Etat; e[modele.Marche] != false || e[modele.Niveau] != 100 {
+		t.Fatalf("Lumière Salon %v", e)
+	}
+
+	for _, ev := range evenementsReels {
+		flux <- ev
+	}
+	nous := parNom["Temp+H Chambre Nous"]
+	attendre(t, func() bool {
+		m := a.Etat(nous).Etat
+		return m[modele.Temperature] == 20.73 && m[modele.Humidite] == 46.91
+	}, "événements réels de la Chambre Nous")
+	if d := a.Etat(parNom["Prise Veilleuse Bébé"]).Disponibilite; d != modele.Disponible {
+		t.Fatalf("événement attr : veilleuse %s", d)
+	}
+}
