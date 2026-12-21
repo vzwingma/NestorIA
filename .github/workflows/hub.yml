@@ -226,9 +226,15 @@ jobs:
           cosign sign --yes "$HUB"
           cosign sign --yes "$SIM"
           ID="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/hub.yml@refs/heads/main"
+          # Docker Hub ne sert pas toujours aussitôt la signature qu'il vient
+          # de recevoir : la vérification est retentée, et reste bloquante.
           for img in "$HUB" "$SIM"; do
-            cosign verify "$img" --certificate-identity "$ID" \
-              --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+            for essai in 1 2 3 4 5 6; do
+              cosign verify "$img" --certificate-identity "$ID" \
+                --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null && break
+              if [ "$essai" = 6 ]; then exit 1; fi
+              sleep $((essai * 5))
+            done
           done
       # Portainer suit la branche deploy (et non main, protégée par le check
       # Sonar) : deploy = dernier main + les empreintes des images signées.
