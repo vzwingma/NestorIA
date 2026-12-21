@@ -1,0 +1,249 @@
+package main
+
+// Freebox, présence, alertes et conservation des états (story 3, AD-23 à AD-31).
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net"
+	"os"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/etats"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/freebox"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/horloge"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/pilotage"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/presence"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/secrets"
+)
+
+const fichierEtats = "etats.json"
+
+// periodeEtats : les états des équipements sont écrits au plus une fois par
+// minute, pour ménager la carte du Pi (AD-27).
+const periodeEtats = time.Minute
+
+type reglagesFreebox struct {
+	client     *freebox.Client
+	cle        secrets.Cle
+	telephones []string
+}
+
+// configurerFreebox lit les variables de la story 3 : absentes, elles
+// n'empêchent pas de démarrer ; illisibles, elles sont refusées en les nommant.
+func configurerFreebox(o *options) (reglagesFreebox, error) {
+	var r reglagesFreebox
+	var err error
+	if r.client, err = freebox.Nouveau(o.freeboxURL); err != nil {
+		return r, fmt.Errorf("NESTOR_IA_FREEBOX_URL (--freebox-url) : %w", err)
+	}
+	if r.cle, err = secrets.Lire(os.Getenv("NESTOR_IA_CHIFFREMENT_CLE")); err != nil {
+		return r, fmt.Errorf("NESTOR_IA_CHIFFREMENT_CLE : %w", err)
+	}
+	r.telephones, err = lireTelephones(os.Getenv("NESTOR_IA_TELEPHONES"))
+	return r, err
+}
+
+// lireTelephones normalise la liste d'adresses ; l'erreur ne cite pas la
+// valeur (AD-25).
+func lireTelephones(s string) ([]string, error) {
+	var out []string
+	for i, t := range strings.Split(s, ",") {
+		t = strings.TrimSpace(t)
+		if t == "" {
+			continue
+		}
+		mac, err := net.ParseMAC(t)
+		if err != nil || len(mac) != 6 {
+			return nil, fmt.Errorf("NESTOR_IA_TELEPHONES : adresse n°%d invalide (forme aa:bb:cc:dd:ee:ff, séparées par des virgules)", i+1)
+		}
+		if a := mac.String(); !slices.Contains(out, a) {
+			out = append(out, a)
+		}
+	}
+	return out, nil
+}
+
+// etatsConserves renvoie les derniers états connus, limités aux capacités
+// encore déclarées.
+func etatsConserves(depot *etats.Depot, equipements []modele.Equipement) map[string]modele.Instantane {
+	out := map[string]modele.Instantane{}
+	depot.Lire(func(c *etats.Contenu) {
+		for _, e := range equipements {
+			conserve, ok := c.Equipements[e.ID]
+			if !ok {
+				continue
+			}
+			etat := modele.Etat{}
+			for capa, v := range conserve.Etat {
+				if slices.Contains(e.Capacites, capa) {
+					etat[capa] = v
+				}
+			}
+			out[e.ID] = modele.Instantane{Etat: etat, MisAJour: conserve.MisAJour}
+		}
+	})
+	return out
+}
+
+// enregistrerEtats écrit les états des équipements s'ils ont changé.
+func enregistrerEtats(depot *etats.Depot, equipements []modele.Equipement, pilote *pilotage.Multi) {
+	nouveaux := map[string]etats.Equipement{}
+	change := false
+	depot.Lire(func(c *etats.Contenu) {
+		for _, e := range equipements {
+			i := pilote.Etat(e.ID)
+			ancien, connu := c.Equipements[e.ID]
+			if len(i.Etat) == 0 {
+				continue
+			}
+			if !connu || !i.MisAJour.Equal(ancien.MisAJour) || !reflect.DeepEqual(i.Etat, ancien.Etat) {
+				nouveaux[e.ID], change = etats.Equipement{Etat: i.Etat, MisAJour: i.MisAJour}, true
+			}
+		}
+	})
+	if !change {
+		return
+	}
+	depot.Modifier(func(c *etats.Contenu) {
+		for id, e := range nouveaux {
+			c.Equipements[id] = e
+		}
+	})
+}
+
+// demarrerSurveillance lance la Freebox, la présence, l'horloge et
+// l'enregistrement des états ; arreter les attend et écrit les derniers états.
+func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, fbx reglagesFreebox, depot *etats.Depot, pilote *pilotage.Multi, log *slog.Logger) (*presence.Moniteur, *alertes.Registre, func()) {
+	var conservees []alertes.Alerte
+	depot.Lire(func(c *etats.Contenu) { conservees = slices.Clone(c.Alertes) })
+	registre := alertes.Nouveau(conservees)
+	registre.AChaqueChangement(func() {
+		depot.Modifier(func(c *etats.Contenu) { c.Alertes = registre.Conserver() })
+	})
+	if len(fbx.telephones) == 0 {
+		log.Warn("aucun téléphone déclaré (NESTOR_IA_TELEPHONES) : présence inconnue")
+	}
+	if fbx.cle == nil {
+		log.Warn("NESTOR_IA_CHIFFREMENT_CLE absente : la Freebox ne peut pas être lue")
+	}
+	maison := presence.Nouveau(presence.Options{
+		Source:     &freebox.Acces{Client: fbx.client, Cle: fbx.cle, Chemin: filepath.Join(o.donnees, freebox.FichierJeton)},
+		Telephones: fbx.telephones, Mesures: cfg.Mesures, Alertes: registre, Depot: depot, Log: log,
+	})
+	ctx, annuler := context.WithCancel(ctx)
+	var wg sync.WaitGroup
+	lancer := func(f func()) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			f()
+		}()
+	}
+	lancer(func() { maison.Surveiller(ctx) })
+	lancer(func() {
+		horloge.Surveiller(ctx, registre, horloge.Synchronisee, horloge.Attente, horloge.Periode, log)
+	})
+	lancer(func() {
+		t := time.NewTicker(periodeEtats)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				enregistrerEtats(depot, cfg.Equipements, pilote)
+			}
+		}
+	})
+	return maison, registre, func() {
+		annuler()
+		wg.Wait()
+		enregistrerEtats(depot, cfg.Equipements, pilote)
+		c, fin := context.WithTimeout(context.Background(), 2*time.Second)
+		defer fin()
+		fbx.client.Fermer(c)
+	}
+}
+
+// preparerFreebox lit les options communes aux commandes « freebox ».
+func preparerFreebox(nom string, args []string, erreurs io.Writer) (*options, reglagesFreebox, error) {
+	fs, o := drapeaux(nom, erreurs)
+	if err := fs.Parse(args); err != nil {
+		return nil, reglagesFreebox{}, err
+	}
+	r, err := configurerFreebox(o)
+	if err == nil && r.cle == nil {
+		err = errors.New("NESTOR_IA_CHIFFREMENT_CLE absente : produisez-la avec « nestor-ia-hub chiffrement generer » et ajoutez-la à la pile")
+	}
+	return o, r, err
+}
+
+// attenteAutorisation entre deux lectures de l'état de la demande.
+var attenteAutorisation = 2 * time.Second
+
+func autoriserFreebox(args []string, sortie, erreurs io.Writer) error {
+	o, r, err := preparerFreebox("freebox autoriser", args, erreurs)
+	if err != nil {
+		return err
+	}
+	ctx, fin := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer fin()
+	jeton, suivi, err := r.client.DemanderAutorisation(ctx, version, o.hubID)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintln(sortie, "Validez la demande « NestorIA » sur l'écran de la Freebox…")
+	for {
+		statut, err := r.client.StatutAutorisation(ctx, suivi)
+		if err != nil {
+			return err
+		}
+		switch statut {
+		case "granted":
+			if err := r.cle.Ecrire(filepath.Join(o.donnees, freebox.FichierJeton), []byte(jeton)); err != nil {
+				return err
+			}
+			fmt.Fprintln(sortie, "Autorisé. Dans Freebox OS, retirez ensuite toutes les permissions de l'application NestorIA.")
+			return nil
+		case "pending":
+		default:
+			return fmt.Errorf("autorisation refusée ou expirée (%s)", statut)
+		}
+		select {
+		case <-ctx.Done():
+			return errors.New("autorisation non validée à temps")
+		case <-time.After(attenteAutorisation):
+		}
+	}
+}
+
+func listerAppareils(args []string, sortie, erreurs io.Writer) error {
+	o, r, err := preparerFreebox("freebox appareils", args, erreurs)
+	if err != nil {
+		return err
+	}
+	acces := &freebox.Acces{Client: r.client, Cle: r.cle, Chemin: filepath.Join(o.donnees, freebox.FichierJeton)}
+	ctx, fin := context.WithTimeout(context.Background(), 30*time.Second)
+	defer fin()
+	releve, err := acces.Lire(ctx)
+	if err != nil {
+		return err
+	}
+	defer r.client.Fermer(ctx)
+	for _, s := range releve.Stations {
+		fmt.Fprintf(sortie, "%s\t%s\n", strings.ToLower(s.MAC), s.Nom)
+	}
+	return nil
+}

@@ -47,6 +47,34 @@
         { "name": "groupeId", "type": "uuid", "key": "fk", "references": "groupe.id" },
         { "name": "membreId", "type": "uuid" }
       ]
+    },
+    {
+      "id": "mesure", "label": "mesure", "tag": "mesures.yaml", "row": 3, "col": 0,
+      "attributes": [
+        { "name": "cle", "type": "enum", "key": "pk" },
+        { "name": "nom", "type": "texte(64)" },
+        { "name": "nomFreebox", "type": "texte", "key": "uk" }
+      ]
+    },
+    {
+      "id": "alerte", "label": "alerte", "tag": "etats.json", "row": 2, "col": 0, "width": 270,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "type", "type": "enum" },
+        { "name": "cible", "type": "mesure.cle?" },
+        { "name": "etat", "type": "enum" },
+        { "name": "message", "type": "texte" },
+        { "name": "ouverteLe", "type": "date" },
+        { "name": "resolueLe", "type": "date?" }
+      ]
+    },
+    {
+      "id": "statut", "label": "statut", "tag": "etats.json", "row": 2, "col": 1,
+      "attributes": [
+        { "name": "cle", "type": "enum", "key": "pk" },
+        { "name": "valeur", "type": "enum" },
+        { "name": "depuis", "type": "date?" }
+      ]
     }
   ],
   "relationships": [
