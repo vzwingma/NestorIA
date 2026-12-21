@@ -24,3 +24,15 @@ docs/graphify/.graphify_uncached.txt
 docs/graphify/cache/
 docs/graphify/.graphify_*
 docs/graphify/????-??-??/
+
+# Archify : seuls les JSON utiles aux agents sont versionnés (candidate.json, analysis/module-graph|findings|overview.json)
+docs/.archify/**/*.html
+docs/.archify/**/*.finalize*.json
+docs/.archify/**/*.browser-check.json
+docs/.archify/**/*.delivery.json
+docs/.archify/**/review-*/
+docs/.archify/**/analysis/raw-facts.json
+docs/.archify/**/analysis/review.json
+docs/.archify/**/analysis/verification-owner.json
+docs/.archify/**/analysis/view-context.json
+docs/.archify/analyse-code.config.json

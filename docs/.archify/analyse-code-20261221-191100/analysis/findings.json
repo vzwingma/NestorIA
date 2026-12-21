@@ -1,0 +1,617 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "264243656d60a7821ecb7fde4c5f925b6deaef38",
+    "sourceKind": "working-tree",
+    "root": "composants/hub",
+    "url": "https://github.com/vzwingma/NestorIA.git",
+    "language": "go",
+    "adapter": "go-parser@1.26.12",
+    "adapterRevision": 7,
+    "snapshotId": "653a83ef985616d6a7cbd87368d977a8c573237e7c2cf34f075da0d36e5c5879"
+  },
+  "rules": [
+    "coupling/import-cycle",
+    "coupling/cycle",
+    "coupling/hub",
+    "coupling/concentration",
+    "coupling/internal-leak",
+    "complexity/function"
+  ],
+  "summary": {
+    "errors": 0,
+    "warnings": 0,
+    "info": 7,
+    "suppressed": 0
+  },
+  "analysis": {
+    "analyzer": {
+      "name": "@archify/code-analysis",
+      "version": "0.1.0-dev.1"
+    },
+    "language": "go",
+    "adapter": "go-parser@1.26.12",
+    "adapterRevision": 7,
+    "configDigest": "6352ac7c60ad60d648d6bc7c05bf1960a6db7ad20370d972b422f9e8c9d446a2",
+    "ruleVersions": {
+      "complexity/function": 1,
+      "coupling/concentration": 1,
+      "coupling/cycle": 2,
+      "coupling/hub": 1,
+      "coupling/import-cycle": 3,
+      "coupling/internal-leak": 1
+    },
+    "goBuildScope": {
+      "goos": "windows",
+      "goarch": "amd64",
+      "cgo": false,
+      "tests": true,
+      "tags": [],
+      "releaseTags": [
+        "go1.1",
+        "go1.10",
+        "go1.11",
+        "go1.12",
+        "go1.13",
+        "go1.14",
+        "go1.15",
+        "go1.16",
+        "go1.17",
+        "go1.18",
+        "go1.19",
+        "go1.2",
+        "go1.20",
+        "go1.21",
+        "go1.22",
+        "go1.23",
+        "go1.24",
+        "go1.25",
+        "go1.26",
+        "go1.3",
+        "go1.4",
+        "go1.5",
+        "go1.6",
+        "go1.7",
+        "go1.8",
+        "go1.9"
+      ],
+      "toolTags": [
+        "amd64.v1",
+        "goexperiment.dwarf5",
+        "goexperiment.greenteagc",
+        "goexperiment.randomizedheapbase64",
+        "goexperiment.regabiargs",
+        "goexperiment.regabiwrappers"
+      ]
+    },
+    "coverage": {
+      "files": 17,
+      "excludedRoles": [
+        "generated",
+        "test"
+      ],
+      "parseErrors": []
+    }
+  },
+  "diagnostics": [
+    {
+      "id": "COMP-08be0d28bbac",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "Charger in internal/config/config.go has cyclomatic complexity 17 (76 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/config/config.go",
+        "function": "Charger",
+        "line": 127,
+        "endLine": 202
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 17,
+        "nesting": 2,
+        "deepestLine": 144,
+        "length": 76
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/config/config.go"
+        ],
+        "lines": [
+          127,
+          202
+        ],
+        "sha256": "fac741dfcc08219387e631b426e97687bce595e4493fd921850ade8eee0b0945"
+      }
+    },
+    {
+      "id": "COMP-3673ec99ae0a",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*Adaptateur.Commander in internal/deconz/deconz.go has cyclomatic complexity 16 (67 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/deconz/deconz.go",
+        "function": "*Adaptateur.Commander",
+        "line": 456,
+        "endLine": 522
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 16,
+        "nesting": 2,
+        "deepestLine": 490,
+        "length": 67
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/deconz/deconz.go"
+        ],
+        "lines": [
+          456,
+          522
+        ],
+        "sha256": "75b8611e84e86530ac5e0f145ad0ca2b1608e2ce2308f12dad16a2ba5f87fbba"
+      }
+    },
+    {
+      "id": "COMP-a5e25539c83a",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*Adaptateur.relire in internal/deconz/deconz.go has cyclomatic complexity 16 (64 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/deconz/deconz.go",
+        "function": "*Adaptateur.relire",
+        "line": 247,
+        "endLine": 310
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 16,
+        "nesting": 4,
+        "deepestLine": 279,
+        "length": 64
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/deconz/deconz.go"
+        ],
+        "lines": [
+          247,
+          310
+        ],
+        "sha256": "97a114077a7ba74c5cb18eca879568257c37ccefb566c914b3dd811f9d1ed249"
+      }
+    },
+    {
+      "id": "COMP-ff4297ef16db",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*Simulateur.appliquer in internal/simulateur/simulateur.go has cyclomatic complexity 16 (35 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/simulateur/simulateur.go",
+        "function": "*Simulateur.appliquer",
+        "line": 186,
+        "endLine": 220
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 16,
+        "nesting": 4,
+        "deepestLine": 194,
+        "length": 35
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/simulateur/simulateur.go"
+        ],
+        "lines": [
+          186,
+          220
+        ],
+        "sha256": "752c44fbf7aed5aa91f33c8a33bd945cbb2a826ce6635daaa4272ed880d97c0d"
+      }
+    },
+    {
+      "id": "COUP-6c416f363712",
+      "code": "coupling/concentration",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/modele: 8 of the other 11 modules depend on it directly or through other modules (73%). It depends on no other module, the usual shape of a shared kernel: keep it small and stable.",
+      "subject": {
+        "module": "github-com-vzwingma-nestoria-composants-hub-internal-modele"
+      },
+      "evidence": {
+        "reasons": [
+          "reach"
+        ],
+        "reach": {
+          "dependents": 8,
+          "direct": 7,
+          "dependencies": 0,
+          "modules": 11,
+          "share": 0.73,
+          "sample": [
+            "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+            "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim",
+            "github-com-vzwingma-nestoria-composants-hub-internal-api",
+            "github-com-vzwingma-nestoria-composants-hub-internal-config",
+            "github-com-vzwingma-nestoria-composants-hub-internal-deconz",
+            "github-com-vzwingma-nestoria-composants-hub-internal-pilotage",
+            "github-com-vzwingma-nestoria-composants-hub-internal-simulateur",
+            "github-com-vzwingma-nestoria-composants-hub-internal-z2m"
+          ]
+        },
+        "threshold": {
+          "reachShare": 0.5,
+          "sizeShare": 0.4,
+          "minModules": 6
+        }
+      },
+      "supportedFixes": [
+        "keep what dependents use small and stable: every change to it has to be checked against all of them",
+        "check whether most dependents need everything in it; a part only one or two modules use can live next to them",
+        "if this concentration is intended (a shared kernel, one cohesive responsibility), accept the finding with that reason"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/modele/modele.go",
+          "internal/modele/pilotage.go",
+          "internal/modele/valeur.go"
+        ],
+        "sha256": "39dd2cd1d1f681dd6aa2c8928b1363c172fb702708966d733bd2cbb6af075598"
+      }
+    },
+    {
+      "id": "COUP-bbb65f6d901f",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/deconz has no entry file: 2 modules import 3 of its 3 files directly (6 imports).",
+      "subject": {
+        "module": "github-com-vzwingma-nestoria-composants-hub-internal-deconz"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/deconz/client.go",
+          "internal/deconz/conversion.go",
+          "internal/deconz/deconz.go"
+        ],
+        "moduleFiles": 3,
+        "consumers": [
+          "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+          "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim"
+        ],
+        "viaEntry": 0,
+        "totalImports": 6,
+        "files": [
+          "cmd/nestor-ia-hub/main.go",
+          "cmd/nestor-ia-sim/main.go"
+        ],
+        "imports": [
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 32,
+            "to": "internal/deconz/client.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 32,
+            "to": "internal/deconz/conversion.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 32,
+            "to": "internal/deconz/deconz.go"
+          },
+          {
+            "file": "cmd/nestor-ia-sim/main.go",
+            "line": 28,
+            "to": "internal/deconz/client.go"
+          },
+          {
+            "file": "cmd/nestor-ia-sim/main.go",
+            "line": 28,
+            "to": "internal/deconz/conversion.go"
+          },
+          {
+            "file": "cmd/nestor-ia-sim/main.go",
+            "line": 28,
+            "to": "internal/deconz/deconz.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/vzwingma/NestorIA/composants/hub/internal/deconz that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cmd/nestor-ia-hub/main.go",
+          "cmd/nestor-ia-sim/main.go",
+          "internal/deconz/client.go",
+          "internal/deconz/conversion.go",
+          "internal/deconz/deconz.go"
+        ],
+        "sha256": "62fcd5daccb58606fc7fb7a8690aba69bc9cb0847c1e535621e570b385183ede"
+      }
+    },
+    {
+      "id": "COUP-7ac979c141e5",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/modele has no entry file: 7 modules import 3 of its 3 files directly (24 imports).",
+      "subject": {
+        "module": "github-com-vzwingma-nestoria-composants-hub-internal-modele"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/modele/modele.go",
+          "internal/modele/pilotage.go",
+          "internal/modele/valeur.go"
+        ],
+        "moduleFiles": 3,
+        "consumers": [
+          "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+          "github-com-vzwingma-nestoria-composants-hub-internal-api",
+          "github-com-vzwingma-nestoria-composants-hub-internal-config",
+          "github-com-vzwingma-nestoria-composants-hub-internal-deconz",
+          "github-com-vzwingma-nestoria-composants-hub-internal-pilotage",
+          "github-com-vzwingma-nestoria-composants-hub-internal-simulateur",
+          "github-com-vzwingma-nestoria-composants-hub-internal-z2m"
+        ],
+        "viaEntry": 0,
+        "totalImports": 24,
+        "files": [
+          "cmd/nestor-ia-hub/main.go",
+          "internal/api/api.go",
+          "internal/config/config.go",
+          "internal/deconz/conversion.go",
+          "internal/deconz/deconz.go",
+          "internal/pilotage/multi.go",
+          "internal/simulateur/simulateur.go",
+          "internal/z2m/z2m.go"
+        ],
+        "imports": [
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 35,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 35,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 35,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 22,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 22,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 22,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/config/config.go",
+            "line": 24,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/config/config.go",
+            "line": 24,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/config/config.go",
+            "line": 24,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/deconz/conversion.go",
+            "line": 10,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/deconz/conversion.go",
+            "line": 10,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/deconz/conversion.go",
+            "line": 10,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/deconz/deconz.go",
+            "line": 28,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/deconz/deconz.go",
+            "line": 28,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/deconz/deconz.go",
+            "line": 28,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/pilotage/multi.go",
+            "line": 11,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/pilotage/multi.go",
+            "line": 11,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/pilotage/multi.go",
+            "line": 11,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/simulateur/simulateur.go",
+            "line": 31,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/simulateur/simulateur.go",
+            "line": 31,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/simulateur/simulateur.go",
+            "line": 31,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/z2m/z2m.go",
+            "line": 19,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/z2m/z2m.go",
+            "line": 19,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/z2m/z2m.go",
+            "line": 19,
+            "to": "internal/modele/valeur.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/vzwingma/NestorIA/composants/hub/internal/modele that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cmd/nestor-ia-hub/main.go",
+          "internal/api/api.go",
+          "internal/config/config.go",
+          "internal/deconz/conversion.go",
+          "internal/deconz/deconz.go",
+          "internal/modele/modele.go",
+          "internal/modele/pilotage.go",
+          "internal/modele/valeur.go",
+          "internal/pilotage/multi.go",
+          "internal/simulateur/simulateur.go",
+          "internal/z2m/z2m.go"
+        ],
+        "sha256": "9d23f510dfe53eca8ff16bcdcb429548a56106fc958a3d2b3d81a0990923d855"
+      }
+    }
+  ]
+}
