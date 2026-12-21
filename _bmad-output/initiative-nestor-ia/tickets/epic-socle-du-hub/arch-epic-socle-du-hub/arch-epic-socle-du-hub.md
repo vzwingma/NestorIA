@@ -41,7 +41,7 @@ sources:
 - [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-10
 - [Story 6 : fiabiliser le pilotage local](#story-6--fiabiliser-le-pilotage-local) : arrêt, broker, journal, jetons, API, AD-11 à AD-17
 - [Story 2 : piloter des groupes](#story-2--piloter-des-groupes) : modèle, API, journal, AD-18 à AD-22
-- [Story 3 : présence, Freebox et alertes](#story-3--présence-freebox-et-alertes) : relevé, modèle, API, déploiement, AD-23 à AD-29
+- [Story 3 : présence, Freebox et alertes](#story-3--présence-freebox-et-alertes) : relevé, modèle, API, déploiement, AD-23 à AD-30
 - [Stack](#stack) : dépendance WebSocket
 - [Spine impact and deferred](#spine-impact-and-deferred) : ce qui reste aux autres stories
 - [Assumptions](#assumptions)
@@ -571,7 +571,7 @@ Story : [Connaître la présence et la connexion par la Freebox](../tickets/stor
 | Domoticz interroge la Freebox chaque minute et passe en Absents dès la première lecture sans téléphone | `Freebox_login.lua`, `Devices_Telephones.lua` (seuil de 1) | Le délai de 30 s demande un relevé plus fréquent ; deux lectures protègent des erreurs (AD-24) |
 | Il se fie au champ `active` de la liste réseau, « l'appareil envoie du trafic » | `Freebox_LAN_statuts.lua`, [API LAN](https://dev.freebox.fr/sdk/os/lan) | Un utilisateur Jeedom a vu `active: false` sur un téléphone pourtant connecté ([fil](https://community.jeedom.com/t/appareil-connectes-ne-fonctionne-pas-correctement-avec-appareils-en-wifi/37674)). Le hub lit plutôt les appareils associés au Wi-Fi (AD-23) |
 | Les téléphones sont reconnus par leur nom, dans une variable Domoticz non versionnée | `freebox_devices` | Le dépôt NestorIA est public : les adresses des téléphones n'y vont pas (AD-25) |
-| « TV » réunit deux appareils : « TV LG » et « Freebox Player POP ». Vert si les deux répondent, orange pour un seul, rouge pour aucun | `Freebox_LAN_statuts.lua` | Correspond à normale, dégradée, injoignable. Voir [Open questions](#open-questions) |
+| « TV » réunit deux appareils : « TV LG » et « Freebox Player POP ». Vert si les deux répondent, orange pour un seul, rouge pour aucun | `Freebox_LAN_statuts.lua` | Le hub ne suit que le Player (AD-30) |
 | Le même script suit aussi le NAS et la box Tydom | `Freebox_LAN_statuts.lua` | NAS en story 4, Tydom en E02 ; le modèle les accepte déjà |
 | Après trois échecs, Domoticz écrit une erreur dans ses logs et abandonne | `Freebox_statut.lua` | Le hub ouvre une alerte |
 | Après un redémarrage, le hub ne connaît plus aucun état tant que les passerelles n'ont pas répondu | `z2m`, `deconz`, `api` | États conservés dans un fichier (AD-27) |
@@ -584,7 +584,7 @@ Toutes les 10 s, un relevé complet, en lecture seule :
 | --- | --- |
 | `GET /wifi/ap/`, puis `GET /wifi/ap/{id}/stations/` | Téléphones associés au Wi-Fi, reconnus par leur adresse MAC |
 | `GET /connection/` | Connexion internet : `up`, `going_up`, `going_down`, `down` |
-| `GET /lan/browser/pub/` | TV : champ `active`, comme Domoticz |
+| `GET /lan/browser/pub/` | Player : champ `active`, comme Domoticz |
 
 `POST /login/authorize/` (une fois), `POST /login/session/` et `POST /login/logout/` sont les seules écritures. La version de l'API vient de `GET /api_version`.
 
@@ -598,20 +598,18 @@ Toutes les 10 s, un relevé complet, en lecture seule :
 | Mesure technique | `freebox` | `normale` | L'API répond et la connexion est `up` |
 | | | `degradee` | L'API répond, la connexion n'est pas `up` |
 | | | `injoignable` | Aucun relevé complet depuis 30 s |
-| Mesure technique | `tv` | `normale`, `degradee`, `injoignable` | Tous, une partie ou aucun des appareils de la mesure sont joignables |
+| Mesure technique | `player` | `normale`, `injoignable` | Le Player Freebox est actif sur le réseau, ou non |
 
 **`config/mesures.yaml`**, quatrième fichier obligatoire (`mesures: []` admis), repris dans l'empreinte et dans `GET /api/v1/configuration` :
 
 ```yaml
 mesures:
-  - cle: tv               # valeur admise en story 3 : tv ; nas arrive en story 4
-    nom: TV
-    appareils:            # noms donnés par la Freebox, repris de Freebox_LAN_statuts.lua
-      - { nom: TV LG, nomFreebox: TV LG }
-      - { nom: Player, nomFreebox: Freebox Player POP }
+  - cle: player           # valeur admise en story 3 : player ; nas arrive en story 4
+    nom: Player Freebox
+    nomFreebox: Freebox Player POP   # nom donné par la Freebox, repris de Freebox_LAN_statuts.lua
 ```
 
-Refus au démarrage : `cle` inconnue ou en double, `appareils` vide, `nomFreebox` en double. Un appareil que la Freebox ne liste pas compte comme injoignable et est signalé dans les logs.
+Refus au démarrage : `cle` inconnue ou en double, `nomFreebox` vide ou en double. Un appareil que la Freebox ne liste pas compte comme injoignable et est signalé dans les logs.
 
 **Alerte** :
 
@@ -652,8 +650,7 @@ Trois routes en lecture. Aucune commande, aucune route existante modifiée.
 { "mesures": [
   { "cle": "freebox", "nom": "Freebox", "etat": "normale", "connexion": "up",
     "depuis": "2026-12-20T03:10:00Z", "misAJour": "2026-12-21T22:40:00Z" },
-  { "cle": "tv", "nom": "TV", "etat": "degradee",
-    "appareils": [ { "nom": "TV LG", "joignable": false }, { "nom": "Player", "joignable": true } ],
+  { "cle": "player", "nom": "Player Freebox", "etat": "normale",
     "depuis": "2026-12-21T22:05:00Z", "misAJour": "2026-12-21T22:40:00Z" } ] }
 ```
 
@@ -724,7 +721,7 @@ sequenceDiagram
 - **Binds:** E01-REQ-17, 18, 21, 22, INV-11
 - **Prevents:** une maison déclarée vide à cause d'une lecture ratée.
 - **Rule:** Un relevé complet a lieu toutes les 10 s, avec 5 s au plus de réponse. La présence passe à `absents` après deux relevés complets consécutifs sans téléphone déclaré, à `presents` au premier relevé qui en voit un.
-- **Rule:** Un relevé incomplet ne compte ni comme une absence, ni comme une présence. Présence et TV gardent leur dernière valeur.
+- **Rule:** Un relevé incomplet ne compte ni comme une absence, ni comme une présence. Présence et Player gardent leur dernière valeur.
 - **Rule:** Aucun changement de présence n'envoie de commande. Chaque changement est écrit dans les logs, sans nom ni adresse.
 - **Why:** 10 s d'attente, 10 s de confirmation et 5 s de réponse donnent 25 s au pire. Les logs diront, avant l'arrivée des scénarios (E03), si la veille d'un téléphone provoque de faux départs.
 
@@ -755,7 +752,7 @@ sequenceDiagram
 - **Binds:** E01-REQ-19, 20, 22, 24, E01-REQ-54
 - **Prevents:** des alertes en double, ou une alerte restée ouverte après un redémarrage.
 - **Rule:** Le paquet `alertes` identifie une condition par `type` et `cible`. Signaler une condition déjà ouverte ne fait rien. Sa disparition passe l'alerte à `resolue`. Une alerte ouverte survit au redémarrage, puis suit la condition.
-- **Rule:** La TV n'ouvre jamais d'alerte.
+- **Rule:** Le Player n'ouvre jamais d'alerte.
 
 | Alerte | Ouverture | Résolution |
 | --- | --- | --- |
@@ -773,9 +770,15 @@ sequenceDiagram
 - **Rule:** Le hub appelle la Freebox en HTTPS et vérifie son certificat avec les deux autorités racines publiées par Free, embarquées dans le binaire. `http://` n'est accepté que si l'URL le demande, pour les tests.
 - **Limite:** `mafreebox.freebox.fr` doit rester résolu par la Freebox quand internet est coupé [ASSUMPTION : à vérifier à la recette, internet coupé].
 
+#### AD-30 — Le Player seul, pas la TV [ADOPTED]
+- **Binds:** E01-REQ-20, E01-REQ-49
+- **Prevents:** une mesure presque toujours dégradée ou injoignable, qu'on finirait par ignorer.
+- **Rule:** Le hub suit le Freebox Player POP, sous la clé `player`. La TV LG n'est pas suivie.
+- **Why:** VinZ & Caro, 21/12/2026 : la TV est éteinte la plupart du temps. Écart voulu avec Domoticz, qui réunit les deux sous « TV » ; la clé et le nom disent « Player » pour ne pas laisser croire que la TV est allumée.
+
 ### Sans décision à prendre
 
-Appliqués comme dans la fiche : statut de la TV, séparation entre équipements, mesures et statuts. Laissé aux autres stories : NAS, nombre d'équipements connectés et autres alertes (story 4), invités (E07), rejeu de la phase au changement de présence (E03).
+Appliqués comme dans la fiche : séparation entre équipements, mesures et statuts. Laissé aux autres stories : NAS, nombre d'équipements connectés et autres alertes (story 4), invités (E07), rejeu de la phase au changement de présence (E03).
 
 ### Recette sur le Pi
 
@@ -791,7 +794,7 @@ Appliqués comme dans la fiche : statut de la TV, séparation entre équipements
 
 - Graphify : `pilotage` est importé par `api`, la commande du hub et les tests. La story touche `config` (quatrième fichier), `z2m` et `deconz` (état initial), `api` (trois routes) et les deux commandes.
 - Archify : modules à ajouter au diagramme `architecture-hub` après validation : `freebox`, `presence`, `alertes`, `etats`, `secrets`, `horloge`. Liens prévus : `api` lit `presence` et `alertes` ; `presence` consomme les relevés de `freebox` ; `freebox` utilise `secrets`. Dans `erd-modele` : `mesure`, `statut`, `alerte`. Contrôle d'écart non lancé, aucun code n'étant modifié.
-- Fiche : après validation, REPLAN avec Sofia pour l'alerte `freebox_non_autorisee`, la réserve d'AD-23 sur le délai et le cas de la TV.
+- Fiche : après validation, REPLAN avec Sofia pour l'alerte `freebox_non_autorisee`, la réserve d'AD-23 sur le délai et le remplacement de la TV par le Player (E01-REQ-20, 49 et leurs cas de vérification).
 
 ## Stack
 
@@ -817,9 +820,10 @@ Laissé à la story 4 : supervision, `/topology` et cartes Zigbee. Elle reçoit 
 
 Story 3, à trancher par VinZ & Caro :
 
-1. **TV** : garder les deux appareils de Domoticz (TV LG et Freebox Player POP), ou suivre la TV LG seule ? Proposé : les deux, par parité. Conséquence : TV éteinte et Player allumé donnent « dégradée », pas « injoignable » comme l'écrit la fiche.
-2. **Répéteur Wi-Fi** : y en a-t-il un à la maison ? Si oui, AD-23 doit d'abord être vérifiée avec un téléphone relié au répéteur.
-3. **Conception d'ensemble** : présence sur les associations Wi-Fi, adresses des téléphones dans Portainer, trois routes en lecture.
+1. **Répéteur Wi-Fi** : y en a-t-il un à la maison ? Si oui, AD-23 doit d'abord être vérifiée avec un téléphone relié au répéteur.
+2. **Conception d'ensemble** : présence sur les associations Wi-Fi, adresses des téléphones dans Portainer, trois routes en lecture.
+
+Tranché par VinZ & Caro le 21/12/2026 : suivre le Player seul, pas la TV (AD-30).
 
 Story 2 : aucune. Tranché par VinZ & Caro le 21/12/2026 : la cuisine reste dans « Lumières Salon » ; « Lumières Bébé » s'ajoute ; « Toutes lumières » allume tout, veilleuse comprise ; « Allumer » rend à chacun son niveau, un niveau en % est commun à tous ; une lumière coupée au mur est seulement signalée. Conception d'ensemble validée le 21/12/2026, les 5 lumières Hue confirmées variables.
 
