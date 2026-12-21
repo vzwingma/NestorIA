@@ -2,6 +2,9 @@
 	"folders": [
 		{
 			"path": "."
+		},
+		{
+			"path": "../NestorIA.wiki"
 		}
 	],
 	"settings": {}
