@@ -35,7 +35,7 @@ sources:
 - [Component and state flows](#component-and-state-flows) : démarrage, commande, flux coupé
 - [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-10
 - [Story 6 : fiabiliser le pilotage local](#story-6--fiabiliser-le-pilotage-local) : arrêt, broker, journal, jetons, API, AD-11 à AD-17
-- [Story 2 : piloter des groupes](#story-2--piloter-des-groupes) : modèle, API, journal, AD-18 à AD-22 (à valider)
+- [Story 2 : piloter des groupes](#story-2--piloter-des-groupes) : modèle, API, journal, AD-18 à AD-22
 - [Stack](#stack) : dépendance WebSocket
 - [Spine impact and deferred](#spine-impact-and-deferred) : ce qui reste aux autres stories
 - [Assumptions](#assumptions)
@@ -345,7 +345,7 @@ Appliquées comme écrites dans la fiche : délai d'accusé, validité négative
 
 ## Story 2 : piloter des groupes
 
-Story : [Piloter des groupes natifs](../tickets/story-piloter-des-groupes-natifs.md), exigences E01-REQ-12 à 15. **À valider par VinZ & Caro avant tout code** ; leurs réponses du 21/12/2026 au soir sont intégrées. Le modèle et les routes ont été validés dans leurs grandes lignes le 19/12/2026 ([modele-donnees.md](../../../../../docs/hub/modele-donnees.md#groupes-groupesyaml-story-12), [api.md](../../../../../docs/hub/api.md#routes)). Cette section les complète et signale chaque écart.
+Story : [Piloter des groupes natifs](../tickets/story-piloter-des-groupes-natifs.md), exigences E01-REQ-12 à 15. **Validée par VinZ & Caro le 21/12/2026**, avant tout code. Le modèle et les routes ont été validés dans leurs grandes lignes le 19/12/2026 ([modele-donnees.md](../../../../../docs/hub/modele-donnees.md#groupes-groupesyaml-story-12), [api.md](../../../../../docs/hub/api.md#routes)). Cette section les complète et signale chaque écart.
 
 ### Constats dans l'existant
 
@@ -571,11 +571,11 @@ Laissé aux autres stories : Freebox et présence (story 3), supervision, `/topo
 ## Assumptions
 
 - L'événement WebSocket de deCONZ arrive dans le budget de 160 ms au p95 (AD-3) ; à mesurer sur le Pi.
-- Les 5 lumières Hue sont variables (`lumiere`), Lumière TV G. comprise.
+- Les 5 lumières Hue sont variables (`lumiere`), Lumière TV G. comprise (confirmé par VinZ & Caro le 21/12/2026).
 
 ## Open questions
 
-Story 2 : aucune. Tranché par VinZ & Caro le 21/12/2026 : la cuisine reste dans « Lumières Salon » ; « Lumières Bébé » s'ajoute ; « Toutes lumières » allume tout, veilleuse comprise ; « Allumer » rend à chacun son niveau, un niveau en % est commun à tous ; une lumière coupée au mur est seulement signalée. Reste la validation d'ensemble.
+Story 2 : aucune. Tranché par VinZ & Caro le 21/12/2026 : la cuisine reste dans « Lumières Salon » ; « Lumières Bébé » s'ajoute ; « Toutes lumières » allume tout, veilleuse comprise ; « Allumer » rend à chacun son niveau, un niveau en % est commun à tous ; une lumière coupée au mur est seulement signalée. Conception d'ensemble validée le 21/12/2026, les 5 lumières Hue confirmées variables.
 
 Story 6 : aucune, conception validée par VinZ & Caro le 21/12/2026.
 

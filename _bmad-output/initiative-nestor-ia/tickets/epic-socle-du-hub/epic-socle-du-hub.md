@@ -216,3 +216,4 @@ Industrialisation :
 - Open question: vivacité du hub — une sonde de santé doit respecter INV-3 (pas de route sans jeton) ; à trancher avec Winston en E05.
 - Assumption: tolérance d'horloge des jetons de 5 minutes et troncature du journal à 200 caractères (E01-REQ-62, 63), à confirmer pendant la story 6.
 - Assumption: les autres seuils (alertes du Pi) reprennent les valeurs des scripts dzVents, relevées pendant la story concernée.
+- Decision: 2026-12-21 (VinZ & Caro) — groupes (S2) : lumière murale coupée signalée sans échec ; « Lumières Bébé » ajouté ; les prises qui alimentent une lumière sont des `lumiere_switch` ; conception arch-epic AD-18 à AD-22 validée.
