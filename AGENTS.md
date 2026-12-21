@@ -17,7 +17,8 @@ Application domotique familiale qui remplace Domoticz : un hub local en Go (`com
 ## Where things are
 
 - Règles de développement du hub (une route = OpenAPI + Bruno + test d'intégration + Playwright ; tests de parité dzVents) : `composants/hub/README.md`.
-- Modèle de données et valeurs possibles : `docs/hub/modele-donnees.md` ; API : `docs/hub/api.md` ; déploiement et e2e : `docs/exploitation/deploiement.md`.
+- Modèle de données et valeurs possibles : `docs/hub/modele-donnees.md` ; API : `docs/hub/api.md` ; règles de déploiement et e2e : `docs/exploitation/deploiement.md`.
+- Modes d'emploi pour VinZ & Caro (mise en place, exploitation, obsolescence) : uniquement dans le wiki (`../NestorIA.wiki`, ou `git clone https://github.com/vzwingma/NestorIA.wiki.git`) ; mettez-les à jour là, sans copie dans `docs/`. Une session cloud peut lire le wiki mais pas y pousser : préparez le commit et demandez à VinZ de le pousser.
 - Pièces et équipements de la maison : `config/*.yaml`, source de vérité copiée dans les images ; un changement de config = une nouvelle image via la CI.
 - Story en cours : `_bmad-output/initiative-nestor-ia/tickets/<epic>/tickets/story-<slug>.md` et son `-plan.md`.
 - Skills d'agent du projet (Claude Code) : `.claude/skills/` ; Archify (`archify`, `archify-pr`, diagrammes HTML interactifs) suivi par `skills-lock.json`, mis à jour par `npx skills update` ; Graphify (graphe de connaissance du code, `/graphify .` puis `graphify update .`, avec la variable d'environnement `GRAPHIFY_OUT=docs/graphify` : le graphe est dans `docs/graphify/`, pas dans `graphify-out/`) installé par `uv tool install graphifyy` puis `graphify install --project --platform claude`, qui gère aussi `.claude/settings.json`, `.claude/CLAUDE.md` et la section graphify de `CLAUDE.md`.
