@@ -612,27 +612,27 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/api/groupes.go": {
-    "mtime": 1797890158.769081,
-    "seen": 1797890310.583147,
-    "ast_hash": "771ad8f6c3eb1bfeb0b9d5b17cb939b3",
+    "mtime": 1797890426.2725978,
+    "seen": 1797890442.7789185,
+    "ast_hash": "4b6570aef88b6f47f3b4454d4a1c5e7f",
     "semantic_hash": ""
   },
   "composants/hub/internal/config/groupes.go": {
-    "mtime": 1797890158.7194698,
-    "seen": 1797890310.5831518,
-    "ast_hash": "7d1ae319dc85d686281d0e1ffe39378f",
+    "mtime": 1797890426.2733219,
+    "seen": 1797890442.778924,
+    "ast_hash": "ae35b128a945ee67420baa3cd09251d2",
     "semantic_hash": ""
   },
   "composants/hub/internal/config/groupes_test.go": {
-    "mtime": 1797890250.6545372,
-    "seen": 1797890310.583153,
-    "ast_hash": "ae30c0dba314564cba90082e628e2c2e",
+    "mtime": 1797890426.2736979,
+    "seen": 1797890442.7789261,
+    "ast_hash": "ba8d7df3e5662ecb157359fee19217d6",
     "semantic_hash": ""
   },
   "composants/hub/internal/integration/groupes_test.go": {
-    "mtime": 1797890250.6555908,
-    "seen": 1797890310.5831692,
-    "ast_hash": "1bb072da9fe5e00e8154c341b4c709ee",
+    "mtime": 1797890426.2741053,
+    "seen": 1797890442.7789435,
+    "ast_hash": "30e4e70a2f339f0785cfaa9134d14112",
     "semantic_hash": ""
   },
   "composants/hub/internal/modele/groupe.go": {
@@ -678,9 +678,9 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-piloter-des-groupes-natifs-plan.md": {
-    "mtime": 1797890073.564756,
-    "seen": 1797890310.5832334,
-    "ast_hash": "5d43591f4937693f4a37789a067b00ec",
+    "mtime": 1797890327.5411222,
+    "seen": 1797890442.779015,
+    "ast_hash": "cc19fed9a84a11e2da4563c9f5b951db",
     "semantic_hash": ""
   },
   "tests/playwright/package-lock.json": {

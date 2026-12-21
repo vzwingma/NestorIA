@@ -41,6 +41,11 @@ func TestGroupesImbriques(t *testing.T) {
 	if !slices.Equal(tout.EquipementIDs, []string{idLampe, idAutre}) || !tout.Commandable(modele.Niveau) {
 		t.Fatalf("%+v", tout)
 	}
+	// Sans membre variable, pas de niveau (422 à la commande).
+	ecrireGroupes(t, dir, "groupes:\n"+groupe(idGroupeA, "Inter", "lumieres", idAutre))
+	if cfg, err = Charger(dir); err != nil || cfg.Groupes[0].Commandable(modele.Niveau) {
+		t.Fatalf("%v", err)
+	}
 }
 
 // E01-REQ-02, E01-REQ-13 : un groupe invalide est refusé en nommant le fichier,
@@ -52,6 +57,7 @@ func TestGroupesInvalides(t *testing.T) {
 		ligne            int
 	}{
 		"cycle":            {groupe(idGroupeA, "A", "lumieres", idGroupeB) + groupe(idGroupeB, "B", "lumieres", idGroupeA), "groupe circulaire : A → B → A", 2},
+		"cycle plus loin":  {groupe(idGroupeA, "X", "lumieres", idGroupeB) + groupe(idGroupeB, "B", "lumieres", idGroupeB), "groupe n°2 : groupe circulaire : B → B", 3},
 		"soi-même":         {groupe(idGroupeA, "A", "lumieres", idGroupeA), "groupe circulaire : A → A", 2},
 		"membre inconnu":   {groupe(idGroupeA, "A", "lumieres", idGroupeB), "inconnu", 2},
 		"prise en lumière": {groupe(idGroupeA, "A", "lumieres", "01a28e1d-9f70-783d-b9af-ab2a44c4abb2"), "n'est pas admis", 2},

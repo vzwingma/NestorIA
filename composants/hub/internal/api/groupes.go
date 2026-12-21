@@ -126,7 +126,10 @@ func (s *Serveur) resultatMembre(res pilotage.Resultat, recu time.Time) vueResul
 	case res.Err == nil:
 		delai := millisecondes(res.Fin.Sub(recu))
 		v.Resultat, v.DelaiMs = journal.ResultatSucces, &delai
-	case errors.Is(res.Err, modele.ErrInjoignable) && res.Equipement.Murale:
+	// Une passerelle qui refuse la commande d'une lumière qu'elle dit joignable
+	// reste un échec.
+	case errors.Is(res.Err, modele.ErrInjoignable) && res.Equipement.Murale &&
+		s.Pilote.Etat(res.Equipement.ID).Disponibilite == modele.Injoignable:
 		v.Resultat, v.Motif = journal.ResultatRefus, motifCoupeeAuMur
 	case errors.Is(res.Err, modele.ErrRemplacee):
 		v.Resultat, v.Motif = journal.ResultatRefus, "remplacee"

@@ -3,7 +3,7 @@ title: 'Story 1.2 : piloter des groupes natifs'
 type: feature
 ticket: '2'
 created: '2026-12-21'
-status: in-review
+status: built
 baseline_revision: '72e94cebea94416f86bdd14449b655ed47992f66'
 route: full
 route_source: auto
@@ -81,6 +81,14 @@ context:
 ## Plan Change Log
 
 ## Review Triage Log
+
+- Passe 1 (quick) : 2 medium corrigés, 2 low corrigés, 1 rejeté, 2 reportés après fusion.
+  - medium, corrigé : toute passerelle en erreur passait pour `coupee_au_mur` ; il faut aussi que la lumière soit dite injoignable.
+  - medium, corrigé : pas de test d'un membre muet (207, envoi parallèle).
+  - low, corrigé : ligne d'un cycle qui ne commence pas au premier groupe.
+  - low, corrigé : test d'un groupe sans membre variable.
+  - false : pas de ligne de journal au 503 ; conforme à AD-14 (la ligne INV-6 de la matrice cite à tort le 503).
+  - après fusion : page Exploitation du wiki, et publication de `graph.html` (`outils/publier-pages.ps1`), depuis le PC.
 
 ## Vérification de conception
 

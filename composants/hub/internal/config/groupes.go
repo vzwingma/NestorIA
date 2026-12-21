@@ -81,6 +81,7 @@ func chargerGroupes(dir string, cfg *Config, h hash.Hash, pieces, ids, alias map
 		}
 	}
 	for i, g := range f.Groupes {
+		fautif := i // groupe en cause, pour la ligne de l'erreur
 		var finals []string
 		var chemins []string // noms des groupes en cours de développement
 		enCours, ajoutes, faits := map[string]bool{}, map[string]bool{}, map[string]bool{}
@@ -94,6 +95,7 @@ func chargerGroupes(dir string, cfg *Config, h hash.Hash, pieces, ids, alias map
 				return nil
 			}
 			if enCours[id] {
+				fautif = j
 				debut := 0
 				for k, n := range chemins {
 					if n == f.Groupes[j].Nom {
@@ -115,7 +117,7 @@ func chargerGroupes(dir string, cfg *Config, h hash.Hash, pieces, ids, alias map
 			return nil
 		}
 		if err := developper(g.ID); err != nil {
-			return ko(i, "%v", err)
+			return ko(fautif, "%v", err)
 		}
 		groupe := modele.Groupe{
 			ID: g.ID, Alias: g.Alias, Nom: g.Nom, Famille: modele.Famille(g.Famille), PieceID: g.PieceID,

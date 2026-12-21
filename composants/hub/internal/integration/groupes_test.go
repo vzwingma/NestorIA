@@ -146,6 +146,27 @@ func TestMembreEnEchec(t *testing.T) {
 	}
 }
 
+// E01-REQ-15, AD-20 : un membre muet est signalé sans retarder les autres.
+func TestMembreMuet(t *testing.T) {
+	attendreGroupeDisponible(t)
+	piloterSimulateur(t, "sim_lumiere_salon", map[string]any{"delaiMs": 2600})
+	t.Cleanup(func() {
+		time.Sleep(800 * time.Millisecond) // réponse tardive passée avant les tests suivants
+		piloterSimulateur(t, "sim_lumiere_salon", map[string]any{"delaiMs": 0})
+	})
+	time.Sleep(100 * time.Millisecond)
+	debut := time.Now()
+	r := commanderGroupe(t, "marche", true)
+	if r.statut != 207 || time.Since(debut) > 2500*time.Millisecond {
+		t.Fatalf("%d en %v : %s", r.statut, time.Since(debut), r.corps)
+	}
+	for id, m := range resultats(t, r) {
+		if (id == lumiereSalon) != (m["motif"] == "sans_accuse") {
+			t.Fatalf("%v", m)
+		}
+	}
+}
+
 // E01-REQ-15, AD-21 : une lumière murale coupée au mur est signalée sans échec.
 func TestLumiereCoupeeAuMur(t *testing.T) {
 	attendreGroupeDisponible(t)
