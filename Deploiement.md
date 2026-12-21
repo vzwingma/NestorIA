@@ -19,7 +19,7 @@ Une modification sur `main` (y compris un YAML de `config/`) arrive sur le Pi en
 | Image | Contenu | Étiquettes |
 |---|---|---|
 | `vzwingmann/nestor-ia-hub` | binaire du hub, distroless, utilisateur non root, sans shell ; `/config` (la maison) seulement, aucune donnée de test | `0.1.0-<date>-<commit>`, `latest` |
-| `vzwingmann/nestor-ia-sim` | simulateurs des tests : Zigbee2MQTT (équipements `sim_`) et faux deCONZ (`nestor-ia-sim deconz`) ; `/config-tests` | mêmes étiquettes |
+| `vzwingmann/nestor-ia-sim` | simulateurs des tests : Zigbee2MQTT (équipements `sim_`), faux deCONZ (`nestor-ia-sim deconz`) et fausse Freebox (`nestor-ia-sim freebox`) ; `/config-tests` | mêmes étiquettes |
 | `eclipse-mosquitto` | broker MQTT officiel (pile de tests seulement jusqu'à E04) | version et empreinte épinglées |
 
 Construction : [`composants/hub/Dockerfile`](https://github.com/vzwingma/NestorIA/blob/main/composants/hub/Dockerfile) (cibles `hub` et `sim`, contexte = racine du dépôt, code Go, `config/` et `tests/config/`). La CI ne publie que depuis `main`, après les tests et les parcours ; chaque image est signée par cosign avec l'identité du workflow (signature sans clé, stockée à côté de l'image sur Docker Hub) puis vérifiée avant que son empreinte soit écrite dans la pile.
@@ -31,7 +31,7 @@ Construction : [`composants/hub/Dockerfile`](https://github.com/vzwingma/NestorI
 - Seul le hub publie le port 8080 sur le réseau de la maison (INV-2).
 - `config/` du dépôt (la maison) est copiée dans les images par la CI (Portainer Community ne monte pas de chemin du dépôt ; décision du 19/12/2026) : les YAML du dépôt restent la source de vérité et sont signés avec le code. Modifier un YAML sur `main` produit une nouvelle image, déployée comme une version du hub (environ 5 minutes).
 - `tests/config/` (la maison simulée) n'est pas dans l'image publiée : elle est dans l'image de test `nestor-ia-hub-tests` (cible `hub-tests` du Dockerfile, en `/config-tests`), construite par la CI pour la pile de tests et jamais publiée (AD-7).
-- Volume `nestor-ia-donnees` : clé des jetons (créée au premier démarrage) et journal.
+- Volume `nestor-ia-donnees` : clé des jetons (créée au premier démarrage), journal, jeton Freebox chiffré (`freebox.jeton`) et états (`etats.json`).
 - Conteneurs en lecture seule, sans capacité Linux, sans élévation de privilèges.
 - Branche `deploy` : écrite uniquement par la CI (merge de `main` puis empreintes, jamais de push forcé). `main` reste protégée par le check Sonar et garde les images en `latest`. Si `main` a reçu du code plus récent pendant une publication, celle-ci s'abstient : la suivante écrira les images plus récentes.
 - Retour arrière : revert du changement fautif sur `main` (par PR) ; la publication qui suit reconstruit, signe et écrit les images sur `deploy`, que Portainer redéploie. La branche `deploy` n'est jamais modifiée à la main.
@@ -59,7 +59,7 @@ Portail (NAS) → environnement du Pi (agent) → Stacks → Add stack → **Rep
 | Repository reference | `refs/heads/deploy` |
 | Compose path | `deploy/pi/docker-compose.yml` |
 | GitOps updates | activé, *Polling* (5 min) ou *Webhook* |
-| Environment variables | `NESTOR_IA_DECONZ_CLE=<clé deCONZ du hub>` (obligatoire, étape 3) ; `NESTOR_IA_DECONZ_URL` et `NESTOR_IA_HUB_ID=hub-maison` (facultatifs) |
+| Environment variables | `NESTOR_IA_DECONZ_CLE=<clé deCONZ du hub>` (obligatoire, étape 3) ; `NESTOR_IA_DECONZ_URL` et `NESTOR_IA_HUB_ID=hub-maison` (facultatifs) ; `NESTOR_IA_CHIFFREMENT_CLE` et `NESTOR_IA_TELEPHONES` pour la présence (étape 4) ; `NESTOR_IA_FREEBOX_URL` (facultatif, `https://mafreebox.freebox.fr`) |
 
 La pile ne monte aucun chemin du dépôt : Portainer Community suffit.
 
@@ -84,7 +84,18 @@ Le hub a sa propre clé deCONZ, distincte de celle de Domoticz, pour être révo
    Ne collez la clé ni dans un fichier versionné, ni dans une conversation ; le hub la remplace par `***` dans ses journaux et ses erreurs. Pour la changer : même écran, nouvelle valeur, *Update the stack*. Pour la révoquer : Phoscon → *Gateway* → *Advanced* → liste des applications → supprimer `nestor-ia-hub`.
 4. Relevé pour caler le faux deCONZ (AD-9) : depuis le PC, `curl -s http://192.168.1.83:9102/api/<clé>/lights > lights.json` et `curl -s http://192.168.1.83:9102/api/<clé>/sensors > sensors.json`. Comparez-les aux données fixes de [`internal/deconz/faux/donnees.go`](https://github.com/vzwingma/NestorIA/blob/main/composants/hub/internal/deconz/faux/donnees.go) (types, champs `state` et `config`, format de `lastupdated`) et vérifiez qu'un capteur climat expose bien des ressources `-0402`, `-0405` (et `-0403`) de même MAC et endpoint ; corrigez le faux par PR si besoin. Ne versionnez pas ces relevés tels quels : retirez-en la clé si elle y figure.
 
-### 4. Vérifier
+### 4. Freebox : présence et alertes (étape humaine)
+
+Le hub ne fait que lire la Freebox. Sans ces réglages il démarre quand même : seule la présence manque.
+
+1. Clé de chiffrement du jeton, à produire une fois : sur le Pi, `docker exec nestor-ia-hub /nestor-ia-hub chiffrement generer`. Copiez la valeur dans Portainer (*Stacks* → `nestor-ia` → *Environment variables*) sous `NESTOR_IA_CHIFFREMENT_CLE`, puis *Update the stack*. Ni dans un fichier versionné, ni dans une conversation.
+2. Autorisation : `docker exec nestor-ia-hub /nestor-ia-hub freebox autoriser`, puis validez la demande « NestorIA » sur l'écran de la Freebox. Ensuite, dans Freebox OS (*Paramètres* → *Gestion des accès* → *Applications*), retirez toutes les permissions de NestorIA. Le hub prend l'autorisation en compte sans redémarrer.
+3. Téléphones : `docker exec nestor-ia-hub /nestor-ia-hub freebox appareils` liste les appareils Wi-Fi et leur adresse. Déclarez celles des téléphones des adultes dans `NESTOR_IA_TELEPHONES` (séparées par des virgules), puis *Update the stack*. Désactivez l'adresse Wi-Fi aléatoire « changeante » pour le réseau de la maison sur chaque téléphone.
+4. Le Player suivi est déclaré dans `config/mesures.yaml` (`nomFreebox` = son nom dans Freebox OS).
+
+Recette : Wi-Fi du téléphone coupé puis rétabli (Absents en moins de 30 s, puis Présents) ; départ réel à pied ; deux nuits sans « Absents » ; câble internet débranché (une seule alerte `internet_coupe`, puis résolue) ; redémarrage du hub en « Absents » (état conservé, aucune commande).
+
+### 5. Vérifier
 
 ```bash
 docker ps --filter name=nestor-ia                              # nestor-ia-hub seul
