@@ -3,7 +3,7 @@ title: 'Story 1.2 : piloter des groupes natifs'
 type: feature
 ticket: '2'
 created: '2026-12-21'
-status: built
+status: done
 baseline_revision: '72e94cebea94416f86bdd14449b655ed47992f66'
 route: full
 route_source: auto
@@ -82,7 +82,7 @@ context:
 
 ## Review Triage Log
 
-- Passe 1 (quick) : 2 medium corrigés, 2 low corrigés, 1 rejeté, 2 reportés après fusion.
+- Passe 1 (quick) : 2 medium corrigés, 2 low corrigés, 1 rejeté, 2 reportés après fusion (faits le 2026-12-21).
   - medium, corrigé : toute passerelle en erreur passait pour `coupee_au_mur` ; il faut aussi que la lumière soit dite injoignable.
   - medium, corrigé : pas de test d'un membre muet (207, envoi parallèle).
   - low, corrigé : ligne d'un cycle qui ne commence pas au premier groupe.
@@ -101,3 +101,5 @@ context:
 **Commands:**
 - `cd composants/hub && gofmt -l . && go vet ./... && go test -race ./...` -- tout passe
 - `cd composants/hub && go run ./cmd/nestor-ia-hub config verifier --config ../../config` -- configuration valide
+
+- 2026-12-21 : recette des groupes vérifiée sur le Pi (VinZ & Caro).
