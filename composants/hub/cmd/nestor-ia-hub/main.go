@@ -134,7 +134,7 @@ func lancer(args []string, sortie, erreurs io.Writer) error {
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(sortie, "configuration valide : %d pièces, %d équipements\n", len(cfg.Pieces), len(cfg.Equipements))
+		fmt.Fprintf(sortie, "configuration valide : %d pièces, %d équipements, %d groupes\n", len(cfg.Pieces), len(cfg.Equipements), len(cfg.Groupes))
 		return nil
 	case "cle generer":
 		fs, o := drapeaux("cle generer", erreurs)
@@ -225,7 +225,7 @@ func servir(o *options) error {
 	defer fermer()
 
 	srv := &api.Serveur{
-		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Config: cfg, Pilote: pilote,
+		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Config: cfg, Pilote: pilote,
 		Jetons: &jeton.Emetteur{HubID: o.hubID, Cle: cle}, Journal: jl, Log: log, Version: version,
 	}
 	hs := &http.Server{
@@ -241,7 +241,7 @@ func servir(o *options) error {
 		return err
 	}
 	log.Info("hub démarré", "version", version, "ecoute", o.ecoute, "kid", cle.KID,
-		"pieces", len(cfg.Pieces), "equipements", len(cfg.Equipements))
+		"pieces", len(cfg.Pieces), "equipements", len(cfg.Equipements), "groupes", len(cfg.Groupes))
 	return servirJusquALArret(ctx, hs, l, o.delaiAccuse+margeArret, log)
 }
 

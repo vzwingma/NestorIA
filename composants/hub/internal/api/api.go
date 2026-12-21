@@ -45,6 +45,7 @@ type Serveur struct {
 	Config      *config.Config
 	Pieces      []modele.Piece
 	Equipements []modele.Equipement
+	Groupes     []modele.Groupe
 	Pilote      Pilote
 	Jetons      *jeton.Emetteur
 	Journal     *journal.Journal
@@ -69,6 +70,9 @@ func (s *Serveur) Routes() []Route {
 		{"GET", "/api/v1/equipements/hors-inventaire", s.listerHorsInventaire},
 		{"GET", "/api/v1/equipements/{id}", s.lireEquipement},
 		{"POST", "/api/v1/equipements/{id}/commandes", s.commander},
+		{"GET", "/api/v1/groupes", s.listerGroupes},
+		{"GET", "/api/v1/groupes/{id}", s.lireGroupe},
+		{"POST", "/api/v1/groupes/{id}/commandes", s.commanderGroupe},
 		{"GET", "/api/v1/configuration", s.lireConfiguration},
 		{"GET", "/api/v1/journal", s.lireJournal},
 		{"GET", "/api/v1/openapi.yaml", s.lireOpenAPI},
@@ -311,49 +315,15 @@ func (s *Serveur) commander(w http.ResponseWriter, r *http.Request, rev *jeton.R
 		Heure: recu, Type: "commande", Auteur: &journal.Auteur{Sujet: rev.Subject, Role: rev.Role},
 		Origine: origine(r, rev), Nature: journal.NatureHumain, Action: "commande", EquipementID: id,
 	}
-	refuser := func(statut int, motif, detail string) {
-		entree.Resultat, entree.Motif = journal.ResultatRefus, motif
-		if statut >= 500 {
-			entree.Resultat = journal.ResultatEchec
-		}
-		s.journaliser(entree)
-		probleme(w, statut, motif, detail)
-	}
+	refuser := s.refus(w, &entree)
 
 	e, ok := s.trouver(id)
 	if !ok {
 		refuser(http.StatusNotFound, "introuvable", "Équipement inconnu.")
 		return
 	}
-	d, err := lireDemande(w, r)
-	var tropGrand *http.MaxBytesError
-	if errors.As(err, &tropGrand) {
-		refuser(http.StatusRequestEntityTooLarge, "corps_trop_grand", "Corps de "+strconv.Itoa(corpsMax)+" octets au plus.")
-		return
-	}
-	if err != nil {
-		refuser(http.StatusBadRequest, "requete_invalide", "Corps attendu : {\"capacite\": ..., \"valeur\": ...}.")
-		return
-	}
-	entree.Capacite, entree.Valeur = string(d.Capacite), d.Valeur
-	if !d.Capacite.Connue() {
-		refuser(http.StatusBadRequest, "requete_invalide", "Capacité inconnue.")
-		return
-	}
-	if !e.Commandable(d.Capacite) {
-		refuser(http.StatusUnprocessableEntity, "capacite_absente", "L'équipement n'a pas cette capacité commandable.")
-		return
-	}
-	v, err := modele.NormaliserValeur(d.Capacite, d.Valeur)
-	if err != nil {
-		refuser(http.StatusUnprocessableEntity, "valeur_invalide", err.Error())
-		return
-	}
-	entree.Valeur = v
-	// Rien n'est envoyé si la commande ne peut pas être journalisée (AD-14).
-	if err := s.Journal.Pret(); err != nil {
-		s.Log.Error("journal indisponible : commande refusée", "equipement", e.ID, "capacite", d.Capacite, "erreur", err)
-		probleme(w, http.StatusServiceUnavailable, "journal_indisponible", "Le journal ne peut pas être écrit ; commande non envoyée.")
+	d, v, ok := validerDemande(w, r, &entree, refuser, e.Commandable, "L'équipement n'a pas cette capacité commandable.")
+	if !ok || !s.journalPret(w, "equipement", e.ID, d.Capacite) {
 		return
 	}
 	etat, err := s.Pilote.Commander(r.Context(), e.ID, d.Capacite, v)
@@ -376,12 +346,68 @@ func (s *Serveur) commander(w http.ResponseWriter, r *http.Request, rev *jeton.R
 		s.Log.Error("commande en échec", "equipement", e.ID, "erreur", err)
 		return
 	}
-	delai := float64(time.Since(recu).Microseconds()) / 1000
+	delai := millisecondes(time.Since(recu))
 	entree.Resultat, entree.DelaiMs = journal.ResultatSucces, &delai
 	s.journaliser(entree)
 	vue := s.vue(e)
 	vue.Etat = etat
 	ecrireJSON(w, http.StatusOK, map[string]any{"equipement": vue, "delaiMs": delai})
+}
+
+func millisecondes(d time.Duration) float64 { return float64(d.Microseconds()) / 1000 }
+
+// refus répond à une commande refusée ou en échec et la journalise.
+func (s *Serveur) refus(w http.ResponseWriter, entree *journal.Entree) func(int, string, string) {
+	return func(statut int, motif, detail string) {
+		entree.Resultat, entree.Motif = journal.ResultatRefus, motif
+		if statut >= 500 {
+			entree.Resultat = journal.ResultatEchec
+		}
+		s.journaliser(*entree)
+		probleme(w, statut, motif, detail)
+	}
+}
+
+// validerDemande lit et contrôle le corps d'une commande, d'équipement comme de
+// groupe ; ok est faux quand le refus est déjà répondu.
+func validerDemande(w http.ResponseWriter, r *http.Request, entree *journal.Entree, refuser func(int, string, string),
+	commandable func(modele.Capacite) bool, refusCapacite string) (d demandeCommande, v any, ok bool) {
+	d, err := lireDemande(w, r)
+	var tropGrand *http.MaxBytesError
+	if errors.As(err, &tropGrand) {
+		refuser(http.StatusRequestEntityTooLarge, "corps_trop_grand", "Corps de "+strconv.Itoa(corpsMax)+" octets au plus.")
+		return d, nil, false
+	}
+	if err != nil {
+		refuser(http.StatusBadRequest, "requete_invalide", "Corps attendu : {\"capacite\": ..., \"valeur\": ...}.")
+		return d, nil, false
+	}
+	entree.Capacite, entree.Valeur = string(d.Capacite), d.Valeur
+	if !d.Capacite.Connue() {
+		refuser(http.StatusBadRequest, "requete_invalide", "Capacité inconnue.")
+		return d, nil, false
+	}
+	if !commandable(d.Capacite) {
+		refuser(http.StatusUnprocessableEntity, "capacite_absente", refusCapacite)
+		return d, nil, false
+	}
+	if v, err = modele.NormaliserValeur(d.Capacite, d.Valeur); err != nil {
+		refuser(http.StatusUnprocessableEntity, "valeur_invalide", err.Error())
+		return d, nil, false
+	}
+	entree.Valeur = v
+	return d, v, true
+}
+
+// journalPret : rien n'est envoyé si la commande ne peut pas être journalisée
+// (AD-14).
+func (s *Serveur) journalPret(w http.ResponseWriter, cible, id string, c modele.Capacite) bool {
+	if err := s.Journal.Pret(); err != nil {
+		s.Log.Error("journal indisponible : commande refusée", cible, id, "capacite", c, "erreur", err)
+		probleme(w, http.StatusServiceUnavailable, "journal_indisponible", "Le journal ne peut pas être écrit ; commande non envoyée.")
+		return false
+	}
+	return true
 }
 
 func (s *Serveur) lireConfiguration(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {

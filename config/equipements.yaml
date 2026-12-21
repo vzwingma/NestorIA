@@ -25,7 +25,7 @@ equipements:
     alias: prise-lumiere-tv-d
     nom: Prise Lumière TV D.
     pieceId: 01a29939-1dc5-79bf-8293-3be1eb23d8b9
-    type: prise
+    type: lumiere_switch
     protocole: deconz
     adresse: { uniqueid: "54:ef:44:10:01:17:9d:f0-01" }
   - id: 01a29939-2051-7bb1-9fd2-a05451b8aaf2
@@ -90,7 +90,7 @@ equipements:
     alias: prise-veilleuse-bebe
     nom: Prise Veilleuse Bébé
     pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57
-    type: prise
+    type: lumiere_switch
     protocole: deconz
     adresse: { uniqueid: "54:ef:44:10:00:21:2e:b6-01" }
   - id: 01a29939-22f3-7cd0-abe2-800593dbf1b7

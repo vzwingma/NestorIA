@@ -1,0 +1,19 @@
+meta {
+  name: Lister les groupes et leur état
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/groupes
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 200
+}

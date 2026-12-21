@@ -28,7 +28,7 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 | GET | `/api/v1/openapi.yaml` | Le contrat de cette version | 200, 401 | 1.1 |
 | GET | `/api/v1/groupes` | Groupes, membres et état (commun ou mixte) | 200, 401 | 1.2 |
 | GET | `/api/v1/groupes/{id}` | Un groupe | 200, 401, 404 | 1.2 |
-| POST | `/api/v1/groupes/{id}/commandes` | Commander les équipements finals ; résultat par membre | 200, 207, 400, 401, 404, 422 | 1.2 |
+| POST | `/api/v1/groupes/{id}/commandes` | Commander les équipements finals ; résultat par membre | 200, 207, 400, 401, 404, 413, 422, 503 | 1.2 |
 
 ## Équipement renvoyé
 
@@ -80,6 +80,18 @@ Accusé selon la passerelle : Zigbee2MQTT, le message d'état qui suit `/set` (j
 
 Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `position`, nombre 5 à 30 par pas de 0,5 pour `consigne`. Règle de la mémoire : [modele-donnees.md](modele-donnees.md#état-binaire-et-niveau-mémorisé).
 
+## Groupes
+
+`Groupe` : `id`, `alias`, `nom`, `famille`, `pieceId`, `membres` (tels que déclarés), `equipementIds` (finals, sans doublon), `capacites`, `etat` et `indisponibles`. Exemple d'`etat` : `{ "marche": { "valeur": true, "mixte": true }, "niveau": { "mixte": true, "min": 20, "max": 80 } }`.
+
+`POST /api/v1/groupes/{id}/commandes`, même corps que pour un équipement. Réponse :
+
+```json
+{ "commandeId": "…", "groupe": { … }, "resultats": [ { "equipementId": "…", "resultat": "succes", "delaiMs": 41.2 }, { "equipementId": "…", "resultat": "refus", "motif": "coupee_au_mur" } ], "delaiMs": 63.4 }
+```
+
+200 : chaque équipement a confirmé, ou est une lumière murale coupée au mur. 207 : au moins un en échec (`injoignable`, `sans_accuse`, `remplacee`). Règles : [modele-donnees.md](modele-donnees.md#groupes-groupesyaml).
+
 ## Erreurs
 
 | Statut | `motif` | Cas |
@@ -99,7 +111,7 @@ Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `
 
 ## Configuration (écran technique)
 
-`GET /api/v1/configuration` → `{ "empreinte": "<sha256>", "fichiers": [{ "nom": "pieces.yaml", "contenu": "…" }, { "nom": "equipements.yaml", "contenu": "…" }] }`, en lecture seule.
+`GET /api/v1/configuration` → `{ "empreinte": "<sha256>", "fichiers": [{ "nom": "pieces.yaml", "contenu": "…" }, { "nom": "equipements.yaml", "contenu": "…" }, { "nom": "groupes.yaml", "contenu": "…" }] }`, en lecture seule.
 
 ## Entrée du journal
 
@@ -112,8 +124,10 @@ Les textes venus d'un client (`action`, `motif`, `equipementId`, `capacite`, `va
 | `auteur` | `{ sujet, role }`, absent pour un refus d'identité |
 | `origine` | `canal` : `locale`, `distante`, `ia`, `signal`, `regle` ; plus `appareil` et `adresse` en local |
 | `nature` | `humain`, `ia`, `regle` |
-| `action` | `commande`, ou `requete_refusee <méthode> <chemin>` |
-| `equipementId`, `capacite`, `valeur` | la commande demandée |
+| `action` | `commande`, `commande_groupe`, ou `requete_refusee <méthode> <chemin>` |
+| `equipementId`, `capacite`, `valeur` | la commande demandée ; pour un membre d'un groupe, celle réellement envoyée |
+| `groupeId` | ligne d'un groupe (`action` `commande_groupe`) |
+| `commandeId` | commande de groupe exécutée : le même sur ses lignes de membres et de groupe |
 | `resultat` | `succes`, `refus`, `echec` |
-| `motif` | un motif d'erreur ci-dessus |
+| `motif` | un motif d'erreur ci-dessus, `coupee_au_mur` ou `membres_en_echec` |
 | `delaiMs` | délai jusqu'à l'accusé, pour un succès |
