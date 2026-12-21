@@ -672,7 +672,7 @@ Trois routes en lecture. Aucune commande, aucune route existante modifiée.
 | --- | --- | --- |
 | `NESTOR_IA_FREEBOX_URL` | `https://mafreebox.freebox.fr` par défaut | Valeur par défaut |
 | `NESTOR_IA_TELEPHONES` | Adresses MAC des téléphones, séparées par des virgules | Présence `inconnue`, avertissement dans les logs |
-| `NESTOR_IA_CHIFFREMENT_CLE` | Clé qui chiffre les jetons gardés par le hub, celui de la Freebox d'abord. Clé aléatoire produite par `nestor-ia-hub chiffrement generer` | Alerte `freebox_non_autorisee` ; `freebox autoriser` refuse de continuer |
+| `NESTOR_IA_CHIFFREMENT_CLE` | Clé globale du hub : chiffre tous les accès qu'il garde sur son disque, celui de la Freebox d'abord, Tydom ensuite (E02). Clé aléatoire produite par `nestor-ia-hub chiffrement generer` | Alerte `freebox_non_autorisee` ; `freebox autoriser` refuse de continuer |
 
 Une valeur présente mais illisible (adresse MAC, URL, clé) fait refuser le démarrage, en nommant la variable. Une valeur absente ne bloque jamais les lumières. Aucun port, aucune image ni aucun conteneur en plus.
 
@@ -784,7 +784,7 @@ sequenceDiagram
 - **Rule:** Si la Freebox annonce une version inférieure à 16, le hub l'écrit dans les logs et ouvre `freebox_muette`.
 - **Why:** la version 16.1 est la plus récente trouvée le 21/12/2026 ([freebox-openapi](https://github.com/davlgd/freebox-openapi), généré depuis la documentation servie par une Freebox). La documentation publique de Free s'arrête à la v4. Les appels Wi-Fi et connexion y sont décrits depuis les v9 et v11.
 - **Limite:** Free garantit une ancienne version pendant « au moins une mise à jour » seulement. Le passage à la version suivante est un changement de code, comme une dépendance.
-- [ASSUMPTION : la Freebox de la maison annonce 16.x ; à confirmer par VinZ & Caro.]
+- Confirmé : la Freebox de la maison (Freebox v7) annonce 16.1 (VinZ & Caro, 21/12/2026).
 
 ### Sans décision à prendre
 
@@ -830,10 +830,9 @@ Laissé à la story 4 : supervision, `/topology` et cartes Zigbee. Elle reçoit 
 
 Story 3, à trancher par VinZ & Caro :
 
-1. **Version de l'API** : la Freebox annonce-t-elle bien 16.x (`http://mafreebox.freebox.fr/api_version`) ?
-2. **Conception d'ensemble** : présence sur les associations Wi-Fi, adresses des téléphones dans Portainer, trois routes en lecture.
+1. **Conception d'ensemble** : présence sur les associations Wi-Fi, adresses des téléphones dans Portainer, trois routes en lecture.
 
-Tranché par VinZ & Caro le 21/12/2026 : suivre le Player seul, pas la TV (AD-30) ; pas de répéteur Wi-Fi.
+Tranché par VinZ & Caro le 21/12/2026 : suivre le Player seul, pas la TV (AD-30) ; pas de répéteur Wi-Fi ; Freebox en API 16.1 (AD-31).
 
 Story 2 : aucune. Tranché par VinZ & Caro le 21/12/2026 : la cuisine reste dans « Lumières Salon » ; « Lumières Bébé » s'ajoute ; « Toutes lumières » allume tout, veilleuse comprise ; « Allumer » rend à chacun son niveau, un niveau en % est commun à tous ; une lumière coupée au mur est seulement signalée. Conception d'ensemble validée le 21/12/2026, les 5 lumières Hue confirmées variables.
 
