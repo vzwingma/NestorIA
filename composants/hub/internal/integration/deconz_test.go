@@ -2,6 +2,7 @@ package integration
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -41,6 +42,8 @@ const (
 
 // deconzURL : faux deCONZ (API et canal de contrôle).
 var deconzURL string
+
+var clientControleDeconz = &http.Client{Timeout: 3 * time.Second}
 
 // init inscrit deCONZ dans le harnais : protocole, faux en mode interne,
 // NESTOR_IA_DECONZ_URL en mode externe, contrôle final du journal du faux.
@@ -110,7 +113,7 @@ func requetesDeconzInterdites() ([]faux.Requete, error) {
 func controlerDeconz(t *testing.T, chemin string, ordre any) {
 	t.Helper()
 	b, _ := json.Marshal(ordre)
-	res, err := http.Post(deconzURL+"/controle"+chemin, "application/json", bytes.NewReader(b))
+	res, err := clientControleDeconz.Post(deconzURL+"/controle"+chemin, "application/json", bytes.NewReader(b))
 	if err != nil {
 		t.Fatalf("contrôle du faux deCONZ : %v", err)
 	}
@@ -122,7 +125,7 @@ func controlerDeconz(t *testing.T, chemin string, ordre any) {
 
 // lireJournalDeconz : requêtes reçues par le faux deCONZ depuis son démarrage.
 func lireJournalDeconz() ([]faux.Requete, error) {
-	res, err := http.Get(deconzURL + "/controle/journal")
+	res, err := clientControleDeconz.Get(deconzURL + "/controle/journal")
 	if err != nil {
 		return nil, err
 	}
@@ -160,7 +163,7 @@ func TestDeconzAllumerLumiere(t *testing.T) {
 	if e := etatDe(t, r); e["marche"] != true || e["niveau"] != 40.0 {
 		t.Fatalf("rallumée : %v", e)
 	}
-	if d := r.json(t)["delaiMs"].(float64); d <= 0 || d > 2000 {
+	if d := r.json(t)["delaiMs"].(float64); d <= 0 || d >= 500 {
 		t.Fatalf("délai %v ms", d)
 	}
 	j := journalDeconz(t)
@@ -168,13 +171,35 @@ func TestDeconzAllumerLumiere(t *testing.T) {
 		t.Fatalf("requête deCONZ %+v", der)
 	}
 	e := derniereEntree(t)
-	if e["resultat"] != "succes" || e["equipementId"] != lumiereDeconz || e["delaiMs"] == nil {
-		t.Fatalf("journal %v", e)
-	}
+	verifierTraceDeconz(t, e, lumiereDeconz, "succes", "")
 	etatDe(t, commander(t, lumiereDeconz, "marche", false))
 	// Prise : marche seule.
 	if etatDe(t, commander(t, priseDeconz, "marche", true))["marche"] != true || etatDe(t, commander(t, priseDeconz, "marche", false))["marche"] != false {
 		t.Fatal("prise deCONZ non commandée")
+	}
+}
+
+func TestDeconzDelaiInclutAccuse(t *testing.T) {
+	attendreDispo(t, priseDeconz, "disponible")
+	etatDe(t, commander(t, priseDeconz, "marche", false))
+	const delai = 250
+	controlerDeconz(t, "", map[string]any{"delaiMs": delai})
+	t.Cleanup(func() {
+		controlerDeconz(t, "", map[string]any{"delaiMs": 0})
+		etatDe(t, commander(t, priseDeconz, "marche", false))
+	})
+	r := commander(t, priseDeconz, "marche", true)
+	if etatDe(t, r)["marche"] != true {
+		t.Fatalf("prise non allumée : %s", r.corps)
+	}
+	d := r.json(t)["delaiMs"].(float64)
+	if d < delai {
+		t.Fatalf("delaiMs=%v, retard injecté=%d ms", d, delai)
+	}
+	e := derniereEntree(t)
+	verifierTraceDeconz(t, e, priseDeconz, "succes", "")
+	if e["delaiMs"] != d {
+		t.Fatalf("délai au journal %v, réponse %v", e["delaiMs"], d)
 	}
 }
 
@@ -237,6 +262,11 @@ func TestDeconzChangementExterne(t *testing.T) {
 // refusée ; reconnexion puis relecture de /lights et /sensors.
 func TestDeconzFluxCoupe(t *testing.T) {
 	attendreDispo(t, lumiereDeconz, "disponible")
+	i := appeler(t, "GET", "/api/v1/equipements/"+climatDeconz, nil, jetonOK).json(t)
+	date, err := time.Parse(time.RFC3339Nano, i["misAJour"].(string))
+	if err != nil {
+		t.Fatal(err)
+	}
 	controlerDeconz(t, "", map[string]any{"refuserFlux": true, "couperFlux": true})
 	t.Cleanup(func() { controlerDeconz(t, "", map[string]any{"refuserFlux": false}) })
 	for _, id := range []string{lumiereDeconz, priseDeconz, climatDeconz, ouvertureDeconz} {
@@ -246,10 +276,24 @@ func TestDeconzFluxCoupe(t *testing.T) {
 	if r := commander(t, lumiereDeconz, "marche", true); r.statut != 503 || r.json(t)["motif"] != "injoignable" {
 		t.Fatalf("commande pendant la coupure : %d %s", r.statut, r.corps)
 	}
+	changerTemperature := func(centiemes int, date time.Time) {
+		controlerDeconz(t, "/sensors/1", map[string]any{"state": map[string]any{
+			"temperature": centiemes, "lastupdated": date.Format(time.RFC3339Nano),
+		}})
+	}
+	changerTemperature(2334, date.Add(time.Second))
+	t.Cleanup(func() {
+		changerTemperature(2150, date.Add(2*time.Second))
+		attendreEtat(t, climatDeconz, "temperature", 21.5, 5*time.Second)
+	})
 	avant := len(journalDeconz(t))
 	controlerDeconz(t, "", map[string]any{"refuserFlux": false})
 	for _, id := range []string{lumiereDeconz, priseDeconz, climatDeconz, ouvertureDeconz} {
 		attendreDispo(t, id, "disponible")
+	}
+	r := appeler(t, "GET", "/api/v1/pieces", nil, jetonOK)
+	if m := mesuresParPiece(r.json(t)["pieces"].([]any))[salon]; m == nil || m["temperature"] != 23.34 || m["humidite"] != 48.0 {
+		t.Fatalf("nouvelle mesure non relue : %v", m)
 	}
 	lus := map[string]bool{}
 	for _, r := range journalDeconz(t)[avant:] {
@@ -263,18 +307,88 @@ func TestDeconzFluxCoupe(t *testing.T) {
 // Une nouvelle commande sur la lumière deCONZ remplace celle qui attend son accusé.
 func TestDeconzCommandeRemplacee(t *testing.T) {
 	attendreDispo(t, lumiereDeconz, "disponible")
-	controlerDeconz(t, "", map[string]any{"delaiMs": 400})
-	t.Cleanup(func() { controlerDeconz(t, "", map[string]any{"delaiMs": 0}) })
-	premiere := make(chan reponse, 1)
-	go func() { premiere <- commander(t, lumiereDeconz, "niveau", 20) }()
-	time.Sleep(100 * time.Millisecond)
-	seconde := commander(t, lumiereDeconz, "niveau", 80)
-	if r := <-premiere; r.statut != 409 || r.json(t)["motif"] != "remplacee" {
+	etatDe(t, commander(t, lumiereDeconz, "niveau", 40))
+	t.Cleanup(func() {
+		controlerDeconz(t, "", map[string]any{"muet": false})
+		etatDe(t, commander(t, lumiereDeconz, "marche", false))
+	})
+	controlerDeconz(t, "", map[string]any{"muet": true})
+	avant := len(journalDeconz(t))
+	premiere := commanderDeconzEnFond(t, 20)
+	attendrePutDeconz(t, avant, `{"bri":51,"on":true}`)
+	seconde := commanderDeconzEnFond(t, 80)
+	if r := premiere(); r.statut != 409 || r.json(t)["motif"] != "remplacee" {
 		t.Fatalf("première commande : %d %s", r.statut, r.corps)
 	}
-	if etatDe(t, seconde)["niveau"] != 80.0 {
-		t.Fatalf("seconde commande : %s", seconde.corps)
+	e := derniereEntree(t)
+	verifierTraceDeconz(t, e, lumiereDeconz, "refus", "remplacee")
+	if e["capacite"] != "niveau" || e["valeur"] != 20.0 {
+		t.Fatalf("commande remplacée non journalisée : %v", e)
 	}
+	attendrePutDeconz(t, avant, `{"bri":203,"on":true}`)
+	controlerDeconz(t, "", map[string]any{"muet": false})
+	controlerDeconz(t, "/lights/1", map[string]any{"state": map[string]any{"on": true, "bri": 203}})
+	if r := seconde(); etatDe(t, r)["niveau"] != 80.0 {
+		t.Fatalf("seconde commande : %s", r.corps)
+	}
+	verifierTraceDeconz(t, derniereEntree(t), lumiereDeconz, "succes", "")
+}
+
+func verifierTraceDeconz(t *testing.T, e map[string]any, id, resultat, motif string) {
+	t.Helper()
+	auteur, _ := e["auteur"].(map[string]any)
+	origine, _ := e["origine"].(map[string]any)
+	adresse, _ := origine["adresse"].(string)
+	raison, _ := e["motif"].(string)
+	if e["type"] != "commande" || e["equipementId"] != id || e["resultat"] != resultat || raison != motif ||
+		auteur["sujet"] != "admin-test" || auteur["role"] != "admin" || origine["canal"] != "locale" ||
+		origine["appareil"] != "tests-integration" || net.ParseIP(adresse) == nil {
+		t.Fatalf("trace de commande incorrecte : %v", e)
+	}
+}
+
+func commanderDeconzEnFond(t *testing.T, niveau int) func() reponse {
+	t.Helper()
+	ctx, annuler := context.WithTimeout(t.Context(), 5*time.Second)
+	t.Cleanup(annuler)
+	type resultat struct {
+		req  *http.Request
+		res  *http.Response
+		data []byte
+		err  error
+	}
+	reponses := make(chan resultat, 1)
+	go func() {
+		req, res, data, err := appelerBrut(ctx, "POST", "/api/v1/equipements/"+lumiereDeconz+"/commandes",
+			map[string]any{"capacite": "niveau", "valeur": niveau}, jetonOK)
+		reponses <- resultat{req, res, data, err}
+	}()
+	return func() reponse {
+		t.Helper()
+		select {
+		case <-ctx.Done():
+			t.Fatalf("pas de réponse pour la commande de niveau %d : %v", niveau, ctx.Err())
+		case r := <-reponses:
+			if r.err != nil {
+				t.Fatal(r.err)
+			}
+			verifierContrat(t, r.req, r.res, r.data)
+			return reponse{r.res.StatusCode, r.data, r.res.Header}
+		}
+		return reponse{}
+	}
+}
+
+func attendrePutDeconz(t *testing.T, avant int, corps string) {
+	t.Helper()
+	for fin := time.Now().Add(2 * time.Second); time.Now().Before(fin); time.Sleep(10 * time.Millisecond) {
+		for _, r := range journalDeconz(t)[avant:] {
+			if r.Methode == http.MethodPut && r.Chemin == "/api/***/lights/1/state" && r.Corps == corps {
+				return
+			}
+		}
+	}
+	t.Fatalf("PUT %s absent du journal du faux", corps)
 }
 
 // E01-REQ-51, E01-REQ-52 : le capteur climat deCONZ rassemble température et
@@ -309,6 +423,33 @@ func TestHorsInventaire(t *testing.T) {
 	if strings.Join(ids, ",") != "00:15:8d:00:00:00:00:05-01,00:17:88:01:00:00:00:06-0b" {
 		t.Fatalf("hors inventaire %v", ids)
 	}
+}
+
+func TestDeconzAjoutAChaud(t *testing.T) {
+	attendreDispo(t, lumiereDeconz, "disponible")
+	const id = "00:17:88:01:00:00:00:99-0b"
+	chercher := func(present bool) {
+		t.Helper()
+		for fin := time.Now().Add(3 * time.Second); time.Now().Before(fin); time.Sleep(25 * time.Millisecond) {
+			r := appeler(t, "GET", "/api/v1/equipements/hors-inventaire", nil, jetonOK)
+			trouve := false
+			for _, x := range r.json(t)["elements"].([]any) {
+				el := x.(map[string]any)
+				trouve = trouve || (el["uniqueid"] == id && el["protocole"] == "deconz")
+			}
+			if trouve == present {
+				return
+			}
+		}
+		t.Fatalf("hors inventaire : %s, présence attendue %v", id, present)
+	}
+	chercher(false)
+	controlerDeconz(t, "/ajouter/lights/99", map[string]any{"uniqueid": id, "name": "Lampe ajoutée"})
+	t.Cleanup(func() {
+		controlerDeconz(t, "/retirer/lights/99", nil)
+		chercher(false)
+	})
+	chercher(true)
 }
 
 func journalDeconz(t *testing.T) []faux.Requete {

@@ -15,6 +15,8 @@
 //
 //	POST /controle                       {"muet", "refuserFlux", "couperFlux", "delaiMs", "erreurPut"}
 //	POST /controle/<lights|sensors>/<id> {"state": {...}, "config": {...}} : changement venu d'ailleurs (Domoticz)
+//	POST /controle/ajouter/<lights|sensors>/<id> {...} : nouvelle ressource
+//	POST /controle/retirer/<lights|sensors>/<id> : retire une ressource de test
 //	POST /controle/reinitialiser         données fixes et réglages d'origine
 //	GET  /controle/journal               {"requetes": [{"methode", "chemin"}]}
 package faux
@@ -143,6 +145,33 @@ func (f *Faux) Changer(genre, id string, state, config map[string]any) bool {
 	return true
 }
 
+// Ajouter publie l'apparition d'une ressource sur le flux.
+func (f *Faux) Ajouter(genre, id string, ressource map[string]any) bool {
+	f.mu.Lock()
+	liste := f.ressources[genre]
+	if liste == nil || liste[id] != nil || id == "" || ressource["uniqueid"] == nil {
+		f.mu.Unlock()
+		return false
+	}
+	liste[id] = ressource
+	f.mu.Unlock()
+	f.diffuser(map[string]any{"t": "event", "e": "added", "r": genre, "id": id}, 0)
+	return true
+}
+
+func (f *Faux) retirer(genre, id string) bool {
+	f.mu.Lock()
+	liste := f.ressources[genre]
+	if liste[id] == nil {
+		f.mu.Unlock()
+		return false
+	}
+	delete(liste, id)
+	f.mu.Unlock()
+	f.diffuser(map[string]any{"t": "event", "e": "deleted", "r": genre, "id": id}, 0)
+	return true
+}
+
 // Journal renvoie les requêtes reçues sur l'API deCONZ.
 func (f *Faux) Journal() []Requete {
 	f.mu.Lock()
@@ -234,7 +263,7 @@ func (f *Faux) commanderLumiere(w http.ResponseWriter, r *http.Request, id strin
 	}
 	if f.erreurPut {
 		f.mu.Unlock()
-		erreur(w, http.StatusBadRequest, 201, adresse, "parameter, on, is not modifiable. Device is not reachable.")
+		erreur(w, http.StatusOK, 201, adresse, "parameter, on, is not modifiable. Device is not reachable.")
 		return
 	}
 	etat, _ := lum["state"].(map[string]any)
@@ -259,6 +288,9 @@ func (f *Faux) commanderLumiere(w http.ResponseWriter, r *http.Request, id strin
 	ecrire(w, http.StatusOK, succes)
 	// Comme deCONZ, aucun événement quand l'état ne change pas.
 	if change {
+		if delai > 0 {
+			_ = http.NewResponseController(w).Flush()
+		}
 		f.diffuser(ev, delai)
 	}
 }
@@ -287,30 +319,27 @@ func (f *Faux) diffuser(ev map[string]any, delai time.Duration) {
 }
 
 func (f *Faux) servirFlux(w http.ResponseWriter, r *http.Request) {
+	ch := make(chan []byte, 64)
 	f.mu.Lock()
-	refuser := f.refuserFlux
-	f.mu.Unlock()
-	if refuser {
+	if f.refuserFlux {
+		f.mu.Unlock()
 		http.Error(w, "flux refusé (réglage de test)", http.StatusServiceUnavailable)
 		return
 	}
+	// Inscription avant l'envoi du 101 : le premier événement n'est pas perdu.
+	f.abonnes[ch] = struct{}{}
+	f.mu.Unlock()
+	defer func() {
+		f.mu.Lock()
+		delete(f.abonnes, ch)
+		f.mu.Unlock()
+	}()
 	conn, err := websocket.Accept(w, r, nil)
 	if err != nil {
 		return
 	}
 	defer conn.CloseNow()
 	ctx := conn.CloseRead(context.Background())
-	ch := make(chan []byte, 64)
-	f.mu.Lock()
-	f.abonnes[ch] = struct{}{}
-	f.mu.Unlock()
-	defer func() {
-		f.mu.Lock()
-		if _, ok := f.abonnes[ch]; ok {
-			delete(f.abonnes, ch)
-		}
-		f.mu.Unlock()
-	}()
 	for {
 		select {
 		case <-ctx.Done():
@@ -345,6 +374,21 @@ func (f *Faux) controler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		f.Regler(reg)
+		w.WriteHeader(http.StatusNoContent)
+	case r.Method == http.MethodPost && strings.HasPrefix(chemin, "/ajouter/"):
+		genre, id, _ := strings.Cut(strings.TrimPrefix(chemin, "/ajouter/"), "/")
+		var ressource map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&ressource); err != nil || !f.Ajouter(genre, id, ressource) {
+			http.Error(w, "ressource invalide ou déjà présente", http.StatusBadRequest)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	case r.Method == http.MethodPost && strings.HasPrefix(chemin, "/retirer/"):
+		genre, id, _ := strings.Cut(strings.TrimPrefix(chemin, "/retirer/"), "/")
+		if !f.retirer(genre, id) {
+			http.Error(w, "ressource inconnue", http.StatusNotFound)
+			return
+		}
 		w.WriteHeader(http.StatusNoContent)
 	case r.Method == http.MethodPost:
 		genre, id, _ := strings.Cut(strings.TrimPrefix(chemin, "/"), "/")

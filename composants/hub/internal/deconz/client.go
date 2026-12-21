@@ -78,8 +78,43 @@ func (c *client) commanderEtat(ctx context.Context, idLumiere string, etat map[s
 		return c.masquer(err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	_, err = c.executer(req)
-	return err
+	corps, err := c.executer(req)
+	if err != nil {
+		return err
+	}
+	adresse := "/lights/" + idLumiere + "/state/"
+	if !succesDeconz(corps, adresse, etat) {
+		return errors.New("réponse de commande deCONZ sans succès valide")
+	}
+	return nil
+}
+
+// Chaque valeur envoyée doit être confirmée à son adresse exacte.
+func succesDeconz(corps []byte, adresse string, attendu map[string]any) bool {
+	var elements []struct {
+		Succes map[string]any `json:"success"`
+	}
+	if json.Unmarshal(corps, &elements) != nil || len(elements) == 0 {
+		return false
+	}
+	recus := make(map[string]bool, len(attendu))
+	for _, el := range elements {
+		if len(el.Succes) == 0 {
+			return false
+		}
+		for chemin, valeur := range el.Succes {
+			champ, ok := strings.CutPrefix(chemin, adresse)
+			v, demande := attendu[champ]
+			if n, ok := v.(int); ok {
+				v = float64(n)
+			}
+			if !ok || !demande || recus[champ] || valeur != v {
+				return false
+			}
+			recus[champ] = true
+		}
+	}
+	return len(recus) == len(attendu)
 }
 
 // executer envoie la requête ; une erreur réseau, un statut autre que 200 ou
@@ -91,9 +126,13 @@ func (c *client) executer(req *http.Request) ([]byte, error) {
 		return nil, c.masquer(err)
 	}
 	defer res.Body.Close()
-	corps, err := io.ReadAll(io.LimitReader(res.Body, 4<<20))
+	const tailleMax = 4 << 20
+	corps, err := io.ReadAll(io.LimitReader(res.Body, tailleMax+1))
 	if err != nil {
 		return nil, c.masquer(err)
+	}
+	if len(corps) > tailleMax {
+		return nil, errors.New("réponse deCONZ trop grande")
 	}
 	if e := premiereErreur(corps); e != nil {
 		return nil, c.masquer(fmt.Errorf("deCONZ %s %s : erreur %d %s", req.Method, chemin, e.Type, e.Description))

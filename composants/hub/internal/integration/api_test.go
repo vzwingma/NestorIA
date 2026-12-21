@@ -30,6 +30,7 @@ var capacitesAttendues = map[string]string{lumiereSalon: "marche,niveau", priseS
 // la mesure de son capteur climat (simulé Zigbee2MQTT dans la chambre).
 func TestListerPieces(t *testing.T) {
 	attendreDispo(t, climatChambre, "disponible")
+	attendreMesureMQTT(t)
 	r := appeler(t, "GET", "/api/v1/pieces", nil, jetonOK)
 	if r.statut != 200 {
 		t.Fatalf("statut %d", r.statut)
@@ -41,6 +42,18 @@ func TestListerPieces(t *testing.T) {
 	if m := mesuresParPiece(p)[chambre]; m == nil || m["equipementId"] != climatChambre || m["temperature"] == nil || m["humidite"] == nil {
 		t.Fatalf("mesure de la chambre : %v", m)
 	}
+}
+
+func attendreMesureMQTT(t *testing.T) {
+	t.Helper()
+	for fin := time.Now().Add(5 * time.Second); time.Now().Before(fin); time.Sleep(50 * time.Millisecond) {
+		r := appeler(t, "GET", "/api/v1/equipements/"+climatChambre, nil, jetonOK)
+		etat, _ := r.json(t)["etat"].(map[string]any)
+		if etat["temperature"] != nil && etat["humidite"] != nil {
+			return
+		}
+	}
+	t.Fatal("mesure MQTT de la chambre absente")
 }
 
 // mesuresParPiece : champ mesure de chaque pièce de GET /pieces, par id.
@@ -66,14 +79,26 @@ func TestListerEquipements(t *testing.T) {
 	if len(eqs) != len(capacitesAttendues) {
 		t.Fatalf("%d équipements attendus, obtenu %d", len(capacitesAttendues), len(eqs))
 	}
+	vus := map[string]bool{}
 	for _, x := range eqs {
 		e := x.(map[string]any)
+		id := e["id"].(string)
+		attendu, connu := capacitesAttendues[id]
+		if !connu || vus[id] {
+			t.Errorf("UUID inattendu ou en double : %s", id)
+		}
+		vus[id] = true
 		var caps []string
 		for _, c := range e["capacites"].([]any) {
 			caps = append(caps, c.(string))
 		}
-		if strings.Join(caps, ",") != capacitesAttendues[e["id"].(string)] {
-			t.Errorf("%s : capacités %v", e["id"], caps)
+		if strings.Join(caps, ",") != attendu {
+			t.Errorf("%s : capacités %v", id, caps)
+		}
+	}
+	for id := range capacitesAttendues {
+		if !vus[id] {
+			t.Errorf("UUID absent : %s", id)
 		}
 	}
 	// Filtre par pièce.
@@ -88,6 +113,7 @@ func TestListerEquipements(t *testing.T) {
 
 func TestLireEquipement(t *testing.T) {
 	attendreDispo(t, climatChambre, "disponible")
+	attendreMesureMQTT(t)
 	r := appeler(t, "GET", "/api/v1/equipements/"+climatChambre, nil, jetonOK)
 	e := r.json(t)
 	etat := e["etat"].(map[string]any)

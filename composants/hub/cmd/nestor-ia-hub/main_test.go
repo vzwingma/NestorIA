@@ -2,11 +2,15 @@ package main
 
 import (
 	"bytes"
+	"context"
+	"encoding/json"
 	"io"
 	"log/slog"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -18,6 +22,8 @@ import (
 	mochi "github.com/mochi-mqtt/server/v2"
 	"github.com/mochi-mqtt/server/v2/hooks/auth"
 	"github.com/mochi-mqtt/server/v2/listeners"
+
+	"github.com/vzwingma/NestorIA/composants/hub/internal/deconz/faux"
 )
 
 const (
@@ -26,6 +32,10 @@ const (
 )
 
 func TestMain(m *testing.M) {
+	if os.Getenv("NESTOR_IA_TEST_PROCESSUS_HUB") == "1" {
+		main()
+		os.Exit(0)
+	}
 	enregistrerProtocoles()
 	os.Exit(m.Run())
 }
@@ -42,17 +52,89 @@ func adresseLibre(t *testing.T) string {
 
 func configuration(t *testing.T) string {
 	t.Helper()
+	return ecrireConfiguration(t, "zigbee2mqtt, adresse: { nom: lampe }")
+}
+
+func ecrireConfiguration(t *testing.T, protocoleEtAdresse string) string {
+	t.Helper()
 	dir := t.TempDir()
 	for nom, contenu := range map[string]string{
 		"pieces.yaml": "pieces:\n  - { id: " + piece + ", nom: Salon }\n",
 		"equipements.yaml": "equipements:\n  - { id: " + lampe + ", nom: Lampe, pieceId: " + piece +
-			", type: lumiere_switch, protocole: zigbee2mqtt, adresse: { nom: lampe } }\n",
+			", type: lumiere_switch, protocole: " + protocoleEtAdresse + " }\n",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, nom), []byte(contenu), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
 	return dir
+}
+
+func TestDemarrageDeconzSansMQTT(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("permissions POSIX de la clé des jetons nécessaires ; le hub tourne sous Linux")
+	}
+	const cle = "cle-demarrage-test"
+	fd := faux.Nouveau(cle, nil)
+	gw := httptest.NewServer(fd)
+	t.Cleanup(gw.Close)
+	fd.DefinirPortWebSocket(gw.Listener.Addr().(*net.TCPAddr).Port)
+	config := ecrireConfiguration(t, `deconz, adresse: { uniqueid: "00:17:88:01:00:00:00:01-0b" }`)
+	donnees, ecoute := t.TempDir(), adresseLibre(t)
+	var jeton bytes.Buffer
+	if err := executer([]string{"cle", "generer", "--donnees", donnees}, io.Discard, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	if err := executer([]string{"jeton", "emettre", "--donnees", donnees, "--sujet", "s", "--appareil", "a"}, &jeton, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	ctx, annuler := context.WithTimeout(t.Context(), 10*time.Second)
+	defer annuler()
+	cmd := exec.CommandContext(ctx, os.Args[0], "serve", "--config", config, "--donnees", donnees,
+		"--ecoute", ecoute, "--broker", "://invalide", "--deconz-url", gw.URL)
+	cmd.Env = append(os.Environ(), "NESTOR_IA_TEST_PROCESSUS_HUB=1", "NESTOR_IA_DECONZ_CLE="+cle)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	arret := make(chan struct{})
+	var erreurProcessus error
+	go func() {
+		erreurProcessus = cmd.Wait()
+		close(arret)
+	}()
+	t.Cleanup(func() {
+		annuler()
+		<-arret
+	})
+	client := &http.Client{Timeout: time.Second}
+	for {
+		select {
+		case <-arret:
+			t.Fatalf("démarrage du hub : %v\n%s", erreurProcessus, stderr.String())
+		case <-ctx.Done():
+			t.Fatal("hub deCONZ non disponible")
+		case <-time.After(25 * time.Millisecond):
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+ecoute+"/api/v1/equipements/"+lampe, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Authorization", "Bearer "+strings.TrimSpace(jeton.String()))
+		r, err := client.Do(req)
+		if err != nil {
+			continue
+		}
+		var e struct {
+			ID, Protocole, Disponibilite string
+		}
+		err = json.NewDecoder(r.Body).Decode(&e)
+		r.Body.Close()
+		if r.StatusCode == http.StatusOK && err == nil && e.ID == lampe && e.Protocole == "deconz" && e.Disponibilite == "disponible" {
+			return
+		}
+	}
 }
 
 // E01-REQ-57, AD-11 : SIGTERM pendant une commande. Elle aboutit, son résultat
