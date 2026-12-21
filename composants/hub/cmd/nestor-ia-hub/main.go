@@ -81,7 +81,7 @@ func drapeaux(nom string, sortie io.Writer) (*flag.FlagSet, *options) {
 	fs.StringVar(&o.donnees, "donnees", env("NESTOR_IA_DONNEES", "/var/lib/nestor-ia"), "dossier des données (clé, journal)")
 	fs.StringVar(&o.ecoute, "ecoute", env("NESTOR_IA_ECOUTE", ":8080"), "adresse d'écoute de l'API locale")
 	fs.StringVar(&o.broker, "broker", env("NESTOR_IA_BROKER", "tcp://127.0.0.1:1883"), "broker MQTT local")
-	fs.StringVar(&o.deconzURL, "deconz-url", env("NESTOR_IA_DECONZ_URL", "http://192.168.1.83:9102"), "API REST de deCONZ (la clé vient de NESTOR_IA_DECONZ_CLE)")
+	fs.StringVar(&o.deconzURL, "deconz-url", env("NESTOR_IA_DECONZ_URL", ""), "API REST de deCONZ, obligatoire si un équipement deconz est déclaré (la clé vient de NESTOR_IA_DECONZ_CLE ; valeur du Pi dans deploy/pi/docker-compose.yml)")
 	fs.StringVar(&o.hubID, "hub-id", env("NESTOR_IA_HUB_ID", "hub-maison"), "identifiant du hub (émetteur des jetons)")
 	delai, _ := time.ParseDuration(env("NESTOR_IA_DELAI_ACCUSE", "2s"))
 	fs.DurationVar(&o.delaiAccuse, "delai-accuse", delai, "attente maximale de l'accusé d'une commande")
