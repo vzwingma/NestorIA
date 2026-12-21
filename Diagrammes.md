@@ -1,12 +1,12 @@
-# Diagrammes
+﻿# Diagrammes
 
-Pages interactives Graphify de [Nestor.IA](https://vzwingma.github.io/NestorIA/).
+Pages interactives publiÃ©es sur GitHub Pages par `outils/publier-pages.ps1` : [accueil](https://vzwingma.github.io/NestorIA/).
 
 | Page | Contenu |
 |---|---|
 | [Architecture du hub](https://vzwingma.github.io/NestorIA/architecture-hub.html) | Composants du hub Go, adaptateurs Zigbee2MQTT et deCONZ, jetons, configuration. |
-| [Modèle de données](https://vzwingma.github.io/NestorIA/erd-modele.html) | Pièces, équipements et groupes (configuration YAML), références par UUID. |
-| [Analyse de code du hub](https://vzwingma.github.io/NestorIA/analyse-code.html) | Couplage, cycles et complexité du code Go (Archify code-analysis). |
+| [ModÃ¨le de donnÃ©es](https://vzwingma.github.io/NestorIA/erd-modele.html) | PiÃ¨ces, Ã©quipements et groupes (configuration YAML), rÃ©fÃ©rences par UUID. |
+| [Analyse de code du hub](https://vzwingma.github.io/NestorIA/analyse-code.html) | Couplage, cycles et complexitÃ© du code Go (Archify code-analysis). |
 | [Graphe de connaissance du code](https://vzwingma.github.io/NestorIA/graphe-code.html) | Graphe interactif des fichiers, symboles et relations (Graphify). |
 
-Générées depuis le commit `680034e` (publiées le 2026-12-21). Les sources lisibles par les agents sont dans `docs/.archify/` et `docs/graphify/` du dépôt.
+GÃ©nÃ©rÃ©es depuis le commit `0a11ef3` (publiÃ©es le 2026-12-21). Les sources lisibles par les agents sont dans `docs/.archify/` et `docs/graphify/` du dÃ©pÃ´t.
