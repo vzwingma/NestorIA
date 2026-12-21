@@ -6,7 +6,7 @@ Story 1.1 (socle) : équipements Zigbee2MQTT **simulés** sur Mosquitto, modèle
 
 Story 1.5 : les **vrais équipements Zigbee** par deCONZ (REST pour commander, WebSocket pour l'état et l'accusé), en transition jusqu'à la bascule Zigbee2MQTT ([ADR-0006](../../docs/architecture/adr/0006-deconz-transitoire.md)) ; mesure de pièce, équipements hors inventaire.
 
-Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API locale](../../docs/hub/api.md), [déploiement](../../docs/exploitation/deploiement.md).
+Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API locale](../../docs/hub/api.md), [règles de déploiement](../../docs/exploitation/deploiement.md), [exploitation (wiki)](https://github.com/vzwingma/NestorIA/wiki/Exploitation).
 
 ## Arborescence
 

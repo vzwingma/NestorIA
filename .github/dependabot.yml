@@ -2,7 +2,7 @@
 # les dépendances. Les versions mineures et correctives sont regroupées en une
 # PR par écosystème et fusionnées automatiquement si toute la CI est verte
 # (.github/workflows/dependances.yml) ; les versions majeures arrivent en PR
-# séparées, à relire à la main. Règle : docs/exploitation/obsolescence.md.
+# séparées, à relire à la main. Règle : https://github.com/vzwingma/NestorIA/wiki/Obsolescence.
 version: 2
 
 updates:
