@@ -2,27 +2,27 @@
 
 **Cette page fait foi** pour la mise en place du hub sur le Raspberry Pi (validée par VinZ & Caro le 19/12/2026). Au quotidien : [Exploitation](Exploitation). Les règles que la CI et les agents doivent respecter restent dans le dépôt : [docs/exploitation/deploiement.md](https://github.com/vzwingma/NestorIA/blob/main/docs/exploitation/deploiement.md).
 
-La CI publie sur Docker Hub des images **signées** ; Portainer (portail sur le NAS, agent sur le Pi) déploie la pile [`deploy/pi/docker-compose.yml`](https://github.com/vzwingma/NestorIA/blob/main/deploy/pi/docker-compose.yml), lue depuis la branche **`deploy`**. Aucun script d'installation : le Pi ne reçoit que des images que la CI a construites, testées et signées (INV-7).
+La CI publie sur Docker Hub une image **signée** ; Portainer (portail sur le NAS, agent sur le Pi) déploie la pile [`deploy/pi/docker-compose.yml`](https://github.com/vzwingma/NestorIA/blob/main/deploy/pi/docker-compose.yml), lue depuis la branche **`deploy`**. Aucun script d'installation : le Pi ne reçoit que des images que la CI a construites, testées et signées (INV-7).
 
 ```mermaid
 flowchart LR
   A[commit sur main] --> B[CI : tests, contrat,<br/>pile e2e sans internet]
-  B --> C[images arm64 + amd64<br/>sur Docker Hub, signées cosign]
-  C --> D[branche deploy :<br/>main + empreintes @sha256]
+  B --> C[image du hub arm64<br/>sur Docker Hub, signée cosign]
+  C --> D[branche deploy :<br/>main + empreinte @sha256]
   D --> E[Portainer détecte le commit<br/>et redéploie sur le Pi]
 ```
 
-Une modification sur `main` (y compris un YAML de `config/`) arrive sur le Pi en environ 5 minutes.
+Une modification sur `main` (y compris un YAML de `config/`) arrive sur le Pi en environ 5 minutes. Une fusion qui ne change ni l'image du hub, ni la pile, ni le workflow (documentation, tests, planification) ne publie rien : le hub ne redémarre pas. Pour publier quand même, par exemple pour reprendre une image de base plus récente : GitHub → Actions → Hub → *Run workflow* sur `main`, cocher « Publier même si rien n'a changé… ».
 
 ## Images
 
 | Image | Contenu | Étiquettes |
 |---|---|---|
-| `vzwingmann/nestor-ia-hub` | binaire du hub, distroless, utilisateur non root, sans shell ; `/config` (la maison) seulement, aucune donnée de test | `0.1.0-<date>-<commit>`, `latest` |
-| `vzwingmann/nestor-ia-sim` | simulateurs des tests : Zigbee2MQTT (équipements `sim_`), faux deCONZ (`nestor-ia-sim deconz`) et fausse Freebox (`nestor-ia-sim freebox`) ; `/config-tests` | mêmes étiquettes |
+| `vzwingmann/nestor-ia-hub` | binaire du hub, distroless, utilisateur non root, sans shell, ARM64 seulement (Raspberry Pi) ; `/config` (la maison) seulement, aucune donnée de test | `0.1.0-<date>-<commit>`, `latest` |
+| `nestor-ia-sim` | construit par la CI pour la pile de tests, plus publié depuis le 22/12/2026 ; simulateurs : Zigbee2MQTT (équipements `sim_`), faux deCONZ (`nestor-ia-sim deconz`) et fausse Freebox (`nestor-ia-sim freebox`) ; `/config-tests` | aucune |
 | `eclipse-mosquitto` | broker MQTT officiel (pile de tests seulement jusqu'à E04) | version et empreinte épinglées |
 
-Construction : [`composants/hub/Dockerfile`](https://github.com/vzwingma/NestorIA/blob/main/composants/hub/Dockerfile) (cibles `hub` et `sim`, contexte = racine du dépôt, code Go, `config/` et `tests/config/`). La CI ne publie que depuis `main`, après les tests et les parcours ; chaque image est signée par cosign avec l'identité du workflow (signature sans clé, stockée à côté de l'image sur Docker Hub) puis vérifiée avant que son empreinte soit écrite dans la pile.
+Construction : [`composants/hub/Dockerfile`](https://github.com/vzwingma/NestorIA/blob/main/composants/hub/Dockerfile) (cibles `hub` et `sim`, contexte = racine du dépôt, code Go, `config/` et `tests/config/`). La CI ne publie que depuis `main`, après les tests et les parcours ; l'image du hub est signée par cosign avec l'identité du workflow (signature sans clé, stockée à côté de l'image sur Docker Hub) puis vérifiée avant que son empreinte soit écrite dans la pile.
 
 ## La pile du Pi
 
@@ -40,7 +40,7 @@ Construction : [`composants/hub/Dockerfile`](https://github.com/vzwingma/NestorI
 
 ### 1. Docker Hub et GitHub
 
-1. Docker Hub → Account settings → Personal access tokens : créer un jeton « nestor-ia-ci », droits *Read & Write*, limité si possible aux dépôts `nestor-ia-hub` et `nestor-ia-sim`.
+1. Docker Hub → Account settings → Personal access tokens : créer un jeton « nestor-ia-ci », droits *Read & Write*, limité si possible au dépôt `nestor-ia-hub`.
 2. GitHub → dépôt → Settings → Secrets and variables → Actions : créer `DOCKERHUB_UTILISATEUR` (nom du compte Docker Hub) et `DOCKERHUB_JETON` (le jeton).
 3. Clé de déploiement, seule identité autorisée à écrire sur `deploy` (sur un dépôt personnel, GitHub ne propose pas l'application GitHub Actions dans la liste de contournement) :
    - sur un poste : `ssh-keygen -t ed25519 -N "" -C nestor-ia-deploy -f nestor-ia-deploy` ;

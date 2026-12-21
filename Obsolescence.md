@@ -9,7 +9,7 @@ NestorIA doit rester à jour sans intervention (INV-9). Décidé par VinZ & Caro
 | Quoi | Où | Quand |
 |---|---|---|
 | Mises à jour des dépendances : modules Go (`composants/hub/`), npm (`tests/playwright/`), images de base (`composants/hub/Dockerfile`), images tierces de la pile (`deploy/pi/`), actions GitHub | `.github/dependabot.yml` | chaque lundi à 6 h (Paris) |
-| Fusion des versions mineures et correctives, puis publication des images et déploiement sur le Pi par Portainer | `.github/workflows/dependances.yml` | dès que le workflow Hub est vert sur la PR |
+| Fusion des versions mineures et correctives, puis publication de l'image (si elle change) et déploiement sur le Pi par Portainer | `.github/workflows/dependances.yml` | dès que le workflow Hub est vert sur la PR |
 | Alertes et correctifs de sécurité | Dependabot security updates (réglage du dépôt) | à la publication d'une alerte |
 
 Les versions **majeures** arrivent dans des PR séparées, sans étiquette `fusion-auto` : elles se relisent et se fusionnent à la main. Pour en fusionner une automatiquement après relecture, ajouter l'étiquette `fusion-auto` et relancer le workflow Hub sur la PR.
