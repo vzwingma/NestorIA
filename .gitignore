@@ -36,3 +36,4 @@ docs/.archify/**/analysis/review.json
 docs/.archify/**/analysis/verification-owner.json
 docs/.archify/**/analysis/view-context.json
 docs/.archify/analyse-code.config.json
+.claude/skills/archify/modules/code-analysis/test/fixtures/kotlin-basic/

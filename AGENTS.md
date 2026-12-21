@@ -47,3 +47,10 @@ Application domotique familiale qui remplace Domoticz : un hub local en Go (`com
 
 - Pour les agents : `docs/.archify/architecture-hub/candidate.json` (architecture du hub), `docs/.archify/erd-modele/candidate.json` (modèle de données) et `docs/.archify/analyse-code/analysis/{module-graph,findings,overview}.json` (dépendances, observations). Chemins fixes, sans date : les HTML sont pour l'humain.
 - Régénérez dans ces mêmes dossiers, sans créer de dossier daté : `finalize … --out-dir docs/.archify/<dossier>/review` (preuves ignorées par git), et `code-analysis prepare composants/hub --language go --out docs/.archify/analyse-code` (Go dans le PATH ; `GOTMPDIR` et `GOCACHE` hors du profil si Defender bloque). Mettez à jour `meta.repository.revision` du diagramme d'architecture quand le code change.
+
+## Vérification de conception dans les stories
+
+- Règles BMAD de l'équipe : `_bmad/custom/rules.toml`. Elles s'appliquent à `bmad-build`, `bmad-build-auto`, `bmad-code-review` (faits persistants + étape de revue « Écart de conception ») et aux agents `bmad-agent-dev` et `bmad-agent-architect` (faits persistants).
+- À chaque story, l'étape de revue lance Graphify (`graphify update .`, appelants des symboles modifiés) et Archify : `node .claude/skills/archify/bin/archify.mjs code-analysis check composants/hub --language go --ir docs/.archify/architecture-hub/candidate.json --fail-on error --out <dossier temporaire> --json`, comparé à la révision de base du plan. Le résultat va dans la section `## Vérification de conception` du plan de build.
+- Un écart nouveau (arête non déclarée, module non cartographié, écart avec `docs/.archify/erd-modele/candidate.json`) est un delta de conception : REPLAN avec Sofia et validation de VinZ & Caro avant de toucher au diagramme. Au 2026-12-21, l'état de base compte déjà 7 arêtes non déclarées et 3 modules non cartographiés, à arbitrer à part.
+- Vérifier la configuration : `uv run _bmad/scripts/resolve_customization.py --skill <dossier du skill> --project-root . --check`.
