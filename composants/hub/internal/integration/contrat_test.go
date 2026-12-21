@@ -56,6 +56,11 @@ func TestBrunoParRoute(t *testing.T) {
 		if err != nil || d.IsDir() || !strings.HasSuffix(chemin, ".bru") || strings.Contains(chemin, "environments") {
 			return err
 		}
+		// collection.bru et folder.bru, écrits par Bruno, décrivent un dossier :
+		// ce ne sont pas des requêtes.
+		if d.Name() == "collection.bru" || d.Name() == "folder.bru" {
+			return nil
+		}
 		data, err := os.ReadFile(chemin)
 		if err != nil {
 			return err
