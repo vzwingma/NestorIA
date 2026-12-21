@@ -345,14 +345,14 @@ Appliquées comme écrites dans la fiche : délai d'accusé, validité négative
 
 ## Story 2 : piloter des groupes
 
-Story : [Piloter des groupes natifs](../tickets/story-piloter-des-groupes-natifs.md), exigences E01-REQ-12 à 15. **À valider par VinZ & Caro avant tout code.** Le modèle et les routes ont été validés dans leurs grandes lignes le 19/12/2026 ([modele-donnees.md](../../../../../docs/hub/modele-donnees.md#groupes-groupesyaml-story-12), [api.md](../../../../../docs/hub/api.md#routes)). Cette section les complète et signale chaque écart.
+Story : [Piloter des groupes natifs](../tickets/story-piloter-des-groupes-natifs.md), exigences E01-REQ-12 à 15. **À valider par VinZ & Caro avant tout code** ; leurs réponses du 21/12/2026 au soir sont intégrées. Le modèle et les routes ont été validés dans leurs grandes lignes le 19/12/2026 ([modele-donnees.md](../../../../../docs/hub/modele-donnees.md#groupes-groupesyaml-story-12), [api.md](../../../../../docs/hub/api.md#routes)). Cette section les complète et signale chaque écart.
 
 ### Constats dans l'existant
 
 | Constat | Source | Conséquence |
 | --- | --- | --- |
-| « Lumières Salon » contient une prise (Lumière TV D.) et la Lumière Cuisine ; « Toutes lumières » contient deux prises | `Groupes_Lampes.lua` | La règle « membres de la même famille » validée le 19/12 interdirait les groupes actuels (AD-18) |
-| Niveau envoyé à un groupe : la prise TV s'allume au-dessus de 0 %, s'éteint à 0 % | `Groupes_Lampes.lua` | Même règle dans le hub (AD-20) |
+| « Lumières Salon » contient une prise (Lumière TV D.) et la Lumière Cuisine ; « Toutes lumières » contient deux prises | `Groupes_Lampes.lua` | Ces deux prises alimentent des lumières : elles prennent le type `lumiere_switch` (AD-18) |
+| Niveau envoyé à un groupe : la prise TV s'allume au-dessus de 0 %, s'éteint à 0 % | `Groupes_Lampes.lua` | Même règle dans le hub pour toute lumière sans variation (AD-20) |
 | Un groupe Domoticz se réaligne seulement si tous ses membres ont le même niveau, sinon il garde une valeur périmée | `verifyGroupeFromItem` | La fiche attribue à ce script la règle « allumé si un membre l'est » : le script ne fait pas cela (AD-19) |
 | Les lumières Cuisine, Salon et Nous sont `murale` : coupées au mur, elles sont injoignables, et c'est normal | `config/equipements.yaml`, E01-REQ-43 | Sans règle, « tout éteindre » serait en échec presque chaque soir (AD-21) |
 | deCONZ garde le dernier `on` d'une lumière devenue injoignable | adaptateur `deconz` : la disponibilité ne modifie pas l'état | Une lumière coupée au mur compterait comme allumée (AD-19) |
@@ -374,12 +374,14 @@ Story : [Piloter des groupes natifs](../tickets/story-piloter-des-groupes-natifs
 
 | Famille | Types admis | Capacités du groupe |
 | --- | --- | --- |
-| `lumieres` | `lumiere`, `lumiere_switch`, **`prise`** (écart, AD-18) | `marche` ; `niveau` si au moins un équipement final l'a |
+| `lumieres` | `lumiere`, `lumiere_switch` | `marche` ; `niveau` si au moins un équipement final l'a |
 | `prises` | `prise` | `marche` |
 
 Refus au démarrage, avec fichier et ligne : membre inconnu, membre d'une autre famille, doublon, groupe circulaire. Le cycle est nommé en entier : `groupe circulaire : Toutes → Salon → Toutes`.
 
-**Contenu proposé pour la maison**, repris de Domoticz. Les groupes de volets attendent E02.
+**`config/equipements.yaml`** : « Prise Lumière TV D. » et « Prise Veilleuse Bébé » passent du type `prise` à `lumiere_switch` (AD-18). Leur `id`, leur nom, leur adresse et leur pilotage ne changent pas ; seul le champ `type` renvoyé par l'API change.
+
+**Contenu pour la maison** : deux groupes repris de Domoticz, et « Lumières Bébé » demandé par VinZ & Caro. Les groupes de volets attendent E02.
 
 ```yaml
 groupes:
@@ -392,18 +394,25 @@ groupes:
       - 01a29939-2004-7478-96f6-7f44d47eda0f # Prise Lumière TV D.
       - 01a29939-1f6a-75dd-a64a-0e4ad3174b00 # Lumière Salon
       - 01a29939-2132-7bd4-9152-0b5e7a0411bf # Lumière Cuisine
+  - id: 01a29a95-cd9b-736c-855c-e0f5ab36bfa5
+    alias: lumieres-bebe
+    nom: Lumières Bébé
+    famille: lumieres
+    pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57 # Chambre Bébé
+    membres:
+      - 01a29939-2257-7d83-92fc-0b7c59303399 # Lumière Bébé
+      - 01a29939-22a8-78e8-8f4b-94ecc5b99574 # Prise Veilleuse Bébé
   - id: 01a29a8d-3214-7493-a25f-c2b0016f1578
     alias: toutes-lumieres
     nom: Toutes lumières
     famille: lumieres
     membres:
       - 01a29a8d-317c-7e5c-aeff-548f0d79282c # groupe Lumières Salon
-      - 01a29939-2257-7d83-92fc-0b7c59303399 # Lumière Bébé
-      - 01a29939-22a8-78e8-8f4b-94ecc5b99574 # Prise Veilleuse Bébé
+      - 01a29a95-cd9b-736c-855c-e0f5ab36bfa5 # groupe Lumières Bébé
       - 01a29939-21c3-7bda-bcb8-d6098f2eb3f4 # Lumière Nous
 ```
 
-`tests/config/groupes.yaml` : « Lumières du salon » (2 équipements simulés), « Toutes les lumières » (ce groupe et le plafonnier : les 3 lumières de la fiche), et un groupe qui mêle Zigbee2MQTT et deCONZ.
+`tests/config/groupes.yaml` : « Lumières du salon » (une lumière Zigbee2MQTT et une lumière deCONZ) et « Toutes les lumières » (ce groupe et le plafonnier) : les 3 lumières simulées de la fiche, sur les deux passerelles.
 
 ### API
 
@@ -439,7 +448,7 @@ En gras, ce qui s'ajoute au tableau du 19/12 : 413 (`corps_trop_grand`) et 503 (
 - `niveau` : `{mixte: false, valeur}` si tous ont le même niveau mémorisé, sinon `{mixte: true, min, max}`.
 - Une capacité sans aucune valeur connue est absente de `etat`.
 
-**Réponse d'une commande** (207 ici, car la prise n'a pas confirmé) :
+**Réponse d'une commande** (207 ici, car la Lumière TV D. n'a pas confirmé) :
 
 ```json
 {
@@ -469,7 +478,7 @@ Deux champs facultatifs s'ajoutent, `commandeId` et `groupeId`. Une commande uni
 | `action` | `groupeId` | `equipementId` | `commandeId` | `resultat` | `motif` |
 | --- | --- | --- | --- | --- | --- |
 | `commande` | — | lumière | C1 | `succes` | |
-| `commande` | — | prise | C1 | `succes` | |
+| `commande` | — | lumière deCONZ | C1 | `succes` | |
 | `commande` | — | plafonnier | C1 | `echec` | `sans_accuse` |
 | `commande_groupe` | Toutes les lumières | — | C1 | `echec` | `membres_en_echec` |
 
@@ -502,11 +511,11 @@ sequenceDiagram
 
 ### Décisions
 
-#### AD-18 — Une prise peut être membre d'un groupe de lumières
+#### AD-18 — Une prise qui alimente une lumière est une `lumiere_switch` [ADOPTED]
 - **Binds:** E01-REQ-12, OKR-1
-- **Prevents:** des groupes Domoticz impossibles à reproduire, ou une prise déclarée sous un faux type.
-- **Rule:** La famille `lumieres` admet `lumiere`, `lumiere_switch` et `prise`. La famille `prises` n'admet que `prise`.
-- **Why:** déclarer les deux prises en `lumiere_switch` éviterait l'écart, mais le type ne dirait plus ce qu'est l'appareil. Coût : rien n'empêche de mettre par erreur une prise de chauffage dans un groupe de lumières.
+- **Prevents:** des groupes Domoticz impossibles à reproduire, ou une prise quelconque admise dans un groupe de lumières.
+- **Rule:** Un groupe `lumieres` n'admet que `lumiere` et `lumiere_switch`, un groupe `prises` que `prise`. « Prise Lumière TV D. » et « Prise Veilleuse Bébé » deviennent `lumiere_switch`.
+- **Why:** VinZ & Caro, 21/12/2026 : « Toutes lumières » allume aussi les interrupteurs qui pilotent une lumière, et « TV D. » en est un. Le modèle du 19/12 définit déjà `lumiere_switch` ainsi ; sa règle « même famille » reste donc intacte.
 
 #### AD-19 — État calculé à la lecture, sur les équipements disponibles
 - **Binds:** E01-REQ-14
@@ -519,12 +528,12 @@ sequenceDiagram
 - **Binds:** E01-REQ-12, E01-REQ-15, INV-1
 - **Prevents:** une lumière commandée deux fois, un membre muet qui retarde les autres, ou un « tout éteindre » interrompu.
 - **Rule:** `pilotage` développe le groupe, retire les doublons et commande tous les équipements en parallèle. Chacun garde son délai d'accusé : la réponse arrive en 2 s environ au plus.
-- **Rule:** `marche: true` ramène chaque lumière à son propre niveau mémorisé (validé le 19/12). `niveau: n` va à chaque lumière variable ; un équipement sans `niveau` reçoit `marche: true` si n > 0, `marche: false` si n = 0. Le journal du membre porte la commande réellement envoyée.
+- **Rule:** `marche: true` ramène chaque lumière à son propre niveau mémorisé (« Allumer »). `niveau: n` donne le même niveau à chaque lumière variable (« Définir un niveau ») ; un équipement sans `niveau` reçoit `marche: true` si n > 0, `marche: false` si n = 0. Règles confirmées par VinZ & Caro le 21/12/2026. Le journal du membre porte la commande réellement envoyée.
 - **Rule:** Une commande de groupe partie va à son terme, même si le client abandonne la requête. L'arrêt du hub l'attend (AD-11).
 - **Rule:** Une commande plus récente sur un membre remplace la sienne (`remplacee`) ; les autres membres continuent.
 - **Limite:** les lumières changent l'une après l'autre, à quelques dizaines de millisecondes près [ASSUMPTION : à mesurer sur le Pi]. Les groupes propres à deCONZ, plus synchrones, restent exclus par AD-5.
 
-#### AD-21 — Lumière coupée au mur : signalée, pas en échec
+#### AD-21 — Lumière coupée au mur : signalée, pas en échec [ADOPTED]
 - **Binds:** E01-REQ-15, E01-REQ-43
 - **Prevents:** un « tout éteindre » en échec chaque soir, qui habituerait à ignorer les vrais échecs.
 - **Rule:** IF un équipement `murale` est injoignable, THEN son résultat est `refus`, motif `coupee_au_mur`, et le groupe peut répondre 200. Tout autre membre injoignable compte comme un échec.
@@ -566,11 +575,7 @@ Laissé aux autres stories : Freebox et présence (story 3), supervision, `/topo
 
 ## Open questions
 
-Story 2, à trancher par VinZ & Caro ; sans autre avis, la proposition s'applique :
-
-1. **Lumière coupée au mur** dans un groupe : signalée sans mettre la commande en échec (AD-21) ?
-2. **Prises dans un groupe de lumières** (AD-18) : admises, avec leur vrai type ?
-3. **Veilleuse bébé** : « Toutes lumières » l'éteint, mais doit-elle aussi l'allumer ? Le script Domoticz ne traite à part que l'extinction. Proposition : oui, sans cas particulier, comme la Lumière Bébé.
+Story 2 : aucune. Tranché par VinZ & Caro le 21/12/2026 : la cuisine reste dans « Lumières Salon » ; « Lumières Bébé » s'ajoute ; « Toutes lumières » allume tout, veilleuse comprise ; « Allumer » rend à chacun son niveau, un niveau en % est commun à tous ; une lumière coupée au mur est seulement signalée. Reste la validation d'ensemble.
 
 Story 6 : aucune, conception validée par VinZ & Caro le 21/12/2026.
 
