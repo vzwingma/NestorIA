@@ -30,6 +30,12 @@ type Equipement struct {
 	MisAJour time.Time   `json:"misAJour"`
 }
 
+// Sauvegarde : dernière réussite et début de l'attente (AD-37).
+type Sauvegarde struct {
+	Derniere time.Time `json:"derniere"`
+	Depuis   time.Time `json:"depuis"`
+}
+
 // Contenu du fichier.
 type Contenu struct {
 	Presence Valeur `json:"presence"`
@@ -40,6 +46,8 @@ type Contenu struct {
 	Mesures     map[string]Valeur     `json:"mesures"`
 	Alertes     []alertes.Alerte      `json:"alertes"`
 	Equipements map[string]Equipement `json:"equipements"`
+	// Sauvegarde n'est écrite que par le paquet sauvegarde (AD-39).
+	Sauvegarde Sauvegarde `json:"sauvegarde"`
 }
 
 // Depot écrit le contenu à chaque modification. Un chemin vide le garde en

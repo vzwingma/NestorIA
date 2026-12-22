@@ -14,7 +14,7 @@
     { "id": "commandes", "type": "backend", "label": "Commandes", "sublabel": "chemin unique d'une commande", "sources": [{ "path": "composants/hub/internal/commandes/commandes.go" }] },
     { "id": "freebox", "type": "backend", "label": "Client Freebox", "sublabel": "API v16, lecture seule", "sources": [{ "path": "composants/hub/internal/freebox/client.go" }] },
     { "id": "config", "type": "backend", "label": "Configuration", "sublabel": "validation au démarrage", "sources": [{ "path": "composants/hub/internal/config/config.go" }] },
-    { "id": "sim", "type": "external", "label": "nestor-ia-sim", "sublabel": "maison simulée (tests, e2e)", "sources": [{ "path": "composants/hub/cmd/nestor-ia-sim/main.go" }] },
+    { "id": "sim", "type": "external", "label": "nestor-ia-sim", "sublabel": "maison simulée (tests, e2e)", "sources": [{ "path": "composants/hub/cmd/nestor-ia-sim/main.go" }, { "path": "composants/hub/internal/sauvegarde/faux/faux.go" }] },
     { "id": "pilotage", "type": "backend", "label": "Pilotage multi-protocole", "sublabel": "route la commande", "sources": [{ "path": "composants/hub/internal/pilotage/multi.go" }] },
     { "id": "z2m", "type": "backend", "label": "Adaptateur Zigbee2MQTT", "sublabel": "client MQTT", "sources": [{ "path": "composants/hub/internal/z2m/z2m.go" }] },
     { "id": "horloge", "type": "backend", "label": "Horloge", "sublabel": "synchronisation", "sources": [{ "path": "composants/hub/internal/horloge/horloge.go" }] },
@@ -33,6 +33,7 @@
         }
       ]
     },
+    { "id": "sauvegarde", "type": "backend", "label": "Sauvegarde", "sublabel": "archive chiffrée, WebDAV vers le NAS", "sources": [{ "path": "composants/hub/internal/sauvegarde/sauvegarde.go" }] },
     { "id": "journal", "type": "backend", "label": "Journal", "sublabel": "traces des commandes", "sources": [{ "path": "composants/hub/internal/journal/journal.go" }] },
     { "id": "app", "type": "frontend", "label": "Application", "sublabel": "Écrans, API v1" },
     { "id": "mqtt", "type": "messagebus", "label": "Broker MQTT", "sublabel": "Zigbee2MQTT" },
@@ -94,6 +95,10 @@
     { "id": "apimac", "from": "api", "to": "machine", "label": "Mesure du Pi" },
     { "id": "macal", "from": "machine", "to": "alertes", "label": "Ouvre, résout" },
     { "id": "macmod", "from": "machine", "to": "modele", "label": "Seuils, mesure" },
+    { "id": "apisav", "from": "api", "to": "sauvegarde", "label": "Dernière réussite" },
+    { "id": "savsec", "from": "sauvegarde", "to": "secrets", "label": "Chiffre", "variant": "security" },
+    { "id": "saval", "from": "sauvegarde", "to": "alertes", "label": "Ouvre, résout" },
+    { "id": "savetat", "from": "sauvegarde", "to": "etats", "label": "Conserve" },
     { "id": "presfbx", "from": "presence", "to": "freebox", "label": "Relevés" },
     { "id": "presal", "from": "presence", "to": "alertes", "label": "Ouvre, résout" },
     { "id": "presetat", "from": "presence", "to": "etats", "label": "Conserve" },
