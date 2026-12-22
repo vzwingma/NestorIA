@@ -5,7 +5,7 @@
     "title": "Hub NestorIA : architecture locale",
     "locale": "fr",
     "output": "docs/.archify/architecture-hub/architecture-hub.html",
-    "quality_profile": "standard",
+    "quality_profile": "showcase",
     "parentHref": "architecture-globale.html",
     "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "3e4f9dae37bd9d8c8c0bde2523ca3cab15c7e1ef" }
   },
