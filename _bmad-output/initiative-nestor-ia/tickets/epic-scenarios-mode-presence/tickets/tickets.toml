@@ -1,0 +1,62 @@
+# Stories de l'epic E03, scénarios, mode et présence. Ordre des tables = ordre de construction.
+# Découpage proposé le 22/12/2026, à valider par VinZ & Caro.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Connaître la phase de la journée et le mode du domicile"
+description = "Le hub publie la phase en cours, la suivante et le mode du domicile, qu'un administrateur choisit ; aucun équipement n'est commandé. Une personne indique la position approximative de la maison dans Portainer."
+verify = "Sur le Pi, la phase change aux horaires déclarés à 30 s près pendant deux jours, dont un jour de repos ; un administrateur passe en Vacances, le mode survit à un redémarrage et le journal montre le changement."
+covers = ["E03-REQ-01", "E03-REQ-02", "E03-REQ-03", "E03-REQ-04", "E03-REQ-05", "E03-REQ-06", "E03-REQ-07", "E03-REQ-08", "E03-REQ-09", "E03-REQ-10", "E03-REQ-11", "E03-REQ-12", "E03-REQ-13", "E03-REQ-14", "E03-REQ-15", "E03-REQ-16", "E03-REQ-17", "E03-REQ-18"]
+okrs = ["OKR-1"]
+invariants = ["INV-1", "INV-3", "INV-6", "INV-11"]
+after = ["1.3"]
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Éclairer la maison selon la phase et la présence"
+description = "Les lampes du salon s'allument le soir quand la famille est là, et tout s'éteint au départ, le matin et la nuit, par des scénarios déclarés dans la configuration. Une personne coupe les scripts d'éclairage de Domoticz à la mise en service."
+verify = "Une semaine sans les scripts d'éclairage de Domoticz : lampes allumées à la Soirée, tout éteint au départ, le matin et à 1 h ; le journal donne l'heure prévue et l'heure réelle de chaque scénario."
+covers = ["E03-REQ-19", "E03-REQ-20", "E03-REQ-21", "E03-REQ-22", "E03-REQ-23", "E03-REQ-24", "E03-REQ-25", "E03-REQ-26", "E03-REQ-27", "E03-REQ-28", "E03-REQ-29", "E03-REQ-30"]
+okrs = ["OKR-1", "OKR-2"]
+invariants = ["INV-1", "INV-6", "INV-11"]
+after = [1, "1.2", "1.5"]
+unknown = "Niveau des lampes du soir et autres paramètres d'éclairage (OQ-2) ?"
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Être alerté d'une ouverture oubliée"
+description = "Une porte ou une fenêtre surveillée restée ouverte ouvre une alerte, rappelée de plus en plus rarement, qu'un administrateur peut faire taire."
+verify = "La porte reste ouverte : alerte à 30 s, rappels à 5 et 30 minutes ; « laisser ouvert » arrête les rappels ; la fermeture résout l'alerte."
+covers = ["E03-REQ-31", "E03-REQ-32", "E03-REQ-33", "E03-REQ-34"]
+okrs = ["OKR-1"]
+invariants = ["INV-1", "INV-3", "INV-6", "INV-11"]
+after = ["1.3", "1.5"]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Piloter les volets et le chauffage selon la phase, le mode et la présence"
+description = "Volets et consignes suivent la journée comme dans Domoticz, et la phase en cours est rejouée quand la présence change ou que le mode revient à Normal. Une personne coupe les scènes de Domoticz à la mise en service."
+verify = "Une semaine sans les scènes de Domoticz : volets et consignes suivent chaque phase ; un départ puis un retour rejouent la phase en cours ; aucun volet ne se rouvre le soir."
+covers = ["E03-REQ-26", "E03-REQ-29", "E03-REQ-30", "E03-REQ-35", "E03-REQ-36", "E03-REQ-37", "E03-REQ-38", "E03-REQ-39", "E03-REQ-40", "E03-REQ-41", "E03-REQ-42", "E03-REQ-43", "E03-REQ-44", "E03-REQ-45", "E03-REQ-46"]
+okrs = ["OKR-1", "OKR-2"]
+invariants = ["INV-1", "INV-6", "INV-11"]
+# Attend aussi l'epic E02 (Tydom) : ajouter "epic-tydom-natif" ici quand son dossier sera sur main ;
+# tickets.py refuse une dépendance vers un epic sans dossier.
+after = [2]
+unknown = "Volets et thermostat pilotés par Tydom (E02), valeurs des paramètres (OQ-2), et le chauffe-eau est-il pilotable ?"
+hitl = true
+risk = "high"
+refine = true
