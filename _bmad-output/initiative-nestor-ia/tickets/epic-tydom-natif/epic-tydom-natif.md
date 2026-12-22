@@ -21,7 +21,7 @@ risk: high
 
 ## Description
 
-Le hub parle directement à la box Tydom de Delta Dore, sur le réseau de la maison et sans internet : il commande les 4 volets, leurs groupes et le thermostat, et suit leur état. Il reprend ce que font aujourd'hui le bridge Node.js et les scripts `Tydom_*` et `Groupes_Volets` de Domoticz. Découpage et conception validés par VinZ & Caro le 22/12/2026 ; isolation du chiffrement (E02-REQ-26) à valider.
+Le hub parle directement à la box Tydom de Delta Dore, sur le réseau de la maison et sans internet : il commande les 4 volets, leurs groupes et le thermostat, et suit leur état. Il reprend ce que font aujourd'hui le bridge Node.js et les scripts `Tydom_*` et `Groupes_Volets` de Domoticz. Découpage et conception validés par VinZ & Caro le 22/12/2026, isolation du chiffrement (E02-REQ-26) comprise.
 
 ## Outcome
 

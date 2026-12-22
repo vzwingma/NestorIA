@@ -26,7 +26,7 @@ sources:
 
 # Conception technique de l'epic E02 : Tydom natif
 
-Conception validée par VinZ & Caro le 22/12/2026. Révision du même jour, à leur demande : chiffrement ancien isolé dans un relais (AD-2, AD-11), à valider. Aucun code n'est encore écrit.
+Conception validée par VinZ & Caro le 22/12/2026. Révision du même jour, à leur demande et validée : chiffrement ancien isolé dans un relais (AD-2, AD-11). Aucun code n'est encore écrit.
 
 ## Table of Contents
 
@@ -434,6 +434,6 @@ Laissé à `bmad-build` : noms des fichiers et fonctions, découpage des commits
 
 ## Open questions
 
-Story 1 : isolation du chiffrement ancien par un relais (AD-2, AD-11, ADR-0007), à valider par VinZ & Caro. Déjà validé le 22/12/2026 : hub relié directement à la box, empreinte du certificat vérifiée ; deux stories, volets puis chauffage ; réponse dès que la box accepte (AD-5) ; pas de bouton « stop ».
+Story 1 : aucune. Validé par VinZ & Caro le 22/12/2026 : hub relié directement à la box, chiffrement ancien isolé dans un relais du même conteneur (AD-2, AD-11, ADR-0007) ; deux stories, volets puis chauffage ; réponse dès que la box accepte (AD-5) ; pas de bouton « stop ».
 
 Story 2 : hors gel et chauffe-eau, voir les notes de l'[epic](../epic-tydom-natif.md).

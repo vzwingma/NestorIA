@@ -76,13 +76,13 @@ Verify: internet et bridge Node.js coupés, « Tous Volets » se ferme depuis le
 
 - parent — _bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/epic-tydom-natif.md, section Requirements
 - architecture — _bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/arch-epic-tydom-natif/arch-epic-tydom-natif.md (AD-1 à AD-11)
-- adr — docs/architecture/adr/0007-tydom-natif-tls-ancien.md (révisé, à valider)
+- adr — docs/architecture/adr/0007-tydom-natif-tls-ancien.md
 - existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Tydom_volets_setPosition.lua
 - existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Tydom_volets_getPosition.lua
 - existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Groupes_Volets.lua
 
 ## Notes
 
-- Conception validée par VinZ & Caro le 22/12/2026 : hub relié directement à la box. Isolation du chiffrement (E02-REQ-26, AD-2, AD-11) ajoutée à leur demande, à valider.
+- Conception validée par VinZ & Caro le 22/12/2026 : hub relié directement à la box. Isolation du chiffrement (E02-REQ-26, AD-2, AD-11) ajoutée à leur demande et validée le même jour.
 - Risque élevé : contrôle en plus des critères, essai de connexion du hub à la vraie box au tout début du build, avant d'écrire le reste. S'il échoue, retour à la conception.
 - Assumption: délais de 90 s (mouvement) et de 5 s (réponse de la box) ; à ajuster sur la vraie box.

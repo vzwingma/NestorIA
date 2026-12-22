@@ -1,6 +1,6 @@
 # ADR-0007 : connexion native à la box Tydom, chiffrement ancien isolé dans un relais
 
-- Statut : Proposé. Connexion directe validée par VinZ & Caro le 22/12/2026 ; isolation du chiffrement ajoutée à leur demande le même jour, à valider
+- Statut : Accepté (VinZ & Caro, 22/12/2026)
 - Date : 2026-12-22
 - Complète : [ADR-0001](0001-langage-go.md)
 
