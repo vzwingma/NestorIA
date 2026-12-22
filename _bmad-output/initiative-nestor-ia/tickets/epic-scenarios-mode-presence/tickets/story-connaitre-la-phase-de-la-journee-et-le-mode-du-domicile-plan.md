@@ -3,7 +3,7 @@ title: 'Connaître la phase de la journée et le mode du domicile'
 type: feature
 ticket: '1'
 created: '2026-12-22'
-status: built
+status: done
 baseline_revision: '39b8ab15f9671d46653459e81fc48c432697e201'
 route: full
 route_source: auto
@@ -90,6 +90,8 @@ context:
 - Diagrammes mis à jour comme prévu par l'arch-epic (module `phases`, `statut.prochaine`, entité `phase`) ; `graphify update .` lancé.
 
 ## Plan Change Log
+
+- 2026-12-22 : recette sur le Pi (`GET /api/v1/statuts`) : phase `soiree` depuis 16 h 57, `nuit` prévue à 23 h, mode `normal`, Été `inactif`. Story passée à `done`.
 
 - 2026-12-22 (demande de VinZ & Caro) : `NESTOR_IA_POSITION` renommée `NESTOR_IA_POS_LONG_LAT`, valeur `longitude,latitude` (auparavant `latitude,longitude`).
 
