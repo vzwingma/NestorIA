@@ -42,4 +42,16 @@ type Mesure struct {
 	VersionAPI string     `json:"versionApi,omitempty"`
 	Depuis     *time.Time `json:"depuis,omitempty"`
 	MisAJour   *time.Time `json:"misAJour,omitempty"`
+	Pi         *MesuresPi `json:"pi,omitempty"`
+}
+
+// MesuresPi : dernier relevé du Raspberry Pi ; une mesure illisible est
+// absente (AD-35).
+type MesuresPi struct {
+	MemoirePct           *int     `json:"memoirePct,omitempty"`
+	MemoireDisponibleMo  *int     `json:"memoireDisponibleMo,omitempty"`
+	MemoireDisponibleMin *int     `json:"memoireDisponibleMinMo,omitempty"` // depuis le démarrage (AD-40)
+	ProcesseurPct        *int     `json:"processeurPct,omitempty"`
+	TemperatureC         *float64 `json:"temperatureC,omitempty"`
+	DisquePct            *int     `json:"disquePct,omitempty"`
 }

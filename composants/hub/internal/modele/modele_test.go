@@ -26,7 +26,7 @@ func TestNormaliserValeur(t *testing.T) {
 func TestCapacitesParType(t *testing.T) {
 	for _, ty := range TypesConnus {
 		c, err := CapacitesDe(ty)
-		if err != nil || len(c) == 0 {
+		if err != nil || c == nil || (len(c) == 0) != (ty == Bouton) {
 			t.Errorf("%s : %v %v", ty, c, err)
 		}
 		for _, k := range c {

@@ -58,6 +58,11 @@ type Supervision interface {
 	Demander() error
 }
 
+// Machine donne la mesure du Raspberry Pi (machine.Releveur).
+type Machine interface {
+	Mesures() []modele.Mesure
+}
+
 // Serveur de l'API locale.
 type Serveur struct {
 	Config      *config.Config
@@ -73,6 +78,7 @@ type Serveur struct {
 	Alertes     *alertes.Registre
 	Phases      *phases.Moteur
 	Supervision Supervision
+	Machine     Machine
 }
 
 // Route de l'API : méthode, chemin au format OpenAPI et ServeMux.

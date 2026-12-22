@@ -31,6 +31,11 @@ var evenementsReels = []string{
 // passerelleReelle sert le relevé et pousse les événements dans le flux.
 func passerelleReelle(t *testing.T) (*httptest.Server, chan<- string) {
 	t.Helper()
+	return passerelleDuReleve(t, "releve-topology.json")
+}
+
+func passerelleDuReleve(t *testing.T, fichierTopologie string) (*httptest.Server, chan<- string) {
+	t.Helper()
 	lights, err := os.ReadFile("testdata/releve-lights.json")
 	if err != nil {
 		t.Fatal(err)
@@ -39,7 +44,7 @@ func passerelleReelle(t *testing.T) (*httptest.Server, chan<- string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	topologie, err := os.ReadFile("testdata/releve-topology.json")
+	topologie, err := os.ReadFile("testdata/" + fichierTopologie)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,9 +88,10 @@ func passerelleReelle(t *testing.T) (*httptest.Server, chan<- string) {
 	return ts, flux
 }
 
-// E01-REQ-35, E01-REQ-39, E01-REQ-51, E01-REQ-52 : les 16 équipements de
-// config/ se rattachent au relevé réel ; seul le bouton de la veilleuse est
-// hors inventaire ; joignabilité, mesures et événements réels sont lus.
+// E01-REQ-35, E01-REQ-39, E01-REQ-51, E01-REQ-52 : les 17 équipements de
+// config/ (bouton de la veilleuse compris, AD-43) se rattachent au relevé
+// réel, sans rien hors inventaire ; joignabilité, mesures et événements réels
+// sont lus.
 func TestReleveReel(t *testing.T) {
 	config.EnregistrerProtocole(config.Protocole{Nom: Protocole, CleAdresse: CleAdresse, Valider: ValiderAdresse})
 	cfg, err := config.Charger("../../../../config")
@@ -123,8 +129,8 @@ func TestReleveReel(t *testing.T) {
 		}
 	}
 	h := a.HorsInventaire()
-	if len(h) != 1 || h[0].UniqueID != "00:15:8d:00:07:b7:f6:fc-01" {
-		t.Fatalf("seul le bouton de la veilleuse est hors inventaire : %+v", h)
+	if len(h) != 0 {
+		t.Fatalf("rien n'est hors inventaire : %+v", h)
 	}
 	if m := a.Etat(salon).Etat; m[modele.Temperature] != 20.13 || m[modele.Humidite] != 51.07 || len(m) != 2 {
 		t.Fatalf("mesure Salon %v", m)
@@ -184,16 +190,50 @@ func TestTopologieReelle(t *testing.T) {
 				meilleur[n.ID] = max(meilleur[n.ID], l.Lqi)
 			}
 		}
-		if n.Genre == modele.NoeudInconnu && n.ID != "00:15:8d:00:07:b7:f6:fc" {
-			t.Errorf("seul le bouton de la veilleuse est inconnu : %s", n.ID)
+		if n.Genre == modele.NoeudInconnu {
+			t.Errorf("nœud inconnu : %s", n.ID)
 		}
 		// Seuil de config/supervision.yaml : aucune alerte sur ce relevé.
 		if n.EquipementID != "" && meilleur[n.ID] < cfg.Supervision.Zigbee.LienFaibleLqi {
 			t.Errorf("%s : meilleur lien %d", n.ID, meilleur[n.ID])
 		}
 	}
-	if len(m.Liens) != 32 || genres[modele.NoeudCoordinateur] != 1 || genres[modele.NoeudInconnu] != 1 {
+	if len(m.Liens) != 32 || genres[modele.NoeudCoordinateur] != 1 || genres[modele.NoeudEquipement] != 10 {
 		t.Fatalf("%d liens, %v", len(m.Liens), genres)
 	}
 	t.Logf("nœuds : %v", genres)
+}
+
+// Second relevé réel (22/12/2026 au soir) : 12 équipements présents, tous
+// reconnus, bouton compris, aucun sous le seuil de lien.
+func TestTopologieReelleComplete(t *testing.T) {
+	config.EnregistrerProtocole(config.Protocole{Nom: Protocole, CleAdresse: CleAdresse, Valider: ValiderAdresse})
+	cfg, err := config.Charger("../../../../config")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts, _ := passerelleDuReleve(t, "releve-topology-2026-12-22.json")
+	a, err := Nouveau(Options{URL: ts.URL, Cle: cleTest, DelaiAccuse: time.Second}, cfg.Equipements,
+		slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(a.Fermer)
+	m, err := a.Maillage(t.Context())
+	if err != nil || m == nil {
+		t.Fatalf("%v %v", m, err)
+	}
+	genres, meilleur := map[string]int{}, map[string]int{}
+	for _, l := range m.Liens {
+		meilleur[l.Source], meilleur[l.Cible] = max(meilleur[l.Source], l.Lqi), max(meilleur[l.Cible], l.Lqi)
+	}
+	for _, n := range m.Noeuds {
+		genres[n.Genre]++
+		if n.EquipementID != "" && meilleur[n.ID] < cfg.Supervision.Zigbee.LienFaibleLqi {
+			t.Errorf("%s : meilleur lien %d", n.ID, meilleur[n.ID])
+		}
+	}
+	if len(m.Liens) != 57 || genres[modele.NoeudCoordinateur] != 1 || genres[modele.NoeudEquipement] != 12 || len(m.Noeuds) != 13 {
+		t.Fatalf("%d liens, %v", len(m.Liens), genres)
+	}
 }
