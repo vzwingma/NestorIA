@@ -60,7 +60,7 @@ Portail (NAS) → environnement du Pi (agent) → Stacks → Add stack → **Rep
 | Repository reference | `refs/heads/deploy` |
 | Compose path | `deploy/pi/docker-compose.yml` |
 | GitOps updates | activé, *Polling* (5 min) ou *Webhook* |
-| Environment variables | `NESTOR_IA_DECONZ_CLE=<clé deCONZ du hub>` (obligatoire, étape 3) ; `NESTOR_IA_DECONZ_URL` et `NESTOR_IA_HUB_ID=hub-maison` (facultatifs) ; `NESTOR_IA_CHIFFREMENT_CLE` et `NESTOR_IA_TELEPHONES` pour la présence (étape 4) ; `NESTOR_IA_FREEBOX_URL` (facultatif, `https://mafreebox.freebox.fr`) |
+| Environment variables | `NESTOR_IA_DECONZ_CLE=<clé deCONZ du hub>` (obligatoire, étape 3) ; `NESTOR_IA_DECONZ_URL` et `NESTOR_IA_HUB_ID=hub-maison` (facultatifs) ; `NESTOR_IA_CHIFFREMENT_CLE` et `NESTOR_IA_TELEPHONES` pour la présence (étape 4) ; `NESTOR_IA_FREEBOX_URL` (facultatif, `https://mafreebox.freebox.fr`) ; `NESTOR_IA_POS_LONG_LAT` pour l'heure de la Soirée (`longitude,latitude` au dixième de degré, ex. `2.3,48.9`) |
 
 La pile ne monte aucun chemin du dépôt : Portainer Community suffit.
 
@@ -95,6 +95,8 @@ Le hub ne fait que lire la Freebox. Sans ces réglages il démarre quand même :
 4. Le Player suivi est déclaré dans `config/mesures.yaml` (`nomFreebox` = son nom dans Freebox OS).
 
 Recette : Wi-Fi du téléphone coupé puis rétabli (Absents en moins de 30 s, puis Présents) ; départ réel à pied ; deux nuits sans « Absents » ; câble internet débranché (une seule alerte `internet_coupe`, puis résolue) ; redémarrage du hub en « Absents » (état conservé, aucune commande).
+
+Position (`NESTOR_IA_POS_LONG_LAT`) : à saisir avec les variables de l'étape 2, puis *Update the stack*. Arrondissez au dixième de degré ; la valeur reste dans Portainer et le hub ne l'affiche ni dans l'API ni dans ses logs. Sans elle, le hub prend le centre de la France (avertissement dans les logs) et la Soirée peut se décaler d'une demi-heure environ. Une valeur illisible ou hors métropole fait refuser le démarrage.
 
 ### 5. Vérifier
 
