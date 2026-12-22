@@ -26,7 +26,7 @@ sources:
 
 # Conception technique de l'epic E02 : Tydom natif
 
-Proposition du 22/12/2026, à valider par VinZ & Caro. Aucun code n'est écrit.
+Conception validée par VinZ & Caro le 22/12/2026. Aucun code n'est encore écrit.
 
 ## Table of Contents
 
@@ -49,7 +49,7 @@ Proposition du 22/12/2026, à valider par VinZ & Caro. Aucun code n'est écrit.
 - OKR : parité Domoticz (OKR-1). Le délai local (OKR-3) porte sur les lumières ; aucune valeur Domoticz n'a été mesurée pour les volets.
 - Invariants : INV-1 (local d'abord), INV-2 (aucun port entrant), INV-3 (identité obligatoire), INV-6 (journal complet), INV-7 (déploiement industrialisé).
 - Pas d'`arch-spine` parent. Les `AD-n` de ce document commencent à AD-1 et se citent « E02 AD-n » ailleurs. Ceux du [socle](../../epic-socle-du-hub/arch-epic-socle-du-hub/arch-epic-socle-du-hub.md) sont cités « E01 AD-n ».
-- Décision liée : [ADR-0007](../../../../../docs/architecture/adr/0007-tydom-natif-tls-ancien.md), proposé.
+- Décision liée : [ADR-0007](../../../../../docs/architecture/adr/0007-tydom-natif-tls-ancien.md).
 - Repris d'E01 sans changement : adaptateur isolé (AD-10), arrêt dans l'ordre (AD-11), journal contrôlé avant la commande (AD-14), état de groupe calculé à la lecture (AD-19), envois simultanés (AD-20), `commandeId` (AD-22), secrets chiffrés (AD-26), états conservés (AD-27), une alerte par condition (AD-28).
 
 ## Codebase grounding
@@ -387,7 +387,6 @@ Dépendance envisagée : `golang.org/x/term`, pour masquer la saisie du mot de p
 Écrit au build seulement, pour ne pas gêner les conceptions 1.4, 3.1 et 5.1 menées en parallèle :
 
 - `docs/hub/api.md` (réponse 202, `mouvement`, délai de 5 s à côté des 2 s des lumières), `docs/hub/modele-donnees.md`, `docs/exploitation/deploiement.md`, `openapi.yaml`.
-- `docs/architecture/adr/README.md` : ligne de l'ADR-0007, à l'acceptation.
 - `T/tickets.toml` à la racine de l'initiative : epic E02 découpé.
 - Diagramme `architecture-hub` : module `tydom`, ses liens avec `cmd`, `pilotage`, `secrets`, `alertes`, `modele`, et la box. Diagramme `erd-modele` : nouvelles valeurs de type, protocole et famille. Ce delta est approuvé avec cette conception. Contrôle Archify non lancé : aucun code ne change.
 
@@ -408,9 +407,6 @@ Laissé à `bmad-build` : noms des fichiers et fonctions, découpage des commits
 
 ## Open questions
 
-À trancher par VinZ & Caro avec cette conception :
+Story 1 : aucune. Validé par VinZ & Caro le 22/12/2026 : hub relié directement à la box, avec son chiffrement ancien et l'empreinte du certificat vérifiée (AD-2) ; deux stories, volets puis chauffage ; réponse dès que la box accepte (AD-5) ; pas de bouton « stop ».
 
-1. Découpage en deux stories, volets puis chauffage : d'accord ?
-2. Réponse dès que la box accepte, avec « en mouvement vers 40 % » (AD-5), plutôt qu'attendre l'arrivée du volet : d'accord ?
-3. Chiffrement affaibli pour joindre la box, compensé par l'empreinte du certificat (AD-2, ADR-0007) : d'accord ?
-4. Pas de bouton « stop » dans cette story, comme dans Domoticz : d'accord ?
+Story 2 : hors gel et chauffe-eau, voir les notes de l'[epic](../epic-tydom-natif.md).

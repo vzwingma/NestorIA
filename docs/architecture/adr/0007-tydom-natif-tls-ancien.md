@@ -1,6 +1,6 @@
 # ADR-0007 : connexion native à la box Tydom, chiffrement ancien limité à la box
 
-- Statut : Proposé (à valider par VinZ & Caro avec la conception de la story 2.1)
+- Statut : Accepté (VinZ & Caro, 22/12/2026)
 - Date : 2026-12-22
 - Complète : [ADR-0001](0001-langage-go.md)
 

@@ -8,7 +8,7 @@ okrs: [OKR-1]
 invariants: [INV-1, INV-2, INV-3, INV-6, INV-7]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/epic-tydom-natif.md, _bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/arch-epic-tydom-natif/arch-epic-tydom-natif.md, docs/architecture/architecture.md]
 after: ["1.2", "1.3"]
-refined: false
+refined: true
 hitl: true
 risk: high
 ---
@@ -74,13 +74,13 @@ Verify: internet et bridge Node.js coupés, « Tous Volets » se ferme depuis le
 
 - parent — _bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/epic-tydom-natif.md, section Requirements
 - architecture — _bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/arch-epic-tydom-natif/arch-epic-tydom-natif.md (AD-1 à AD-10)
-- adr — docs/architecture/adr/0007-tydom-natif-tls-ancien.md (proposé)
+- adr — docs/architecture/adr/0007-tydom-natif-tls-ancien.md
 - existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Tydom_volets_setPosition.lua
 - existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Tydom_volets_getPosition.lua
 - existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Groupes_Volets.lua
 
 ## Notes
 
-- Fiche à valider par VinZ & Caro avec la conception ; `refined` passe à true après leur accord.
+- Conception validée par VinZ & Caro le 22/12/2026 : hub relié directement à la box.
 - Risque élevé : contrôle en plus des critères, essai de connexion du hub à la vraie box au tout début du build, avant d'écrire le reste. S'il échoue, retour à la conception.
 - Assumption: délais de 90 s (mouvement) et de 5 s (réponse de la box) ; à ajuster sur la vraie box.

@@ -13,7 +13,7 @@ sources:
   - docs/hub/modele-donnees.md
 companions: [arch-epic-tydom-natif/arch-epic-tydom-natif.md]
 after: [epic-socle-du-hub]
-refined: false
+refined: true
 risk: high
 ---
 
@@ -21,7 +21,7 @@ risk: high
 
 ## Description
 
-Le hub parle directement à la box Tydom de Delta Dore, sur le réseau de la maison et sans internet : il commande les 4 volets, leurs groupes et le thermostat, et suit leur état. Il reprend ce que font aujourd'hui le bridge Node.js et les scripts `Tydom_*` et `Groupes_Volets` de Domoticz. Découpage et conception proposés le 22/12/2026, à valider par VinZ & Caro.
+Le hub parle directement à la box Tydom de Delta Dore, sur le réseau de la maison et sans internet : il commande les 4 volets, leurs groupes et le thermostat, et suit leur état. Il reprend ce que font aujourd'hui le bridge Node.js et les scripts `Tydom_*` et `Groupes_Volets` de Domoticz. Découpage et conception validés par VinZ & Caro le 22/12/2026.
 
 ## Outcome
 
@@ -108,13 +108,13 @@ Chauffage :
 - prd — _bmad-output/initiative-nestor-ia/prd-nestor-ia/inventaire-parite.md, familles 1 et 2, groupes
 - architecture — docs/architecture/architecture.md, sections 2 et 4
 - architecture — _bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/arch-epic-tydom-natif/arch-epic-tydom-natif.md
-- adr — docs/architecture/adr/0007-tydom-natif-tls-ancien.md (proposé)
+- adr — docs/architecture/adr/0007-tydom-natif-tls-ancien.md
 - existant — https://github.com/vzwingma/domotique/tree/master/tydom-bridge
 - existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Groupes_Volets.lua
 
 ## Notes
 
-- Assumption: découpage en 2 stories (Sofia, 22/12/2026), à valider. Les groupes de volets sont dans la story 1 : le moteur de groupes existe déjà (story 1.2), il ne manque que la famille `volets`.
+- Decision: 2026-12-22 (VinZ & Caro) — découpage en 2 stories. Les groupes de volets sont dans la story 1 : le moteur de groupes existe déjà (story 1.2), il ne manque que la famille `volets`.
 - Assumption: volets d'abord, car 4 volets et 3 groupes sur 5 en dépendent, et la connexion à la box, partie la plus risquée, est ainsi prouvée en premier.
 - Decision: 2026-12-19 (VinZ & Caro) — ouvrir ramène à la position mémorisée, fermer la garde, une nouvelle commande remplace l'ancienne ; un groupe mixte ouvert ramène chaque volet à sa position.
 - Open question: hors gel (S2) — une consigne spéciale, ou une capacité à part ? À trancher avec VinZ & Caro à la conception de la story 2.
