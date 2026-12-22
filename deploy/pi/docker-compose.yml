@@ -42,6 +42,11 @@ services:
       # de degré, ex. 48.9,2.3), pour l'heure du coucher du soleil : donnée
       # privée, Portainer seul. Sans elle, centre de la France.
       NESTOR_IA_POS_LONG_LAT: ${NESTOR_IA_POS_LONG_LAT:-}
+      # Accès distant par AWS (E05) : adresse IoT Core du compte
+      # (« ssl://….iot.eu-west-3.amazonaws.com:8883 ») et certificat du hub en
+      # base64 (il n'est pas secret). Adresse vide : accès distant coupé.
+      NESTOR_IA_DISTANT_URL: ${NESTOR_IA_DISTANT_URL:-}
+      NESTOR_IA_DISTANT_CERTIFICAT: ${NESTOR_IA_DISTANT_CERTIFICAT:-}
     ports:
       - "8080:8080" # API locale, réseau de la maison seulement
     # config/ du dépôt est dans l'image : aucun montage depuis le dépôt,

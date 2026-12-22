@@ -74,6 +74,8 @@ type Serveur struct {
 	Alertes     *alertes.Registre
 	Phases      *phases.Moteur
 	Supervision Supervision
+	// Distant : mesure de la liaison avec AWS ; nil si elle n'est pas réglée.
+	Distant interface{ Mesures() []modele.Mesure }
 }
 
 // Route de l'API : méthode, chemin au format OpenAPI et ServeMux.

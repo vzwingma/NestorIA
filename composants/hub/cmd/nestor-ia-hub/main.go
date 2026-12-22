@@ -8,6 +8,7 @@
 //	nestor-ia-hub chiffrement generer  produit une valeur pour NESTOR_IA_CHIFFREMENT_CLE
 //	nestor-ia-hub freebox autoriser    autorise le hub sur la Freebox (à valider sur son écran)
 //	nestor-ia-hub freebox appareils    liste les appareils Wi-Fi, pour remplir NESTOR_IA_TELEPHONES
+//	nestor-ia-hub distant preparer     crée la clé de l'accès distant et la demande de certificat
 //	nestor-ia-hub version          affiche la version
 //
 // Chaque option a une variable d'environnement NESTOR_IA_* équivalente.
@@ -134,7 +135,7 @@ func executer(args []string, sortie, erreurs io.Writer) error {
 
 func lancer(args []string, sortie, erreurs io.Writer) error {
 	if len(args) == 0 {
-		return errors.New("sous-commande attendue : serve, config verifier, cle generer, jeton emettre, chiffrement generer, freebox autoriser, freebox appareils, id, version")
+		return errors.New("sous-commande attendue : serve, config verifier, cle generer, jeton emettre, chiffrement generer, freebox autoriser, freebox appareils, distant preparer, id, version")
 	}
 	switch strings.Join(args[:min(2, len(args))], " ") {
 	case "config verifier":
@@ -173,6 +174,8 @@ func lancer(args []string, sortie, erreurs io.Writer) error {
 		}
 		fmt.Fprintln(sortie, cle)
 		return nil
+	case "distant preparer":
+		return preparerDistant(args[2:], sortie, erreurs)
 	case "freebox autoriser":
 		return autoriserFreebox(args[2:], sortie, erreurs)
 	case "freebox appareils":
@@ -242,6 +245,10 @@ func servir(o *options) error {
 	if err != nil {
 		return err
 	}
+	dist, err := configurerDistant(log)
+	if err != nil {
+		return err
+	}
 	o.position, err = lirePosition(log)
 	if err != nil {
 		return err
@@ -270,6 +277,11 @@ func servir(o *options) error {
 		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Config: cfg, Pilote: pilote,
 		Jetons: &jeton.Emetteur{HubID: o.hubID, Cle: cle}, Journal: jl, Log: log, Version: version,
 		Maison: maison, Phases: calendrier, Alertes: registre, Supervision: superviseur,
+	}
+	// Fermée après la dernière commande et avant les passerelles (AD-4).
+	if l := demarrerDistant(o, cfg, dist, pilote, jl, registre, log); l != nil {
+		srv.Distant = l
+		defer l.Arreter()
 	}
 	hs := &http.Server{
 		Addr: o.ecoute, Handler: srv.Handler(),
