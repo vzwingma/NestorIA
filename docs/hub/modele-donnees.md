@@ -181,7 +181,8 @@ La mesure `freebox` est toujours suivie, sans déclaration.
 | Statut `presence` | `presents` (un téléphone déclaré associé au Wi-Fi), `absents` (aucun sur 2 relevés complets), `inconnue` (avant le premier relevé ou sans téléphone) |
 | Mesure `freebox` | `normale`, `degradee` (répond, connexion coupée), `injoignable` (aucun relevé complet depuis 30 s) |
 | Mesure `player` | `normale`, `injoignable` (jamais d'alerte) |
-| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee`, `equipement_muet`, `equipement_injoignable`, `pile_faible`, `lien_faible`, `passerelle_muette` |
+| Mesure `acces_distant` | `normale` (liaison AWS ouverte), `injoignable` (fermée) ; absente sans `NESTOR_IA_DISTANT_URL` |
+| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee`, `equipement_muet`, `equipement_injoignable`, `pile_faible`, `lien_faible`, `passerelle_muette`, `acces_distant_coupe` (liaison AWS fermée 5 min, sauf si `internet_coupe`) |
 | Alerte `etat` | `ouverte`, `resolue` ; une seule alerte ouverte par type et cible, 200 résolues gardées |
 
 Relevé toutes les 10 s (AD-24 ; 1 s dans la pile de tests, par `NESTOR_IA_FREEBOX_PERIODE`). Les adresses des téléphones viennent de `NESTOR_IA_TELEPHONES` seulement : jamais dans un fichier, l'API, le journal ou les logs.
@@ -230,6 +231,7 @@ Santé vérifiée toutes les 10 min (deCONZ lui-même chaque minute, `passerelle
 | --- | --- |
 | `cle-jetons.pem`, `journal.jsonl` | Clé des jetons, journal |
 | `freebox.jeton` | Jeton de la Freebox, chiffré (AES-256-GCM) avec `NESTOR_IA_CHIFFREMENT_CLE` |
+| `distant.cle` | Clé privée de la liaison AWS (P-256), créée par `distant preparer`, chiffrée avec la même clé ; non sauvegardée |
 | `etats.json` | Présence, mesures, alertes, phase, mode et Été (à chaque changement) et états des équipements (au plus une fois par minute et à l'arrêt) ; illisible, il est renommé `etats.json.illisible` |
 
 Au redémarrage, un équipement reprend son dernier état (niveau mémorisé compris) sans qu'aucune commande soit envoyée.

@@ -13,6 +13,9 @@
   "components": [
     { "id": "app", "type": "frontend", "label": "Application", "sublabel": "Écrans, API v1" },
     { "id": "api", "type": "backend", "label": "API HTTP", "sublabel": "internal/api", "sources": [{ "path": "composants/hub/internal/api/api.go" }] },
+    { "id": "commandes", "type": "backend", "label": "Commandes", "sublabel": "chemin unique d'une commande", "sources": [{ "path": "composants/hub/internal/commandes/commandes.go" }] },
+    { "id": "distant", "type": "backend", "label": "Accès distant", "sublabel": "liaison sortante, périmètre", "sources": [{ "path": "composants/hub/internal/distant/liaison.go" }] },
+    { "id": "iot", "type": "external", "label": "AWS IoT Core", "sublabel": "commandes à distance" },
     { "id": "jeton", "type": "security", "label": "Jetons JWT", "sublabel": "authentifier chaque route", "sources": [{ "path": "composants/hub/internal/jeton/jeton.go" }] },
     { "id": "journal", "type": "backend", "label": "Journal", "sublabel": "traces des commandes", "sources": [{ "path": "composants/hub/internal/journal/journal.go" }] },
     { "id": "modele", "type": "backend", "label": "Modèle", "sublabel": "types, capacités, instantané", "sources": [{ "path": "composants/hub/internal/modele/modele.go" }] },
@@ -47,7 +50,18 @@
   "connections": [
     { "id": "requete", "from": "app", "to": "api", "label": "Requêtes + jeton", "variant": "emphasis" },
     { "id": "auth", "from": "api", "to": "jeton", "label": "Vérifie le jeton", "variant": "security" },
-    { "id": "commande", "from": "api", "to": "pilotage", "label": "Commande", "variant": "emphasis" },
+    { "id": "commande", "from": "api", "to": "commandes", "label": "Commande", "variant": "emphasis" },
+    { "id": "lectureetat", "from": "api", "to": "pilotage", "label": "Lit les états" },
+    { "id": "cmdpil", "from": "commandes", "to": "pilotage", "label": "Envoie", "variant": "emphasis" },
+    { "id": "cmdjournal", "from": "commandes", "to": "journal", "label": "Journalise" },
+    { "id": "cmdmod", "from": "commandes", "to": "modele", "label": "Capacités, valeurs" },
+    { "id": "distcmd", "from": "distant", "to": "commandes", "label": "Commande distante", "variant": "emphasis" },
+    { "id": "distiot", "from": "distant", "to": "iot", "label": "MQTT TLS sortant", "variant": "security" },
+    { "id": "distsec", "from": "distant", "to": "secrets", "label": "Clé chiffrée" },
+    { "id": "distal", "from": "distant", "to": "alertes", "label": "Ouvre, résout" },
+    { "id": "distjet", "from": "distant", "to": "jeton", "label": "Rôles" },
+    { "id": "distjournal", "from": "distant", "to": "journal", "label": "Origine distante" },
+    { "id": "distmod", "from": "distant", "to": "modele", "label": "Périmètre, mesure" },
     { "id": "trace", "from": "api", "to": "journal", "label": "Journalise" },
     { "id": "types", "from": "api", "to": "modele", "label": "Instantané et types" },
     { "id": "apipres", "from": "api", "to": "presence", "label": "Statuts, mesures" },
@@ -97,7 +111,8 @@
     { "id": "dpass", "from": "deconz", "to": "passerelle", "label": "Commande, événements" },
     { "id": "simmqtt", "from": "sim", "to": "mqtt", "label": "Joue les sim_*", "variant": "dashed" },
     { "id": "simfbx", "from": "sim", "to": "box", "label": "Fausse Freebox en test", "variant": "dashed" },
-    { "id": "simdeconz", "from": "sim", "to": "passerelle", "label": "Faux deCONZ en test", "variant": "dashed" }
+    { "id": "simdeconz", "from": "sim", "to": "passerelle", "label": "Faux deCONZ en test", "variant": "dashed" },
+    { "id": "simiot", "from": "sim", "to": "iot", "label": "Faux AWS en test", "variant": "dashed" }
   ],
   "cards": [
     { "dot": "cyan", "title": "Hors internet", "items": ["Le hub pilote la maison en local ; MQTT, deCONZ et la Freebox sont joignables sans internet."] },
