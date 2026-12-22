@@ -45,6 +45,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/phases"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/pilotage"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/sauvegarde"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/secrets"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/z2m"
 )
@@ -87,6 +88,8 @@ type options struct {
 	erreurDelai                                       error // NESTOR_IA_DELAI_ACCUSE illisible
 	// position : lue au démarrage par « serveur », pour la Soirée.
 	position phases.Position
+	// nas : destination de la sauvegarde, nil si elle n'est pas réglée.
+	nas *sauvegarde.NAS
 }
 
 // Délai d'accusé : borne exclue (E01-REQ-67), et marge laissée à l'arrêt pour
@@ -251,11 +254,11 @@ func servir(o *options) error {
 	if err != nil {
 		return err
 	}
-	nas, err := configurerSauvegarde(log)
+	o.nas, err = configurerSauvegarde(log)
 	if err != nil {
 		return err
 	}
-	if nas != nil && fbx.cle == nil {
+	if o.nas != nil && fbx.cle == nil {
 		log.Warn("NESTOR_IA_CHIFFREMENT_CLE absente : aucune sauvegarde")
 	}
 	dist, err := configurerDistant(log)
@@ -283,7 +286,7 @@ func servir(o *options) error {
 	defer fermer()
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	maison, superviseur, calendrier, releveur, quotidienne, registre, arreter := demarrerSurveillance(ctx, o, cfg, fbx, nas, depot, pilote, log)
+	maison, superviseur, calendrier, releveur, quotidienne, registre, arreter := demarrerSurveillance(ctx, o, cfg, fbx, depot, pilote, log)
 	defer arreter()
 
 	srv := &api.Serveur{

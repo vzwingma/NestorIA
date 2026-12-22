@@ -141,19 +141,19 @@ func (n *NAS) ecrire(ctx context.Context, nom string, data []byte) error {
 	return err
 }
 
-// lire renvoie au plus max octets ; un fichier plus grand est une erreur.
-func (n *NAS) lire(ctx context.Context, nom string, max int64) ([]byte, error) {
+// lire renvoie au plus limite octets ; un fichier plus grand est une erreur.
+func (n *NAS) lire(ctx context.Context, nom string, limite int64) ([]byte, error) {
 	r, err := n.appeler(ctx, http.MethodGet, nom, nil, nil, http.StatusOK)
 	if err != nil {
 		return nil, err
 	}
 	defer fermer(r)
-	data, err := io.ReadAll(io.LimitReader(r.Body, max+1))
+	data, err := io.ReadAll(io.LimitReader(r.Body, limite+1))
 	if err != nil {
 		return nil, n.masquer(err)
 	}
-	if int64(len(data)) > max {
-		return nil, fmt.Errorf("%s : fichier de plus de %d octets", nom, max)
+	if int64(len(data)) > limite {
+		return nil, fmt.Errorf("%s : fichier de plus de %d octets", nom, limite)
 	}
 	return data, nil
 }

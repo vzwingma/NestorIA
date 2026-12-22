@@ -43,7 +43,10 @@ sortie="$("$NESTOR_IA_BIN/nestor-ia-hub" sauvegarde tester --config tests/config
   echo "certificat auto-signé accepté sans empreinte" >&2
   exit 1
 }
-NESTOR_IA_SAUVEGARDE_EMPREINTE="$(grep -oE 'EMPREINTE=[0-9a-f]{64}' <<< "$sortie" | head -1 | cut -d= -f2)"
+NESTOR_IA_SAUVEGARDE_EMPREINTE="$(grep -oE 'EMPREINTE=[0-9a-f]{64}' <<< "$sortie" | head -1 | cut -d= -f2)" || {
+  printf 'empreinte du faux NAS absente :\n%s\n' "$sortie" >&2
+  exit 1
+}
 export NESTOR_IA_SAUVEGARDE_EMPREINTE
 "$NESTOR_IA_BIN/nestor-ia-hub" sauvegarde tester --config tests/config
 restauration="$(mktemp -d)"

@@ -76,6 +76,11 @@ services:
   nas:
     image: ${NESTOR_IA_IMAGE_SIM:-nestor-ia-sim:e2e}
     command: ["nas", "--ecoute", ":9104"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [nestor-ia]
+
   # Faux AWS IoT Core : MQTT en TLS sur 8883, contrôle sur 9104.
   aws:
     image: ${NESTOR_IA_IMAGE_SIM:-nestor-ia-sim:e2e}

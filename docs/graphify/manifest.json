@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/hub.yml": {
-    "mtime": 1797972857.3129008,
-    "seen": 1797972931.3318446,
-    "ast_hash": "b684d5087c4f742304e26d6b949fb10b",
+    "mtime": 1797973247.8831222,
+    "seen": 1797973443.5380278,
+    "ast_hash": "14781bc12a437c9ce02a27d75f3d28a2",
     "semantic_hash": ""
   },
   ".vscode/settings.json": {
@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/main.go": {
-    "mtime": 1797972878.3277433,
-    "seen": 1797972931.331867,
-    "ast_hash": "a5d57001cdc3f45874db54ed82f307de",
+    "mtime": 1797973271.9409156,
+    "seen": 1797973443.538049,
+    "ast_hash": "a29ef8be5db32ba5b13868e7b1a73300",
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/main_test.go": {
@@ -120,9 +120,9 @@
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/surveillance.go": {
-    "mtime": 1797972678.5273144,
-    "seen": 1797972931.3318713,
-    "ast_hash": "63489d2b8c56ce4f5a4ae41e797fdf34",
+    "mtime": 1797973247.8767056,
+    "seen": 1797973443.5380528,
+    "ast_hash": "3d65dc00121692cf98c0695860c21a72",
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/surveillance_test.go": {
@@ -858,9 +858,9 @@
     "semantic_hash": ""
   },
   "deploy/pi/docker-compose.e2e.yml": {
-    "mtime": 1797972878.328556,
-    "seen": 1797972931.332018,
-    "ast_hash": "3a6e6ad3b3bdb5d8a4cedbf21aea04dc",
+    "mtime": 1797973247.8818316,
+    "seen": 1797973443.5381777,
+    "ast_hash": "7f21735380e3b87fb9191d52791f36ba",
     "semantic_hash": ""
   },
   "deploy/pi/docker-compose.yml": {
@@ -984,9 +984,9 @@
     "semantic_hash": ""
   },
   "tests/parcours.sh": {
-    "mtime": 1797972929.101422,
-    "seen": 1797972931.3320377,
-    "ast_hash": "4704d6d17ce065b17bc37e39abab0ea6",
+    "mtime": 1797973247.8827999,
+    "seen": 1797973443.5381968,
+    "ast_hash": "42777934fe7c9a6e14fefabc70c0bb51",
     "semantic_hash": ""
   },
   "tests/playwright/package.json": {
@@ -1236,9 +1236,9 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-superviser-les-equipements-la-carte-zigbee-et-le-raspberry-pi-plan.md": {
-    "mtime": 1797972820.5021138,
-    "seen": 1797972931.3320775,
-    "ast_hash": "467d11af182a259c5a5624d87bf53684",
+    "mtime": 1797972960.9527407,
+    "seen": 1797973443.5382416,
+    "ast_hash": "7b980548282702cdf775497670caea5a",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-superviser-les-equipements-la-carte-zigbee-et-le-raspberry-pi.md": {
@@ -1398,9 +1398,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/sauvegarde/webdav.go": {
-    "mtime": 1797972663.9848938,
-    "seen": 1797972931.3320007,
-    "ast_hash": "cbc1c42a87906365e147cc7c8c95a9cd",
+    "mtime": 1797973247.8816867,
+    "seen": 1797973443.5381594,
+    "ast_hash": "012363a07127727f1e2258fa9855b54f",
     "semantic_hash": ""
   },
   "tests/playwright/package-lock.json": {
