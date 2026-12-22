@@ -588,9 +588,9 @@
     "semantic_hash": ""
   },
   "docs/.archify/architecture-hub/candidate.json": {
-    "mtime": 1797940369.181097,
-    "seen": 1797940391.8466876,
-    "ast_hash": "26532ac1ec0c36784aeaaa81ebc8e4fc",
+    "mtime": 1797940727.1791604,
+    "seen": 1797940935.1241472,
+    "ast_hash": "282f25ad708973b97d9b783d9eca95cc",
     "semantic_hash": ""
   },
   "docs/.archify/erd-modele/candidate.json": {
@@ -888,9 +888,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/config/phases.go": {
-    "mtime": 1797940688.7679963,
-    "seen": 1797940690.9489167,
-    "ast_hash": "baf335acf347557bbee1c471eedc24b3",
+    "mtime": 1797940904.7280269,
+    "seen": 1797940935.1240146,
+    "ast_hash": "03b043a455ae88c4cd2ea1e659500ecf",
     "semantic_hash": ""
   },
   "composants/hub/internal/config/phases_test.go": {

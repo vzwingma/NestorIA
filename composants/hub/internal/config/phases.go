@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	// Fuseaux embarqués : le calendrier ne dépend pas du système de l'image.
+	_ "time/tzdata"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 )
