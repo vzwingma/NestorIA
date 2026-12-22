@@ -100,6 +100,11 @@ Resources:
 
   Deploiement:
     Type: AWS::IAM::Role
+    # cfn-lint ne connaît pas encore apigateway:TagResource (W3037).
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks: [W3037]
     Properties:
       RoleName: nestor-ia-deploiement
       MaxSessionDuration: 3600
@@ -222,6 +227,9 @@ Resources:
                   - apigateway:PUT
                   - apigateway:PATCH
                   - apigateway:DELETE
+                  # Exigés pour créer le « stage » de l'API avec ses étiquettes.
+                  - apigateway:TagResource
+                  - apigateway:UntagResource
                 Resource: !Sub arn:aws:apigateway:${AWS::Region}::/*
               - Sid: CreerLesComptes
                 Effect: Allow
