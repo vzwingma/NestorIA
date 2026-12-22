@@ -49,7 +49,7 @@ sources:
 - [Story 6 : fiabiliser le pilotage local](#story-6--fiabiliser-le-pilotage-local) : arrêt, broker, journal, jetons, API, AD-11 à AD-17
 - [Story 2 : piloter des groupes](#story-2--piloter-des-groupes) : modèle, API, journal, AD-18 à AD-22
 - [Story 3 : présence, Freebox et alertes](#story-3--présence-freebox-et-alertes) : relevé, modèle, API, déploiement, AD-23 à AD-31
-- [Story 4 : supervision, cartes Zigbee, Raspberry Pi et NAS](#story-4--supervision-cartes-zigbee-raspberry-pi-et-nas) : règles d'alerte, API, sauvegarde, AD-32 à AD-42 (à valider)
+- [Story 4 : supervision, cartes Zigbee, Raspberry Pi et NAS](#story-4--supervision-cartes-zigbee-raspberry-pi-et-nas) : règles d'alerte, API, sauvegarde, AD-32 à AD-42
 - [Stack](#stack) : dépendance WebSocket
 - [Spine impact and deferred](#spine-impact-and-deferred) : ce qui reste aux autres stories
 - [Assumptions](#assumptions)
@@ -58,7 +58,7 @@ sources:
 ## Context and inherited spine
 
 - Epic : [Le hub pilote en local des équipements simulés et la Freebox](../epic-socle-du-hub.md) (E01).
-- Story détaillée ici : [Piloter les vrais équipements Zigbee par deCONZ](../tickets/story-piloter-les-vrais-equipements-zigbee-par-deconz.md), exigences E01-REQ-35, 36, 38, 39, 51, 52. Les stories de fiabilisation et des groupes ont leur section ([story 6](#story-6--fiabiliser-le-pilotage-local), [story 2](#story-2--piloter-des-groupes)), comme celle de la Freebox ([story 3](#story-3--présence-freebox-et-alertes)). La story de supervision a la sienne ([story 4](#story-4--supervision-cartes-zigbee-raspberry-pi-et-nas)), à valider avant son build.
+- Story détaillée ici : [Piloter les vrais équipements Zigbee par deCONZ](../tickets/story-piloter-les-vrais-equipements-zigbee-par-deconz.md), exigences E01-REQ-35, 36, 38, 39, 51, 52. Les stories de fiabilisation et des groupes ont leur section ([story 6](#story-6--fiabiliser-le-pilotage-local), [story 2](#story-2--piloter-des-groupes)), comme celle de la Freebox ([story 3](#story-3--présence-freebox-et-alertes)). La story de supervision a la sienne ([story 4](#story-4--supervision-cartes-zigbee-raspberry-pi-et-nas)).
 - OKR : délai local (OKR-3), Passable < 500 ms, Bien ≤ 160 ms au p95 ; parité Domoticz (OKR-1).
 - Invariants : local d'abord (INV-1), identité obligatoire (INV-3), journal complet (INV-6), déploiement industrialisé (INV-7).
 - Pas d'`arch-spine` parent : l'architecture de référence est [docs/architecture/architecture.md](../../../../../docs/architecture/architecture.md) et les ADR. Décision liée : pilotage transitoire par deCONZ ([ADR-0006](../../../../../docs/architecture/adr/0006-deconz-transitoire.md)). Les `AD-n` de ce document commencent donc à AD-1.
@@ -832,7 +832,7 @@ Appliqués comme dans la fiche : séparation entre équipements, mesures et stat
 
 ## Story 4 : supervision, cartes Zigbee, Raspberry Pi et NAS
 
-Story : [Superviser les équipements, la carte Zigbee et le Raspberry Pi](../tickets/story-superviser-les-equipements-la-carte-zigbee-et-le-raspberry-pi.md), exigences E01-REQ-25 à 31, 37, 40 à 43, 50, 53, 55 et 56. **Proposée le 22/12/2026, à valider par VinZ & Caro avant tout code.**
+Story : [Superviser les équipements, la carte Zigbee et le Raspberry Pi](../tickets/story-superviser-les-equipements-la-carte-zigbee-et-le-raspberry-pi.md), exigences E01-REQ-25 à 31, 37, 40 à 43, 50, 53, 55 et 56. **Validée par VinZ & Caro le 22/12/2026**, avant tout code.
 
 ### Constats dans l'existant
 
@@ -1100,7 +1100,7 @@ La réponse réelle de `/topology` est à relever sur le Pi au début du build :
 - Modules ajoutés : `supervision`, `machine`, `sauvegarde`. Liens prévus : `api` lit `supervision` et `machine` ; `supervision` lit `pilotage` et utilise `alertes` et `modele` ; `machine` utilise `alertes` ; `sauvegarde` utilise `secrets`, `etats` et `alertes`. Diagrammes `architecture-hub` et `erd-modele` à mettre à jour après validation. Contrôle d'écart Archify non lancé, aucun code n'étant modifié.
 - `docs/hub/`, `openapi.yaml`, Bruno et Playwright changent au build seulement.
 - Story 7 (PR 52, fusionnée) : elle a modifié `deconz.go`. La santé vit dans un fichier à part.
-- Fiche : après validation, REPLAN avec Sofia pour les deux contrôles avant `equipement_injoignable`, la résolution de la pile à 25 %, les seuils dans `config/supervision.yaml` et leur test hors du Pi, l'alerte `sauvegarde_en_echec` et les jetons à réémettre après restauration.
+- Fiche : mise à jour par le REPLAN du 22/12/2026 pour les deux contrôles avant `equipement_injoignable`, la résolution de la pile à 25 %, les seuils dans `config/supervision.yaml` et leur test hors du Pi, l'alerte `sauvegarde_en_echec` et les jetons à réémettre après restauration.
 - Aucun ADR nécessaire : le numéro 0010 réservé reste libre.
 
 ## Stack
@@ -1126,7 +1126,7 @@ Supervision, `/topology` et cartes Zigbee : voir la [story 4](#story-4--supervis
 
 ## Open questions
 
-Story 4 : l'heure de la sauvegarde du NAS lui-même, que VinZ & Caro donneront, pour caler `sauvegarde.heureUtc`. Tranché le 22/12/2026 : WebDAV (AD-37), NAS allumé en permanence, seuils du Pi, seuils dans la configuration du hub (AD-41). Conception d'ensemble à valider.
+Story 4 : l'heure de la sauvegarde du NAS lui-même, que VinZ & Caro donneront, pour caler `sauvegarde.heureUtc`. Tranché le 22/12/2026 : WebDAV (AD-37), NAS allumé en permanence, seuils du Pi, seuils dans la configuration du hub (AD-41). Conception d'ensemble validée le 22/12/2026.
 
 Story 3 : aucune. Conception validée le 21/12/2026. Tranché par VinZ & Caro : suivre le Player seul, pas la TV (AD-30) ; pas de répéteur Wi-Fi ; Freebox en API 16.1 (AD-31).
 
