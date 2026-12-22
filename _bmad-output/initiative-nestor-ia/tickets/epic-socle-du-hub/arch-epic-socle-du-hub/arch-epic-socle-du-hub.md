@@ -981,6 +981,7 @@ flowchart TD
 - **Rule:** Le hub envoie chaque jour à 3 h UTC une archive au NAS par WebDAV en HTTPS. En cas d'échec, il réessaie toutes les heures, jusqu'à la réussite.
 - **Rule:** Le hub envoie l'archive sous un nom provisoire, la relit, la compare, puis la renomme. Elle remplace celle du même jour de la semaine ; celle du premier du mois est gardée un an. Le hub ne supprime rien d'autre.
 - **Rule:** Le mot de passe est masqué dans chaque erreur et chaque log (AD-6).
+- **Rule:** Le client WebDAV refuse lui-même un certificat dont la clé RSA fait moins de 1024 bits, même si son empreinte est déclarée, avec un test. La box Tydom obligera tout le programme à accepter ces clés courtes (E02 AD-2, ADR-0007, proposés).
 - **Why:** aucune dépendance Go ni changement de la pile. Options écartées :
 
 | Option | Pourquoi non |
@@ -994,6 +995,7 @@ flowchart TD
 - **Prevents:** un accès à la maison copié en clair sur le NAS.
 - **Rule:** L'archive contient les fichiers de `config/`, `etats.json`, `journal.jsonl` et `freebox.jeton`. Elle est chiffrée en entier avec `NESTOR_IA_CHIFFREMENT_CLE`. Sans cette clé, aucune sauvegarde n'est faite.
 - **Rule:** `cle-jetons.pem` n'est jamais sauvegardée (ADR-0005). Après une restauration, le hub crée une nouvelle clé et les jetons sont à réémettre.
+- **Rule:** L'archive suit une liste fermée de fichiers : un fichier nouveau n'y entre que par décision. Prévu : `tydom.acces` (story 2.1) y entrera ; `distant.cle` (story 5.1) n'y entrera jamais.
 - **Rule:** `nestor-ia-hub sauvegarde restaurer` se lance hub arrêté, dans un conteneur temporaire. Elle prend l'archive la plus récente du NAS et refuse d'écraser un volume déjà rempli, sauf avec `--remplacer`.
 - **Rule:** La configuration en service reste celle de l'image signée (INV-7). La restauration compare les empreintes et signale un écart, sans copier les YAML.
 - **Limite:** les variables Portainer ne sont pas dans l'archive ; la restauration les suppose connues.
@@ -1002,7 +1004,7 @@ flowchart TD
 - **Binds:** E01-REQ-49, 50, stories 2.1 et 3.1
 - **Prevents:** un producteur qui efface les valeurs d'un autre, ou un contrat refait à chaque story.
 - **Rule:** Un statut ou une mesure garde ses champs communs. Le détail propre à une clé va dans un champ facultatif, présent pour cette clé seulement. `telephones` devient donc facultatif au contrat et reste toujours présent pour `presence`.
-- **Rule:** Chaque producteur n'écrit que ses propres clés dans `etats.json`. `presence` est corrigé en ce sens.
+- **Rule:** Chaque producteur n'écrit que ses propres clés dans `etats.json`. `presence` est corrigé en ce sens par la première construite des stories 1.4 et 2.1.
 - **Rule:** L'API réunit les producteurs dans un ordre fixe ; aucun ne passe par `presence`.
 
 #### AD-40 — Relevé mémoire de 24 h par le pic de Linux
