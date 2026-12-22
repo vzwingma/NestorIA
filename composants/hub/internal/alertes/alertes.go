@@ -30,6 +30,7 @@ const (
 	NasInjoignable = "nas_injoignable"
 	// E05 (AD-11).
 	AccesDistantCoupe = "acces_distant_coupe"
+	SauvegardeEnEchec = "sauvegarde_en_echec" // story 4, lot 3 (AD-37)
 	GenreEquipement   = "equipement"
 	GenreMesure       = "mesure"
 	Ouverte           = "ouverte"

@@ -45,6 +45,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/phases"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/pilotage"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/sauvegarde"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/secrets"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/z2m"
 )
@@ -87,6 +88,8 @@ type options struct {
 	erreurDelai                                       error // NESTOR_IA_DELAI_ACCUSE illisible
 	// position : lue au démarrage par « serveur », pour la Soirée.
 	position phases.Position
+	// nas : destination de la sauvegarde, nil si elle n'est pas réglée.
+	nas *sauvegarde.NAS
 }
 
 // Délai d'accusé : borne exclue (E01-REQ-67), et marge laissée à l'arrêt pour
@@ -137,7 +140,7 @@ func executer(args []string, sortie, erreurs io.Writer) error {
 
 func lancer(args []string, sortie, erreurs io.Writer) error {
 	if len(args) == 0 {
-		return errors.New("sous-commande attendue : serve, config verifier, cle generer, jeton emettre, chiffrement generer, freebox autoriser, freebox appareils, distant preparer, id, version")
+		return errors.New("sous-commande attendue : serve, config verifier, cle generer, jeton emettre, chiffrement generer, freebox autoriser, freebox appareils, distant preparer, sauvegarde tester, sauvegarde restaurer, id, version")
 	}
 	switch strings.Join(args[:min(2, len(args))], " ") {
 	case "config verifier":
@@ -182,6 +185,10 @@ func lancer(args []string, sortie, erreurs io.Writer) error {
 		return autoriserFreebox(args[2:], sortie, erreurs)
 	case "freebox appareils":
 		return listerAppareils(args[2:], sortie, erreurs)
+	case "sauvegarde tester":
+		return testerSauvegarde(args[2:], sortie, erreurs)
+	case "sauvegarde restaurer":
+		return restaurerSauvegarde(args[2:], sortie, erreurs)
 	}
 	if args[0] == "version" || args[0] == "id" { // sans option, sauf -h
 		fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
@@ -247,6 +254,13 @@ func servir(o *options) error {
 	if err != nil {
 		return err
 	}
+	o.nas, err = configurerSauvegarde(log)
+	if err != nil {
+		return err
+	}
+	if o.nas != nil && fbx.cle == nil {
+		log.Warn("NESTOR_IA_CHIFFREMENT_CLE absente : aucune sauvegarde")
+	}
 	dist, err := configurerDistant(log)
 	if err != nil {
 		return err
@@ -272,13 +286,13 @@ func servir(o *options) error {
 	defer fermer()
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	maison, superviseur, calendrier, releveur, registre, arreter := demarrerSurveillance(ctx, o, cfg, fbx, depot, pilote, log)
+	maison, superviseur, calendrier, releveur, quotidienne, registre, arreter := demarrerSurveillance(ctx, o, cfg, fbx, depot, pilote, log)
 	defer arreter()
 
 	srv := &api.Serveur{
 		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Config: cfg, Pilote: pilote,
 		Jetons: &jeton.Emetteur{HubID: o.hubID, Cle: cle}, Journal: jl, Log: log, Version: version,
-		Maison: maison, Phases: calendrier, Alertes: registre, Supervision: superviseur, Machine: releveur,
+		Maison: maison, Phases: calendrier, Alertes: registre, Supervision: superviseur, Machine: releveur, Sauvegarde: quotidienne,
 	}
 	// Fermée après la dernière commande et avant les passerelles (AD-4).
 	if l := demarrerDistant(o, cfg, dist, pilote, jl, registre, log); l != nil {
