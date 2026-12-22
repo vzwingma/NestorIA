@@ -33,9 +33,11 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/api"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/deconz"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/distant"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/etats"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/freebox"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
@@ -282,6 +284,9 @@ func servir(o *options) error {
 	if l := demarrerDistant(o, cfg, dist, pilote, jl, registre, log); l != nil {
 		srv.Distant = l
 		defer l.Arreter()
+	} else {
+		// Accès coupé : une alerte conservée ne resterait pas ouverte.
+		registre.Resoudre(alertes.AccesDistantCoupe, &alertes.Cible{Genre: alertes.GenreMesure, ID: distant.CleMesure})
 	}
 	hs := &http.Server{
 		Addr: o.ecoute, Handler: srv.Handler(),

@@ -115,6 +115,9 @@ func (h *Handler) Traiter(ctx context.Context, req events.APIGatewayV2HTTPReques
 	}
 	rep, r := h.envoyer(ctx, commandeID, message)
 	if r != nil {
+		// Les échecs les plus lents comptent aussi dans le délai (E05-REQ-13).
+		h.Log.Info("commande", "commandeId", commandeID, "resultat", "echec", "motif", r.motif,
+			"delaiMs", millisecondes(time.Since(debut)))
 		return h.refuser(commandeID, *r), nil
 	}
 	delai := millisecondes(time.Since(debut))

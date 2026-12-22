@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/main.go": {
-    "mtime": 1797969787.6911075,
-    "seen": 1797970506.533423,
-    "ast_hash": "df14f1a2435e3b4e67ec04559b7d8b11",
+    "mtime": 1797971722.2674775,
+    "seen": 1797971822.7483552,
+    "ast_hash": "a44ebf90f05c7873069ef785a2a14d3e",
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-sim/main.go": {
@@ -588,9 +588,9 @@
     "semantic_hash": ""
   },
   "docs/.archify/architecture-hub/candidate.json": {
-    "mtime": 1797970484.6778781,
-    "seen": 1797970506.533679,
-    "ast_hash": "ed1ca12a2469c5598f71fdc490b46763",
+    "mtime": 1797971781.8147357,
+    "seen": 1797971822.748514,
+    "ast_hash": "8f950e903b05d5ebb7bc0633ddd2c688",
     "semantic_hash": ""
   },
   "docs/.archify/erd-modele/candidate.json": {
@@ -1146,9 +1146,9 @@
     "semantic_hash": ""
   },
   "composants/cloud/internal/api/api.go": {
-    "mtime": 1797970205.729915,
-    "seen": 1797970506.533409,
-    "ast_hash": "6d99fcb6a4986a5a8c9d02ba7a7f0ef3",
+    "mtime": 1797971708.6511486,
+    "seen": 1797971822.7483382,
+    "ast_hash": "139d5b881cbab8b44048e8130b505421",
     "semantic_hash": ""
   },
   "composants/cloud/internal/api/api_test.go": {
@@ -1224,9 +1224,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/distant/distant_test.go": {
-    "mtime": 1797969820.9272542,
-    "seen": 1797970506.533497,
-    "ast_hash": "7097c7a3d2d8e8d6bca851c34078630a",
+    "mtime": 1797971708.649974,
+    "seen": 1797971822.7484186,
+    "ast_hash": "821dbb60d60bfcba2ca7324ce8d25d32",
     "semantic_hash": ""
   },
   "composants/hub/internal/distant/faux/aws.go": {
@@ -1242,9 +1242,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/distant/liaison.go": {
-    "mtime": 1797969787.596074,
-    "seen": 1797970506.5335007,
-    "ast_hash": "8f63b47ab812294f7a96130d7dc2a910",
+    "mtime": 1797971708.6475637,
+    "seen": 1797971822.748423,
+    "ast_hash": "6241ad374e653d7728ec82f2e67c291e",
     "semantic_hash": ""
   },
   "composants/hub/internal/distant/messages.go": {
@@ -1278,9 +1278,9 @@
     "semantic_hash": ""
   },
   "deploy/aws/amorce.yaml": {
-    "mtime": 1797970410.2921112,
-    "seen": 1797970506.5336618,
-    "ast_hash": "cbf3a888aa19e69cd0e5a8fe94933e76",
+    "mtime": 1797971708.6505234,
+    "seen": 1797971822.748505,
+    "ast_hash": "e5e399fe632fd3ca9d362d359dcd666b",
     "semantic_hash": ""
   },
   "deploy/aws/distant.yaml": {
@@ -1314,9 +1314,9 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/tickets/story-commander-une-lumiere-a-distance-plan.md": {
-    "mtime": 1797969574.5627022,
-    "seen": 1797970506.5337331,
-    "ast_hash": "19423d9c00f46833f5ab4906a5938d31",
+    "mtime": 1797970552.7033744,
+    "seen": 1797971822.7485511,
+    "ast_hash": "e086ad93225256e8231b41e9ae2779d2",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/tickets/story-commander-une-lumiere-a-distance.md": {

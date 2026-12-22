@@ -2,6 +2,7 @@ package distant_test
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/base64"
 	"encoding/json"
 	"log/slog"
@@ -66,6 +67,10 @@ type banc struct {
 	journal *journal.Journal
 	alertes *alertes.Registre
 	reglage distant.Reglages
+
+	commandes *commandes.Service
+	autorite  *faux.Autorite
+	serveur   tls.Certificate
 }
 
 func monter(t *testing.T, options ...func(*distant.Options)) *banc {
@@ -94,11 +99,13 @@ func monter(t *testing.T, options ...func(*distant.Options)) *banc {
 	jl, err := journal.Ouvrir(filepath.Join(dir, "journal.jsonl"), 100)
 	verifier(t, err)
 	t.Cleanup(func() { _ = jl.Fermer() })
-	b := &banc{aws: aws, pilote: &pilote{}, journal: jl, alertes: alertes.Nouveau(nil), reglage: *r}
+	b := &banc{aws: aws, pilote: &pilote{}, journal: jl, alertes: alertes.Nouveau(nil), reglage: *r,
+		autorite: ac, serveur: serveur}
+	b.commandes = &commandes.Service{Pilote: b.pilote, Journal: jl, Log: log}
 	o := distant.Options{
 		Reglages: *r, Cle: chiffrement, CheminCle: chemin, HubID: hubID,
 		Equipements: []modele.Equipement{lampe, prise}, Alertes: b.alertes, Log: log,
-		Commandes:  &commandes.Service{Pilote: b.pilote, Journal: jl, Log: log},
+		Commandes:  b.commandes,
 		RepriseMin: 10 * time.Millisecond, RepriseMax: 50 * time.Millisecond, DelaiAlerte: 100 * time.Millisecond,
 	}
 	for _, f := range options {
@@ -249,21 +256,43 @@ func TestCertificatOuAutoriteInconnus(t *testing.T) { // E05-REQ-03
 	attendre(t, "alerte", func() bool { return b.alertes.EstOuverte(alertes.AccesDistantCoupe, cible) })
 }
 
-var cible = &alertes.Cible{Genre: alertes.GenreMesure, ID: distant.CleMesure}
-
-func TestRepriseEtAlerte(t *testing.T) { // E05-REQ-04, 18, 19
+func TestRepriseEtAlerte(t *testing.T) { // E05-REQ-04, 11, 18, 19
 	b := monter(t)
 	b.connecte(t)
-	b.alertes.Ouvrir(alertes.InternetCoupe, nil, "internet")
+	internet := &alertes.Cible{Genre: alertes.GenreMesure, ID: modele.MesureFreebox}
+	b.alertes.Ouvrir(alertes.InternetCoupe, internet, "internet")
+	adresse := b.aws.Adresse()
 	b.aws.Fermer()
 	attendre(t, "coupure vue", func() bool { return b.liaison.Mesures()[0].Etat == "injoignable" })
 	time.Sleep(300 * time.Millisecond)
 	if b.alertes.EstOuverte(alertes.AccesDistantCoupe, cible) {
 		t.Fatal("alerte ouverte alors qu'internet est coupé")
 	}
-	b.alertes.Resoudre(alertes.InternetCoupe, nil)
+	b.alertes.Resoudre(alertes.InternetCoupe, internet)
+	if b.alertes.EstOuverte(alertes.AccesDistantCoupe, cible) {
+		t.Fatal("le délai doit repartir au retour d'internet")
+	}
 	attendre(t, "alerte", func() bool { return b.alertes.EstOuverte(alertes.AccesDistantCoupe, cible) })
+
+	// Liaison coupée : la commande locale passe (INV-1).
+	entree := journal.Entree{}
+	if _, _, _, r := b.commandes.Executer(context.Background(), &entree, lampe, modele.Marche, true, time.Now()); r != nil {
+		t.Fatalf("commande locale refusée : %v", r)
+	}
+
+	aws, err := faux.Demarrer(adresse, b.autorite, b.serveur)
+	verifier(t, err)
+	t.Cleanup(aws.Fermer)
+	b.aws = aws
+	b.connecte(t)
+	attendre(t, "alerte résolue", func() bool { return !b.alertes.EstOuverte(alertes.AccesDistantCoupe, cible) })
+	id, corps := commande(lampe, nil)
+	if r := b.envoyer(t, id, corps); r.Resultat != "succes" {
+		t.Fatalf("après la reprise : %+v", r)
+	}
 }
+
+var cible = &alertes.Cible{Genre: alertes.GenreMesure, ID: distant.CleMesure}
 
 func TestReglages(t *testing.T) {
 	if r, err := distant.LireReglages("", "x", ""); r != nil || err != nil {

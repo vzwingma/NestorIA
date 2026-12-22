@@ -220,5 +220,5 @@ Resources:
 
 Outputs:
   RoleDeDeploiement:
-    Description: À mettre dans la variable AWS_ROLE_DEPLOIEMENT de l'environnement GitHub « aws ».
+    Description: À mettre dans le secret AWS_ROLE_DEPLOIEMENT de l'environnement GitHub « aws ».
     Value: !GetAtt Deploiement.Arn

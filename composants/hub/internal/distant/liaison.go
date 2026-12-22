@@ -233,6 +233,10 @@ func (l *Liaison) surveiller(ctx context.Context) {
 	t := time.NewTicker(min(l.o.DelaiAlerte/10+time.Millisecond, 10*time.Second))
 	defer t.Stop()
 	cible := &alertes.Cible{Genre: alertes.GenreMesure, ID: CleMesure}
+	// internet_coupe vise la Freebox (presence) ; après son retour, le délai
+	// repart : la reprise a le temps de se faire.
+	internet := &alertes.Cible{Genre: alertes.GenreMesure, ID: modele.MesureFreebox}
+	var sansInternet time.Time
 	for {
 		select {
 		case <-ctx.Done():
@@ -242,10 +246,16 @@ func (l *Liaison) surveiller(ctx context.Context) {
 		l.mu.Lock()
 		ouverte, depuis := l.ouverte, l.depuis
 		l.mu.Unlock()
+		if l.o.Alertes.EstOuverte(alertes.InternetCoupe, internet) {
+			sansInternet = time.Now()
+		}
+		if sansInternet.After(depuis) {
+			depuis = sansInternet
+		}
 		switch {
 		case ouverte:
 			l.o.Alertes.Resoudre(alertes.AccesDistantCoupe, cible)
-		case time.Since(depuis) >= l.o.DelaiAlerte && !l.o.Alertes.EstOuverte(alertes.InternetCoupe, nil):
+		case time.Since(depuis) >= l.o.DelaiAlerte:
 			l.o.Alertes.Ouvrir(alertes.AccesDistantCoupe, cible, "La liaison avec AWS est coupée : l'accès distant ne répond pas.")
 		}
 	}
