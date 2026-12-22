@@ -1075,9 +1075,9 @@ flowchart TD
 | Freebox, Player | `freebox`, `player` | Story 1.3, faite |
 | Raspberry Pi, deCONZ, NAS | `raspberry_pi`, `deconz`, `nas` | Cette story |
 | Box Tydom | `tydom` | Story 2.1, proposée |
-| Liaison avec AWS | `acces_distant` | Story 5.1, proposée |
+| Liaison avec AWS | `acces_distant` | Story 5.1, conception validée |
 | Mosquitto et Zigbee2MQTT | à définir | E04, à leur arrivée sur le Pi |
-| Services AWS au-delà de la liaison | à définir | E05 |
+| Services AWS au-delà de la liaison : API distante, connexion aux comptes | à définir | Story 5.3 (E05-REQ-39, 40) |
 | Agent IA | à définir | E09 |
 
 - **Why:** demande de VinZ & Caro, 22/12/2026.

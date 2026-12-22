@@ -67,7 +67,7 @@ Commande à distance :
 - **E05-REQ-14 — Débit limité :** IF les requêtes dépassent le débit autorisé, THEN l'API distante shall refuser les requêtes en trop.
 - **E05-REQ-15 — Alerte de coût :** IF le coût AWS mensuel prévu dépasse le seuil fixé, THEN AWS shall prévenir les administrateurs par courriel.
 - **E05-REQ-16 — Infrastructure déclarée :** Le dépôt shall décrire chaque ressource AWS de l'accès distant.
-- **E05-REQ-17 — Déploiement sans clé :** WHEN un administrateur crée un tag de version `cloud-v*`, la CI shall déployer les ressources AWS sans clé AWS permanente.
+- **E05-REQ-17 — Déploiement sans clé :** WHEN un administrateur crée un tag de version `vM.m.c`, la CI shall déployer les ressources AWS sans clé AWS permanente, si elles ont changé depuis leur dernier déploiement.
 - **E05-REQ-18 — État de la liaison :** Le hub shall publier l'état de sa liaison avec AWS comme mesure technique.
 - **E05-REQ-19 — Liaison perdue :** IF la liaison avec AWS reste coupée alors qu'internet fonctionne, THEN le hub shall ouvrir une alerte.
 
@@ -82,6 +82,8 @@ Toute la maison à distance :
 - **E05-REQ-23 — État distant :** WHEN un administrateur consulte la maison à distance, l'API distante shall renvoyer l'état des équipements, des groupes et des mesures.
 - **E05-REQ-24 — Alertes distantes :** WHEN un administrateur consulte les alertes à distance, l'API distante shall renvoyer les alertes du hub.
 - **E05-REQ-25 — Groupes à distance :** WHEN un administrateur commande un groupe à distance, le hub shall appliquer la commande à chaque membre du périmètre distant.
+- **E05-REQ-39 — État des services AWS :** Le hub shall publier l'état de l'API distante et de la connexion aux comptes comme mesures techniques.
+- **E05-REQ-40 — Service AWS en panne :** IF l'API distante ou la connexion aux comptes est en panne alors que la liaison avec AWS fonctionne, THEN le hub shall ouvrir une alerte.
 
 Téléphones à la maison :
 
@@ -111,7 +113,7 @@ Historique :
 | --- | --- | --- | --- | --- |
 | **S1** | Commander une lumière à distance, de l'API AWS à l'ampoule et retour, avec un premier compte administrateur | E05-REQ-01 à 19 | INV-1, INV-2, INV-3, INV-6, INV-7 | OKR-3 |
 | **S2** | Se connecter avec son compte Google, pour les deux administrateurs | E05-REQ-20 à 22 | INV-3, INV-6 | — |
-| **S3** | Consulter et piloter toute la maison à distance | E05-REQ-23 à 25 | INV-1, INV-3, INV-6 | OKR-3 |
+| **S3** | Consulter et piloter toute la maison à distance | E05-REQ-23 à 25, 39, 40 | INV-1, INV-3, INV-6 | OKR-3 |
 | **S4** | Appairer un téléphone au hub, en local et en HTTPS | E05-REQ-26 à 31 | INV-1, INV-3 | — |
 | **S5** | Révoquer un téléphone perdu, même de loin | E05-REQ-32 à 35 | INV-3, INV-6 | — |
 | **S6** | Conserver l'historique des mesures dans le cloud | E05-REQ-36 à 38 | INV-1 | — |
@@ -152,5 +154,5 @@ Historique :
 - Assumption: S1 à S3 n'attendent aucune autre story d'E01 à l'état planifié. S6 profite des mesures de la supervision (1.4) si elles existent.
 - Parked: reports d'E01 vers E05 (décision du 20/12/2026). Repris ici : jetons sans révocation (S5), API locale en HTTP (S4). Proposés ailleurs : authentification de Mosquitto, retiré du Pi jusqu'à la bascule Zigbee (E04) ; rotation du journal, avec son déplacement (E12) ; images publiées identiques aux images testées, fusion automatique Dependabot et sonde de santé (E12) ; rôle `enfant` sans effet, avec les écrans (E06). À valider.
 - Decision: 2026-12-22 (VinZ & Caro) — les noms d'équipements et de pièces peuvent passer par AWS, ce qui précise OQ-16 du PRD : l'interdiction vise les noms de personnes. S1 n'en envoie aucun ; S3 en a besoin pour afficher la maison.
-- Decision: 2026-12-22 (VinZ & Caro) — un tag GitHub déclenche le déploiement AWS, comme dans `gestion-budget-serverless`. Il remplace l'approbation manuelle.
-- Parked: suivi des services AWS au-delà de la liaison, pour le synoptique technique demandé par VinZ & Caro le 22/12/2026 (E01 AD-42). Proposition à valider : S3 l'ajoute, S1 ne change pas. Détail dans la conception, « Spine impact and deferred ».
+- Decision: 2026-12-22 (VinZ & Caro) — un tag GitHub `vM.m.c` déclenche le déploiement AWS, seulement si la partie AWS a changé, sans approbation. Le hub continue de se déployer à chaque fusion.
+- Decision: 2026-12-22 (VinZ & Caro) — les services AWS au-delà de la liaison sont suivis en S3 (E05-REQ-39, 40) ; S1 ne change pas. Ils rejoignent la supervision technique commune et son synoptique (E01 AD-42).

@@ -134,7 +134,7 @@ En cas de refus ou d'échec, `resultat` vaut `refus` ou `echec`, avec `motif` et
 
 | Champ | Valeurs possibles |
 | --- | --- |
-| `version` | `1` ; toute autre valeur est refusée (`requete_invalide`) |
+| `version` | `1` ; toute valeur inconnue est refusée (`requete_invalide`). Une version 2 garderait la 1 acceptée le temps de la mise à jour (AD-9) |
 | `auteur.role` | `admin` |
 | `nature` | `humain` ; `ia` viendra avec E09 |
 | `equipementId`, `capacite`, `valeur` | Comme l'API locale, contrôlés par le hub |
@@ -281,11 +281,13 @@ B est le meilleur repli si l'attente de la réponse (AD-2) déçoit. Détail : [
 - **Binds:** E05-REQ-16, 17, INV-7
 - **Prevents:** des réglages faits à la main que personne ne sait refaire, ou une clé AWS volée dans GitHub.
 - **Rule:** `deploy/aws/` contient deux modèles : `amorce.yaml`, en CloudFormation (droits de la CI, à créer une fois à la main), et `distant.yaml`, en AWS SAM (tout le reste).
-- **Rule:** Le workflow `cloud.yml` teste `composants/cloud` à chaque PR. Il déploie seulement quand un tag `cloud-vX.Y.Z` est créé, après avoir vérifié que ce commit est sur `main` et que ses tests passent. Une fusion ne déploie rien.
-- **Rule:** Le tag vaut accord : aucun second clic. Une règle GitHub réserve la création des tags `cloud-v*` à VinZ & Caro ; aucun agent ne les crée.
-- **Rule:** Le workflow obtient un accès temporaire par OIDC, réservé à ce dépôt et à l'environnement GitHub `aws`, qui n'accepte que les tags `cloud-v*`. Aucune clé AWS permanente dans GitHub.
+- **Rule:** Le workflow `cloud.yml` teste `composants/cloud` à chaque PR. Quand un tag `vM.m.c` est créé, il vérifie que ce commit est sur `main` et que ses tests passent, puis déploie **seulement si la partie AWS a changé**. Une fusion ne déploie que le hub.
+- **Rule:** « Changé » se juge sur une empreinte des sources de la fonction (`composants/cloud` et tout paquet partagé qu'elle utilise), de `distant.yaml` et de ses réglages. Elle est comparée à celle enregistrée dans la pile AWS au dernier déploiement réussi, pas au tag précédent : un déploiement raté est donc repris au tag suivant. Si l'empreinte est absente ou illisible, le workflow déploie. Un lancement manuel sur un tag peut forcer le déploiement.
+- **Rule:** Le hub se met à jour avant AWS. Il accepte donc la version courante et la précédente des messages ; toute autre est refusée.
+- **Rule:** Le tag vaut accord : aucun second clic. Une règle GitHub réserve la création des tags `v*` à VinZ & Caro ; aucun agent ne les crée.
+- **Rule:** Le workflow obtient un accès temporaire par OIDC, réservé à ce dépôt et à l'environnement GitHub `aws`, qui n'accepte que les tags `v*`. Aucune clé AWS permanente dans GitHub.
 - **Rule:** Les droits de la CI se limitent aux ressources `nestor-ia-*`.
-- **Why:** le tag et SAM reprennent `gestion-budget-serverless`, déjà connu. Deux différences : le préfixe `cloud-`, car le hub se déploie autrement ; l'accès temporaire, au lieu d'une clé AWS enregistrée dans GitHub, car ce dépôt commande la maison. SAM s'appuie sur CloudFormation, sans fichier d'état à gérer. Terraform impose de stocker cet état ; le CDK ajoute un langage ou une chaîne Node.
+- **Why:** le tag et SAM reprennent `gestion-budget-serverless`, déjà connu. Une différence : l'accès temporaire, au lieu d'une clé AWS enregistrée dans GitHub, car ce dépôt commande la maison. SAM s'appuie sur CloudFormation, sans fichier d'état à gérer. Terraform impose de stocker cet état ; le CDK ajoute un langage ou une chaîne Node.
 
 ### AD-10 — Dépense bornée
 - **Binds:** E05-REQ-14, 15, contre-mesure ≤ 5 € par mois
@@ -329,7 +331,7 @@ La limite de 5 € couvre AWS **et** l'IA de toute l'initiative. L'accès distan
 | `composants/cloud/` | Module Go de l'API distante, avec son `contrat-distant.yaml` |
 | `composants/hub/internal/distant/`, `internal/commandes/` | Liaison AWS du hub ; chemin de commande commun |
 | `deploy/aws/` | `amorce.yaml`, `distant.yaml` |
-| `.github/workflows/cloud.yml` | Tests à chaque PR, déploiement sur un tag `cloud-v*` |
+| `.github/workflows/cloud.yml` | Tests à chaque PR, déploiement sur un tag `v*` si la partie AWS a changé |
 
 Les règles du projet disent aujourd'hui que le déploiement passe « uniquement » par Docker Hub et Portainer (`AGENTS.md`). Cela reste vrai pour le hub ; la règle sera complétée pour AWS au build.
 
@@ -344,8 +346,8 @@ Les règles du projet disent aujourd'hui que le déploiement passe « uniquement
 
 1. Sur le compte AWS : vérifier la double authentification du compte racine, puis créer la pile `amorce.yaml` dans la console.
 2. Sur le Pi : `docker exec nestor-ia-hub /nestor-ia-hub distant preparer`, et copier la demande de certificat affichée.
-3. Dans GitHub : réserver les tags `cloud-v*` à VinZ & Caro ; créer l'environnement `aws`, limité à ces tags ; y mettre le rôle AWS, la demande de certificat et l'adresse de courriel des alertes.
-4. Créer le tag `cloud-v1.0.0` sur `main` : le déploiement part seul.
+3. Dans GitHub : réserver les tags `v*` à VinZ & Caro ; créer l'environnement `aws`, limité à ces tags ; y mettre le rôle AWS, la demande de certificat et l'adresse de courriel des alertes.
+4. Créer le tag `v1.0.0` sur `main` : le déploiement part seul.
 5. Dans la console AWS : activer l'étiquette de coût `projet`, créer le compte administrateur, copier l'adresse et le certificat.
 6. Dans Portainer : régler les deux variables, redéployer.
 
@@ -387,9 +389,9 @@ Points partagés avec les autres stories en conception :
 
 Suite de l'epic, à concevoir le moment venu : Google (2), état et groupes à distance (3), appairage et HTTPS local (4), révocation (5), historique (6).
 
-Supervision d'AWS, pour le synoptique technique demandé par VinZ & Caro le 22/12/2026. Le périmètre validé de la story 1 ne change pas ; le reste est **proposé** pour la story 3, à concevoir avec elle :
+Supervision d'AWS, pour le synoptique technique demandé par VinZ & Caro le 22/12/2026. Validé le même jour : la story 1 ne change pas, la story 3 ajoute le reste (E05-REQ-39, 40), à concevoir avec elle. Tout rejoint la supervision technique commune : mêmes `mesures-techniques` et `alertes` du hub, même synoptique (E01 AD-42) :
 
-| Composant | Story 1 | Story 3, proposé |
+| Composant | Story 1 | Story 3 |
 | --- | --- | --- |
 | Liaison du hub avec AWS | Mesure `acces_distant`, alerte `acces_distant_coupe` | — |
 | API distante (API Gateway et Lambda) | — | Mesure et alerte sur ses erreurs |
@@ -417,5 +419,5 @@ Tranchées par la validation du 22/12/2026, qui et par les réponses de VinZ & C
 | Avez-vous déjà un compte AWS à utiliser, avec d'autres projets dedans ? | Oui, région Paris ; le budget ne suit que NestorIA |
 | Google dès la story 1, ou en story 2 ? | Story 2 : la 1 prouve d'abord la liaison et le délai |
 | Quoi commander à distance pour commencer ? | Les lumières seulement ; les volets par une story, après E02 |
-| Comment déclencher un déploiement AWS ? | Un tag GitHub, sans autre clic (AD-9) |
+| Comment déclencher un déploiement AWS ? | Un tag GitHub `vM.m.c`, sans approbation, seulement si la partie AWS a changé (AD-9) |
 | Les noms d'équipements et de pièces peuvent-ils passer par AWS ? | Oui. Aucun en story 1 ; utiles dès la story 3, pour afficher la maison de loin |
