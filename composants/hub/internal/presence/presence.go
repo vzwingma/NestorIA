@@ -46,32 +46,12 @@ type Source interface {
 	Version(context.Context) (string, error)
 }
 
-// Statut publié (E01-REQ-49).
-type Statut struct {
-	Cle        string     `json:"cle"`
-	Nom        string     `json:"nom"`
-	Valeur     string     `json:"valeur"`
-	Depuis     *time.Time `json:"depuis,omitempty"`
-	MisAJour   *time.Time `json:"misAJour,omitempty"`
-	Telephones Telephones `json:"telephones"`
-}
-
-// Telephones : nombres seulement, jamais lesquels.
-type Telephones struct {
-	Declares  int `json:"declares"`
-	Connectes int `json:"connectes"`
-}
-
-// Mesure technique publiée (E01-REQ-49).
-type Mesure struct {
-	Cle        string     `json:"cle"`
-	Nom        string     `json:"nom"`
-	Etat       string     `json:"etat,omitempty"`
-	Connexion  string     `json:"connexion,omitempty"`
-	VersionAPI string     `json:"versionApi,omitempty"`
-	Depuis     *time.Time `json:"depuis,omitempty"`
-	MisAJour   *time.Time `json:"misAJour,omitempty"`
-}
+// Formes publiées, communes à tous les producteurs (AD-39).
+type (
+	Statut     = modele.Statut
+	Telephones = modele.Telephones
+	Mesure     = modele.Mesure
+)
 
 // Options du moniteur.
 type Options struct {
@@ -114,8 +94,15 @@ func Nouveau(o Options) *Moniteur {
 	m := &Moniteur{o: o, mesures: map[string]etats.Valeur{}, complet: time.Now(), introuvable: map[string]bool{}}
 	o.Depot.Lire(func(c *etats.Contenu) {
 		m.presence = c.Presence
-		for k, v := range c.Mesures {
-			m.mesures[k] = v
+		// Seulement ses propres clés (AD-39).
+		cles := []string{modele.MesureFreebox}
+		for _, d := range o.Mesures {
+			cles = append(cles, d.Cle)
+		}
+		for _, k := range cles {
+			if v, ok := c.Mesures[k]; ok {
+				m.mesures[k] = v
+			}
 		}
 	})
 	if m.presence.Valeur == "" || len(o.Telephones) == 0 {
@@ -249,7 +236,12 @@ func (m *Moniteur) Appliquer(r freebox.Releve, err error, maintenant time.Time) 
 		a()
 	}
 	if change {
-		m.o.Depot.Modifier(func(c *etats.Contenu) { c.Presence, c.Mesures = presence, mesures })
+		m.o.Depot.Modifier(func(c *etats.Contenu) {
+			c.Presence = presence
+			for k, v := range mesures {
+				c.Mesures[k] = v
+			}
+		})
 	}
 }
 
@@ -326,7 +318,7 @@ func (m *Moniteur) Statuts() []Statut {
 	return []Statut{{
 		Cle: ClePresence, Nom: "Présence", Valeur: m.presence.Valeur,
 		Depuis: instant(m.presence.Depuis), MisAJour: instant(m.presence.MisAJour),
-		Telephones: Telephones{Declares: len(m.o.Telephones), Connectes: m.connectes},
+		Telephones: &Telephones{Declares: len(m.o.Telephones), Connectes: m.connectes},
 	}}
 }
 

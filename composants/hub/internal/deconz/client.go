@@ -31,6 +31,8 @@ type erreurDeconz struct {
 
 type refusCommandeDeconz struct{ error }
 
+var errRessourceAbsente = errors.New("ressource absente (404)")
+
 // masquer remplace la clé par *** dans le message d'erreur ; net/http
 // recopie l'URL, donc la clé, dans ses erreurs.
 func (c *client) masquer(err error) error {
@@ -135,6 +137,9 @@ func (c *client) executer(req *http.Request) ([]byte, error) {
 	}
 	if len(corps) > tailleMax {
 		return nil, errors.New("réponse deCONZ trop grande")
+	}
+	if req.Method == http.MethodGet && res.StatusCode == http.StatusNotFound {
+		return nil, fmt.Errorf("deCONZ GET %s : %w", c.masquerTexte(chemin), errRessourceAbsente)
 	}
 	if e, refusComplet := premiereErreur(corps); e != nil {
 		err := c.masquer(fmt.Errorf("deCONZ %s %s : erreur %d %s", req.Method, chemin, e.Type, e.Description))

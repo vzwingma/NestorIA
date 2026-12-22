@@ -86,6 +86,7 @@ type Config struct {
 	Equipements []modele.Equipement
 	Groupes     []modele.Groupe
 	Mesures     []modele.MesureDeclaree
+	Supervision modele.Reglages
 	Fichiers    []Fichier
 	Empreinte   string // SHA-256 des fichiers, dans l'ordre de lecture
 }
@@ -212,6 +213,9 @@ func Charger(dir string) (*Config, error) {
 		return nil, err
 	}
 	if err := chargerMesures(dir, cfg, h); err != nil {
+		return nil, err
+	}
+	if err := chargerSupervision(dir, cfg, h); err != nil {
 		return nil, err
 	}
 	cfg.Empreinte = hex.EncodeToString(h.Sum(nil))

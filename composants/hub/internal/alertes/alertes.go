@@ -16,10 +16,17 @@ const (
 	FreeboxMuette          = "freebox_muette"
 	FreeboxNonAutorisee    = "freebox_non_autorisee"
 	HorlogeNonSynchronisee = "horloge_non_synchronisee"
-	GenreMesure            = "mesure"
-	Ouverte                = "ouverte"
-	Resolue                = "resolue"
-	resoluesGardees        = 200
+	// Story 4 (AD-33).
+	EquipementMuet        = "equipement_muet"
+	EquipementInjoignable = "equipement_injoignable"
+	PileFaible            = "pile_faible"
+	LienFaible            = "lien_faible"
+	PasserelleMuette      = "passerelle_muette"
+	GenreEquipement       = "equipement"
+	GenreMesure           = "mesure"
+	Ouverte               = "ouverte"
+	Resolue               = "resolue"
+	resoluesGardees       = 200
 )
 
 // Cible d'une alerte ; absente si l'alerte concerne le hub.

@@ -99,3 +99,14 @@ const capteursJSON = `{
     "type": "Daylight"
   }
 }`
+
+// topologieJSON : liens orientés tels que les rend GET /topology, entre le
+// coordinateur (bridgeid), les ressources déclarées et un nœud hors inventaire.
+const topologieJSON = `{ "links": [
+  { "source": "00:17:88:01:00:00:00:01", "target": "00:21:2e:ff:ff:00:00:00", "lqi": 187, "relation": "parent", "depth": 0, "lastupdated": "2026-12-22T03:00:00Z" },
+  { "source": "00:21:2e:ff:ff:00:00:00", "target": "00:17:88:01:00:00:00:01", "lqi": 201 },
+  { "source": "54:ef:44:10:00:00:00:02", "target": "00:17:88:01:00:00:00:01", "lqi": 164, "relation": "sibling", "depth": 1, "lastupdated": "2026-12-22T03:00:00Z" },
+  { "source": "00:15:8d:00:00:00:00:03", "target": "00:17:88:01:00:00:00:01", "lqi": 142 },
+  { "source": "00:15:8d:00:00:00:00:04", "target": "54:ef:44:10:00:00:00:02", "lqi": 118 },
+  { "source": "00:15:8d:00:00:00:00:05", "target": "00:21:2e:ff:ff:00:00:00", "lqi": 130 }
+] }`
