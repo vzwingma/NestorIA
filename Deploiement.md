@@ -31,8 +31,8 @@ Construction : [`composants/hub/Dockerfile`](https://github.com/vzwingma/NestorI
 - Seul le hub publie le port 8080 sur le réseau de la maison (INV-2).
 - `config/` du dépôt (la maison) est copiée dans les images par la CI (Portainer Community ne monte pas de chemin du dépôt ; décision du 19/12/2026) : les YAML du dépôt restent la source de vérité et sont signés avec le code. Modifier un YAML sur `main` produit une nouvelle image, déployée comme une version du hub (environ 5 minutes).
 - `tests/config/` (la maison simulée) n'est pas dans l'image publiée : elle est dans l'image de test `nestor-ia-hub-tests` (cible `hub-tests` du Dockerfile, en `/config-tests`), construite par la CI pour la pile de tests et jamais publiée (AD-7).
-- Volume `nestor-ia-donnees` : clé des jetons (créée au premier démarrage), journal, jeton Freebox chiffré (`freebox.jeton`) et états (`etats.json`).
-- Recréer ce volume efface le jeton Freebox, la clé des jetons et le journal : réautorisez la Freebox (`freebox autoriser`) et réémettez les jetons d'appareil.
+- Volume `nestor-ia-donnees` : clé des jetons (créée au premier démarrage), journal, jeton Freebox chiffré (`freebox.jeton`), accès Tydom chiffré (`tydom.acces`) et états (`etats.json`).
+- Recréer ce volume efface le jeton Freebox, l'accès Tydom, la clé des jetons et le journal : restaurez la sauvegarde ([Exploitation](Exploitation#sauvegarde-sur-le-nas)), ou réautorisez la Freebox (`freebox autoriser`) et la box Tydom (`tydom autoriser`), puis réémettez les jetons d'appareil.
 - Conteneurs en lecture seule, sans capacité Linux, sans élévation de privilèges.
 - Branche `deploy` : écrite uniquement par la CI (merge de `main` puis empreintes, jamais de push forcé). `main` reste protégée par le check Sonar et garde les images en `latest`. Si `main` a reçu du code plus récent pendant une publication, celle-ci s'abstient : la suivante écrira les images plus récentes.
 - Retour arrière : revert du changement fautif sur `main` (par PR) ; la publication qui suit reconstruit, signe et écrit les images sur `deploy`, que Portainer redéploie. La branche `deploy` n'est jamais modifiée à la main.
@@ -60,7 +60,7 @@ Portail (NAS) → environnement du Pi (agent) → Stacks → Add stack → **Rep
 | Repository reference | `refs/heads/deploy` |
 | Compose path | `deploy/pi/docker-compose.yml` |
 | GitOps updates | activé, *Polling* (5 min) ou *Webhook* |
-| Environment variables | `NESTOR_IA_DECONZ_CLE=<clé deCONZ du hub>` (obligatoire, étape 3) ; `NESTOR_IA_DECONZ_URL` et `NESTOR_IA_HUB_ID=hub-maison` (facultatifs) ; `NESTOR_IA_CHIFFREMENT_CLE` et `NESTOR_IA_TELEPHONES` pour la présence (étape 4) ; `NESTOR_IA_FREEBOX_URL` (facultatif, `https://mafreebox.freebox.fr`) ; `NESTOR_IA_POS_LONG_LAT` pour l'heure de la Soirée (`longitude,latitude` au dixième de degré, ex. `2.3,48.9`) |
+| Environment variables | `NESTOR_IA_DECONZ_CLE=<clé deCONZ du hub>` (obligatoire, étape 3) ; `NESTOR_IA_DECONZ_URL` et `NESTOR_IA_HUB_ID=hub-maison` (facultatifs) ; `NESTOR_IA_CHIFFREMENT_CLE` et `NESTOR_IA_TELEPHONES` pour la présence (étape 4) ; `NESTOR_IA_FREEBOX_URL` (facultatif, `https://mafreebox.freebox.fr`) ; `NESTOR_IA_POS_LONG_LAT` pour l'heure de la Soirée (`longitude,latitude` au dixième de degré, ex. `2.3,48.9`) ; `NESTOR_IA_TYDOM_HOTE` pour les volets (étape 8) |
 
 La pile ne monte aucun chemin du dépôt : Portainer Community suffit.
 
@@ -157,6 +157,21 @@ Carte SD ou clé perdue : désactiver le certificat dans IoT Core, puis refaire 
 2. Dans Portainer, variables de la pile : `NESTOR_IA_SAUVEGARDE_URL=https://<adresse du NAS>:9802/nestor-ia`, `NESTOR_IA_SAUVEGARDE_UTILISATEUR`, `NESTOR_IA_SAUVEGARDE_MOT_DE_PASSE`, puis *Update the stack*. `NESTOR_IA_CHIFFREMENT_CLE` doit déjà y être.
 3. `docker exec nestor-ia-hub /nestor-ia-hub sauvegarde tester`. Avec un certificat auto-signé, la commande affiche `NESTOR_IA_SAUVEGARDE_EMPREINTE=…` : ajouter cette variable, *Update the stack*, relancer.
 4. **Garder une copie de `NESTOR_IA_CHIFFREMENT_CLE` hors du NAS**, dans un gestionnaire de mots de passe. Portainer tourne sur le NAS : sans cette copie, perdre le NAS fait perdre la clé, et les sauvegardes sont illisibles.
+
+### 8. Box Tydom : volets (étape humaine, une fois)
+
+Sans ces réglages le hub démarre quand même : seuls les volets manquent. `NESTOR_IA_CHIFFREMENT_CLE` doit déjà être dans la pile (étape 4). Le Tydom Bridge peut rester en marche.
+
+1. Freebox OS → *Paramètres* → *DHCP* → *Baux statiques* : donner une adresse IP fixe à la box Tydom.
+2. Portainer → *Stacks* → `nestor-ia` → *Environment variables* : `NESTOR_IA_TYDOM_HOTE=<adresse IP de la box>` (en chiffres, sans `https://`), puis *Update the stack*.
+3. Sur le Pi : `docker exec -it nestor-ia-hub /nestor-ia-hub tydom autoriser` (`-it` est nécessaire pour répondre aux questions).
+   - La commande affiche l'empreinte du certificat de la box. Ne répondre « oui » que si c'est bien celle de la box, relevée auparavant depuis un autre poste de la maison ; aucun mot de passe n'est transmis avant cette réponse.
+   - Saisir l'identifiant (adresse MAC, sur l'étiquette de la box) et le mot de passe déjà utilisés par le Tydom Bridge. Ils sont chiffrés dans le volume du hub : ne les mettre ni dans Portainer, ni dans un fichier versionné, ni dans une conversation.
+   - Si la box refuse, rien n'est enregistré.
+4. Comparer les adresses `<appareil>/<endpoint>` affichées avec celles des 4 volets dans [`config/equipements.yaml`](https://github.com/vzwingma/NestorIA/blob/main/config/equipements.yaml) ; corriger par une PR si besoin.
+5. Vérifier : `GET /api/v1/mesures-techniques` donne `tydom` à `normale`, puis suivre la [recette des volets](Exploitation#volets).
+
+Relancer `tydom autoriser` si le mot de passe ou le certificat de la box change. Couper le pilotage : vider `NESTOR_IA_TYDOM_HOTE` dans Portainer, puis *Update the stack*.
 
 ## Tests de bout en bout
 

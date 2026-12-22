@@ -9,7 +9,7 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet.
 - Préfixe versionné `/api/v1` ; une rupture de contrat crée `/api/v2`.
 - `Authorization: Bearer <jeton>` : jeton d'appareil JWT signé EdDSA par le hub ([ADR-0005](https://github.com/vzwingma/NestorIA/blob/main/docs/architecture/adr/0005-jetons-identite-emis-par-le-hub.md)). Sans jeton valide : 401, aucune action, refus journalisé.
 - Ressources et champs en français, camelCase (`pieceId`, `delaiMs`), identifiants UUID.
-- Une commande est **synchrone** : la réponse arrive quand l'équipement a confirmé le nouvel état, au plus tard après 2 s.
+- Une commande de lumière est **synchrone** : la réponse 200 arrive quand l'équipement a confirmé le nouvel état, au plus tard après 2 s. Pour un volet, la réponse 202 arrive quand la box Tydom accepte la commande, au plus tard après 5 s.
 - Erreurs au format RFC 9457 (`application/problem+json`) avec un champ `motif` stable.
 - Aucune route n'écrit la configuration : les YAML restent la source de vérité.
 - Chaque route a sa requête Bruno, son test d'intégration et un parcours Playwright ; la CI échoue sinon.
@@ -22,12 +22,12 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet.
 | GET | `/api/v1/equipements` | Équipements avec état et disponibilité ; filtre `?pieceId=` | 200, 400, 401 |
 | GET | `/api/v1/equipements/hors-inventaire` | Équipements vus par une passerelle mais non déclarés | 200, 401 |
 | GET | `/api/v1/equipements/{id}` | Un équipement | 200, 401, 404 |
-| POST | `/api/v1/equipements/{id}/commandes` | Commander une capacité ; réponse = état confirmé | 200, 400, 401, 404, 409, 413, 422, 503, 504 |
+| POST | `/api/v1/equipements/{id}/commandes` | Commander une capacité ; réponse = état confirmé, ou mouvement d'un volet | 200, 202, 400, 401, 404, 409, 413, 422, 503, 504 |
 | GET | `/api/v1/configuration` | Fichiers YAML chargés et empreinte (écran technique) | 200, 401 |
 | GET | `/api/v1/journal` | Dernières entrées, plus récente d'abord ; `?limite=` 1 à 500 (50 par défaut) | 200, 400, 401 |
 | GET | `/api/v1/openapi.yaml` | Le contrat de cette version | 200, 401 |
 | GET | `/api/v1/groupes`, `/api/v1/groupes/{id}` | Groupes, membres et état (commun ou mixte) | 200, 401, 404 |
-| POST | `/api/v1/groupes/{id}/commandes` | Commander les équipements finals ; résultat par membre ([mode d'emploi](Exploitation#groupes)) | 200, 207, 400, 401, 404, 413, 422, 503 |
+| POST | `/api/v1/groupes/{id}/commandes` | Commander les équipements finals ; résultat par membre ([mode d'emploi](Exploitation#groupes)) | 200, 202, 207, 400, 401, 404, 413, 422, 503 |
 
 ## Équipement renvoyé
 
@@ -59,6 +59,8 @@ Réponse 200 : `{ "equipement": { … état confirmé … }, "delaiMs": 4.2 }`. 
 
 Accusé : Zigbee2MQTT, le message d'état qui suit `/set` ; deCONZ, l'événement `changed` du WebSocket après le `PUT /lights/<id>/state` (ou la réponse au `PUT` si l'état ne change pas).
 
+Volet (Tydom) : 202 avec `"mouvement": { "cible": 40, "depuis": "…" }` ; `mouvement` reste présent à la lecture jusqu'à l'arrivée, 90 s au plus. Un volet déjà en place répond 200.
+
 Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `position`, nombre 5 à 30 par pas de 0,5 pour `consigne`.
 
 ## Erreurs
@@ -73,10 +75,10 @@ Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `
 | 413 | `corps_trop_grand` | corps de plus de 4 096 octets |
 | 422 | `capacite_absente` | capacité absente ou en lecture seule |
 | 422 | `valeur_invalide` | valeur hors domaine |
-| 503 | `injoignable` | équipement hors ligne, broker ou flux deCONZ perdu |
+| 503 | `injoignable` | équipement hors ligne, broker ou flux deCONZ perdu, box Tydom perdue ou qui refuse la commande |
 | 503 | `annulee` | le client a abandonné avant l'accusé |
 | 503 | `journal_indisponible` | le journal ne peut pas être écrit ; commande non envoyée |
-| 504 | `sans_accuse` | aucune confirmation dans le délai (2 s par défaut) |
+| 504 | `sans_accuse` | aucune confirmation dans le délai (2 s par défaut, 5 s pour la box Tydom) |
 
 ## Journal
 
