@@ -49,7 +49,7 @@ sources:
 - [Story 6 : fiabiliser le pilotage local](#story-6--fiabiliser-le-pilotage-local) : arrêt, broker, journal, jetons, API, AD-11 à AD-17
 - [Story 2 : piloter des groupes](#story-2--piloter-des-groupes) : modèle, API, journal, AD-18 à AD-22
 - [Story 3 : présence, Freebox et alertes](#story-3--présence-freebox-et-alertes) : relevé, modèle, API, déploiement, AD-23 à AD-31
-- [Story 4 : supervision, cartes Zigbee, Raspberry Pi et NAS](#story-4--supervision-cartes-zigbee-raspberry-pi-et-nas) : règles d'alerte, API, sauvegarde, AD-32 à AD-40 (à valider)
+- [Story 4 : supervision, cartes Zigbee, Raspberry Pi et NAS](#story-4--supervision-cartes-zigbee-raspberry-pi-et-nas) : règles d'alerte, API, sauvegarde, AD-32 à AD-41 (à valider)
 - [Stack](#stack) : dépendance WebSocket
 - [Spine impact and deferred](#spine-impact-and-deferred) : ce qui reste aux autres stories
 - [Assumptions](#assumptions)
@@ -863,7 +863,7 @@ Contrôle Zigbee toutes les 10 min, Raspberry Pi chaque minute, NAS à chaque re
 | `sauvegarde_en_echec` | aucune (le hub) | Aucune sauvegarde réussie depuis 48 h, réglages absents compris | Sauvegarde réussie |
 | `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque` | mesure `raspberry_pi` | Seuil atteint sur 5 relevés de suite | 5 relevés de suite à 5 points (ou 5 °C) sous le seuil |
 
-Seuils proposés pour le Raspberry Pi, Domoticz n'en ayant pas :
+Seuils du Raspberry Pi, validés par VinZ & Caro le 22/12/2026. Les scripts Domoticz versionnés n'en contiennent aucun ; une notification réglée dans l'interface de Domoticz n'y serait pas visible. Tous les seuils sont dans `config/supervision.yaml` (AD-41).
 
 | Mesure | Seuil | Raison |
 | --- | --- | --- |
@@ -916,6 +916,25 @@ Ajouts aux objets de la story 3 :
 - `memoireDisponibleMinMo` : plus bas niveau depuis le démarrage du hub, pour le relevé de 24 h.
 - Alerte : `cible.genre` admet `equipement`, avec l'UUID de l'équipement comme `id`.
 - `config/mesures.yaml` admet la clé `nas`, déclarée `nom: NAS`, `nomFreebox: NAS-CS-VZ`. `raspberry_pi` et `deconz` sont suivies sans déclaration, `deconz` seulement si un équipement utilise ce protocole.
+- `config/supervision.yaml`, cinquième fichier obligatoire, repris dans l'empreinte et dans `GET /api/v1/configuration` :
+
+```yaml
+zigbee:
+  pileFaiblePct: 20          # alerte sous cette valeur ; résolue 5 points au-dessus
+  lienFaibleLqi: 100
+  silenceClimatHeures: 24
+  silenceOuvertureHeures: 168
+  lumiereHorsReseauHeures: 24
+raspberryPi:
+  memoirePct: 90
+  processeurPct: 90
+  temperatureC: 75
+  disquePct: 85
+sauvegarde:
+  heureUtc: "03:00"          # à caler sur la sauvegarde du NAS lui-même
+```
+
+- Refus au démarrage, avec fichier et ligne : champ absent ou inconnu, pourcentage hors de 1 à 99, LQI hors de 1 à 255, durée nulle ou négative, température hors de 40 à 85, heure illisible.
 - `etats.json` gagne `sauvegarde: { derniere, depuis }`. Les cartes et les mesures chiffrées du Pi n'y vont pas : elles sont relues au démarrage, ce qui ménage la carte SD.
 
 ### Déploiement
@@ -925,7 +944,6 @@ Ajouts aux objets de la story 3 :
 | `NESTOR_IA_SAUVEGARDE_URL` | Dossier WebDAV du NAS, ex. `https://<adresse du NAS>:9802/nestor-ia` | Pas de sauvegarde, `sauvegarde_en_echec` après 48 h |
 | `NESTOR_IA_SAUVEGARDE_UTILISATEUR`, `NESTOR_IA_SAUVEGARDE_MOT_DE_PASSE` | Compte du NAS réservé au hub, limité à ce dossier | Idem |
 | `NESTOR_IA_SAUVEGARDE_EMPREINTE` | Empreinte SHA-256 du certificat du NAS, s'il est auto-signé | Vérification normale du certificat |
-| `NESTOR_IA_PI_SEUILS` | Facultatif, ex. `memoire=40` pour provoquer une alerte pendant la recette | Seuils ci-dessus |
 
 Une valeur présente mais illisible fait refuser le démarrage, en nommant la variable, comme en story 3. Aucun port, montage, privilège ni conteneur en plus dans la pile du Pi.
 
@@ -994,14 +1012,14 @@ flowchart TD
 - **Rule:** Le NAS est une mesure de `mesures.yaml`, comme le Player, avec une alerte en plus après 5 min. IF la Freebox ne répond plus, THEN le NAS garde son dernier état et n'ouvre pas d'alerte.
 - **Limite:** la Freebox voit un NAS allumé, pas un NAS qui fonctionne. `sauvegarde_en_echec` couvre ce second cas. Le nom `NAS-CS-VZ` vient de Domoticz, qui lit `default_name` alors que le hub lit `primary_name` [ASSUMPTION : identiques, à vérifier à la recette].
 
-#### AD-37 — Sauvegarde poussée par WebDAV
+#### AD-37 — Sauvegarde poussée par WebDAV [ADOPTED]
 - **Binds:** E01-REQ-55, INV-1, INV-2
 - **Prevents:** un hub qui ne démarre plus parce que le NAS est éteint.
-- **Rule:** Le hub envoie chaque jour à 3 h UTC une archive au NAS par WebDAV en HTTPS. En cas d'échec, il réessaie toutes les heures, jusqu'à la réussite.
+- **Rule:** Le hub envoie chaque jour, à l'heure de `config/supervision.yaml` (3 h UTC par défaut), une archive au NAS par WebDAV en HTTPS. En cas d'échec, il réessaie toutes les heures, jusqu'à la réussite.
 - **Rule:** Le hub envoie l'archive sous un nom provisoire, la relit, la compare, puis la renomme. Elle remplace celle du même jour de la semaine ; celle du premier du mois est gardée un an. Le hub ne supprime rien d'autre.
 - **Rule:** Le mot de passe est masqué dans chaque erreur et chaque log (AD-6).
 - **Rule:** Le client WebDAV refuse lui-même un certificat dont la clé RSA fait moins de 1024 bits, même si son empreinte est déclarée, avec un test. La box Tydom obligera tout le programme à accepter ces clés courtes (E02 AD-2, ADR-0007, proposés).
-- **Why:** aucune dépendance Go ni changement de la pile. Options écartées :
+- **Why:** choix de VinZ & Caro le 22/12/2026 ; aucune dépendance Go ni changement de la pile. Options écartées :
 
 | Option | Pourquoi non |
 | --- | --- |
@@ -1034,13 +1052,19 @@ flowchart TD
 - **Rule:** Le Pi 3 suffit si la mémoire disponible n'est jamais passée sous 150 Mo [ASSUMPTION : marge proposée]. Sinon, le repli vers un Raspberry plus récent est à décider ensemble.
 - **Limite:** Mosquitto tourne sans client et deCONZ remplace Zigbee2MQTT par approximation. Le relevé est à refaire pendant la préparation d'E04.
 
+#### AD-41 — Seuils dans la configuration du hub [ADOPTED]
+- **Binds:** E01-REQ-25 à 30, E01-REQ-01
+- **Prevents:** des seuils cachés dans le code ou dispersés dans Portainer.
+- **Rule:** Tous les seuils de supervision et l'heure de sauvegarde viennent de `config/supervision.yaml`. Aucune variable d'environnement ne les remplace.
+- **Why:** demande de VinZ & Caro, 22/12/2026. Comme pour les équipements, changer un seuil passe par une PR et une nouvelle image.
+
 ### Recette sur le Pi
 
 | Vérification | Attendu |
 | --- | --- |
 | Première mise en service | `equipement_injoignable` pour le capteur Chambre Bébé s'il est toujours muet ; aucune alerte pour les trois lumières murales |
 | Conteneur `deconz` arrêté 6 min, puis relancé | `passerelle_muette` seule, puis résolue |
-| `NESTOR_IA_PI_SEUILS=memoire=40`, puis retirée | `pi_memoire` ouverte après 5 min, puis résolue |
+| Mesures du Pi comparées à `free`, `df` et `vcgencmd measure_temp` | Mêmes valeurs, à l'arrondi près ; l'alerte elle-même est vérifiée par les tests, avec un seuil abaissé dans `tests/config/` |
 | NAS éteint 10 min, puis rallumé | `nas_injoignable` ouverte, puis résolue ; lumières toujours pilotables |
 | Archive restaurée dans un volume vide | Même présence, mêmes états ; jetons à réémettre |
 | Relevé mémoire de 24 h | Pic par service et conclusion écrite avec VinZ & Caro |
@@ -1051,8 +1075,8 @@ La réponse réelle de `/topology` est à relever sur le Pi au début du build :
 
 - Modules ajoutés : `supervision`, `machine`, `sauvegarde`. Liens prévus : `api` lit `supervision` et `machine` ; `supervision` lit `pilotage` et utilise `alertes` et `modele` ; `machine` utilise `alertes` ; `sauvegarde` utilise `secrets`, `etats` et `alertes`. Diagrammes `architecture-hub` et `erd-modele` à mettre à jour après validation. Contrôle d'écart Archify non lancé, aucun code n'étant modifié.
 - `docs/hub/`, `openapi.yaml`, Bruno et Playwright changent au build seulement.
-- Story 7 (PR 52) : elle modifie `deconz.go`. La santé vit dans un fichier à part ; construire la story 4 après sa fusion.
-- Fiche : après validation, REPLAN avec Sofia pour les deux contrôles avant `equipement_injoignable`, la résolution de la pile à 25 %, les seuils du Pi, l'alerte `sauvegarde_en_echec` et les jetons à réémettre après restauration.
+- Story 7 (PR 52, fusionnée) : elle a modifié `deconz.go`. La santé vit dans un fichier à part.
+- Fiche : après validation, REPLAN avec Sofia pour les deux contrôles avant `equipement_injoignable`, la résolution de la pile à 25 %, les seuils dans `config/supervision.yaml` et leur test hors du Pi, l'alerte `sauvegarde_en_echec` et les jetons à réémettre après restauration.
 - Aucun ADR nécessaire : le numéro 0010 réservé reste libre.
 
 ## Stack
@@ -1073,16 +1097,12 @@ Supervision, `/topology` et cartes Zigbee : voir la [story 4](#story-4--supervis
 
 - L'événement WebSocket de deCONZ arrive dans le budget de 160 ms au p95 (AD-3) ; à mesurer sur le Pi.
 - Story 3 : lecture Wi-Fi sans permission Freebox, `mafreebox.freebox.fr` résolu sans internet, durée d'association d'un téléphone parti ; à vérifier à la recette.
-- Story 4 : seuils du Pi, marge de 150 Mo, volume Docker sur la carte SD, nom Freebox du NAS ; à confirmer à la validation ou à la recette.
+- Story 4 : marge de 150 Mo, volume Docker sur la carte SD, nom Freebox du NAS ; à confirmer à la validation ou à la recette.
 - Les 5 lumières Hue sont variables (`lumiere`), Lumière TV G. comprise (confirmé par VinZ & Caro le 21/12/2026).
 
 ## Open questions
 
-Story 4, à trancher par VinZ & Caro :
-
-1. Sauvegarde par WebDAV, avec un compte du NAS réservé au hub (AD-37) : d'accord, ou SFTP ?
-2. Le NAS est-il allumé en permanence ? S'il s'éteint la nuit, l'alerte et l'heure de la sauvegarde doivent en tenir compte (AD-36, AD-37).
-3. Seuils du Pi : 90 % de mémoire, 90 % de processeur, 75 °C, 85 % de disque ?
+Story 4 : l'heure de la sauvegarde du NAS lui-même, que VinZ & Caro donneront, pour caler `sauvegarde.heureUtc`. Tranché le 22/12/2026 : WebDAV (AD-37), NAS allumé en permanence, seuils du Pi, seuils dans la configuration du hub (AD-41). Conception d'ensemble à valider.
 
 Story 3 : aucune. Conception validée le 21/12/2026. Tranché par VinZ & Caro : suivre le Player seul, pas la TV (AD-30) ; pas de répéteur Wi-Fi ; Freebox en API 16.1 (AD-31).
 
