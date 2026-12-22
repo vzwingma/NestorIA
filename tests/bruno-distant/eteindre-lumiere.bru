@@ -1,0 +1,20 @@
+meta {
+  name: Éteindre une lumière à distance
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{apiUrl}}/api/v1/equipements/{{lumiere}}/commandes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "capacite": "marche", "valeur": false }
+}
+
+assert {
+  res.status: eq 200
+  res.body.delaiMs: lt 2000
+}

@@ -9,6 +9,9 @@
 //	nestor-ia-sim freebox [options] fausse Freebox : autorisation, Wi-Fi, connexion,
 //	                                réseau local et pannes par /controle.
 //
+//	nestor-ia-sim aws [options]     faux AWS IoT Core (E05) ; « aws preparer »
+//	                                écrit les clés de test.
+//
 // Il ne touche ni le vrai deCONZ ni la clé ConBee.
 package main
 
@@ -51,6 +54,8 @@ func main() {
 	var err error
 	if len(os.Args) > 1 && os.Args[1] == "deconz" {
 		err = fauxDeconz(os.Args[2:], log)
+	} else if len(os.Args) > 1 && os.Args[1] == "aws" {
+		err = fauxAWS(os.Args[2:], log)
 	} else if len(os.Args) > 1 && os.Args[1] == "freebox" {
 		err = fausseFreebox(os.Args[2:], log)
 	} else {

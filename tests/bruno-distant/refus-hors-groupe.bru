@@ -1,0 +1,24 @@
+meta {
+  name: Compte hors du groupe (E05-REQ-06)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{apiUrl}}/api/v1/equipements/{{lumiere}}/commandes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jetonHorsGroupe}}
+}
+
+body:json {
+  { "capacite": "marche", "valeur": true }
+}
+
+assert {
+  res.status: eq 403
+  res.body.motif: eq role_insuffisant
+}

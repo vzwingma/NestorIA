@@ -1,0 +1,20 @@
+meta {
+  name: Allumer une lumière à distance
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{apiUrl}}/api/v1/equipements/{{lumiere}}/commandes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "capacite": "marche", "valeur": true }
+}
+
+assert {
+  res.status: eq 200
+  res.body.delaiMs: lt 2000
+}

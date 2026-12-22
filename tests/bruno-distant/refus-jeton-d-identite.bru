@@ -1,0 +1,23 @@
+meta {
+  name: Jeton d'identité (E05-REQ-05)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{apiUrl}}/api/v1/equipements/{{lumiere}}/commandes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jetonIdentite}}
+}
+
+body:json {
+  { "capacite": "marche", "valeur": true }
+}
+
+assert {
+  res.status: in [401, 403]
+}
