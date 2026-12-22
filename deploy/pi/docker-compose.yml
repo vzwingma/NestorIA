@@ -41,7 +41,7 @@ services:
       # Position approximative de la maison (« latitude,longitude » au dixième
       # de degré, ex. 48.9,2.3), pour l'heure du coucher du soleil : donnée
       # privée, Portainer seul. Sans elle, centre de la France.
-      NESTOR_IA_POSITION: ${NESTOR_IA_POSITION:-}
+      NESTOR_IA_POS_LONG_LAT: ${NESTOR_IA_POS_LONG_LAT:-}
     ports:
       - "8080:8080" # API locale, réseau de la maison seulement
     # config/ du dépôt est dans l'image : aucun montage depuis le dépôt,

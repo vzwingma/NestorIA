@@ -1,18 +1,18 @@
 # Graph Report - nestoria  (2026-12-22)
 
 ## Corpus Check
-- 187 files · ~155,880 words
+- 187 files · ~155,900 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 50 file(s) not represented in the graph (top: .bru 39, (none) 4, .toml 4)
 - WARNING: 50 of 237 files seen (21%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 1806 nodes · 5575 edges · 91 communities (83 shown, 8 thin omitted)
-- Extraction: 84% EXTRACTED · 16% INFERRED · 0% AMBIGUOUS · INFERRED: 889 edges (avg confidence: 0.84)
+- 1806 nodes · 5568 edges · 91 communities (83 shown, 8 thin omitted)
+- Extraction: 84% EXTRACTED · 16% INFERRED · 0% AMBIGUOUS · INFERRED: 885 edges (avg confidence: 0.84)
 - Token cost: 415,041 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `70334fe4`
+- Built from commit: `7af443c1`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -119,16 +119,16 @@
 10. `Etat` - 27 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Design Notes` --references--> `Valeur`  [INFERRED]
-  _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/tickets/story-connaitre-la-phase-de-la-journee-et-le-mode-du-domicile-plan.md → composants/hub/internal/etats/etats.go
-- `AD-8 — Statuts : une forme commune, compatible avec la story 1.4` --references--> `Statut`  [INFERRED]
-  _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence.md → composants/hub/internal/modele/statut.go
 - `Codebase grounding` --references--> `Statut`  [INFERRED]
   _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence.md → composants/hub/internal/modele/statut.go
-- `Vérification de conception` --references--> `demarrerPasserelles()`  [INFERRED]
-  _bmad-output/initiative-nestor-ia/plan-1-5-corrections-revue.md → composants/hub/cmd/nestor-ia-hub/main.go
-- `Vérification de conception` --references--> `demarrerPasserelles()`  [INFERRED]
-  _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-fiabiliser-la-confirmation-des-commandes-deconz-plan.md → composants/hub/cmd/nestor-ia-hub/main.go
+- `AD-8 — Statuts : une forme commune, compatible avec la story 1.4` --references--> `Statut`  [INFERRED]
+  _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence.md → composants/hub/internal/modele/statut.go
+- `Design Notes` --references--> `Valeur`  [INFERRED]
+  _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/tickets/story-connaitre-la-phase-de-la-journee-et-le-mode-du-domicile-plan.md → composants/hub/internal/etats/etats.go
+- `Code Map` --references--> `lireDemande()`  [INFERRED]
+  _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/tickets/story-connaitre-la-phase-de-la-journee-et-le-mode-du-domicile-plan.md → composants/hub/internal/api/api.go
+- `Code Map` --references--> `Contenu`  [INFERRED]
+  _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/tickets/story-connaitre-la-phase-de-la-journee-et-le-mode-du-domicile-plan.md → composants/hub/internal/etats/etats.go
 
 ## Import Cycles
 - None detected.
@@ -482,17 +482,17 @@ Nodes (7): Description, Invariants & Boundaries, Notes, Piloter les volets par T
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Conception technique de l'epic E01 : socle du hub` connect `Conception technique de l'epic E02 : Tydom natif` to `harnais_test.go`, `NestorIA : cahier des besoins (PRD)`, `Déploiement du hub sur le Raspberry Pi`, `log/slog.Logger`, `modele.Inconnu`, `arch-epic-tydom-natif.md`, `Exigences : modèle d'équipement et commande locale (E01-REQ-01 à 11, 44 à 48)`?**
-  _High betweenness centrality (0.108) - this node is a cross-community bridge._
+- **Why does `Plan de build de la story 5 : équipements Zigbee par deCONZ` connect `Conception technique de l'epic E02 : Tydom natif` to `harnais_test.go`, `Hub NestorIA (README)`, `Capacite`, `Déploiement du hub sur le Raspberry Pi`, `docker-compose.e2e.yml`?**
+  _High betweenness centrality (0.103) - this node is a cross-community bridge._
 - **What connects `github.com/vzwingma/NestorIA/composants/hub`, `OQ-10 : Identité hors ligne`, `Rust (alternative écartée)` to the rest of the system?**
   _7 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `harnais_test.go` be split into smaller, more focused modules?**
-  _Cohesion score 0.07383153569594247 - nodes in this community are weakly interconnected._
-- **Why does `Plan de build de la story 5 : équipements Zigbee par deCONZ` connect `Conception technique de l'epic E02 : Tydom natif` to `harnais_test.go`, `Hub NestorIA (README)`, `Capacite`, `Déploiement du hub sur le Raspberry Pi`, `docker-compose.e2e.yml`?**
-  _High betweenness centrality (0.080) - this node is a cross-community bridge._
+  _Cohesion score 0.07363893168977914 - nodes in this community are weakly interconnected._
+- **Why does `Conception technique de l'epic E01 : socle du hub` connect `Conception technique de l'epic E02 : Tydom natif` to `harnais_test.go`, `NestorIA : cahier des besoins (PRD)`, `Déploiement du hub sur le Raspberry Pi`, `log/slog.Logger`, `modele.Inconnu`, `arch-epic-tydom-natif.md`, `Exigences : modèle d'équipement et commande locale (E01-REQ-01 à 11, 44 à 48)`?**
+  _High betweenness centrality (0.101) - this node is a cross-community bridge._
 - **Should `Serveur` be split into smaller, more focused modules?**
   _Cohesion score 0.08732309545317675 - nodes in this community are weakly interconnected._
 - **Why does `services` connect `services` to `docker-compose.e2e.yml`, `deconz`, `sim`, `freebox`, `tests`, `hub`?**
-  _High betweenness centrality (0.050) - this node is a cross-community bridge._
+  _High betweenness centrality (0.061) - this node is a cross-community bridge._
 - **Should `Charger` be split into smaller, more focused modules?**
-  _Cohesion score 0.06823529411764706 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06745098039215686 - nodes in this community are weakly interconnected._

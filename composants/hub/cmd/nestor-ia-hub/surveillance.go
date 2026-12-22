@@ -147,14 +147,14 @@ func enregistrerEtats(depot *etats.Depot, equipements []modele.Equipement, pilot
 // lirePosition : position privée, lue dans l'environnement seul (E03 AD-4) ;
 // ni les logs ni l'erreur ne la citent.
 func lirePosition(log *slog.Logger) (phases.Position, error) {
-	s := os.Getenv("NESTOR_IA_POSITION")
+	s := os.Getenv("NESTOR_IA_POS_LONG_LAT")
 	if s == "" {
-		log.Warn("NESTOR_IA_POSITION absente : centre de la France, l'heure de la Soirée peut se décaler d'une demi-heure environ")
+		log.Warn("NESTOR_IA_POS_LONG_LAT absente : centre de la France, l'heure de la Soirée peut se décaler d'une demi-heure environ")
 		return phases.PositionDefaut, nil
 	}
 	p, err := phases.LirePosition(s)
 	if err != nil {
-		return p, fmt.Errorf("NESTOR_IA_POSITION : %w", err)
+		return p, fmt.Errorf("NESTOR_IA_POS_LONG_LAT : %w", err)
 	}
 	return p, nil
 }

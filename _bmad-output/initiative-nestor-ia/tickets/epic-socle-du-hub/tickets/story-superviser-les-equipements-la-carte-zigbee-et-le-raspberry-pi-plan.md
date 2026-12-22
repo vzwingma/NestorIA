@@ -69,7 +69,7 @@ context:
 ## Étapes humaines
 
 - Avant le lot 1 : relever la réponse de `GET /topology` sur le Pi (absente du dépôt).
-- Lot 3 : activer WebDAV sur le NAS, créer le compte, renseigner Portainer, garder une copie de la clé de chiffrement hors du NAS ; donner l'heure de la sauvegarde du NAS.
+- Lot 3 : activer WebDAV sur le NAS, créer le compte, renseigner Portainer, garder une copie de la clé de chiffrement hors du NAS (heure de sauvegarde réglée : 01:00 UTC).
 
 ## Verification
 
