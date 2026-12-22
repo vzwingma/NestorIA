@@ -16,11 +16,11 @@ type Position struct {
 // PositionDefaut : centre de la France, quand aucune position n'est déclarée.
 var PositionDefaut = Position{Latitude: 46.6, Longitude: 2.4}
 
-// LirePosition lit « latitude,longitude » en métropole, arrondie au dixième de
+// LirePosition lit « longitude,latitude » en métropole, arrondie au dixième de
 // degré. L'erreur ne cite pas la valeur.
 func LirePosition(s string) (Position, error) {
-	refus := errors.New("position illisible ou hors de la métropole (attendu : « latitude,longitude », latitude de 41 à 51.5, longitude de -5.5 à 9.8, ex. 48.9,2.3)")
-	lat, lon, ok := strings.Cut(s, ",")
+	refus := errors.New("position illisible ou hors de la métropole (attendu : « longitude,latitude », longitude de -5.5 à 9.8, latitude de 41 à 51.5, ex. 2.3,48.9)")
+	lon, lat, ok := strings.Cut(s, ",")
 	if !ok {
 		return Position{}, refus
 	}

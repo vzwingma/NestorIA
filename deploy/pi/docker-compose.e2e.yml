@@ -28,7 +28,7 @@ services:
       # Clé nulle, propre aux tests.
       NESTOR_IA_CHIFFREMENT_CLE: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       NESTOR_IA_TELEPHONES: aa:bb:cc:00:00:01
-      NESTOR_IA_POSITION: "48.9,2.3"
+      NESTOR_IA_POS_LONG_LAT: "2.3,48.9"
     ports: !reset []
 
   mosquitto:
