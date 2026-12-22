@@ -3,7 +3,7 @@ id: 1
 type: story
 title: "Piloter les volets par Tydom"
 parent: epic-tydom-natif
-covers: [E02-REQ-01, E02-REQ-02, E02-REQ-03, E02-REQ-04, E02-REQ-05, E02-REQ-06, E02-REQ-07, E02-REQ-08, E02-REQ-09, E02-REQ-10, E02-REQ-11, E02-REQ-12, E02-REQ-13, E02-REQ-14, E02-REQ-15, E02-REQ-16, E02-REQ-17, E02-REQ-18, E02-REQ-19, E02-REQ-20, E02-REQ-21]
+covers: [E02-REQ-01, E02-REQ-02, E02-REQ-03, E02-REQ-04, E02-REQ-05, E02-REQ-06, E02-REQ-07, E02-REQ-08, E02-REQ-09, E02-REQ-10, E02-REQ-11, E02-REQ-12, E02-REQ-13, E02-REQ-14, E02-REQ-15, E02-REQ-16, E02-REQ-17, E02-REQ-18, E02-REQ-19, E02-REQ-20, E02-REQ-21, E02-REQ-26]
 okrs: [OKR-1]
 invariants: [INV-1, INV-2, INV-3, INV-6, INV-7]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/epic-tydom-natif.md, _bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/arch-epic-tydom-natif/arch-epic-tydom-natif.md, docs/architecture/architecture.md]
@@ -17,7 +17,7 @@ risk: high
 
 ## Description
 
-Un administrateur ouvre, ferme ou place les 4 volets et leurs 3 groupes depuis le hub, connecté directement à la box Tydom. La story reprend les scripts Tydom_volets_setPosition, Tydom_volets_getPosition, Tydom_refresh_values et Groupes_Volets. Étape humaine : saisir une fois l'adresse, l'identifiant et le mot de passe de la box. Conception : arch-epic d'E02, AD-1 à AD-10.
+Un administrateur ouvre, ferme ou place les 4 volets et leurs 3 groupes depuis le hub, connecté directement à la box Tydom. La story reprend les scripts Tydom_volets_setPosition, Tydom_volets_getPosition, Tydom_refresh_values et Groupes_Volets. Étape humaine : saisir une fois l'adresse, l'identifiant et le mot de passe de la box. Conception : arch-epic d'E02, AD-1 à AD-11.
 
 ## Requirements
 
@@ -34,6 +34,7 @@ Un administrateur ouvre, ferme ou place les 4 volets et leurs 3 groupes depuis l
 - **E02-REQ-11 — État d'un groupe de volets :** Le hub shall publier l'ouverture et la position d'un groupe, communes ou mixtes, d'après ses volets disponibles.
 - **E02-REQ-12 — Accès conservé :** WHEN la box Tydom accepte les identifiants saisis par un administrateur, le hub shall les conserver dans un fichier chiffré.
 - **E02-REQ-13 — Box reconnue :** IF le certificat de la box diffère de celui enregistré, THEN le hub shall refuser la connexion sans envoyer d'identifiant.
+- **E02-REQ-26 — Chiffrement ancien isolé :** Le hub shall limiter le chiffrement ancien à la seule connexion vers la box Tydom.
 - **E02-REQ-14 — Accès refusé :** IF l'accès à la box est absent, illisible ou refusé, THEN le hub shall ouvrir une alerte d'autorisation.
 - **E02-REQ-15 — Box muette :** IF la box Tydom ne répond plus depuis 5 min, THEN le hub shall ouvrir une alerte.
 - **E02-REQ-16 — Volets injoignables :** IF la connexion à la box est perdue, THEN le hub shall marquer ses équipements injoignables.
@@ -64,6 +65,7 @@ Un administrateur ouvre, ferme ou place les 4 volets et leurs 3 groupes depuis l
 | E02-REQ-10, 11 | « Tous Volets », un volet injoignable | 207 ; 3 volets commandés ; état mixte juste | Test citant Groupes_Volets |
 | E02-REQ-12 | `tydom autoriser` avec un bon mot de passe | Fichier présent, mot de passe illisible en clair | Manuel + test |
 | E02-REQ-13, 14 | Autre certificat ; mauvais mot de passe | Connexion refusée, `tydom_non_autorisee` ouverte | Test négatif |
+| E02-REQ-26 | Hub sans relais face à une clé de 512 bits ; hub par le relais | Refus en direct ; connexion par le relais, dont l'environnement est vide | Test négatif + test en CI sur les deux programmes |
 | E02-REQ-15, 16, 17, 18 | Box coupée 6 min, puis rétablie | Volets injoignables, alerte ouverte puis résolue | Test, horloge injectée |
 | E02-REQ-19 | Journal de la fausse box en fin de tests | Seuls les appels permis par AD-3 | Test |
 | E02-REQ-20 | Équipement de la box non déclaré | Présent hors inventaire, non commandable | Test d'intégration |
@@ -73,14 +75,14 @@ Verify: internet et bridge Node.js coupés, « Tous Volets » se ferme depuis le
 ## References
 
 - parent — _bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/epic-tydom-natif.md, section Requirements
-- architecture — _bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/arch-epic-tydom-natif/arch-epic-tydom-natif.md (AD-1 à AD-10)
-- adr — docs/architecture/adr/0007-tydom-natif-tls-ancien.md
+- architecture — _bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/arch-epic-tydom-natif/arch-epic-tydom-natif.md (AD-1 à AD-11)
+- adr — docs/architecture/adr/0007-tydom-natif-tls-ancien.md (révisé, à valider)
 - existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Tydom_volets_setPosition.lua
 - existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Tydom_volets_getPosition.lua
 - existant — https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Groupes_Volets.lua
 
 ## Notes
 
-- Conception validée par VinZ & Caro le 22/12/2026 : hub relié directement à la box.
+- Conception validée par VinZ & Caro le 22/12/2026 : hub relié directement à la box. Isolation du chiffrement (E02-REQ-26, AD-2, AD-11) ajoutée à leur demande, à valider.
 - Risque élevé : contrôle en plus des critères, essai de connexion du hub à la vraie box au tout début du build, avant d'écrire le reste. S'il échoue, retour à la conception.
 - Assumption: délais de 90 s (mouvement) et de 5 s (réponse de la box) ; à ajuster sur la vraie box.

@@ -26,7 +26,7 @@ sources:
 
 # Conception technique de l'epic E02 : Tydom natif
 
-Conception validée par VinZ & Caro le 22/12/2026. Aucun code n'est encore écrit.
+Conception validée par VinZ & Caro le 22/12/2026. Révision du même jour, à leur demande : chiffrement ancien isolé dans un relais (AD-2, AD-11), à valider. Aucun code n'est encore écrit.
 
 ## Table of Contents
 
@@ -35,7 +35,7 @@ Conception validée par VinZ & Caro le 22/12/2026. Aucun code n'est encore écri
 - [Story seam contracts](#story-seam-contracts) : API, échanges avec la box, commande en ligne
 - [Data schema and migrations](#data-schema-and-migrations) : volets, groupes, fichiers, déploiement
 - [Component and state flows](#component-and-state-flows) : commande, mouvement, connexion
-- [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-10
+- [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-11
 - [Recette](#recette) : essai préalable, étapes humaines, essais sur le Pi
 - [Stack](#stack)
 - [Spine impact and deferred](#spine-impact-and-deferred) : documents à modifier au build, conflits évités
@@ -45,7 +45,7 @@ Conception validée par VinZ & Caro le 22/12/2026. Aucun code n'est encore écri
 ## Context and inherited spine
 
 - Epic : [Le hub pilote les volets et le chauffage par la box Tydom](../epic-tydom-natif.md) (E02).
-- Story détaillée ici : [Piloter les volets par Tydom](../tickets/story-piloter-les-volets-par-tydom.md), E02-REQ-01 à 21. La story du chauffage recevra sa section avant son build.
+- Story détaillée ici : [Piloter les volets par Tydom](../tickets/story-piloter-les-volets-par-tydom.md), E02-REQ-01 à 21 et 26. La story du chauffage recevra sa section avant son build.
 - OKR : parité Domoticz (OKR-1). Le délai local (OKR-3) porte sur les lumières ; aucune valeur Domoticz n'a été mesurée pour les volets.
 - Invariants : INV-1 (local d'abord), INV-2 (aucun port entrant), INV-3 (identité obligatoire), INV-6 (journal complet), INV-7 (déploiement industrialisé).
 - Pas d'`arch-spine` parent. Les `AD-n` de ce document commencent à AD-1 et se citent « E02 AD-n » ailleurs. Ceux du [socle](../../epic-socle-du-hub/arch-epic-socle-du-hub/arch-epic-socle-du-hub.md) sont cités « E01 AD-n ».
@@ -62,7 +62,8 @@ Conception validée par VinZ & Caro le 22/12/2026. Aucun code n'est encore écri
 | `internal/secrets` | Chiffrement AES-256-GCM, écriture atomique | Réutilisé tel quel pour `tydom.acces` |
 | `internal/alertes`, `internal/etats` | Alertes par condition, `etats.json` | Une alerte ajoutée ; mémoire de position conservée |
 | `internal/presence` | Réécrit toute la table des mesures | À corriger avant qu'une autre source écrive (AD-10) |
-| `cmd/nestor-ia-sim` | Faux deCONZ, fausse Freebox | Commande `tydom` : fausse box |
+| `cmd/nestor-ia-sim` | Faux deCONZ, fausse Freebox | Commande `tydom` : fausse box, avec sa clé courte (jamais publiée) |
+| `composants/hub/Dockerfile` | Une image, un programme | Second programme `nestor-ia-tydom-tls` dans l'image du hub (AD-2) |
 
 | Domoticz | Constat | Conséquence |
 | --- | --- | --- |
@@ -117,7 +118,7 @@ Groupe : 200 si tous les volets sont déjà en place ; 202 si tous sont accepté
 
 ### Échanges avec la box
 
-HTTPS puis WebSocket vers `NESTOR_IA_TYDOM_HOTE`, authentification Digest avec l'identifiant (MAC) et le mot de passe de la box. Les messages sont des requêtes et des réponses HTTP transportées dans le WebSocket, reliées par l'en-tête `transac-id`.
+HTTPS puis WebSocket vers `NESTOR_IA_TYDOM_HOTE`, à travers le relais (AD-2), authentification Digest avec l'identifiant (MAC) et le mot de passe de la box. Les messages sont des requêtes et des réponses HTTP transportées dans le WebSocket, reliées par l'en-tête `transac-id`.
 
 | Appel | Usage |
 | --- | --- |
@@ -130,7 +131,7 @@ HTTPS puis WebSocket vers `NESTOR_IA_TYDOM_HOTE`, authentification Digest avec l
 
 ### Commande en ligne
 
-`docker exec -it nestor-ia-hub /nestor-ia-hub tydom autoriser` demande l'identifiant et le mot de passe (saisie masquée), affiche l'empreinte du certificat de la box, vérifie la connexion, écrit `tydom.acces`, puis liste les équipements avec leur adresse `<appareil>/<endpoint>`. Rien n'est écrit si la box refuse.
+`docker exec -it nestor-ia-hub /nestor-ia-hub tydom autoriser` lit d'abord l'empreinte du certificat de la box, par un relais qui ne transmet rien, et la fait confirmer. Elle demande ensuite l'identifiant et le mot de passe (saisie masquée), vérifie la connexion par le relais normal, écrit `tydom.acces`, puis liste les équipements avec leur adresse `<appareil>/<endpoint>`. Rien n'est écrit si la box refuse.
 
 ## Data schema and migrations
 
@@ -210,11 +211,24 @@ Fichiers du volume `/donnees` :
 | `tydom.acces` (nouveau) | Identifiant, mot de passe et empreinte du certificat, chiffrés | 0600 |
 | `etats.json` | Dernier état des volets et position mémorisée, comme les autres équipements ; jamais le mouvement | 0600 |
 
-Déploiement : même conteneur, aucun port ajouté. Une variable dans la pile Portainer, `NESTOR_IA_TYDOM_HOTE` (adresse locale de la box). `NESTOR_IA_CHIFFREMENT_CLE` sert déjà à la Freebox. Le délai d'arrêt de 20 s suffit, car la réponse de la box est attendue 5 s au plus.
+Déploiement : même conteneur et même image, avec un second programme de 4,4 Mo ; aucun port ajouté. Une variable dans la pile Portainer, `NESTOR_IA_TYDOM_HOTE` (adresse IP locale de la box). `NESTOR_IA_CHIFFREMENT_CLE` sert déjà à la Freebox. Le délai d'arrêt de 20 s suffit, car la réponse de la box est attendue 5 s au plus.
 
 Retour arrière : revert du commit. L'ancienne version ignore `tydom.acces` ; les volets restent pilotables par Domoticz.
 
 ## Component and state flows
+
+Où s'arrête le chiffrement ancien :
+
+```mermaid
+flowchart LR
+  subgraph C[Conteneur nestor-ia-hub]
+    H["nestor-ia-hub<br/>mot de passe, Digest, messages<br/>TLS normal"]
+    R["nestor-ia-tydom-tls<br/>TLS ancien et empreinte<br/>aucun secret"]
+  end
+  H <-- "canal privé, sans port" --> R
+  R <-- "TLS ancien" --> B[Box Tydom]
+  H <-- "TLS normal" --> F[Freebox, NAS, AWS]
+```
 
 Commande d'un volet :
 
@@ -259,7 +273,7 @@ Connexion à la box :
 ```mermaid
 flowchart TD
   A[Lire tydom.acces] -- absent ou illisible --> N[Alerte tydom_non_autorisee ; volets injoignables]
-  A -- lu --> C[Connexion TLS]
+  A -- lu --> C[Relais : connexion TLS]
   C -- autre certificat --> N
   C -- certificat enregistré --> D[Authentification Digest]
   D -- refusée --> N
@@ -278,16 +292,20 @@ flowchart TD
 - **Binds:** E02-REQ-01, 21, INV-1, E01 AD-1, E01 AD-10
 - **Prevents:** une story entière construite sur une connexion que la vraie box refuse.
 - **Rule:** Le code propre à Tydom reste dans `internal/tydom` et `internal/tydom/faux`. Seuls les programmes de `cmd/` les importent.
-- **Rule:** Le build commence par un essai sur la vraie box : version TLS, suites, authentification, deux sessions en même temps, messages reçus. IF l'essai échoue, THEN le build s'arrête et la conception revient à VinZ & Caro.
+- **Rule:** Le build commence par un essai sur la vraie box : version TLS, suite, longueur de la clé, authentification, deux sessions en même temps, messages reçus. IF l'essai échoue, THEN le build s'arrête et la conception revient à VinZ & Caro.
 - **Why:** la même logique est prouvée sur une fausse box, pas encore sur la vraie. Repli : appeler le bridge Node.js existant (ADR-0007).
 
-### AD-2 — Chiffrement ancien, certificat enregistré
-- **Binds:** E02-REQ-13, ADR-0007
-- **Prevents:** un hub qui envoie le mot de passe à un appareil qui se fait passer pour la box.
-- **Rule:** Les programmes du hub et du simulateur déclarent `rsa1024min=0`, faute de réglage par connexion dans Go.
-- **Rule:** Le client Tydom n'accepte que le certificat dont l'empreinte SHA-256 est dans `tydom.acces`. La vérification a lieu avant tout envoi d'identifiant.
-- **Rule:** Chaque autre client TLS du hub refuse une clé RSA de moins de 1024 bits, avec un test.
-- **Limite:** une clé aussi courte peut être cassée par un attaquant présent sur le réseau de la maison. Le bridge a déjà ce défaut, sans aucune vérification.
+### AD-2 — Chiffrement ancien enfermé dans un relais
+- **Binds:** E02-REQ-13, 26, ADR-0007
+- **Prevents:** un hub entier affaibli par la box, ou un mot de passe envoyé à un appareil qui se fait passer pour elle.
+- **Rule:** Le programme `nestor-ia-hub` garde les réglages TLS par défaut de Go. Seul `nestor-ia-tydom-tls` déclare `rsa1024min=0`. Un test en CI lit ce réglage dans les deux programmes construits et échoue s'il est ailleurs.
+- **Rule:** Le relais joint une seule adresse, privée et donnée en chiffres, sans résolution de nom. Il admet une version TLS et une suite, celles relevées sur la vraie box.
+- **Rule:** Le relais compare l'empreinte SHA-256 du certificat avant de transmettre le moindre octet. IF elle diffère, THEN il s'arrête.
+- **Rule:** Le hub lance le relais avec un environnement vide et un canal privé hérité, sans port ni fichier. Il lui donne l'adresse et l'empreinte, rien d'autre.
+- **Rule:** Le relais n'utilise que la bibliothèque standard, sans code HTTP ni JSON. Un test vérifie ses dépendances.
+- **Rule:** Le relais s'arrête avec sa connexion ou avec le hub. Son arrêt compte comme une connexion perdue (AD-8).
+- **Why:** Go n'a pas de réglage par connexion ; un programme séparé est la plus petite unité possible.
+- **Limite:** la clé de la box reste faible. Le relais protège le reste du hub, pas la liaison elle-même. Si la box n'accepte que l'échange de clé RSA, un trafic enregistré pourrait être déchiffré plus tard ; l'essai préalable le dira.
 
 ### AD-3 — Box en lecture et position seulement
 - **Binds:** E02-REQ-19
@@ -358,6 +376,15 @@ flowchart TD
 | 2.1 après 1.4 | Volets dans les règles `equipement_injoignable`, `tydom.acces` dans l'archive de sauvegarde, `Sante` sans pile pour Tydom |
 | 1.4 après 2.1 | Les mêmes trois points, dans son propre périmètre ; `passerelle_muette` existe déjà et gagne la cible `deconz` |
 
+### AD-11 — Box traitée comme non sûre
+- **Binds:** E02-REQ-13, 19, 26
+- **Prevents:** une fausse box qui agit sur autre chose que l'affichage des volets.
+- **Rule:** Le hub calcule lui-même la réponse Digest. Le mot de passe ne sort jamais de son processus.
+- **Rule:** Le hub borne la taille et la durée de chaque message, ne suit aucune redirection et ignore tout message hors du tableau [Échanges avec la box](#échanges-avec-la-box).
+- **Rule:** Une valeur reçue n'est gardée que si elle est attendue : une position de 0 à 100, pour un équipement déclaré.
+- **Rule:** Un message de la box ne déclenche jamais de commande.
+- **Limite:** une fausse box pourrait mentir sur une position et capter une empreinte du mot de passe. Conseil : un mot de passe de box long, utilisé nulle part ailleurs.
+
 ## Recette
 
 Essai préalable, au tout début du build (AD-1) : lancé depuis le Pi ou le PC, en lecture seule, puis un seul volet avec accord.
@@ -388,9 +415,9 @@ Dépendance envisagée : `golang.org/x/term`, pour masquer la saisie du mot de p
 
 - `docs/hub/api.md` (réponse 202, `mouvement`, délai de 5 s à côté des 2 s des lumières), `docs/hub/modele-donnees.md`, `docs/exploitation/deploiement.md`, `openapi.yaml`.
 - `T/tickets.toml` à la racine de l'initiative : epic E02 découpé.
-- Diagramme `architecture-hub` : module `tydom`, ses liens avec `cmd`, `pilotage`, `secrets`, `alertes`, `modele`, et la box. Diagramme `erd-modele` : nouvelles valeurs de type, protocole et famille. Ce delta est approuvé avec cette conception. Contrôle Archify non lancé : aucun code ne change.
+- Diagramme `architecture-hub` : module `tydom`, programme `nestor-ia-tydom-tls`, ses liens avec `cmd`, `pilotage`, `secrets`, `alertes`, `modele`, et la box. Diagramme `erd-modele` : nouvelles valeurs de type, protocole et famille. Ce delta s'approuve avec cette conception. Contrôle Archify non lancé : aucun code ne change.
 
-À prévenir : la story 5.1 (client AWS) et la sauvegarde de la 1.4 (client WebDAV) sont concernées par la règle des clés courtes (AD-2).
+Les stories 1.4 (client WebDAV) et 5.1 (client AWS) n'ont plus de règle à ajouter sur les clés courtes : le hub garde les réglages par défaut de Go (AD-2).
 
 Laissé à `bmad-build` : noms des fichiers et fonctions, découpage des commits. Laissé à la story 2 : consigne, hors gel, température.
 
@@ -407,6 +434,6 @@ Laissé à `bmad-build` : noms des fichiers et fonctions, découpage des commits
 
 ## Open questions
 
-Story 1 : aucune. Validé par VinZ & Caro le 22/12/2026 : hub relié directement à la box, avec son chiffrement ancien et l'empreinte du certificat vérifiée (AD-2) ; deux stories, volets puis chauffage ; réponse dès que la box accepte (AD-5) ; pas de bouton « stop ».
+Story 1 : isolation du chiffrement ancien par un relais (AD-2, AD-11, ADR-0007), à valider par VinZ & Caro. Déjà validé le 22/12/2026 : hub relié directement à la box, empreinte du certificat vérifiée ; deux stories, volets puis chauffage ; réponse dès que la box accepte (AD-5) ; pas de bouton « stop ».
 
 Story 2 : hors gel et chauffe-eau, voir les notes de l'[epic](../epic-tydom-natif.md).

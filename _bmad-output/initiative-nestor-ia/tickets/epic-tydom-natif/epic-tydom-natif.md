@@ -21,7 +21,7 @@ risk: high
 
 ## Description
 
-Le hub parle directement à la box Tydom de Delta Dore, sur le réseau de la maison et sans internet : il commande les 4 volets, leurs groupes et le thermostat, et suit leur état. Il reprend ce que font aujourd'hui le bridge Node.js et les scripts `Tydom_*` et `Groupes_Volets` de Domoticz. Découpage et conception validés par VinZ & Caro le 22/12/2026.
+Le hub parle directement à la box Tydom de Delta Dore, sur le réseau de la maison et sans internet : il commande les 4 volets, leurs groupes et le thermostat, et suit leur état. Il reprend ce que font aujourd'hui le bridge Node.js et les scripts `Tydom_*` et `Groupes_Volets` de Domoticz. Découpage et conception validés par VinZ & Caro le 22/12/2026 ; isolation du chiffrement (E02-REQ-26) à valider.
 
 ## Outcome
 
@@ -61,6 +61,7 @@ Connexion à la box :
 
 - **E02-REQ-12 — Accès conservé :** WHEN la box Tydom accepte les identifiants saisis par un administrateur, le hub shall les conserver dans un fichier chiffré.
 - **E02-REQ-13 — Box reconnue :** IF le certificat de la box diffère de celui enregistré, THEN le hub shall refuser la connexion sans envoyer d'identifiant.
+- **E02-REQ-26 — Chiffrement ancien isolé :** Le hub shall limiter le chiffrement ancien à la seule connexion vers la box Tydom.
 - **E02-REQ-14 — Accès refusé :** IF l'accès à la box est absent, illisible ou refusé, THEN le hub shall ouvrir une alerte d'autorisation.
 - **E02-REQ-15 — Box muette :** IF la box Tydom ne répond plus depuis 5 min, THEN le hub shall ouvrir une alerte.
 - **E02-REQ-16 — Volets injoignables :** IF la connexion à la box est perdue, THEN le hub shall marquer ses équipements injoignables.
@@ -81,7 +82,7 @@ Chauffage :
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
-| **S1** | Piloter les volets et leurs groupes par la box Tydom, box supervisée | E02-REQ-01 à 21 | INV-1, INV-2, INV-3, INV-6, INV-7 | OKR-1 |
+| **S1** | Piloter les volets et leurs groupes par la box Tydom, box supervisée | E02-REQ-01 à 21, 26 | INV-1, INV-2, INV-3, INV-6, INV-7 | OKR-1 |
 | **S2** | Piloter le chauffage par la box Tydom | E02-REQ-21 à 25 | INV-1, INV-3, INV-6 | OKR-1 |
 
 ## Done when
