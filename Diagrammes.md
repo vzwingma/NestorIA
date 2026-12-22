@@ -1,4 +1,4 @@
-﻿# Diagrammes
+# Diagrammes
 
 Pages interactives Graphify de [Nestor.IA](https://vzwingma.github.io/NestorIA/).
 
