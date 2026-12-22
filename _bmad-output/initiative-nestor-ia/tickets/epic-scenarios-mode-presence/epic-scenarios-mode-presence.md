@@ -43,7 +43,7 @@ La famille retrouve les automatismes de Domoticz dans NestorIA, exécutés à l'
 
 Phase de la journée :
 
-- **E03-REQ-01 — Phase publiée :** Le hub shall publier la phase en cours : Réveil, Journée, Soirée ou Nuit.
+- **E03-REQ-01 — Phase publiée :** Le hub shall publier la phase en cours : Petit matin, Réveil, Journée, Soirée ou Nuit.
 - **E03-REQ-02 — Passage à l'heure :** WHEN l'heure locale atteint l'horaire déclaré d'une phase, le hub shall passer à cette phase sous 30 s.
 - **E03-REQ-03 — Jours de repos :** WHILE le jour est un samedi, un dimanche ou un jour férié, le hub shall appliquer les horaires de repos.
 - **E03-REQ-04 — Jours fériés :** Le hub shall déterminer les jours fériés de métropole sans accès à internet.
@@ -92,13 +92,10 @@ Ouvertures oubliées :
 
 Volets et chauffage :
 
-- **E03-REQ-35 — Préparation du chauffage :** WHEN le Réveil commence avec l'Été inactif, le hub shall appliquer la consigne du matin propre à la présence.
-- **E03-REQ-36 — Préparation en été :** WHEN le Réveil commence avec l'Été actif, le hub shall ne pas modifier la consigne du thermostat.
-- **E03-REQ-37 — Volet du réveil :** WHEN l'horaire du volet de réveil est atteint avec Présents, hors mode Vacances, le hub shall ouvrir le volet parental au moins au niveau réveil.
-- **E03-REQ-38 — Journée :** WHEN la Journée commence, le hub shall placer les volets du salon et parental au niveau du mode, de l'Été et de la présence.
-- **E03-REQ-39 — Volet enfant, mode Normal :** WHEN la Journée commence en mode Normal avec l'Été inactif, le hub shall placer le volet de l'enfant au niveau réveil.
-- **E03-REQ-40 — Volet enfant, Été :** WHILE l'Été est actif, le hub shall ne jamais ouvrir davantage le volet de l'enfant.
-- **E03-REQ-41 — Volet enfant, mode Vacances :** WHILE le mode est Vacances avec Absents, le hub shall ne pas piloter le volet de l'enfant.
+- **E03-REQ-35 — Préparation du chauffage :** WHEN le Petit matin commence avec l'Été inactif, le hub shall appliquer la consigne du matin propre à la présence.
+- **E03-REQ-36 — Préparation en été :** WHEN le Petit matin commence avec l'Été actif, le hub shall ne pas modifier la consigne du thermostat.
+- **E03-REQ-37 — Réveil :** WHEN le Réveil commence avec Présents, hors mode Vacances, le hub shall ouvrir les volets des chambres au moins au niveau réveil.
+- **E03-REQ-38 — Journée :** WHEN la Journée commence, le hub shall placer les volets du salon et des chambres au niveau du mode, de l'Été et de la présence.
 - **E03-REQ-42 — Fermeture du soir :** WHEN la Soirée commence, le hub shall fermer chaque volet au niveau du soir sans en rouvrir aucun.
 - **E03-REQ-43 — Consigne de nuit :** WHEN la Nuit commence, le hub shall appliquer la consigne du soir propre à la présence.
 - **E03-REQ-44 — Rejeu sur la présence :** WHEN la présence change, le hub shall rejouer la phase en cours avec les paramètres de la nouvelle présence.
@@ -112,7 +109,7 @@ Volets et chauffage :
 | **S1** | Connaître la phase de la journée et choisir le mode du domicile et l'Été, sans commander d'équipement | E03-REQ-01 à 18, 47 à 49 | INV-1, INV-3, INV-6, INV-11 | OKR-1 |
 | **S2** | Éclairer selon la phase et la présence, premier usage du moteur de scénarios | E03-REQ-19 à 30 | INV-1, INV-6, INV-11 | OKR-1, OKR-2 |
 | **S3** | Être alerté d'une ouverture oubliée | E03-REQ-31 à 34 | INV-1, INV-3, INV-6, INV-11 | OKR-1 |
-| **S4** | Piloter les volets et le chauffage selon la phase, le mode et la présence | E03-REQ-26, 29, 30, 35 à 46 | INV-1, INV-6, INV-11 | OKR-1, OKR-2 |
+| **S4** | Piloter les volets et le chauffage selon la phase, le mode et la présence | E03-REQ-26, 29, 30, 35 à 38, 42 à 46 | INV-1, INV-6, INV-11 | OKR-1, OKR-2 |
 
 ## Done when
 
@@ -149,7 +146,10 @@ Volets et chauffage :
 - Open question: chauffe-eau (story 4) : le PRD veut préparer « le chauffe-eau seul » en Été, mais aucun chauffe-eau ne figure dans l'inventaire des équipements. Est-il pilotable, et par quoi ?
 - Decision: 2026-12-22 (VinZ & Caro) — les jours fériés sont calculés par le hub depuis la date de Pâques, sans appel réseau, et consultables (arch-epic, AD-3). Remplace le chargement à l'avance prévu par OQ-15.
 - Decision: 2026-12-22 (VinZ & Caro) — Soirée dès le coucher du soleil en hiver, 45 min après en été, à ajuster à l'usage. Le décalage varie peu à peu entre les deux (arch-epic, AD-4). Précise OQ-4.
-- Decision: 2026-12-22 (VinZ & Caro) — « Séparer Été du mode ». Le mode vaut Normal ou Vacances ; l'Été est un réglage à part, qui se cumule. La préparation du chauffage n'est plus une phase : « La préparation du chauffage est la raison principale de la phase réveil. C'est une action à activer lors d'un changement de phase ». Le Réveil commence donc à 7 h, ou 8 h les jours de repos. Remplace « Vacances prime sur Été » (OQ-13).
-- Assumption: le volet parental s'ouvre pendant le Réveil à son heure actuelle, 7 h 45 ou 9 h 50, et non dès 7 h. À confirmer avant la story 4.
+- Decision: 2026-12-22 (VinZ & Caro) — « Séparer Été du mode ». Le mode vaut Normal ou Vacances ; l'Été est un réglage à part, qui se cumule. Remplace « Vacances prime sur Été » (OQ-13).
+- Decision: 2026-12-22 (VinZ & Caro) — une phase précède le Réveil « pour chauffer la maison en hiver, avant que les gens se lèvent », sous un autre nom que « Préparation chauffage ». Le Réveil commence à 7 h 45, ou 10 h le week-end, « pour ouvrir les volets ».
+- Decision: 2026-12-22 (VinZ & Caro) — « le volet bébé s'ouvre maintenant comme les autres (contrairement à domoticz) ». E03-REQ-39 à 41, propres à ce volet, sont retirées ; leurs numéros ne sont pas réutilisés.
+- Assumption: nom « Petit matin » proposé. La Journée commence à 10 h 20 les jours de repos, pour rester 20 minutes après le Réveil, comme en semaine.
+- Open question: story 4, au Réveil, quels volets s'ouvrent, et à quel niveau ? Écrit pour l'instant : les volets des chambres, entrouverts ; tous s'ouvrent à la Journée.
 - Open question: story 4, niveaux des volets quand Vacances et Été se cumulent (OQ-2).
 - Idée pour plus tard (VinZ & Caro, 2026-12-22) : caler la Soirée sur la luminosité réelle, avec un capteur Zigbee.

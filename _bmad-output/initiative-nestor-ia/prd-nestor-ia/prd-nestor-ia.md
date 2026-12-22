@@ -132,7 +132,7 @@ Les notions que plusieurs epics manipulent. Le **hub** détient l'état de réf�
 | **Présence** | La maison est-elle occupée (téléphones, invités) | Présents, Absents | Hub |
 | **Mode du domicile** | Contexte choisi par un administrateur | Normal, Vacances | Hub |
 | **Été** | Réglage de forte chaleur, choisi par un administrateur et cumulable avec le mode | Actif, inactif | Hub |
-| **Phase de la journée** | Étape du cycle quotidien | Réveil, Journée, Soirée, Nuit | Hub |
+| **Phase de la journée** | Étape du cycle quotidien | Petit matin, Réveil, Journée, Soirée, Nuit | Hub |
 | **Scénario** | Actions d'une phase selon présence, mode et saison | Actif, inactif | Hub (fichiers versionnés) |
 | **Règle** | Automatisme déclenché par un événement (ouverture, départ, heure) | Active, suspendue, proposée par l'IA | Hub |
 | **Paramètre** | Valeur réglable d'un scénario ou d'une règle (niveau de volet, consigne, horaire) | — | Hub |
@@ -165,14 +165,14 @@ Tirés des scripts dzVents (lecture validée par VinZ & Caro le 19/12/2026) et d
 flowchart LR
   P0["Préparation chauffage<br/>7h00 / 8h00"] --> P1["Réveil<br/>7h45 / 9h50"] --> P2["Journée<br/>8h05 / 10h00<br/>(Été, Vacances : 10h00)"] --> P3["Soirée<br/>coucher du soleil + 45 min"] --> P4["Nuit<br/>1h00 / 3h00"]
 ```
-_Horaires actuels : semaine / week-end et jours fériés._ Décisions du 22/12/2026 pour NestorIA : Nuit à 23h00 / 23h59 pour le chauffage, lumières éteintes à 1h puis vérifiées à 3h ; la préparation du chauffage est l'action de début du Réveil, à 7h00 / 8h00, plus une phase ([epic E03](../tickets/epic-scenarios-mode-presence/epic-scenarios-mode-presence.md#notes)).
+_Horaires actuels : semaine / week-end et jours fériés._ Décisions du 22/12/2026 pour NestorIA : Nuit à 23h00 / 23h59 pour le chauffage, lumières éteintes à 1h puis vérifiées à 3h ; la phase « Préparation chauffage » s'appelle « Petit matin » ; Réveil à 7h45 / 10h00 ; le volet de la chambre de l'enfant suit les mêmes règles que les autres ([epic E03](../tickets/epic-scenarios-mode-presence/epic-scenarios-mode-presence.md#notes)).
 
 **Ce qui doit évoluer** (mots de VinZ & Caro) : les horaires actuels sont liés aux limites de Domoticz ; « après le lever du soleil » n'est « pas toujours très adapté suivant si on est en été ou en hiver ». La préparation chauffage doit s'adapter : « en été c'est surtout pour être prêt pour le chauffe-eau de la douche (donc pas forcément besoin de toucher au thermostat) ; alors qu'en hiver c'est important de chauffer l'appartement pour le matin ». La « Nuit 2 » était une seconde passe : la fonctionnalité à garder est « être sûr que tout est éteint à partir de 1h ».
 
 **UJ-1 — Journée ordinaire, présents, mode Normal** (E03) :
-1. Préparation chauffage : consigne « matin ».
-2. Réveil : volet de la chambre parentale entrouvert (niveau réveil, sans refermer s'il est plus ouvert).
-3. Journée : volets du salon et de la chambre parentale ouverts au niveau matin ; volet de la chambre de l'enfant au niveau réveil ; consigne journée.
+1. Petit matin : consigne « matin ».
+2. Réveil : volets des chambres entrouverts (niveau réveil, sans refermer un volet plus ouvert).
+3. Journée : volets du salon et des chambres ouverts au niveau matin ; consigne journée.
 4. 30 min après le lever du soleil : toutes les lumières s'éteignent.
 5. Soirée : volets fermés au plus au niveau soir, un par un, sans jamais en rouvrir un ; lampes du salon (TV) allumées.
 6. Nuit : consigne nuit, toutes les lumières éteintes ; à partir de 1h, tout est garanti éteint.
@@ -193,8 +193,8 @@ stateDiagram-v2
 
 **UJ-3 — Vacances et été** (E03, E06) :
 1. Un administrateur passe en mode Vacances ou active l'Été ; notification. Plus tard, l'IA peut le proposer d'après le calendrier (Vacances) ou la météo (Été, en cas de canicule), avec confirmation : « Vacances scolaires » au calendrier ne veut pas dire vacances à la maison (une semaine peut rester normale, travail compris).
-2. Vacances, absents : volets du salon et de la chambre parentale ouverts à 10h au niveau vacances, chambre de l'enfant non pilotée. Présents : comme en mode Normal.
-3. Été : ouverture limitée (chaleur) ; la chambre de l'enfant n'est jamais plus ouverte qu'elle ne l'est ; fermeture du soir au niveau été.
+2. Vacances, absents : volets du salon et des chambres ouverts à 10h (10h20 les jours de repos) au niveau vacances. Présents : comme en mode Normal.
+3. Été : ouverture limitée (chaleur) ; fermeture du soir au niveau été.
 4. Vacances et Été se cumulent (décision du 22/12/2026, qui remplace « Vacances prime sur Été »). Retour en Normal ou fin de l'Été : la phase en cours est rejouée, consigne journée.
 
 **UJ-4 — Ouverture oubliée** (E03, E06, E11) : la porte, un balcon ou la fenêtre de la chambre de l'enfant reste ouvert plus de 30 s : alerte, puis rappels de plus en plus espacés jusqu'à la fermeture.

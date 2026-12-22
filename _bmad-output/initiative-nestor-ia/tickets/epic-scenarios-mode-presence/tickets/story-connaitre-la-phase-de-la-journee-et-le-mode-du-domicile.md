@@ -21,7 +21,7 @@ Le hub publie la phase en cours, la suivante, le mode du domicile et le réglage
 
 ## Requirements
 
-- **E03-REQ-01 — Phase publiée :** Le hub shall publier la phase en cours : Réveil, Journée, Soirée ou Nuit.
+- **E03-REQ-01 — Phase publiée :** Le hub shall publier la phase en cours : Petit matin, Réveil, Journée, Soirée ou Nuit.
 - **E03-REQ-02 — Passage à l'heure :** WHEN l'heure locale atteint l'horaire déclaré d'une phase, le hub shall passer à cette phase sous 30 s.
 - **E03-REQ-03 — Jours de repos :** WHILE le jour est un samedi, un dimanche ou un jour férié, le hub shall appliquer les horaires de repos.
 - **E03-REQ-04 — Jours fériés :** Le hub shall déterminer les jours fériés de métropole sans accès à internet.
@@ -54,7 +54,7 @@ Le hub publie la phase en cours, la suivante, le mode du domicile et le réglage
 
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
-| E03-REQ-01, 02 | Horloge simulée, un mardi ordinaire minute par minute | Quatre phases, chacune à son horaire déclaré | Test citant les scripts `Scene_*` |
+| E03-REQ-01, 02 | Horloge simulée, un mardi ordinaire minute par minute | Cinq phases, chacune à son horaire déclaré | Test citant les scripts `Scene_*` |
 | E03-REQ-03, 04 | Jeudi de l'Ascension 2027 (6 mai), samedi, dimanche | Horaires de repos | Test sur table |
 | E03-REQ-04 | Onze fériés des années 2026 à 2030 | Dates du calendrier officiel | Test sur table |
 | E03-REQ-47 | Fériés de 2027, puis de l'année 1900 | 11 dates nommées ; 422 | Intégration, Bruno, Playwright |
@@ -84,4 +84,5 @@ Verify: sur le Pi, la phase change aux horaires déclarés à 30 s près pendant
 - Assumption: conception et horaires proposés le 22/12/2026, à valider par VinZ & Caro avant tout code.
 - Decision: 2026-12-22 (VinZ & Caro) — la Nuit commence à 23 h, ou 23 h 59 les jours de repos. L'extinction de 1 h et la vérification de 3 h concernent les lumières : story 2.
 - Decision: 2026-12-22 (VinZ & Caro) — Soirée dès le coucher du soleil en hiver, 45 min après en été ; fériés calculés par le hub, et consultables.
-- Decision: 2026-12-22 (VinZ & Caro) — l'Été est séparé du mode, et la préparation du chauffage devient l'action de début du Réveil, qui commence à 7 h, ou 8 h les jours de repos.
+- Decision: 2026-12-22 (VinZ & Caro) — l'Été est séparé du mode, et la phase « Préparation chauffage » devient « Petit matin ». Le Réveil commence à 7 h 45, ou 10 h les jours de repos.
+- Assumption: la Journée commence à 10 h 20 les jours de repos, 20 minutes après le Réveil comme en semaine ; le nom « Petit matin » est une proposition.
