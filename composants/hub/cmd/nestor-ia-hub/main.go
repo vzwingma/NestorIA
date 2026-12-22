@@ -28,6 +28,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	_ "time/tzdata" // fuseau de phases.yaml, sans dépendre de l'image (E03 AD-1)
 
 	"github.com/google/uuid"
 
@@ -238,6 +239,10 @@ func servir(o *options) error {
 	if err != nil {
 		return err
 	}
+	position, err := lirePosition(log)
+	if err != nil {
+		return err
+	}
 	cle, err := chargerOuCreerCle(filepath.Join(o.donnees, fichierCle), log)
 	if err != nil {
 		return err
@@ -255,13 +260,13 @@ func servir(o *options) error {
 	defer fermer()
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	maison, registre, arreter := demarrerSurveillance(ctx, o, cfg, fbx, depot, pilote, log)
+	maison, calendrier, registre, arreter := demarrerSurveillance(ctx, o, cfg, fbx, position, depot, pilote, log)
 	defer arreter()
 
 	srv := &api.Serveur{
 		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Config: cfg, Pilote: pilote,
 		Jetons: &jeton.Emetteur{HubID: o.hubID, Cle: cle}, Journal: jl, Log: log, Version: version,
-		Maison: maison, Alertes: registre,
+		Maison: maison, Phases: calendrier, Alertes: registre,
 	}
 	hs := &http.Server{
 		Addr: o.ecoute, Handler: srv.Handler(),

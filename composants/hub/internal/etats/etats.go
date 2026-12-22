@@ -1,5 +1,5 @@
-// Package etats conserve dans etats.json la présence, les mesures, les alertes
-// et le dernier état connu des équipements (E01-REQ-23, AD-27). Un fichier
+// Package etats conserve dans etats.json la présence, les mesures, les alertes,
+// la phase, le mode, le réglage Été et le dernier état connu des équipements (E01-REQ-23, AD-27). Un fichier
 // abîmé n'empêche jamais le hub de démarrer.
 package etats
 
@@ -32,7 +32,11 @@ type Equipement struct {
 
 // Contenu du fichier.
 type Contenu struct {
-	Presence    Valeur                `json:"presence"`
+	Presence Valeur `json:"presence"`
+	// Phase, Mode et Ete ne sont écrits que par le paquet phases (E03 AD-8).
+	Phase       Valeur                `json:"phase"`
+	Mode        Valeur                `json:"mode"`
+	Ete         Valeur                `json:"ete"`
 	Mesures     map[string]Valeur     `json:"mesures"`
 	Alertes     []alertes.Alerte      `json:"alertes"`
 	Equipements map[string]Equipement `json:"equipements"`

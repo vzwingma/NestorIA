@@ -64,12 +64,34 @@ func ecrireConfiguration(t *testing.T, protocoleEtAdresse string) string {
 			", type: lumiere_switch, protocole: " + protocoleEtAdresse + " }\n",
 		"groupes.yaml": "groupes: []\n",
 		"mesures.yaml": "mesures: []\n",
+		"phases.yaml":  phasesTest(t),
 	} {
 		if err := os.WriteFile(filepath.Join(dir, nom), []byte(contenu), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
 	return dir
+}
+
+func phasesTest(t *testing.T) string {
+	t.Helper()
+	data, err := os.ReadFile("../../../../config/phases.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+// E03-REQ-12 : une position illisible ou hors de la métropole fait refuser le
+// démarrage, en nommant la variable et sans citer la valeur.
+func TestPositionInvalide(t *testing.T) {
+	for _, v := range []string{"ailleurs", "47.7", "48.9;2.3", "NaN,2.3", "52.0,2.3", "48.9,12.5"} {
+		t.Setenv("NESTOR_IA_POSITION", v)
+		err := executer([]string{"serve", "--config", configuration(t), "--donnees", t.TempDir()}, io.Discard, io.Discard)
+		if err == nil || !strings.Contains(err.Error(), "NESTOR_IA_POSITION") || strings.Contains(err.Error(), v) {
+			t.Errorf("%q : %v", v, err)
+		}
+	}
 }
 
 func TestDemarrageDeconzSansMQTT(t *testing.T) {

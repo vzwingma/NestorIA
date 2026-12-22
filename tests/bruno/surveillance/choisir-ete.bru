@@ -1,0 +1,25 @@
+meta {
+  name: Régler l'Été (administrateur ; « actif » ou « inactif »)
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/api/v1/statuts/ete
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  { "valeur": "inactif" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.cle: eq ete
+  res.body.valeur: eq inactif
+}

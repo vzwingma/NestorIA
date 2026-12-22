@@ -19,6 +19,9 @@ done
 
 NESTOR_IA_JETON="$("$NESTOR_IA_BIN/nestor-ia-hub" jeton emettre --sujet admin-e2e --appareil e2e)"
 export NESTOR_IA_JETON
+# Jeton sans droit d'administration, pour les refus (E03-REQ-15).
+NESTOR_IA_JETON_ENFANT="$("$NESTOR_IA_BIN/nestor-ia-hub" jeton emettre --sujet enfant-e2e --appareil e2e --role enfant)"
+export NESTOR_IA_JETON_ENFANT
 
 # Autorisation sur la fausse Freebox par la vraie commande ; le hub la prend en
 # compte sans redémarrer. 65532 : utilisateur de l'image du hub.

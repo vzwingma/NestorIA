@@ -46,9 +46,11 @@ import (
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/api"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/etats"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/phases"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/pilotage"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/simulateur"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/z2m"
@@ -213,7 +215,11 @@ func demarrer() (func(), error) {
 			return nil, err
 		}
 		arrets = append(arrets, arretFbx)
-		srv := &api.Serveur{Maison: maison, Alertes: registre, Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
+		calendrier := phases.Nouveau(phases.Options{
+			Calendrier: cfg.Calendrier, Position: phases.PositionDefaut, Depot: etats.Ouvrir("", log), Log: log,
+			Synchronisee: func() (bool, error) { return true, nil },
+		})
+		srv := &api.Serveur{Phases: calendrier, Maison: maison, Alertes: registre, Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
 		ts := httptest.NewServer(srv.Handler())
 		arrets = append(arrets, ts.Close)
 		baseURL = ts.URL

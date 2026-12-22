@@ -47,6 +47,7 @@ func ecrire(t *testing.T, pieces, equipements string) string {
 	}
 	ecrireGroupes(t, dir, "groupes: []\n")
 	ecrireMesures(t, dir, "mesures: []\n")
+	ecrirePhases(t, dir, phasesOK)
 	return dir
 }
 
@@ -100,7 +101,7 @@ func TestConfigurationsDuDepot(t *testing.T) {
 				t.Errorf("%s : %d équipements %s, attendu %d", c.dossier, protos[p], p, n)
 			}
 		}
-		if len(cfg.Groupes) != c.groupes || len(cfg.Fichiers) != 4 || cfg.Fichiers[0].Nom != FichierPieces || len(cfg.Empreinte) != 64 {
+		if len(cfg.Groupes) != c.groupes || len(cfg.Fichiers) != 5 || cfg.Fichiers[0].Nom != FichierPieces || len(cfg.Empreinte) != 64 {
 			t.Errorf("fichiers %v, empreinte %q", cfg.Fichiers, cfg.Empreinte)
 		}
 	}

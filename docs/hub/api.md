@@ -29,6 +29,10 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 | GET | `/api/v1/groupes` | Groupes, membres et état (commun ou mixte) | 200, 401 | 1.2 |
 | GET | `/api/v1/groupes/{id}` | Un groupe | 200, 401, 404 | 1.2 |
 | POST | `/api/v1/groupes/{id}/commandes` | Commander les équipements finals ; résultat par membre | 200, 207, 400, 401, 404, 413, 422, 503 | 1.2 |
+| GET | `/api/v1/statuts` | Présence, mode, réglage Été et phase de la journée | 200, 401 | 1.3, 3.1 |
+| PUT | `/api/v1/statuts/mode` | Choisir le mode (rôle `admin`) | 200, 400, 401, 403, 413, 422, 503 | 3.1 |
+| PUT | `/api/v1/statuts/ete` | Activer ou désactiver l'Été (rôle `admin`) | 200, 400, 401, 403, 413, 422, 503 | 3.1 |
+| GET | `/api/v1/configuration/jours-feries` | Jours fériés de métropole ; `?annee=` 2000 à 2099, l'année en cours sans lui | 200, 401, 422 | 3.1 |
 
 ## Équipement renvoyé
 
@@ -100,10 +104,11 @@ Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `
 |---|---|---|
 | 400 | `requete_invalide` | corps illisible ou suivi d'autres données, capacité inconnue, paramètre hors bornes |
 | 401 | `non_authentifie` | jeton absent, expiré, `kid` inconnu, algorithme autre qu'EdDSA |
+| 403 | `role_insuffisant` | jeton valide, rôle autre que `admin`, sur le mode ou l'Été ; journalisé |
 | 404 | `introuvable` | équipement ou route inconnus |
 | 405 | `methode_non_prevue` | route existante, méthode non prévue ; non journalisé |
 | 409 | `remplacee` | une commande plus récente sur le même équipement a remplacé celle-ci |
-| 413 | `corps_trop_grand` | corps de commande de plus de 4 096 octets |
+| 413 | `corps_trop_grand` | corps de commande ou de réglage de plus de 4 096 octets |
 | 422 | `capacite_absente` | l'équipement n'a pas cette capacité, ou elle est en lecture seule |
 | 422 | `valeur_invalide` | valeur hors de ses valeurs possibles |
 | 503 | `injoignable` | équipement hors ligne, broker MQTT ou flux deCONZ perdus, erreur renvoyée par deCONZ |
@@ -113,13 +118,26 @@ Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `
 
 ## Configuration (écran technique)
 
-`GET /api/v1/configuration` → `{ "empreinte": "<sha256>", "fichiers": [{ "nom": "pieces.yaml", "contenu": "…" }, { "nom": "equipements.yaml", "contenu": "…" }, { "nom": "groupes.yaml", "contenu": "…" }, { "nom": "mesures.yaml", "contenu": "…" }] }`, en lecture seule.
+`GET /api/v1/configuration` → `{ "empreinte": "<sha256>", "fichiers": [{ "nom": "pieces.yaml", "contenu": "…" }, { "nom": "equipements.yaml", "contenu": "…" }, { "nom": "groupes.yaml", "contenu": "…" }, { "nom": "mesures.yaml", "contenu": "…" }, { "nom": "phases.yaml", "contenu": "…" }] }`, en lecture seule.
+
+`GET /api/v1/configuration/jours-feries?annee=2027` → `{ "annee": 2027, "joursFeries": [{ "date": "2027-01-01", "nom": "Jour de l'an" }, …] }` : les 11 fériés calculés par le hub, sans internet.
+
+## Phase, mode et Été
+
+Valeurs et règles : [modele-donnees.md](modele-donnees.md#phases-mode-et-été). Aucun équipement n'est commandé.
+
+```http
+PUT /api/v1/statuts/mode
+{ "valeur": "vacances" }
+```
+
+Réponse 200 : le statut, `{ "cle": "mode", "nom": "Mode", "valeur": "vacances", "depuis": "…" }`. `PUT /api/v1/statuts/ete` suit la même forme avec `actif` ou `inactif`. Redemander la valeur en cours répond 200 sans changer `depuis`. Chaque demande est journalisée (`action` `mode` ou `ete`), refus compris ; journal non inscriptible : 503, rien ne change.
 
 ## Présence, mesures techniques et alertes
 
 Lecture seule ; les valeurs possibles sont dans [modele-donnees.md](modele-donnees.md#présence-mesures-techniques-et-alertes).
 
-- `GET /api/v1/statuts` → `{ "statuts": [{ "cle": "presence", "nom": "Présence", "valeur": "presents", "depuis": "…", "misAJour": "…", "telephones": { "declares": 2, "connectes": 1 } }] }`. Jamais quels téléphones.
+- `GET /api/v1/statuts` → `{ "statuts": [{ "cle": "presence", "nom": "Présence", "valeur": "presents", "depuis": "…", "misAJour": "…", "telephones": { "declares": 2, "connectes": 1 } }, { "cle": "mode", "nom": "Mode", "valeur": "normal" }, { "cle": "ete", "nom": "Été", "valeur": "inactif" }, { "cle": "phase", "nom": "Phase", "valeur": "soiree", "depuis": "…", "misAJour": "…", "prochaine": { "valeur": "nuit", "prevueLe": "…" } }] }`. Jamais quels téléphones. `depuis` est absent pour un mode ou un Été jamais choisi ; `prochaine` est absente quand la phase vaut `inconnue`.
 - `GET /api/v1/mesures-techniques` → `{ "mesures": [{ "cle": "freebox", "nom": "Freebox", "etat": "normale", "connexion": "up", "versionApi": "16.1", "depuis": "…", "misAJour": "…" }, …] }` ; `etat` et `misAJour` absents si jamais lue.
 - `GET /api/v1/alertes?etat=ouverte|resolue&limite=1..200` (50 par défaut) → `{ "alertes": [{ "id", "type", "cible": { "genre": "mesure", "id": "freebox" }, "etat", "message", "ouverteLe", "resolueLe" }] }`, la plus récente d'abord ; `cible` absente si l'alerte concerne le hub.
 
@@ -134,7 +152,7 @@ Les textes venus d'un client (`action`, `motif`, `equipementId`, `capacite`, `va
 | `auteur` | `{ sujet, role }`, absent pour un refus d'identité |
 | `origine` | `canal` : `locale`, `distante`, `ia`, `signal`, `regle` ; plus `appareil` et `adresse` en local |
 | `nature` | `humain`, `ia`, `regle` |
-| `action` | `commande`, `commande_groupe`, ou `requete_refusee <méthode> <chemin>` |
+| `action` | `commande`, `commande_groupe`, `mode`, `ete`, ou `requete_refusee <méthode> <chemin>` |
 | `equipementId`, `capacite`, `valeur` | la commande demandée ; pour un membre d'un groupe, celle réellement envoyée |
 | `groupeId` | ligne d'un groupe (`action` `commande_groupe`) |
 | `commandeId` | commande de groupe exécutée : le même sur ses lignes de membres et de groupe |

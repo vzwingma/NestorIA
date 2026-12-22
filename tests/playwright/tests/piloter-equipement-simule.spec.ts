@@ -50,7 +50,7 @@ test('la configuration en service se lit pour l’écran technique', async ({ re
   expect(r.status()).toBe(200);
   const { empreinte, fichiers } = await r.json();
   expect(empreinte).toMatch(/^[0-9a-f]{64}$/);
-  expect(fichiers.map((f: { nom: string }) => f.nom)).toEqual(['pieces.yaml', 'equipements.yaml', 'groupes.yaml', 'mesures.yaml']);
+  expect(fichiers.map((f: { nom: string }) => f.nom)).toEqual(['pieces.yaml', 'equipements.yaml', 'groupes.yaml', 'mesures.yaml', 'phases.yaml']);
 });
 
 test('une commande impossible est refusée avec son motif', async ({ request }) => {

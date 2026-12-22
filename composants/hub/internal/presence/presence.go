@@ -46,32 +46,12 @@ type Source interface {
 	Version(context.Context) (string, error)
 }
 
-// Statut publié (E01-REQ-49).
-type Statut struct {
-	Cle        string     `json:"cle"`
-	Nom        string     `json:"nom"`
-	Valeur     string     `json:"valeur"`
-	Depuis     *time.Time `json:"depuis,omitempty"`
-	MisAJour   *time.Time `json:"misAJour,omitempty"`
-	Telephones Telephones `json:"telephones"`
-}
-
-// Telephones : nombres seulement, jamais lesquels.
-type Telephones struct {
-	Declares  int `json:"declares"`
-	Connectes int `json:"connectes"`
-}
-
-// Mesure technique publiée (E01-REQ-49).
-type Mesure struct {
-	Cle        string     `json:"cle"`
-	Nom        string     `json:"nom"`
-	Etat       string     `json:"etat,omitempty"`
-	Connexion  string     `json:"connexion,omitempty"`
-	VersionAPI string     `json:"versionApi,omitempty"`
-	Depuis     *time.Time `json:"depuis,omitempty"`
-	MisAJour   *time.Time `json:"misAJour,omitempty"`
-}
+// Types publiés, communs à tous les producteurs de statuts (E03 AD-8).
+type (
+	Statut     = modele.Statut
+	Telephones = modele.Telephones
+	Mesure     = modele.Mesure
+)
 
 // Options du moniteur.
 type Options struct {
@@ -326,7 +306,7 @@ func (m *Moniteur) Statuts() []Statut {
 	return []Statut{{
 		Cle: ClePresence, Nom: "Présence", Valeur: m.presence.Valeur,
 		Depuis: instant(m.presence.Depuis), MisAJour: instant(m.presence.MisAJour),
-		Telephones: Telephones{Declares: len(m.o.Telephones), Connectes: m.connectes},
+		Telephones: &Telephones{Declares: len(m.o.Telephones), Connectes: m.connectes},
 	}}
 }
 

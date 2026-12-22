@@ -23,6 +23,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/phases"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/presence"
 )
 
@@ -61,6 +62,7 @@ type Serveur struct {
 	Version     string
 	Maison      Surveillance
 	Alertes     *alertes.Registre
+	Phases      *phases.Moteur
 }
 
 // Route de l'API : méthode, chemin au format OpenAPI et ServeMux.
@@ -84,9 +86,12 @@ func (s *Serveur) Routes() []Route {
 		{"GET", "/api/v1/groupes/{id}", s.lireGroupe},
 		{"POST", "/api/v1/groupes/{id}/commandes", s.commanderGroupe},
 		{"GET", "/api/v1/statuts", s.listerStatuts},
+		{"PUT", "/api/v1/statuts/mode", s.choisirMode},
+		{"PUT", "/api/v1/statuts/ete", s.choisirEte},
 		{"GET", "/api/v1/mesures-techniques", s.listerMesuresTechniques},
 		{"GET", "/api/v1/alertes", s.listerAlertes},
 		{"GET", "/api/v1/configuration", s.lireConfiguration},
+		{"GET", "/api/v1/configuration/jours-feries", s.listerJoursFeries},
 		{"GET", "/api/v1/journal", s.lireJournal},
 		{"GET", "/api/v1/openapi.yaml", s.lireOpenAPI},
 	}
@@ -296,29 +301,34 @@ type demandeCommande struct {
 // corpsMax est la taille maximale du corps d'une commande, en octets.
 const corpsMax = 4096
 
-// lireDemande lit le corps d'une commande : un seul objet JSON, sans reste
-// (E01-REQ-71), de taille bornée (E01-REQ-70, *http.MaxBytesError).
-func lireDemande(w http.ResponseWriter, r *http.Request) (d demandeCommande, err error) {
+// lireObjet lit un corps fait d'un seul objet JSON, sans champ inconnu ni
+// reste (E01-REQ-71), de taille bornée (E01-REQ-70, *http.MaxBytesError).
+func lireObjet(w http.ResponseWriter, r *http.Request, d any) error {
 	// Lu en entier d'abord : la taille passe avant la forme (413, pas 400).
 	corps, err := io.ReadAll(http.MaxBytesReader(w, r.Body, corpsMax))
 	if err != nil {
-		return d, err
+		return err
 	}
 	dec := json.NewDecoder(bytes.NewReader(corps))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&d); err != nil {
-		return d, err
+	if err := dec.Decode(d); err != nil {
+		return err
 	}
 	if _, err := dec.Token(); err != io.EOF {
 		if err == nil {
 			err = errors.New("données après l'objet JSON")
 		}
-		return d, err
+		return err
 	}
-	if d.Valeur == nil {
-		return d, errors.New("valeur absente")
+	return nil
+}
+
+// lireDemande lit le corps d'une commande.
+func lireDemande(w http.ResponseWriter, r *http.Request) (d demandeCommande, err error) {
+	if err = lireObjet(w, r, &d); err == nil && d.Valeur == nil {
+		err = errors.New("valeur absente")
 	}
-	return d, nil
+	return d, err
 }
 
 func (s *Serveur) commander(w http.ResponseWriter, r *http.Request, rev *jeton.Revendications) {
