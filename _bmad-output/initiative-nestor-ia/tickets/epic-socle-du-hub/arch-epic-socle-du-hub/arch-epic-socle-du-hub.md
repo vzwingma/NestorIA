@@ -8,6 +8,7 @@ sources:
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-piloter-les-vrais-equipements-zigbee-par-deconz.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-fiabiliser-le-pilotage-local-du-hub.md
+  - _bmad-output/initiative-nestor-ia/plan-1-5-corrections-revue.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-piloter-des-groupes-natifs.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-connaitre-la-presence-et-la-connexion-par-la-freebox.md
   - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Freebox_LAN_statuts.lua
@@ -23,6 +24,7 @@ sources:
   - docs/exploitation/deploiement.md
   - docs/architecture/adr/0006-deconz-transitoire.md
   - composants/hub/internal/api/api.go
+  - composants/hub/internal/deconz/deconz.go
   - composants/hub/internal/z2m/z2m.go
   - composants/hub/internal/config/config.go
   - deploy/pi/docker-compose.yml
@@ -38,7 +40,7 @@ sources:
 - [Codebase grounding](#codebase-grounding) : modules Go livrés en story 1.1
 - [Story seam contracts](#story-seam-contracts) : interface `Pilote`, routes, adresse `deconz`
 - [Data schema and migrations](#data-schema-and-migrations) : YAML, inventaire réel
-- [Component and state flows](#component-and-state-flows) : démarrage, commande, flux coupé
+- [Component and state flows](#component-and-state-flows) : démarrage, commande, flux coupé, état incertain
 - [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-10
 - [Story 6 : fiabiliser le pilotage local](#story-6--fiabiliser-le-pilotage-local) : arrêt, broker, journal, jetons, API, AD-11 à AD-17
 - [Story 2 : piloter des groupes](#story-2--piloter-des-groupes) : modèle, API, journal, AD-18 à AD-22
@@ -144,7 +146,7 @@ sequenceDiagram
   Z-->>D: WebSocket changed {state}
   D-->>A: état confirmé
   A-->>C: 200 {equipement, delaiMs}
-  Note over D: pas d'événement en 2 s : 504 sans_accuse
+  Note over D: sans preuve à l'échéance : 504 sans_accuse
 ```
 
 ```mermaid
@@ -158,6 +160,22 @@ stateDiagram-v2
 ```
 
 Un événement `added` relance la relecture. Une erreur REST (ressource absente, `reachable: false`) donne `503 injoignable`.
+
+### État incertain après une commande deCONZ
+
+L'incertitude est interne à l'adaptateur, par équipement. Elle rend le dernier état connu impropre à confirmer une commande ; elle ne rend pas à elle seule l'équipement injoignable et n'ajoute aucun champ public.
+
+| Situation | Effet sur la confiance et sur la commande |
+| --- | --- |
+| Commande remplacée ou expirée avant le début du `PUT` | Rien n'a été envoyé ; la confiance ne change pas. Le résultat reste `409 remplacee` ou `504 sans_accuse`. |
+| Commande remplacée ou expirée après le début du `PUT`, sans confirmation acquise | L'état devient incertain avant que l'envoi suivant puisse utiliser le cache. Un `200 success` REST, même tardif, ne lève pas cette incertitude. |
+| Nouvelle commande émise sur un état incertain | Le cache ne déclenche pas le raccourci « déjà atteint » et ne complète pas les valeurs nécessaires à l'accusé. Il faut un `PUT` réussi et des événements WebSocket reçus après le début de cet envoi, couvrant ensemble toutes les valeurs attendues. Sinon, à l'échéance, `504 sans_accuse`. |
+| Observation WebSocket fraîche de la même ressource, reçue après la mise en incertitude et la fin locale des envois en cause | Elle rétablit la confiance dès qu'elle couvre, seule ou avec d'autres observations fraîches, toutes les valeurs que les `PUT` non confirmés ont pu modifier. Un événement reçu pendant un ancien envoi, partiel ou de seule disponibilité ne suffit pas. |
+| Relecture REST fraîche de la même ressource | Une lecture lancée après la mise en incertitude et la fin des envois locaux en cause peut rétablir la confiance si elle fournit toutes ces valeurs. Elle ne confirme aucune commande en cours ni passée. |
+
+La reprise ne prend en compte que des observations retenues par les règles de fraîcheur de l'adaptateur. Une relecture déjà lancée ou un événement déjà reçu avant la fin locale de l'ancien envoi ne peut pas rétablir la confiance, pas plus qu'une preuve devenue antérieure à une nouvelle mise en incertitude. Une commande partie sur un état incertain garde ses règles d'accusé jusqu'à sa fin : le flux peut toujours l'accuser pendant son propre `PUT`, sous réserve du succès REST (AD-13). Si le flux est coupé, AD-4 reste prioritaire : la disponibilité ne revient qu'après la reconnexion et la relecture prévues.
+
+**Cas de revue.** Le cache indique « éteint ». Un allumage est envoyé, puis remplacé avant tout accusé ; l'extinction suivante reçoit `200 success` de deCONZ. Le hub rend `409 remplacee` pour l'allumage et ne confirme pas l'extinction sur ce seul retour REST. Un événement `changed` frais portant `on=false` peut la confirmer ; une relecture portant la même valeur peut rétablir la confiance, mais sans cet événement l'extinction finit en `504 sans_accuse`. Voir la [revue des corrections de la story deCONZ](../../../plan-1-5-corrections-revue.md#review-triage-log).
 
 ## Invariants and decisions
 
@@ -174,8 +192,9 @@ Un événement `added` relance la relecture. Une erreur REST (ressource absente,
 ### AD-3 — Accusé par le flux d'événements
 - **Binds:** E01-REQ-35, OKR-3
 - **Prevents:** une confirmation donnée avant que l'ampoule change d'état.
-- **Rule:** L'adaptateur confirme une commande à la réception de l'événement WebSocket qui porte la valeur demandée. Le délai maximal est 2 s. `delaiMs` mesure la réception de la commande jusqu'à cet événement.
-- **Why:** la réponse `success` du PUT dit seulement que deCONZ a accepté la requête. [ASSUMPTION: l'événement arrive sous 160 ms au p95 sur le Pi ; à mesurer.]
+- **Rule:** L'adaptateur confirme une commande après un `PUT` réussi et une observation WebSocket des valeurs demandées. Si un état fiable au début de l'envoi satisfait déjà toutes ces valeurs, le `PUT` réussi suffit tant qu'aucune observation contraire n'invalide ce raccourci. Voir [les règles de reprise](#état-incertain-après-une-commande-deconz).
+- **Rule:** Le délai d'accusé (2 s par défaut) couvre le `PUT` et l'attente de confirmation. La voie nominale n'ajoute aucune lecture REST. Le contrat de `delaiMs`, de la réception de la commande à son accusé, ne change pas.
+- **Why:** la réponse `success` du `PUT` dit seulement que deCONZ a accepté la requête. Reprendre un état observé ne garantit pas qu'un `PUT` expiré ne sera pas traité plus tard : deCONZ ne confirme pas son annulation. [ASSUMPTION: l'événement arrive sous 160 ms au p95 sur le Pi ; à mesurer.]
 
 ### AD-4 — Flux coupé, équipements injoignables
 - **Binds:** E01-REQ-36
@@ -314,7 +333,7 @@ sequenceDiagram
 - **Binds:** E01-REQ-61
 - **Prevents:** une commande confirmée par un état antérieur.
 - **Rule:** Un état confirme une commande seulement s'il est reçu après le début de l'envoi (publication MQTT, `PUT` deCONZ). Un message MQTT retenu ne confirme jamais.
-- **Why:** le début de l'envoi, pas sa fin : l'accusé peut arriver avant que l'envoi rende la main. La confirmation par la réponse au `PUT` d'un état déjà atteint (AD-3, story deCONZ) ne change pas.
+- **Why:** le début de l'envoi, pas sa fin : l'accusé peut arriver avant que l'envoi rende la main. Pour deCONZ, le raccourci « déjà atteint » reste réservé à un état fiable au début de l'envoi (AD-3).
 - **Limite:** un état émis avant la commande mais reçu juste après l'envoi reste indiscernable ; ni Zigbee2MQTT ni deCONZ ne donnent de numéro de commande.
 
 #### AD-14 — Journal contrôlé avant la commande [ADOPTED]

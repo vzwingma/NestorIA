@@ -152,6 +152,7 @@ Industrialisation :
 | **S1** | Piloter en local un équipement simulé, du dépôt Go signé par la CI jusqu'au Raspberry Pi | E01-REQ-01 à 11, 32 à 34, 44 à 48 | INV-1, INV-3, INV-6, INV-7 | OKR-1, OKR-3 |
 | **S5** | Piloter les vrais équipements Zigbee par deCONZ, à côté de Domoticz | E01-REQ-35, 36, 38, 39, 51, 52 | INV-1, INV-3, INV-6 | OKR-1, OKR-3 |
 | **S6** | Fiabiliser le pilotage local : arrêt, broker, jetons, journal, API et dépôt (suite de la revue de S1) | E01-REQ-57 à 76 | INV-1, INV-3, INV-6, INV-7 | OKR-3 |
+| **S7** | Fiabiliser la confirmation des commandes deCONZ (suite de la revue de S5) | E01-REQ-35, 36, 61 | INV-1, INV-3, INV-6 | OKR-3 |
 | **S2** | Piloter des groupes natifs, groupes de groupes compris | E01-REQ-12 à 15 | INV-1, INV-6 | OKR-1 |
 | **S3** | Déduire la présence et l'état de la connexion depuis la Freebox, avec alertes et redémarrage | E01-REQ-16 à 24, 49, 50, 54 | INV-1, INV-2, INV-11 | OKR-1, OKR-5 |
 | **S4** | Superviser les équipements, la carte Zigbee et le Raspberry Pi, et mesurer sa mémoire sur 24 h | E01-REQ-25 à 31, 37, 40 à 43, 50, 53, 55, 56 | INV-1, INV-7 | OKR-5 |
@@ -212,6 +213,8 @@ Industrialisation :
 - Decision: 2026-12-19 (VinZ & Caro, revue de la PR 4 ; REPLAN Sofia) — déploiement par images Docker Hub signées par cosign et pile Portainer dont la CI écrit les empreintes ; binaire signé par openssl, script d'installation et systemd abandonnés. E01-REQ-32 et 33 réécrits en gardant leurs identifiants : la signature est vérifiée par la CI avant l'écriture de l'empreinte, plus par le Pi lui-même.
 - Decision: 2026-12-19 (VinZ & Caro) — chaque story qui ajoute ou change une route de l'API livre, pendant le développement, sa requête Bruno, ses tests d'intégration d'API et son parcours Playwright ; la story 1 met en place les trois (E01-REQ-46 à 48).
 - Decision: 2026-12-20 (VinZ ; REPLAN Sofia, revue de la story 1) — correctifs de robustesse regroupés dans la story 6, construite avant la story 2 (E01-REQ-57 à 76) ; la story 1 reste `done` et inchangée.
+- Decision: 2026-12-21 (VinZ & Caro ; REPLAN Sofia, revue de la story 5) — AD-3 et AD-13 validés pour l'état deCONZ incertain. Suite dans la story 7, après les stories 5 et 6, sans bloquer les autres stories. La story 5 reste `done`.
+- Decision: 2026-12-22 (VinZ & Caro ; REPLAN Sofia, revue de la story 7) — pour rétablir la confiance, le flux doit aussi observer la ressource après la fin locale des `PUT` non confirmés. Le seuil d'accusé reste le début de l'envoi courant. Aucune autre story n'est touchée.
 - Decision: 2026-12-20 (VinZ) — reportés à E05 : authentification de Mosquitto et simulateur hors pile de production, rotation du journal, rôle `enfant` sans effet en E01, jetons de 90 jours sans révocation, API locale en HTTP, images publiées identiques aux images testées, fusion automatique Dependabot, healthchecks.
 - Open question: vivacité du hub — une sonde de santé doit respecter INV-3 (pas de route sans jeton) ; à trancher avec Winston en E05.
 - Assumption: tolérance d'horloge des jetons de 5 minutes et troncature du journal à 200 caractères (E01-REQ-62, 63), à confirmer pendant la story 6.

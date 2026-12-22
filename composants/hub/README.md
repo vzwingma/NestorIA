@@ -55,6 +55,8 @@ Retirer deCONZ (après son arrêt, OQ-9) : supprimer `internal/deconz/`, `intern
 
 Capacités, valeurs possibles et motifs d'erreur : voir [modele-donnees.md](../../docs/hub/modele-donnees.md) et [api.md](../../docs/hub/api.md#erreurs).
 
+Pour deCONZ, les `PUT` sont ordonnés par équipement ; une nouvelle commande remplace l'attente précédente, pas un envoi déjà parti. Un instantané REST peut rafraîchir l'état, mais seul un événement reçu après l'envoi confirme un changement. Un état déjà atteint peut être confirmé par un succès REST valide. La relecture d'inventaire ne suspend pas la lecture du WebSocket.
+
 ## Règles de développement (toutes les stories)
 
 - **Une route = OpenAPI + Bruno + test d'intégration + parcours Playwright** (E01-REQ-44 à 48). Les tests échouent si une route de `api.Routes()` manque au document OpenAPI, si une opération OpenAPI n'a pas de requête dans [`tests/bruno/`](../../tests/bruno) ou n'est appelée par aucun test d'intégration, ou si une réponse s'écarte du schéma.
