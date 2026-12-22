@@ -277,17 +277,17 @@ B est le meilleur repli si l'attente de la réponse (AD-2) déçoit. Détail : [
 - **Rule:** Sans `NESTOR_IA_DISTANT_URL`, le hub ne tente aucune connexion à AWS. Vider cette variable dans Portainer coupe l'accès distant.
 - **Rule:** Le hub démarre sans attendre la liaison. Aucune erreur de la liaison n'arrête le hub. Seule une valeur présente mais illisible fait refuser le démarrage, comme les autres variables.
 
-### AD-9 — AWS décrit dans le dépôt, déployé par un tag
+### AD-9 — AWS décrit dans le dépôt, déployé avec le hub
 - **Binds:** E05-REQ-16, 17, INV-7
 - **Prevents:** des réglages faits à la main que personne ne sait refaire, ou une clé AWS volée dans GitHub.
 - **Rule:** `deploy/aws/` contient deux modèles : `amorce.yaml`, en CloudFormation (droits de la CI, à créer une fois à la main), et `distant.yaml`, en AWS SAM (tout le reste).
-- **Rule:** Le workflow `cloud.yml` teste `composants/cloud` à chaque PR. Quand un tag `vM.m.c` est créé, il vérifie que ce commit est sur `main` et que ses tests passent, puis déploie **seulement si la partie AWS a changé**. Une fusion ne déploie que le hub.
-- **Rule:** « Changé » se juge sur une empreinte des sources de la fonction (`composants/cloud` et tout paquet partagé qu'elle utilise), de `distant.yaml` et de ses réglages. Elle est comparée à celle enregistrée dans la pile AWS au dernier déploiement réussi, pas au tag précédent : un déploiement raté est donc repris au tag suivant. Si l'empreinte est absente ou illisible, le workflow déploie. Un lancement manuel sur un tag peut forcer le déploiement.
-- **Rule:** Le hub se met à jour avant AWS. Il accepte donc la version courante et la précédente des messages ; toute autre est refusée.
-- **Rule:** Le tag vaut accord : aucun second clic. Une règle GitHub réserve la création des tags `v*` à VinZ & Caro ; aucun agent ne les crée.
-- **Rule:** Le workflow obtient un accès temporaire par OIDC, réservé à ce dépôt et à l'environnement GitHub `aws`, qui n'accepte que les tags `v*`. Aucune clé AWS permanente dans GitHub.
+- **Rule:** Le workflow du hub, `hub.yml`, teste aussi `composants/cloud` à chaque PR. À chaque fusion sur `main`, tests réussis, il publie le hub puis déploie AWS. Chaque partie se déploie **seulement si elle a changé**, et l'une peut partir sans l'autre. Ni tag, ni approbation.
+- **Rule:** « Changé » se juge sur une empreinte des sources de la fonction (`composants/cloud` et tout paquet partagé qu'elle utilise), de `distant.yaml` et de ses réglages. Elle est comparée à celle enregistrée dans la pile AWS au dernier déploiement réussi, pas au commit précédent : un déploiement raté est donc repris à la fusion suivante. Si l'empreinte est absente ou illisible, le workflow déploie. Le lancement manuel avec « forcer », qui existe déjà pour le hub, vaut aussi pour AWS.
+- **Rule:** Si la publication du hub échoue, AWS n'est pas déployé. Portainer installe le hub quelques minutes après la CI : les deux ne changent pas à la même seconde. Un changement du format des messages se fait donc en deux fusions : le hub d'abord, AWS ensuite. Le hub accepte la version courante et la précédente des messages ; toute autre est refusée.
+- **Limite:** la fusion vaut accord. Les mises à jour mineures fusionnées seules par Dependabot partent donc aussi sur AWS, comme pour le hub, après les mêmes tests.
+- **Rule:** Le workflow obtient un accès temporaire par OIDC, réservé à ce dépôt et à l'environnement GitHub `aws`, qui n'accepte que la branche `main`. Une PR n'y a pas accès. Aucune clé AWS permanente dans GitHub.
 - **Rule:** Les droits de la CI se limitent aux ressources `nestor-ia-*`.
-- **Why:** le tag et SAM reprennent `gestion-budget-serverless`, déjà connu. Une différence : l'accès temporaire, au lieu d'une clé AWS enregistrée dans GitHub, car ce dépôt commande la maison. SAM s'appuie sur CloudFormation, sans fichier d'état à gérer. Terraform impose de stocker cet état ; le CDK ajoute un langage ou une chaîne Node.
+- **Why:** un seul déclencheur évite un décalage entre le hub et AWS, ou un tag oublié. SAM est déjà utilisé dans `gestion-budget-serverless`. L'accès est temporaire, au lieu d'une clé AWS enregistrée dans GitHub, car ce dépôt commande la maison. SAM s'appuie sur CloudFormation, sans fichier d'état à gérer. Terraform impose de stocker cet état ; le CDK ajoute un langage ou une chaîne Node.
 
 ### AD-10 — Dépense bornée
 - **Binds:** E05-REQ-14, 15, contre-mesure ≤ 5 € par mois
@@ -331,7 +331,7 @@ La limite de 5 € couvre AWS **et** l'IA de toute l'initiative. L'accès distan
 | `composants/cloud/` | Module Go de l'API distante, avec son `contrat-distant.yaml` |
 | `composants/hub/internal/distant/`, `internal/commandes/` | Liaison AWS du hub ; chemin de commande commun |
 | `deploy/aws/` | `amorce.yaml`, `distant.yaml` |
-| `.github/workflows/cloud.yml` | Tests à chaque PR, déploiement sur un tag `v*` si la partie AWS a changé |
+| `.github/workflows/hub.yml` | Tests de la partie AWS à chaque PR, déploiement à la fusion si elle a changé |
 
 Les règles du projet disent aujourd'hui que le déploiement passe « uniquement » par Docker Hub et Portainer (`AGENTS.md`). Cela reste vrai pour le hub ; la règle sera complétée pour AWS au build.
 
@@ -346,12 +346,12 @@ Les règles du projet disent aujourd'hui que le déploiement passe « uniquement
 
 1. Sur le compte AWS : vérifier la double authentification du compte racine, puis créer la pile `amorce.yaml` dans la console.
 2. Sur le Pi : `docker exec nestor-ia-hub /nestor-ia-hub distant preparer`, et copier la demande de certificat affichée.
-3. Dans GitHub : réserver les tags `v*` à VinZ & Caro ; créer l'environnement `aws`, limité à ces tags ; y mettre le rôle AWS, la demande de certificat et l'adresse de courriel des alertes.
-4. Créer le tag `v1.0.0` sur `main` : le déploiement part seul.
+3. Dans GitHub : créer l'environnement `aws`, limité à la branche `main` ; y mettre le rôle AWS, la demande de certificat et l'adresse de courriel des alertes.
+4. Lancer le workflow Hub avec « forcer » : le premier déploiement AWS part. Avant l'étape 3, la CI saute AWS sans échouer.
 5. Dans la console AWS : activer l'étiquette de coût `projet`, créer le compte administrateur, copier l'adresse et le certificat.
 6. Dans Portainer : régler les deux variables, redéployer.
 
-Retour arrière : vider `NESTOR_IA_DISTANT_URL` coupe tout de suite l'accès. Pour revenir à une version, créer un nouveau tag sur `main` après l'annulation du changement. Supprimer la pile `distant` retire toutes les ressources, comptes compris.
+Retour arrière : vider `NESTOR_IA_DISTANT_URL` coupe tout de suite l'accès. Pour revenir à une version, annuler le changement par une PR : la fusion redéploie. Supprimer la pile `distant` retire toutes les ressources, comptes compris.
 
 ## Tests et recette
 
@@ -419,5 +419,5 @@ Tranchées par la validation du 22/12/2026, qui et par les réponses de VinZ & C
 | Avez-vous déjà un compte AWS à utiliser, avec d'autres projets dedans ? | Oui, région Paris ; le budget ne suit que NestorIA |
 | Google dès la story 1, ou en story 2 ? | Story 2 : la 1 prouve d'abord la liaison et le délai |
 | Quoi commander à distance pour commencer ? | Les lumières seulement ; les volets par une story, après E02 |
-| Comment déclencher un déploiement AWS ? | Un tag GitHub `vM.m.c`, sans approbation, seulement si la partie AWS a changé (AD-9) |
+| Comment déclencher un déploiement AWS ? | À chaque fusion, avec le hub, seulement si la partie AWS a changé ; ni tag ni approbation (AD-9) |
 | Les noms d'équipements et de pièces peuvent-ils passer par AWS ? | Oui. Aucun en story 1 ; utiles dès la story 3, pour afficher la maison de loin |

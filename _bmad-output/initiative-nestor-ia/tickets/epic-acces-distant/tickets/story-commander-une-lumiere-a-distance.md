@@ -19,7 +19,7 @@ risk: high
 
 ## Description
 
-Un administrateur allume une vraie lumière depuis l'extérieur, par AWS et sans port ouvert, et reçoit l'état confirmé. Une personne prépare le compte AWS, crée le tag de version et règle le hub dans Portainer.
+Un administrateur allume une vraie lumière depuis l'extérieur, par AWS et sans port ouvert, et reçoit l'état confirmé. Une personne prépare le compte AWS, fusionne la PR et règle le hub dans Portainer.
 
 ## Requirements
 
@@ -39,7 +39,7 @@ Un administrateur allume une vraie lumière depuis l'extérieur, par AWS et sans
 - **E05-REQ-14 — Débit limité :** IF les requêtes dépassent le débit autorisé, THEN l'API distante shall refuser les requêtes en trop.
 - **E05-REQ-15 — Alerte de coût :** IF le coût AWS mensuel prévu dépasse le seuil fixé, THEN AWS shall prévenir les administrateurs par courriel.
 - **E05-REQ-16 — Infrastructure déclarée :** Le dépôt shall décrire chaque ressource AWS de l'accès distant.
-- **E05-REQ-17 — Déploiement sans clé :** WHEN un administrateur crée un tag `vM.m.c`, la CI shall déployer sans clé AWS permanente les ressources AWS si elles ont changé.
+- **E05-REQ-17 — Déploiement sans clé :** WHEN une fusion sur `main` change la partie AWS, la CI shall la déployer avec le hub, sans clé AWS permanente.
 - **E05-REQ-18 — État de la liaison :** Le hub shall publier l'état de sa liaison avec AWS comme mesure technique.
 - **E05-REQ-19 — Liaison perdue :** IF la liaison avec AWS reste coupée alors qu'internet fonctionne, THEN le hub shall ouvrir une alerte.
 
@@ -68,7 +68,7 @@ Un administrateur allume une vraie lumière depuis l'extérieur, par AWS et sans
 | E05-REQ-13 (OKR-3) | 100 commandes d'une vraie lumière depuis le réseau mobile | p95 < 1 s (Bien), < 2 s au minimum | Mesure à la recette |
 | E05-REQ-14 | Rafale de 50 requêtes | Une partie en 429 | Requêtes à la recette |
 | E05-REQ-15 | Budget déployé | Seuil et destinataire visibles dans la console AWS | Contrôle à la recette |
-| E05-REQ-16, 17 | Fusion sur `main` sans tag ; tag sur un commit hors de `main` ; tag `v*` sur `main` ; second tag sans changement côté AWS | Rien ne change ; déploiement refusé ; ressources à jour, aucune clé AWS dans GitHub ; déploiement sauté, avec la raison affichée | Contrôle CI |
+| E05-REQ-16, 17 | PR ouverte ; fusion qui change la partie AWS ; fusion qui ne la change pas ; déploiement raté, puis fusion suivante | Aucun accès à AWS ; ressources à jour, aucune clé AWS dans GitHub ; déploiement sauté, avec la raison affichée ; déploiement repris | Contrôle CI |
 | E05-REQ-18, 19 | Liaison coupée 5 min, internet présent ; puis rétablie ; puis internet coupé | Mesure `injoignable` et alerte ; alerte résolue ; pas de seconde alerte | Test d'intégration |
 
 Verify: Wi-Fi du téléphone ou du PC coupé, sur le réseau mobile, une requête Bruno allume une vraie lumière et reçoit son état ; hub arrêté, la même requête est refusée aussitôt et la lumière ne s'allume pas quand il revient.
@@ -83,5 +83,5 @@ Verify: Wi-Fi du téléphone ou du PC coupé, sur le réseau mobile, une requêt
 ## Notes
 
 - Risque élevé : premier accès à la maison depuis internet. En plus des critères, relire les droits AWS déployés (hub, API, CI) et scanner la Freebox de l'extérieur.
-- Decision: 2026-12-22 (VinZ & Caro) — compte AWS existant ; lumières seulement ; déploiement AWS par tag `vM.m.c`, seulement si la partie AWS a changé (E05 AD-9 revu).
+- Decision: 2026-12-22 (VinZ & Caro) — compte AWS existant ; lumières seulement ; déploiement AWS avec le hub, à chaque fusion qui change la partie AWS (E05 AD-9 revu).
 - Assumption: à construire à partir d'un `main` qui contient la story 1.7 (PR 52, fusionnée le 22/12/2026).

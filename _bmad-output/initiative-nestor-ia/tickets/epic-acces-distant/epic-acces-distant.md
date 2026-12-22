@@ -67,7 +67,7 @@ Commande à distance :
 - **E05-REQ-14 — Débit limité :** IF les requêtes dépassent le débit autorisé, THEN l'API distante shall refuser les requêtes en trop.
 - **E05-REQ-15 — Alerte de coût :** IF le coût AWS mensuel prévu dépasse le seuil fixé, THEN AWS shall prévenir les administrateurs par courriel.
 - **E05-REQ-16 — Infrastructure déclarée :** Le dépôt shall décrire chaque ressource AWS de l'accès distant.
-- **E05-REQ-17 — Déploiement sans clé :** WHEN un administrateur crée un tag `vM.m.c`, la CI shall déployer sans clé AWS permanente les ressources AWS si elles ont changé.
+- **E05-REQ-17 — Déploiement sans clé :** WHEN une fusion sur `main` change la partie AWS, la CI shall la déployer avec le hub, sans clé AWS permanente.
 - **E05-REQ-18 — État de la liaison :** Le hub shall publier l'état de sa liaison avec AWS comme mesure technique.
 - **E05-REQ-19 — Liaison perdue :** IF la liaison avec AWS reste coupée alors qu'internet fonctionne, THEN le hub shall ouvrir une alerte.
 
@@ -154,5 +154,5 @@ Historique :
 - Assumption: S1 à S3 n'attendent aucune autre story d'E01 à l'état planifié. S6 profite des mesures de la supervision (1.4) si elles existent.
 - Parked: reports d'E01 vers E05 (décision du 20/12/2026). Repris ici : jetons sans révocation (S5), API locale en HTTP (S4). Proposés ailleurs : authentification de Mosquitto, retiré du Pi jusqu'à la bascule Zigbee (E04) ; rotation du journal, avec son déplacement (E12) ; images publiées identiques aux images testées, fusion automatique Dependabot et sonde de santé (E12) ; rôle `enfant` sans effet, avec les écrans (E06). À valider.
 - Decision: 2026-12-22 (VinZ & Caro) — les noms d'équipements et de pièces peuvent passer par AWS, ce qui précise OQ-16 du PRD : l'interdiction vise les noms de personnes. S1 n'en envoie aucun ; S3 en a besoin pour afficher la maison.
-- Decision: 2026-12-22 (VinZ & Caro) — un tag GitHub `vM.m.c` déclenche le déploiement AWS, seulement si la partie AWS a changé, sans approbation. Le hub continue de se déployer à chaque fusion.
+- Decision: 2026-12-22 (VinZ & Caro) — la partie AWS se déploie avec le hub, à chaque fusion sur `main`, seulement si elle a changé, sans tag ni approbation. Remplace le déploiement par tag envisagé le même jour.
 - Decision: 2026-12-22 (VinZ & Caro) — les services AWS au-delà de la liaison sont suivis en S3 (E05-REQ-39, 40) ; S1 ne change pas. Ils rejoignent la supervision technique commune et son synoptique (E01 AD-42).
