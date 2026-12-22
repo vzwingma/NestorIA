@@ -1,7 +1,7 @@
 # Graph Report - nestoria  (2026-12-22)
 
 ## Corpus Check
-- 159 files · ~129,103 words
+- 159 files · ~129,120 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 44 file(s) not represented in the graph (top: .bru 36, (none) 4, .toml 2)
 - WARNING: 44 of 203 files seen (22%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
@@ -12,7 +12,7 @@
 - Token cost: 415,041 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4ae062ca`
+- Built from commit: `546c251d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -114,8 +114,8 @@
   _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-fiabiliser-la-confirmation-des-commandes-deconz-plan.md → composants/hub/internal/deconz/deconz.go
 - `Code Map` --references--> `versDeconz()`  [INFERRED]
   _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-fiabiliser-la-confirmation-des-commandes-deconz-plan.md → composants/hub/internal/deconz/conversion.go
-- `Code Map` --references--> `Ouvrir()`  [INFERRED]
-  _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-fiabiliser-le-pilotage-local-du-hub-plan.md → composants/hub/internal/journal/journal.go
+- `Review Triage Log` --references--> `TestCorpsMalFormes()`  [INFERRED]
+  _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-fiabiliser-le-pilotage-local-du-hub-plan.md → composants/hub/internal/integration/robustesse_test.go
 
 ## Import Cycles
 - None detected.
@@ -410,24 +410,24 @@ Cohesion: 0.24
 Nodes (4): Source, source, MesureDeclaree, Options
 
 ## Knowledge Gaps
-- **7 isolated node(s):** `github.com/vzwingma/NestorIA/composants/hub`, `Rust (alternative écartée)`, `UJ-5 : Panne d'un équipement`, `Box Tydom (Delta Dore)`, `OQ-10 : Identité hors ligne` (+2 more)
+- **7 isolated node(s):** `github.com/vzwingma/NestorIA/composants/hub`, `OQ-10 : Identité hors ligne`, `Rust (alternative écartée)`, `CallMeBot (écarté)`, `Home Assistant + couche maison (écarté)` (+2 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 361 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **6 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Plan de build de la story 5 : équipements Zigbee par deCONZ` connect `API locale du hub` to `harnais_test.go`, `eq`, `Déploiement du hub sur le Raspberry Pi`, `AGENTS.md : consignes du projet NestorIA`, `Epic E01 : Le hub pilote en local des équipements simulés et la Freebox`?**
+- **Why does `Conception technique de l'epic E01 : socle du hub` connect `Epic E01 : Le hub pilote en local des équipements simulés et la Freebox` to `harnais_test.go`, `API locale du hub`, `Epic E01 : Le hub pilote en local des équipements simulés et la Freebox`, `Déploiement du hub sur le Raspberry Pi`, `modele.Inconnu`, `Adaptateur`?**
   _High betweenness centrality (0.096) - this node is a cross-community bridge._
-- **What connects `github.com/vzwingma/NestorIA/composants/hub`, `Rust (alternative écartée)`, `UJ-5 : Panne d'un équipement` to the rest of the system?**
+- **What connects `github.com/vzwingma/NestorIA/composants/hub`, `OQ-10 : Identité hors ligne`, `Rust (alternative écartée)` to the rest of the system?**
   _7 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `harnais_test.go` be split into smaller, more focused modules?**
   _Cohesion score 0.07368012422360248 - nodes in this community are weakly interconnected._
-- **Why does `Conception technique de l'epic E01 : socle du hub` connect `Epic E01 : Le hub pilote en local des équipements simulés et la Freebox` to `harnais_test.go`, `API locale du hub`, `Epic E01 : Le hub pilote en local des équipements simulés et la Freebox`, `Déploiement du hub sur le Raspberry Pi`, `modele.Inconnu`, `Adaptateur`?**
-  _High betweenness centrality (0.092) - this node is a cross-community bridge._
+- **Why does `Plan de build de la story 5 : équipements Zigbee par deCONZ` connect `API locale du hub` to `harnais_test.go`, `eq`, `Déploiement du hub sur le Raspberry Pi`, `AGENTS.md : consignes du projet NestorIA`, `Epic E01 : Le hub pilote en local des équipements simulés et la Freebox`?**
+  _High betweenness centrality (0.088) - this node is a cross-community bridge._
 - **Should `Serveur` be split into smaller, more focused modules?**
   _Cohesion score 0.05622710622710623 - nodes in this community are weakly interconnected._
 - **Why does `Déploiement du hub sur le Raspberry Pi` connect `Déploiement du hub sur le Raspberry Pi` to `harnais_test.go`, `API locale du hub`, `Epic E01 : Le hub pilote en local des équipements simulés et la Freebox`, `AGENTS.md : consignes du projet NestorIA`, `Epic E01 : Le hub pilote en local des équipements simulés et la Freebox`, `story-fiabiliser-la-confirmation-des-commandes-deconz-plan.md`?**
-  _High betweenness centrality (0.056) - this node is a cross-community bridge._
+  _High betweenness centrality (0.050) - this node is a cross-community bridge._
 - **Should `Charger` be split into smaller, more focused modules?**
   _Cohesion score 0.09803921568627451 - nodes in this community are weakly interconnected._

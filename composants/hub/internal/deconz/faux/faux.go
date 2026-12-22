@@ -37,6 +37,12 @@ import (
 	"github.com/coder/websocket"
 )
 
+// En-tête et type des réponses JSON.
+const (
+	enTeteContentType = "Content-Type"
+	typeJSON          = "application/json"
+)
+
 // Requete reçue sur l'API deCONZ (clé remplacée par ***).
 type Requete struct {
 	Methode string `json:"methode"`
@@ -253,7 +259,7 @@ func (f *Faux) servirAPI(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
 		data, _ := json.Marshal(f.ressources[ressource])
 		f.mu.Unlock()
-		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set(enTeteContentType, typeJSON)
 		_, _ = w.Write(data)
 	case r.Method == http.MethodGet && ressource == "topology":
 		f.servirTopologie(w)
@@ -274,7 +280,7 @@ func (f *Faux) servirTopologie(w http.ResponseWriter) {
 	case "vide":
 		ecrire(w, http.StatusOK, map[string]any{"links": []any{}})
 	default:
-		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set(enTeteContentType, typeJSON)
 		_, _ = w.Write([]byte(topologieJSON))
 	}
 }
@@ -456,7 +462,7 @@ func (f *Faux) controler(w http.ResponseWriter, r *http.Request) {
 }
 
 func ecrire(w http.ResponseWriter, statut int, v any) {
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set(enTeteContentType, typeJSON)
 	w.WriteHeader(statut)
 	_ = json.NewEncoder(w).Encode(v)
 }
