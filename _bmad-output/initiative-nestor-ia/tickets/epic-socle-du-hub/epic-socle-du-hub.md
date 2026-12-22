@@ -92,11 +92,13 @@ Supervision et Raspberry Pi :
 
 - **E01-REQ-25 (OKR-5) — Équipement muet :** IF un équipement n'émet aucun message pendant sa durée de silence, THEN le hub shall le marquer muet et ouvrir une alerte.
 - **E01-REQ-26 (OKR-5) — Équipement injoignable :** IF la passerelle Zigbee signale un équipement hors ligne, THEN le hub shall le marquer injoignable et ouvrir une alerte.
-- **E01-REQ-27 (OKR-5) — Pile faible :** IF la pile d'un équipement passe sous le seuil, THEN le hub shall marquer l'équipement à pile faible et ouvrir une alerte.
+- **E01-REQ-27 (OKR-5) — Pile faible :** IF la pile d'un équipement passe sous le seuil, THEN le hub shall marquer l'équipement à pile faible et ouvrir une alerte. Elle est résolue à 25 % ou plus.
 - **E01-REQ-28 (OKR-5) — Lien faible :** IF le meilleur lien d'un équipement dans le maillage passe sous le seuil, THEN le hub shall marquer l'équipement à lien faible et ouvrir une alerte.
 - **E01-REQ-53 — NAS joignable :** Le hub shall publier l'état joignable ou injoignable du NAS.
-- **E01-REQ-56 — Alerte NAS :** IF le NAS ne répond plus, THEN le hub shall ouvrir une alerte.
+- **E01-REQ-56 — Alerte NAS :** IF le NAS ne répond plus depuis 5 min, THEN le hub shall ouvrir une alerte.
 - **E01-REQ-55 — Sauvegarde :** Le hub shall copier chaque jour vers le NAS sa configuration et ses états persistants, secrets toujours chiffrés.
+- **E01-REQ-77 — Sauvegarde en échec :** IF aucune sauvegarde n'a réussi depuis 48 h, THEN le hub shall ouvrir une alerte.
+- **E01-REQ-78 — Seuils configurables :** Le hub shall lire les seuils de supervision et l'heure de sauvegarde dans `config/supervision.yaml`.
 - **E01-REQ-29 — Santé du Pi :** Le hub shall relever la mémoire, le processeur, la température et le disque du Raspberry Pi.
 - **E01-REQ-30 — Pi saturé :** IF une mesure du Raspberry Pi dépasse son seuil, THEN le hub shall ouvrir une alerte.
 - **E01-REQ-31 — Mesure mémoire :** WHEN le hub, Mosquitto et le simulateur tournent 24 h sur le Raspberry Pi, le relevé shall donner le pic de mémoire de chaque service.
@@ -155,7 +157,7 @@ Industrialisation :
 | **S7** | Fiabiliser la confirmation des commandes deCONZ (suite de la revue de S5) | E01-REQ-35, 36, 61 | INV-1, INV-3, INV-6 | OKR-3 |
 | **S2** | Piloter des groupes natifs, groupes de groupes compris | E01-REQ-12 à 15 | INV-1, INV-6 | OKR-1 |
 | **S3** | Déduire la présence et l'état de la connexion depuis la Freebox, avec alertes et redémarrage | E01-REQ-16 à 24, 49, 50, 54 | INV-1, INV-2, INV-11 | OKR-1, OKR-5 |
-| **S4** | Superviser les équipements, la carte Zigbee et le Raspberry Pi, et mesurer sa mémoire sur 24 h | E01-REQ-25 à 31, 37, 40 à 43, 50, 53, 55, 56 | INV-1, INV-7 | OKR-5 |
+| **S4** | Superviser les équipements, la carte Zigbee et le Raspberry Pi, et mesurer sa mémoire sur 24 h | E01-REQ-25 à 31, 37, 40 à 43, 50, 53, 55, 56, 77, 78 | INV-1, INV-7 | OKR-5 |
 
 ## Done when
 
@@ -218,6 +220,6 @@ Industrialisation :
 - Decision: 2026-12-20 (VinZ) — reportés à E05 : authentification de Mosquitto et simulateur hors pile de production, rotation du journal, rôle `enfant` sans effet en E01, jetons de 90 jours sans révocation, API locale en HTTP, images publiées identiques aux images testées, fusion automatique Dependabot, healthchecks.
 - Open question: vivacité du hub — une sonde de santé doit respecter INV-3 (pas de route sans jeton) ; à trancher avec Winston en E05.
 - Assumption: tolérance d'horloge des jetons de 5 minutes et troncature du journal à 200 caractères (E01-REQ-62, 63), à confirmer pendant la story 6.
-- Assumption: les autres seuils (alertes du Pi) reprennent les valeurs des scripts dzVents, relevées pendant la story concernée.
+- Decision: 2026-12-22 (VinZ & Caro ; REPLAN Sofia) — supervision (S4) : conception validée (AD-32 à AD-42) ; les scripts dzVents n'ayant aucun seuil pour le Pi, seuils fixés et placés dans `config/supervision.yaml` ; E01-REQ-77 et 78 ajoutées.
 - Decision: 2026-12-21 (VinZ & Caro) — groupes (S2) : lumière murale coupée signalée sans échec ; « Lumières Bébé » ajouté ; les prises qui alimentent une lumière sont des `lumiere_switch` ; conception arch-epic AD-18 à AD-22 validée.
 - Decision: 2026-12-21 (VinZ & Caro) — le Player Freebox remplace la TV comme mesure technique : la TV est éteinte la plupart du temps (E01-REQ-20, 49 ; AD-30). Le PRD parle encore de la TV.
