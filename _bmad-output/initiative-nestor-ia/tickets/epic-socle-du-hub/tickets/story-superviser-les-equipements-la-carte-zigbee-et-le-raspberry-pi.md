@@ -79,5 +79,5 @@ Verify: une panne provoquée de chaque type ouvre une alerte en moins de 1 h pui
 
 - Open question: 2026-12-20 — la vivacité du hub (sonde de santé compatible INV-3) n'est couverte par aucune exigence ; décision reportée à E05 (Notes de l'epic). L'horloge au démarrage reste couverte par E01-REQ-54 (story 3).
 - Decision: 2026-12-22 (VinZ & Caro ; REPLAN Sofia) — conception validée (AD-32 à AD-42) : sauvegarde WebDAV, NAS allumé en permanence, seuils du Pi 90 % mémoire, 90 % processeur, 75 °C, 85 % disque, tous les seuils dans `config/supervision.yaml`.
-- Open question: heure de la sauvegarde du NAS lui-même, pour caler `sauvegarde.heureUtc` (non bloquant, 3 h UTC par défaut).
+- Decision: le NAS se sauvegarde une fois par mois entre 5 h et 9 h (heure de Paris) ; la sauvegarde du hub part à 01:00 UTC, avant ce créneau été comme hiver.
 - Risque élevé : en plus des critères, comparer la mémoire libre du Pi avant et après l'installation du hub.
