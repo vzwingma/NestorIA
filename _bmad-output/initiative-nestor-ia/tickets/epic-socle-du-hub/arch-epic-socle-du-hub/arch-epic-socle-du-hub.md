@@ -10,6 +10,10 @@ sources:
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-fiabiliser-le-pilotage-local-du-hub.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-piloter-des-groupes-natifs.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-connaitre-la-presence-et-la-connexion-par-la-freebox.md
+  - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-superviser-les-equipements-la-carte-zigbee-et-le-raspberry-pi.md
+  - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Zigbee_health.lua
+  - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Zigbee_map.lua
+  - https://github.com/vzwingma/deCONZ-rest-plugin/blob/deploy/rest_topology.cpp
   - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Freebox_LAN_statuts.lua
   - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Devices_Telephones.lua
   - https://dev.freebox.fr/sdk/os/login
@@ -43,6 +47,7 @@ sources:
 - [Story 6 : fiabiliser le pilotage local](#story-6--fiabiliser-le-pilotage-local) : arrêt, broker, journal, jetons, API, AD-11 à AD-17
 - [Story 2 : piloter des groupes](#story-2--piloter-des-groupes) : modèle, API, journal, AD-18 à AD-22
 - [Story 3 : présence, Freebox et alertes](#story-3--présence-freebox-et-alertes) : relevé, modèle, API, déploiement, AD-23 à AD-31
+- [Story 4 : supervision, cartes Zigbee, Raspberry Pi et NAS](#story-4--supervision-cartes-zigbee-raspberry-pi-et-nas) : règles d'alerte, API, sauvegarde, AD-32 à AD-40 (à valider)
 - [Stack](#stack) : dépendance WebSocket
 - [Spine impact and deferred](#spine-impact-and-deferred) : ce qui reste aux autres stories
 - [Assumptions](#assumptions)
@@ -51,7 +56,7 @@ sources:
 ## Context and inherited spine
 
 - Epic : [Le hub pilote en local des équipements simulés et la Freebox](../epic-socle-du-hub.md) (E01).
-- Story détaillée ici : [Piloter les vrais équipements Zigbee par deCONZ](../tickets/story-piloter-les-vrais-equipements-zigbee-par-deconz.md), exigences E01-REQ-35, 36, 38, 39, 51, 52. Les stories de fiabilisation et des groupes ont leur section ([story 6](#story-6--fiabiliser-le-pilotage-local), [story 2](#story-2--piloter-des-groupes)), comme celle de la Freebox ([story 3](#story-3--présence-freebox-et-alertes)). La story de supervision recevra la sienne avant son build.
+- Story détaillée ici : [Piloter les vrais équipements Zigbee par deCONZ](../tickets/story-piloter-les-vrais-equipements-zigbee-par-deconz.md), exigences E01-REQ-35, 36, 38, 39, 51, 52. Les stories de fiabilisation et des groupes ont leur section ([story 6](#story-6--fiabiliser-le-pilotage-local), [story 2](#story-2--piloter-des-groupes)), comme celle de la Freebox ([story 3](#story-3--présence-freebox-et-alertes)). La story de supervision a la sienne ([story 4](#story-4--supervision-cartes-zigbee-raspberry-pi-et-nas)), à valider avant son build.
 - OKR : délai local (OKR-3), Passable < 500 ms, Bien ≤ 160 ms au p95 ; parité Domoticz (OKR-1).
 - Invariants : local d'abord (INV-1), identité obligatoire (INV-3), journal complet (INV-6), déploiement industrialisé (INV-7).
 - Pas d'`arch-spine` parent : l'architecture de référence est [docs/architecture/architecture.md](../../../../../docs/architecture/architecture.md) et les ADR. Décision liée : pilotage transitoire par deCONZ ([ADR-0006](../../../../../docs/architecture/adr/0006-deconz-transitoire.md)). Les `AD-n` de ce document commencent donc à AD-1.
@@ -806,6 +811,229 @@ Appliqués comme dans la fiche : séparation entre équipements, mesures et stat
 - Archify : modules à ajouter au diagramme `architecture-hub` après validation : `freebox`, `presence`, `alertes`, `etats`, `secrets`, `horloge`. Liens prévus : `api` lit `presence` et `alertes` ; `presence` consomme les relevés de `freebox` ; `freebox` utilise `secrets`. Dans `erd-modele` : `mesure`, `statut`, `alerte`. Contrôle d'écart non lancé, aucun code n'étant modifié.
 - Fiche : mise à jour par le REPLAN du 21/12/2026 pour l'alerte `freebox_non_autorisee`, la réserve d'AD-23 sur le délai et le remplacement de la TV par le Player (E01-REQ-20, 49 et leurs cas de vérification).
 
+## Story 4 : supervision, cartes Zigbee, Raspberry Pi et NAS
+
+Story : [Superviser les équipements, la carte Zigbee et le Raspberry Pi](../tickets/story-superviser-les-equipements-la-carte-zigbee-et-le-raspberry-pi.md), exigences E01-REQ-25 à 31, 37, 40 à 43, 50, 53, 55 et 56. **Proposée le 22/12/2026, à valider par VinZ & Caro avant tout code.**
+
+### Constats dans l'existant
+
+| Constat | Source | Conséquence |
+| --- | --- | --- |
+| Domoticz contrôle une fois par jour, à 13 h 50 | `Zigbee_health.lua` | Un contrôle toutes les 10 min tient le « sous 1 h » d'OKR-5 (AD-32) |
+| Un capteur injoignable n'est pas aussi signalé muet ; une lumière n'est jamais « muette » ; les prises suivent la règle des lumières | `Zigbee_health.lua` | Mêmes règles (AD-33) |
+| deCONZ donne `lastseen` par ressource et `config.battery` pour les capteurs | relevé réel, `releve-sensors.json` | Aucun historique à tenir : un redémarrage du hub ne remet pas le silence à zéro |
+| `GET /topology` lit des tables déjà en mémoire dans deCONZ : aucun trafic Zigbee. Chaque lien est orienté, avec le LQI reçu par sa source | `rest_topology.cpp`, fork `deCONZ-rest-plugin`, branche `deploy` | Lecture sans effet sur le réseau ; après E04, le relevé Zigbee2MQTT le ralentira de 10 s à 2 min (ADR-0006) |
+| `presence` réécrit toute la table `mesures` de `etats.json` à chaque changement | `presence.Appliquer` | Une mesure tenue par un autre paquet serait effacée : à corriger (AD-39) |
+| `Statut.telephones` est obligatoire dans le contrat | `openapi.yaml` | Impossible d'ajouter un autre statut sans le rendre facultatif (AD-39) |
+| L'ADR-0005 interdit de sauvegarder la clé des jetons | ADR-0005 | Elle est exclue de la sauvegarde (AD-38) |
+| Domoticz reconnaît le NAS par le nom `NAS-CS-VZ`, lu dans la Freebox | `Freebox_LAN_statuts.lua` | Même source que le Player (AD-36) |
+| Raspberry Pi OS désactive par défaut le suivi mémoire par conteneur : `docker stats` peut afficher 0 | [guide signalk-container](https://cdn.jsdelivr.net/npm/signalk-container@1.20.5/doc/cgroup-memory-on-raspberry-pi-os.md) | Le relevé de 24 h lit le pic tenu par Linux pour chaque processus (AD-40) |
+
+### Règles d'alerte
+
+Contrôle Zigbee toutes les 10 min, Raspberry Pi chaque minute, NAS à chaque relevé de la Freebox (10 s).
+
+| Alerte (`type`) | Cible | Ouverture | Résolution |
+| --- | --- | --- | --- |
+| `equipement_muet` | équipement | Capteur joignable sans émission depuis plus de 24 h (`capteur_climat`) ou 7 jours (`capteur_ouverture`) | Nouvelle émission, ou l'équipement devient injoignable (l'autre alerte prend le relais) |
+| `equipement_injoignable` | équipement | Capteur hors ligne sur 2 contrôles de suite ; lumière ou prise non murale hors réseau, vue pour la dernière fois il y a plus de 24 h | Équipement de nouveau joignable |
+| `pile_faible` | équipement | Pile sous 20 % | Pile à 25 % ou plus |
+| `lien_faible` | équipement | Meilleur lien, dans les deux sens, sous un LQI de 100 | Meilleur lien à 100 ou plus au relevé suivant |
+| `passerelle_muette` | mesure `deconz` | deCONZ ne répond plus depuis 5 min | deCONZ répond et son état est relu |
+| `nas_injoignable` | mesure `nas` | NAS injoignable depuis 5 min | NAS joignable |
+| `sauvegarde_en_echec` | aucune (le hub) | Aucune sauvegarde réussie depuis 48 h, réglages absents compris | Sauvegarde réussie |
+| `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque` | mesure `raspberry_pi` | Seuil atteint sur 5 relevés de suite | 5 relevés de suite à 5 points (ou 5 °C) sous le seuil |
+
+Seuils proposés pour le Raspberry Pi, Domoticz n'en ayant pas :
+
+| Mesure | Seuil | Raison |
+| --- | --- | --- |
+| Mémoire utilisée | 90 % | Il reste alors environ 90 Mo sur 1 Go |
+| Processeur, moyenne sur 1 min | 90 % | Les 5 relevés écartent un démarrage ou une mise à jour |
+| Température | 75 °C | Le Pi ralentit de lui-même [à partir de 80 °C](https://github.com/raspberrypi/documentation/pull/1348/files) |
+| Disque de la carte SD | 85 % | Laisse le temps de nettoyer les images Docker |
+
+### API
+
+| Méthode | Route | Rôle | Réponses |
+| --- | --- | --- | --- |
+| GET | `/api/v1/supervision/zigbee` | Carte par pièce, et maillage s'il est connu | 200, 401 |
+| POST | `/api/v1/supervision/zigbee/maillage` | Demander un relevé du maillage ; sans corps | 202, 401, 409 `releve_en_cours`, 503 `injoignable` |
+
+`GET /statuts`, `/mesures-techniques` et `/alertes` gardent leur adresse et gagnent des valeurs (AD-39). Les routes `equipements` ne changent pas.
+
+```json
+{ "releveLe": "2026-12-22T08:10:00Z",
+  "pieces": [
+    { "pieceId": "01a29939-1e9a-…", "equipements": [
+      { "equipementId": "01a29939-22f3-…", "disponibilite": "injoignable", "coupeAuMur": false,
+        "pile": 38, "derniereEmission": "2026-11-15T12:46:00Z", "meilleurLien": 142,
+        "anomalies": ["injoignable"] } ] } ],
+  "maillage": {
+    "releveLe": "2026-12-22T03:00:00Z",
+    "noeuds": [
+      { "id": "00:21:2e:ff:ff:06:4c:fd", "genre": "coordinateur" },
+      { "id": "00:17:88:01:0b:22:22:6a", "genre": "equipement", "equipementId": "01a29939-1fb5-…" } ],
+    "liens": [ { "source": "00:17:88:01:0b:22:22:6a", "cible": "00:21:2e:ff:ff:06:4c:fd", "lqi": 187 } ] } }
+```
+
+- `anomalies` : `muet`, `injoignable`, `pile_faible`, `lien_faible` ; vide si tout va bien. Une lumière murale injoignable a `coupeAuMur: true` et aucune anomalie d'injoignabilité.
+- `pile`, `derniereEmission`, `meilleurLien` : absents si la passerelle ne les donne pas (une lumière n'a pas de pile).
+- `genre` d'un nœud : `coordinateur`, `equipement`, `inconnu` (le bouton de la veilleuse, hors inventaire).
+- `maillage` est absent si deCONZ ne fournit pas la topologie (E01-REQ-42).
+
+### Modèle de données
+
+Ajouts aux objets de la story 3 :
+
+| Objet | `cle` | Valeurs | Champs propres |
+| --- | --- | --- | --- |
+| Mesure | `raspberry_pi` | `normale`, `degradee` (une alerte `pi_*` ouverte) | `pi: { memoirePct, memoireDisponibleMo, memoireDisponibleMinMo, processeurPct, temperatureC, disquePct }` |
+| Mesure | `deconz` | `normale`, `injoignable` | |
+| Mesure | `nas` | `normale`, `injoignable` | `sauvegardeLe` : dernière sauvegarde réussie |
+| Statut | `equipements_connectes` | Nombre, en texte comme toute `valeur` : `"13"` | `equipements: { declares, connectes, coupesAuMur }` |
+
+- `equipements_connectes` compte les équipements de la maison `disponible`. Les téléphones restent dans le statut `presence`.
+- `memoireDisponibleMinMo` : plus bas niveau depuis le démarrage du hub, pour le relevé de 24 h.
+- Alerte : `cible.genre` admet `equipement`, avec l'UUID de l'équipement comme `id`.
+- `config/mesures.yaml` admet la clé `nas`, déclarée `nom: NAS`, `nomFreebox: NAS-CS-VZ`. `raspberry_pi` et `deconz` sont suivies sans déclaration, `deconz` seulement si un équipement utilise ce protocole.
+- `etats.json` gagne `sauvegarde: { derniere, depuis }`. Les cartes et les mesures chiffrées du Pi n'y vont pas : elles sont relues au démarrage, ce qui ménage la carte SD.
+
+### Déploiement
+
+| Variable Portainer | Valeur | Si elle manque |
+| --- | --- | --- |
+| `NESTOR_IA_SAUVEGARDE_URL` | Dossier WebDAV du NAS, ex. `https://<adresse du NAS>:9802/nestor-ia` | Pas de sauvegarde, `sauvegarde_en_echec` après 48 h |
+| `NESTOR_IA_SAUVEGARDE_UTILISATEUR`, `NESTOR_IA_SAUVEGARDE_MOT_DE_PASSE` | Compte du NAS réservé au hub, limité à ce dossier | Idem |
+| `NESTOR_IA_SAUVEGARDE_EMPREINTE` | Empreinte SHA-256 du certificat du NAS, s'il est auto-signé | Vérification normale du certificat |
+| `NESTOR_IA_PI_SEUILS` | Facultatif, ex. `memoire=40` pour provoquer une alerte pendant la recette | Seuils ci-dessus |
+
+Une valeur présente mais illisible fait refuser le démarrage, en nommant la variable, comme en story 3. Aucun port, montage, privilège ni conteneur en plus dans la pile du Pi.
+
+Étapes humaines, à écrire dans le wiki :
+
+1. Sur le NAS, activer WebDAV sécurisé ([Services > WebDAV](https://www.asustor.com/en-gb/online/College_topic?topic=208), port 9802), créer le dossier partagé `nestor-ia` et un compte limité à ce dossier.
+2. Renseigner les variables dans Portainer, puis lancer `docker exec nestor-ia-hub /nestor-ia-hub sauvegarde tester` : la commande affiche l'empreinte du certificat et fait une première sauvegarde.
+3. Garder une copie de `NESTOR_IA_CHIFFREMENT_CLE` **hors du NAS**, dans un gestionnaire de mots de passe. Portainer tourne sur le NAS : sans cette copie, perdre le NAS fait perdre la clé.
+
+Retour arrière : revert du commit. L'ancienne version refuse la clé `nas` de `mesures.yaml`, mais ce fichier est dans l'image et revient avec elle. Une alerte d'un type inconnu d'elle reste lisible dans `etats.json`.
+
+**Tests.** Le faux deCONZ gagne `/topology` (données, liste vide, 404), la pile et `lastseen` réglables. `nestor-ia-sim nas` joue un serveur WebDAV minimal. Les relevés du Pi lisent un dossier de fichiers d'exemple. L'horloge des règles est injectée : aucun test n'attend 24 h.
+
+### Contrôle Zigbee
+
+```mermaid
+flowchart TD
+  A[Toutes les 10 min] --> B{deCONZ répond ?}
+  B -- non --> C[Alertes des équipements gelées ; après 5 min : passerelle_muette]
+  B -- oui --> D[Pile, dernière émission, joignabilité de chaque équipement]
+  D --> E{Lumière murale injoignable ?}
+  E -- oui --> F[Coupée au mur, aucune alerte]
+  E -- non --> G[Ouvrir ou résoudre injoignable, muet, pile faible]
+  H[Chaque jour, au démarrage ou à la demande] --> I{Topologie fournie ?}
+  I -- non --> J[Carte par pièce seule]
+  I -- oui --> K[Maillage publié ; ouvrir ou résoudre lien faible]
+```
+
+### Décisions
+
+#### AD-32 — Une santé commune, lue par la passerelle
+- **Binds:** E01-REQ-25 à 28, 41, OKR-5, AD-1, AD-10
+- **Prevents:** des règles de supervision écrites pour deCONZ, à refaire en E04.
+- **Rule:** Chaque passerelle peut fournir une `Sante` par équipement (pile, dernière émission) et un `Maillage` (nœuds, liens). Les types sont dans `modele`, sans rien de propre à deCONZ. Le paquet `supervision` porte les règles et ne connaît que ces types.
+- **Rule:** L'adaptateur `deconz` relit `/lights` et `/sensors` toutes les 10 min, dans un fichier à part. Cette lecture ne modifie ni l'état ni l'accusé d'une commande, donc ni AD-3 ni AD-13.
+- **Rule:** Pour un équipement à plusieurs ressources, la dernière émission est la plus récente et la pile la plus basse.
+- **Why:** 10 min laissent une large marge sous 1 h, pour deux lectures locales.
+- **Limite:** Zigbee2MQTT fournira sa santé en E04. D'ici là, les équipements `sim_` paraissent dans la carte sans pile ni lien ; les pannes se testent sur le faux deCONZ.
+
+#### AD-33 — Pas d'alertes en cascade
+- **Binds:** E01-REQ-25 à 28, 37, 43, AD-28
+- **Prevents:** seize alertes quand deCONZ redémarre, ou une alerte sans fin sur un équipement retiré.
+- **Rule:** Tant que la passerelle est muette, aucune alerte d'équipement ne s'ouvre ni ne se résout ; seule `passerelle_muette` parle.
+- **Rule:** Un équipement a au plus une alerte parmi `equipement_muet` et `equipement_injoignable`. Sans date d'émission, il n'est pas déclaré muet.
+- **Rule:** Au démarrage, une alerte ouverte dont la cible n'est plus déclarée est résolue.
+- **Why:** `passerelle_muette` est générique : la box Tydom pourra la reprendre en E02 avec sa propre mesure.
+
+#### AD-34 — Une route pour les deux cartes, le maillage en option
+- **Binds:** E01-REQ-40, 41, 42
+- **Prevents:** une carte vide affichée comme un réseau en panne.
+- **Rule:** Le maillage est relevé au démarrage, chaque jour à 3 h UTC et à la demande. IF deCONZ répond 404, THEN `maillage` est absent. IF la liste des liens est vide ou la lecture échoue, THEN le hub garde le maillage précédent, avec sa date.
+- **Rule:** Un équipement absent du maillage n'ouvre ni ne résout `lien_faible` : la disponibilité couvre ce cas.
+- **Rule:** `POST …/maillage` répond 202 sans attendre, et sa demande va au journal avec son auteur. La carte montre le résultat par `releveLe`.
+- **Why:** la réponse 202 reste valable après E04, où un relevé peut durer 2 min.
+
+#### AD-35 — Raspberry Pi lu sans privilège
+- **Binds:** E01-REQ-29, 30, INV-7
+- **Prevents:** un conteneur privilégié, ou un accès au socket Docker, pour lire une température.
+- **Rule:** Le paquet `machine` lit `/proc/meminfo`, `/proc/stat`, `/sys/class/thermal/thermal_zone0/temp` et l'espace du volume `/donnees`. Docker laisse ces fichiers lisibles, avec les valeurs de tout le Pi ([liste des chemins masqués](https://github.com/moby/moby/blob/master/daemon/pkg/oci/defaults.go)).
+- **Rule:** Mémoire utilisée = total moins `MemAvailable`. Une mesure illisible est absente et consignée une fois ; elle n'ouvre pas d'alerte.
+- **Limite:** `/donnees` représente toute la carte SD si Docker y stocke ses volumes [ASSUMPTION : à vérifier à la recette]. Un Pi totalement bloqué ne peut pas s'alerter lui-même (vivacité du hub, reportée à E05).
+
+#### AD-36 — NAS suivi par la Freebox
+- **Binds:** E01-REQ-53, 56
+- **Prevents:** un second mécanisme de surveillance du réseau.
+- **Rule:** Le NAS est une mesure de `mesures.yaml`, comme le Player, avec une alerte en plus après 5 min. IF la Freebox ne répond plus, THEN le NAS garde son dernier état et n'ouvre pas d'alerte.
+- **Limite:** la Freebox voit un NAS allumé, pas un NAS qui fonctionne. `sauvegarde_en_echec` couvre ce second cas. Le nom `NAS-CS-VZ` vient de Domoticz, qui lit `default_name` alors que le hub lit `primary_name` [ASSUMPTION : identiques, à vérifier à la recette].
+
+#### AD-37 — Sauvegarde poussée par WebDAV
+- **Binds:** E01-REQ-55, INV-1, INV-2
+- **Prevents:** un hub qui ne démarre plus parce que le NAS est éteint.
+- **Rule:** Le hub envoie chaque jour à 3 h UTC une archive au NAS par WebDAV en HTTPS. En cas d'échec, il réessaie toutes les heures, jusqu'à la réussite.
+- **Rule:** Le hub envoie l'archive sous un nom provisoire, la relit, la compare, puis la renomme. Elle remplace celle du même jour de la semaine ; celle du premier du mois est gardée un an. Le hub ne supprime rien d'autre.
+- **Rule:** Le mot de passe est masqué dans chaque erreur et chaque log (AD-6).
+- **Why:** aucune dépendance Go ni changement de la pile. Options écartées :
+
+| Option | Pourquoi non |
+| --- | --- |
+| Volume Docker NFS ou SMB monté sur le hub | NAS éteint : le conteneur du hub peut ne pas démarrer, contraire à INV-1 |
+| SFTP | Convient aussi, mais ajoute deux dépendances Go et des clés SSH à gérer ; repli si WebDAV pose problème |
+| Le NAS vient chercher l'archive | Un script à maintenir sur le NAS, et une route d'API qui expose les données |
+
+#### AD-38 — Archive chiffrée, sans la clé des jetons
+- **Binds:** E01-REQ-55, ADR-0005, AD-26
+- **Prevents:** un accès à la maison copié en clair sur le NAS.
+- **Rule:** L'archive contient les fichiers de `config/`, `etats.json`, `journal.jsonl` et `freebox.jeton`. Elle est chiffrée en entier avec `NESTOR_IA_CHIFFREMENT_CLE`. Sans cette clé, aucune sauvegarde n'est faite.
+- **Rule:** `cle-jetons.pem` n'est jamais sauvegardée (ADR-0005). Après une restauration, le hub crée une nouvelle clé et les jetons sont à réémettre.
+- **Rule:** `nestor-ia-hub sauvegarde restaurer` se lance hub arrêté, dans un conteneur temporaire. Elle prend l'archive la plus récente du NAS et refuse d'écraser un volume déjà rempli, sauf avec `--remplacer`.
+- **Rule:** La configuration en service reste celle de l'image signée (INV-7). La restauration compare les empreintes et signale un écart, sans copier les YAML.
+- **Limite:** les variables Portainer ne sont pas dans l'archive ; la restauration les suppose connues.
+
+#### AD-39 — Statuts, mesures et alertes : une forme, plusieurs producteurs
+- **Binds:** E01-REQ-49, 50, stories 2.1 et 3.1
+- **Prevents:** un producteur qui efface les valeurs d'un autre, ou un contrat refait à chaque story.
+- **Rule:** Un statut ou une mesure garde ses champs communs. Le détail propre à une clé va dans un champ facultatif, présent pour cette clé seulement. `telephones` devient donc facultatif au contrat et reste toujours présent pour `presence`.
+- **Rule:** Chaque producteur n'écrit que ses propres clés dans `etats.json`. `presence` est corrigé en ce sens.
+- **Rule:** L'API réunit les producteurs dans un ordre fixe ; aucun ne passe par `presence`.
+
+#### AD-40 — Relevé mémoire de 24 h par le pic de Linux
+- **Binds:** E01-REQ-31, ADR-0002
+- **Prevents:** une conclusion fondée sur un `docker stats` vide ou sur un instant choisi au hasard.
+- **Rule:** Après 24 h, on lit sur le Pi `VmHWM`, le pic de mémoire tenu par Linux, dans `/proc/<pid>/status`, pour chaque processus du hub, de Mosquitto et de deCONZ. On y ajoute `memoireDisponibleMinMo` et la mémoire disponible hub arrêté, puis hub démarré.
+- **Rule:** Mosquitto n'est plus dans la pile du Pi (AD-8) : il tourne pendant ces 24 h dans un conteneur temporaire, avec l'image de la pile de tests.
+- **Rule:** Le Pi 3 suffit si la mémoire disponible n'est jamais passée sous 150 Mo [ASSUMPTION : marge proposée]. Sinon, le repli vers un Raspberry plus récent est à décider ensemble.
+- **Limite:** Mosquitto tourne sans client et deCONZ remplace Zigbee2MQTT par approximation. Le relevé est à refaire pendant la préparation d'E04.
+
+### Recette sur le Pi
+
+| Vérification | Attendu |
+| --- | --- |
+| Première mise en service | `equipement_injoignable` pour le capteur Chambre Bébé s'il est toujours muet ; aucune alerte pour les trois lumières murales |
+| Conteneur `deconz` arrêté 6 min, puis relancé | `passerelle_muette` seule, puis résolue |
+| `NESTOR_IA_PI_SEUILS=memoire=40`, puis retirée | `pi_memoire` ouverte après 5 min, puis résolue |
+| NAS éteint 10 min, puis rallumé | `nas_injoignable` ouverte, puis résolue ; lumières toujours pilotables |
+| Archive restaurée dans un volume vide | Même présence, mêmes états ; jetons à réémettre |
+| Relevé mémoire de 24 h | Pic par service et conclusion écrite avec VinZ & Caro |
+
+La réponse réelle de `/topology` est à relever sur le Pi au début du build : le dépôt n'en contient pas encore.
+
+### Vérification de conception
+
+- Modules ajoutés : `supervision`, `machine`, `sauvegarde`. Liens prévus : `api` lit `supervision` et `machine` ; `supervision` lit `pilotage` et utilise `alertes` et `modele` ; `machine` utilise `alertes` ; `sauvegarde` utilise `secrets`, `etats` et `alertes`. Diagrammes `architecture-hub` et `erd-modele` à mettre à jour après validation. Contrôle d'écart Archify non lancé, aucun code n'étant modifié.
+- `docs/hub/`, `openapi.yaml`, Bruno et Playwright changent au build seulement.
+- Story 7 (PR 52) : elle modifie `deconz.go`. La santé vit dans un fichier à part ; construire la story 4 après sa fusion.
+- Fiche : après validation, REPLAN avec Sofia pour les deux contrôles avant `equipement_injoignable`, la résolution de la pile à 25 %, les seuils du Pi, l'alerte `sauvegarde_en_echec` et les jetons à réémettre après restauration.
+- Aucun ADR nécessaire : le numéro 0010 réservé reste libre.
+
 ## Stack
 
 | Nom | Version |
@@ -818,15 +1046,22 @@ Pas d'`arch-spine` : impact sur [docs/hub/modele-donnees.md](../../../../../docs
 
 Laissé à `bmad-build` : noms des fichiers et des fonctions, format exact des données fixes du faux deCONZ, découpage des commits.
 
-Laissé à la story 4 : supervision, `/topology` et cartes Zigbee. Elle reçoit sa section ici avant son build.
+Supervision, `/topology` et cartes Zigbee : voir la [story 4](#story-4--supervision-cartes-zigbee-raspberry-pi-et-nas).
 
 ## Assumptions
 
 - L'événement WebSocket de deCONZ arrive dans le budget de 160 ms au p95 (AD-3) ; à mesurer sur le Pi.
 - Story 3 : lecture Wi-Fi sans permission Freebox, `mafreebox.freebox.fr` résolu sans internet, durée d'association d'un téléphone parti ; à vérifier à la recette.
+- Story 4 : seuils du Pi, marge de 150 Mo, volume Docker sur la carte SD, nom Freebox du NAS ; à confirmer à la validation ou à la recette.
 - Les 5 lumières Hue sont variables (`lumiere`), Lumière TV G. comprise (confirmé par VinZ & Caro le 21/12/2026).
 
 ## Open questions
+
+Story 4, à trancher par VinZ & Caro :
+
+1. Sauvegarde par WebDAV, avec un compte du NAS réservé au hub (AD-37) : d'accord, ou SFTP ?
+2. Le NAS est-il allumé en permanence ? S'il s'éteint la nuit, l'alerte et l'heure de la sauvegarde doivent en tenir compte (AD-36, AD-37).
+3. Seuils du Pi : 90 % de mémoire, 90 % de processeur, 75 °C, 85 % de disque ?
 
 Story 3 : aucune. Conception validée le 21/12/2026. Tranché par VinZ & Caro : suivre le Player seul, pas la TV (AD-30) ; pas de répéteur Wi-Fi ; Freebox en API 16.1 (AD-31).
 
