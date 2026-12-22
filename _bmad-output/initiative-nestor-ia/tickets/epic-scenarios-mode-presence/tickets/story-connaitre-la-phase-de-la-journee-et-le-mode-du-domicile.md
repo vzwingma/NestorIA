@@ -8,7 +8,7 @@ okrs: [OKR-1]
 invariants: [INV-1, INV-3, INV-6, INV-11]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/epic-scenarios-mode-presence.md, _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence.md]
 after: ["1.3"]
-refined: false
+refined: true
 hitl: true
 risk: medium
 ---
@@ -81,8 +81,8 @@ Verify: sur le Pi, la phase change aux horaires déclarés à 30 s près pendant
 
 ## Notes
 
-- Assumption: conception et horaires proposés le 22/12/2026, à valider par VinZ & Caro avant tout code.
+- Decision: 2026-12-22 (VinZ & Caro) — conception et horaires validés.
 - Decision: 2026-12-22 (VinZ & Caro) — la Nuit commence à 23 h, ou 23 h 59 les jours de repos. L'extinction de 1 h et la vérification de 3 h concernent les lumières : story 2.
 - Decision: 2026-12-22 (VinZ & Caro) — Soirée dès le coucher du soleil en hiver, 45 min après en été ; fériés calculés par le hub, et consultables.
 - Decision: 2026-12-22 (VinZ & Caro) — l'Été est séparé du mode, et la phase « Préparation chauffage » devient « Petit matin ». Le Réveil commence à 7 h 45, ou 10 h les jours de repos.
-- Assumption: la Journée commence à 10 h 20 les jours de repos, 20 minutes après le Réveil comme en semaine ; le nom « Petit matin » est une proposition.
+- Decision: 2026-12-22 (VinZ & Caro) — la Journée commence à 10 h 20 les jours de repos, 20 minutes après le Réveil comme en semaine .

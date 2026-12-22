@@ -11,7 +11,7 @@ sources:
   - _bmad-output/initiative-nestor-ia/prd-nestor-ia/inventaire-parite.md
 companions: [arch-epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence.md]
 after: []
-refined: false
+refined: true
 risk: medium
 ---
 
@@ -137,7 +137,7 @@ Volets et chauffage :
 ## Notes
 
 - Decision: 2026-12-22 — pas d'epic PRD séparé : usage familial, le PRD et ses parcours suffisent (Sofia, comme pour E01).
-- Assumption: découpage en 4 stories proposé par Sofia le 22/12/2026, à valider par VinZ & Caro. L'éclairage passe avant les volets, car il n'attend pas Tydom (E02) ; seule la story 4 l'attend.
+- Decision: 2026-12-22 (VinZ & Caro) — conception de la story 1 et découpage en 4 stories validés. L'éclairage passe avant les volets, car il n'attend pas Tydom (E02) ; seule la story 4 l'attend.
 - Decision: 2026-12-19 (PRD, OQ-13) — une commande manuelle ou IA tient jusqu'à la phase planifiée suivante. « Vacances prime sur Été » est remplacé le 2026-12-22.
 - Open question: OQ-2, valeurs des paramètres (niveaux, consignes) : à fixer par VinZ & Caro avant les stories 2 et 4. La story 1 n'en a pas besoin.
 - Decision: 2026-12-22 (VinZ & Caro) — « 23h et 23h59 le weekend pour le chauffage. et 1h pour les lumières. Et une vérification à 3h pour vérifier que tout est bien coupé ». La phase Nuit commence donc à 23 h, ou 23 h 59 les jours de repos, et règle le chauffage ; les lumières s'éteignent à 1 h et sont vérifiées à 3 h, tous les jours. Remplace les 1 h et 3 h du PRD pour la phase Nuit.
@@ -149,7 +149,7 @@ Volets et chauffage :
 - Decision: 2026-12-22 (VinZ & Caro) — « Séparer Été du mode ». Le mode vaut Normal ou Vacances ; l'Été est un réglage à part, qui se cumule. Remplace « Vacances prime sur Été » (OQ-13).
 - Decision: 2026-12-22 (VinZ & Caro) — une phase précède le Réveil « pour chauffer la maison en hiver, avant que les gens se lèvent », sous un autre nom que « Préparation chauffage ». Le Réveil commence à 7 h 45, ou 10 h le week-end, « pour ouvrir les volets ».
 - Decision: 2026-12-22 (VinZ & Caro) — « le volet bébé s'ouvre maintenant comme les autres (contrairement à domoticz) ». E03-REQ-39 à 41, propres à ce volet, sont retirées ; leurs numéros ne sont pas réutilisés.
-- Assumption: nom « Petit matin » proposé. La Journée commence à 10 h 20 les jours de repos, pour rester 20 minutes après le Réveil, comme en semaine.
+- Decision: 2026-12-22 (VinZ & Caro) — cette phase s'appelle « Petit matin ». La Journée commence à 10 h 20 les jours de repos, pour rester 20 minutes après le Réveil, comme en semaine.
 - Decision: 2026-12-22 (VinZ & Caro) — au Réveil, « on préouvre les volets des 2 chambres », avec les règles de `Scene_1_Reveil` : Présents seulement, pas en Vacances, y compris en Été, et jamais plus bas que la position en cours (5 % dans Domoticz, valeur à fixer avec OQ-2).
 - Open question: story 4, niveaux des volets quand Vacances et Été se cumulent (OQ-2).
 - Idée pour plus tard (VinZ & Caro, 2026-12-22) : caler la Soirée sur la luminosité réelle, avec un capteur Zigbee.

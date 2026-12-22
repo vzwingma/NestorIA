@@ -1,7 +1,7 @@
 ---
 title: "Conception technique de l'epic E03 : scénarios, mode et présence (story 3.1)"
 template: arch-epic
-status: draft
+status: accepted
 created: "2026-12-22"
 updated: "2026-12-22"
 sources:
@@ -18,14 +18,14 @@ sources:
 
 # Conception technique de l'epic E03 : scénarios, mode et présence
 
-**À valider par VinZ & Caro avant tout code.** Seule la [story 3.1](../tickets/story-connaitre-la-phase-de-la-journee-et-le-mode-du-domicile.md) est conçue ici : elle publie la phase et le mode, et ne commande aucun équipement. Les stories 2 à 4 recevront leur section avant leur build.
+**Validé par VinZ & Caro le 22/12/2026.** Seule la [story 3.1](../tickets/story-connaitre-la-phase-de-la-journee-et-le-mode-du-domicile.md) est conçue ici : elle publie la phase et le mode, et ne commande aucun équipement. Les stories 2 à 4 recevront leur section avant leur build.
 
 ## Table of Contents
 
 - [Analyse critique et alternatives](#analyse-critique-et-alternatives) : autres systèmes, fragilités, options A, B et C
 - [Context and inherited spine](#context-and-inherited-spine) : epic, invariants, décisions d'E01 réutilisées
 - [Codebase grounding](#codebase-grounding) : ce qui existe dans le hub et dans Domoticz
-- [Story seam contracts](#story-seam-contracts) : horaires proposés, routes, journal
+- [Story seam contracts](#story-seam-contracts) : horaires, routes, journal
 - [Data schema and migrations](#data-schema-and-migrations) : `phases.yaml`, statuts, `etats.json`, déploiement
 - [Component and state flows](#component-and-state-flows) : cycle des phases, choix du mode
 - [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-8
@@ -97,14 +97,14 @@ B coûte peu, car rien n'est codé. Après la mise en service, il aurait fallu c
 
 ## Story seam contracts
 
-### Horaires proposés
+### Horaires
 
 | Phase | Jour ouvré | Jour de repos | Origine |
 | --- | --- | --- | --- |
 | Petit matin | 7 h 00 | 8 h 00 | Domoticz (« Préparation chauffage ») |
 | Réveil | 7 h 45 | 10 h 00 | **Décision** de VinZ & Caro, 22/12/2026 |
-| Journée | 8 h 05 | 10 h 20 | Domoticz ; **proposition** de 10 h 20 pour rester après le Réveil de 10 h |
-| Journée, en Vacances ou avec l'Été actif | 10 h 00 | 10 h 20 | Domoticz ; même proposition |
+| Journée | 8 h 05 | 10 h 20 | Domoticz ; 10 h 20 validé par VinZ & Caro le 22/12/2026, pour rester après le Réveil de 10 h |
+| Journée, en Vacances ou avec l'Été actif | 10 h 00 | 10 h 20 | Domoticz ; même décision |
 | Soirée | Coucher du soleil + 0 min au cœur de l'hiver, + 45 min au cœur de l'été | Idem | **Décision** de VinZ & Caro, 22/12/2026, à ajuster à l'usage |
 | Nuit | 23 h 00 | 23 h 59 | **Décision** de VinZ & Caro, 22/12/2026 |
 
@@ -307,7 +307,7 @@ sequenceDiagram
 - **Rule:** `cle`, `nom`, `valeur` (texte), `depuis` et `misAJour` sont communs. Le détail propre à une clé va dans un champ facultatif : `telephones` pour `presence`, `prochaine` pour `phase`.
 - **Rule:** La réponse pour `presence` reste identique. Dans `openapi.yaml`, `telephones` quitte la liste des champs obligatoires.
 - **Rule:** Chaque producteur n'écrit que ses propres clés dans `etats.json`.
-- **Why:** mêmes règles que la conception de la story 1.4 ([PR 61](https://github.com/vzwingma/NestorIA/pull/61), E01 AD-39, pas encore validée). La première story construite rend `telephones` facultatif et déplace le type `Statut` dans `modele` ; la seconde ajoute seulement ses clés. Aucune n'attend l'autre.
+- **Why:** mêmes règles que la conception de la story 1.4 ([PR 61](https://github.com/vzwingma/NestorIA/pull/61), E01 AD-39, validée). La première story construite rend `telephones` facultatif et déplace le type `Statut` dans `modele` ; la seconde ajoute seulement ses clés. Aucune n'attend l'autre.
 
 Vérification : le pire retard d'un changement de phase est de 10 s, sous les ±30 s d'OKR-2. Aucun AD n'ouvre de port ni ne dépend de l'IA. La phase demande une horloge synchronisée une fois depuis le démarrage (AD-5, choix d'OQ-15) ; le reste fonctionne sans internet.
 
