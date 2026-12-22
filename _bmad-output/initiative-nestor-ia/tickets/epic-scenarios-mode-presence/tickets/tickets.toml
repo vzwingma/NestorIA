@@ -53,9 +53,7 @@ verify = "Une semaine sans les scènes de Domoticz : volets et consignes suivent
 covers = ["E03-REQ-26", "E03-REQ-29", "E03-REQ-30", "E03-REQ-35", "E03-REQ-36", "E03-REQ-37", "E03-REQ-38", "E03-REQ-42", "E03-REQ-43", "E03-REQ-44", "E03-REQ-45", "E03-REQ-46"]
 okrs = ["OKR-1", "OKR-2"]
 invariants = ["INV-1", "INV-6", "INV-11"]
-# Attend aussi l'epic E02 (Tydom) : ajouter "epic-tydom-natif" ici quand son dossier sera sur main ;
-# tickets.py refuse une dépendance vers un epic sans dossier.
-after = [2]
+after = [2, "epic-tydom-natif"]
 unknown = "Volets et thermostat pilotés par Tydom (E02), valeurs des paramètres (OQ-2), et le chauffe-eau est-il pilotable ?"
 hitl = true
 risk = "high"
