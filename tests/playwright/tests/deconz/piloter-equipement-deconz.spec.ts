@@ -17,6 +17,7 @@ test.beforeAll(() => {
 test('un administrateur allume puis éteint la lumière deCONZ, et le journal le montre (E01-REQ-35)', async ({ request }) => {
   const lumiere = await (await request.get(`/api/v1/equipements/${LUMIERE_DECONZ}`)).json();
   expect(lumiere).toMatchObject({ protocole: 'deconz', type: 'lumiere', disponibilite: 'disponible' });
+  const avant = await (await request.get('/api/v1/journal?limite=2')).json();
 
   for (const valeur of [true, false]) {
     const r = await request.post(COMMANDES, { data: { capacite: 'marche', valeur } });
@@ -24,11 +25,19 @@ test('un administrateur allume puis éteint la lumière deCONZ, et le journal le
     const corps = await r.json();
     expect(corps.equipement.etat.marche).toBe(valeur);
     expect(corps.delaiMs).toBeGreaterThan(0);
+    // Garde-fou du parcours simulé, pas la mesure matérielle ≤ 160 ms (OKR-3).
+    expect(corps.delaiMs).toBeLessThan(500);
   }
   const journal = await (await request.get('/api/v1/journal?limite=2')).json();
-  for (const e of journal.entrees) {
-    expect(e).toMatchObject({ type: 'commande', equipementId: LUMIERE_DECONZ, resultat: 'succes' });
-  }
+  expect(journal.entrees).toHaveLength(2);
+  [false, true].forEach((valeur, i) => {
+    const entree = journal.entrees[i];
+    expect(entree).toMatchObject({
+      type: 'commande', equipementId: LUMIERE_DECONZ, capacite: 'marche', valeur, resultat: 'succes',
+      auteur: { sujet: 'admin-e2e', role: 'admin' }, origine: { canal: 'locale', appareil: 'e2e' },
+    });
+    expect(avant.entrees).not.toContainEqual(entree);
+  });
 });
 
 test('la mesure du salon vient du capteur climat deCONZ, sans pression (E01-REQ-51, 52)', async ({ request }) => {

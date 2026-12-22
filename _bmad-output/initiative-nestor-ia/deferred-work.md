@@ -1,3 +1,7 @@
 - source_plan: `_bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-piloter-en-local-un-equipement-simule-plan.md`
   summary: Une écriture du journal en échec après une commande exécutée ne remonte qu'aux logs du service, sans alerte ni signal au client.
   evidence: api.journaliser journalise l'erreur en slog ; à traiter avec les alertes (story 1.3) ou le journal de sécurité (E05).
+
+- source_plan: `_bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-fiabiliser-la-confirmation-des-commandes-deconz-plan.md`
+  summary: Réduire la fenêtre entre le seuil d'accusé local et l'entrée du PUT dans le transport HTTP.
+  evidence: `envoyer` horodatait déjà le seuil avant la construction HTTP sur la révision de base ; la revue de la story 1.5 a consigné cette limite. AD-13 ne fournit pas d'identifiant pour relier un événement au PUT.

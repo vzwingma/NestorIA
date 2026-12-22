@@ -18,10 +18,15 @@ auth:bearer {
   token: {{jeton}}
 }
 
-vars:pre-request {
-  pieceSalon: 01a29939-1dc5-79bf-8293-3be1eb23d8b9
-}
-
 assert {
   res.status: eq 200
+}
+
+tests {
+  test("Le salon de cet environnement contient exactement les équipements attendus", function () {
+    const equipements = res.getBody().equipements;
+    const attendus = bru.getEnvVar("equipementsSalon").split(",").sort();
+    expect(equipements.map(e => e.id).sort()).to.deep.equal(attendus);
+    expect(equipements.every(e => e.pieceId === bru.getEnvVar("pieceSalon"))).to.equal(true);
+  });
 }

@@ -277,12 +277,29 @@ func (r reponse) json(t *testing.T) map[string]any {
 // route comme couverte. jeton vide = sans en-tête Authorization.
 func appeler(t *testing.T, methode, chemin string, corps any, j string) reponse {
 	t.Helper()
+	ctx, annuler := context.WithTimeout(context.Background(), 5*time.Second)
+	defer annuler()
+	req, res, data, err := appelerBrut(ctx, methode, chemin, corps, j)
+	if err != nil {
+		t.Fatal(err)
+	}
+	verifierContrat(t, req, res, data)
+	return reponse{res.StatusCode, data, res.Header}
+}
+
+func appelerBrut(ctx context.Context, methode, chemin string, corps any, j string) (*http.Request, *http.Response, []byte, error) {
 	var lecteur io.Reader
 	if corps != nil {
-		b, _ := json.Marshal(corps)
+		b, err := json.Marshal(corps)
+		if err != nil {
+			return nil, nil, nil, err
+		}
 		lecteur = bytes.NewReader(b)
 	}
-	req, _ := http.NewRequest(methode, baseURL+chemin, lecteur)
+	req, err := http.NewRequestWithContext(ctx, methode, baseURL+chemin, lecteur)
+	if err != nil {
+		return nil, nil, nil, err
+	}
 	if corps != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -291,12 +308,11 @@ func appeler(t *testing.T, methode, chemin string, corps any, j string) reponse 
 	}
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
-		t.Fatal(err)
+		return nil, nil, nil, err
 	}
 	defer res.Body.Close()
-	data, _ := io.ReadAll(res.Body)
-	verifierContrat(t, req, res, data)
-	return reponse{res.StatusCode, data, res.Header}
+	data, err := io.ReadAll(res.Body)
+	return req, res, data, err
 }
 
 // verifierContrat valide la réponse contre le document OpenAPI (E01-REQ-45).

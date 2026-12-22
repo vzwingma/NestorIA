@@ -138,7 +138,7 @@ func versDeconz(eq modele.Equipement, c modele.Capacite, v any, memoire int) (co
 			if memoire <= 0 {
 				memoire = 100
 			}
-			return map[string]any{"on": true, "bri": versLuminosite(memoire)}, modele.Etat{modele.Marche: true}, nil
+			return map[string]any{"on": true, "bri": versLuminosite(memoire)}, modele.Etat{modele.Marche: true, modele.Niveau: memoire}, nil
 		default:
 			return map[string]any{"on": true}, modele.Etat{modele.Marche: true}, nil
 		}
@@ -176,14 +176,4 @@ func satisfait(etat, attendu modele.Etat) bool {
 		}
 	}
 	return true
-}
-
-// concerne indique si l'état reçu porte au moins une capacité attendue.
-func concerne(recu, attendu modele.Etat) bool {
-	for c := range attendu {
-		if _, ok := recu[c]; ok {
-			return true
-		}
-	}
-	return false
 }
