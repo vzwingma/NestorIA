@@ -40,6 +40,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/phases"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/pilotage"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/secrets"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/z2m"
@@ -81,6 +82,8 @@ type options struct {
 	freeboxURL                                        string
 	delaiAccuse                                       time.Duration
 	erreurDelai                                       error // NESTOR_IA_DELAI_ACCUSE illisible
+	// position : lue au démarrage par « serveur », pour la Soirée.
+	position phases.Position
 }
 
 // Délai d'accusé : borne exclue (E01-REQ-67), et marge laissée à l'arrêt pour
@@ -239,7 +242,7 @@ func servir(o *options) error {
 	if err != nil {
 		return err
 	}
-	position, err := lirePosition(log)
+	o.position, err = lirePosition(log)
 	if err != nil {
 		return err
 	}
@@ -260,7 +263,7 @@ func servir(o *options) error {
 	defer fermer()
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	maison, calendrier, registre, arreter := demarrerSurveillance(ctx, o, cfg, fbx, position, depot, pilote, log)
+	maison, calendrier, registre, arreter := demarrerSurveillance(ctx, o, cfg, fbx, depot, pilote, log)
 	defer arreter()
 
 	srv := &api.Serveur{

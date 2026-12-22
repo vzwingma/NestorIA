@@ -160,7 +160,7 @@ func lirePosition(log *slog.Logger) (phases.Position, error) {
 
 // demarrerSurveillance lance la Freebox, la présence, l'horloge, les phases et
 // l'enregistrement des états ; arreter les attend et écrit les derniers états.
-func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, fbx reglagesFreebox, position phases.Position, depot *etats.Depot, pilote *pilotage.Multi, log *slog.Logger) (*presence.Moniteur, *phases.Moteur, *alertes.Registre, func()) {
+func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, fbx reglagesFreebox, depot *etats.Depot, pilote *pilotage.Multi, log *slog.Logger) (*presence.Moniteur, *phases.Moteur, *alertes.Registre, func()) {
 	var conservees []alertes.Alerte
 	depot.Lire(func(c *etats.Contenu) { conservees = slices.Clone(c.Alertes) })
 	registre := alertes.Nouveau(conservees)
@@ -179,7 +179,7 @@ func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, f
 		Periode: fbx.periode,
 	})
 	calendrier := phases.Nouveau(phases.Options{
-		Calendrier: cfg.Calendrier, Position: position, Depot: depot, Log: log,
+		Calendrier: cfg.Calendrier, Position: o.position, Depot: depot, Log: log,
 		Synchronisee: horloge.Synchronisee,
 	})
 	calendrier.Actualiser() // la phase en cours dès la première requête
