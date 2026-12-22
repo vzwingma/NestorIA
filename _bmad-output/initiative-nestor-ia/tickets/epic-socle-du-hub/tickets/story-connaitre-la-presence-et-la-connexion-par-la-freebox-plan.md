@@ -3,7 +3,7 @@ title: 'Connaître la présence et la connexion par la Freebox'
 type: feature
 ticket: '3'
 created: '2026-12-21'
-status: built
+status: done
 baseline_revision: '9c3156f94e52d6b0178b4a77440b5bfbf6aa641d'
 route: full
 route_source: auto
@@ -76,7 +76,8 @@ context:
 
 - Présence et mesures écrites à chaque changement de valeur seulement : après un redémarrage, `misAJour` est celle du dernier changement jusqu'au premier relevé.
 - Certificats racines de la Freebox repris de deux sources communautaires aux empreintes identiques (la page officielle n'a pas pu être citée) : à confirmer à la recette par la connexion réelle.
-- Non vérifié sans la vraie Freebox : certificat TLS, et lecture Wi-Fi / réseau local une fois les permissions retirées.
+- Vérifié sur la vraie Freebox (2026-12-22) : certificat TLS, lecture Wi-Fi et réseau local avec les permissions retirées, présence « presents » (2 téléphones sur 2), Player « normale » allumé et « injoignable » en veille.
+- Non vérifié sur le Pi : passage à « absents » quand les téléphones quittent le Wi-Fi, et alerte puis résolution quand la Freebox est coupée du réseau. Story validée quand même par VinZ & Caro, qui ouvriront une anomalie si besoin.
 
 ## Plan Change Log
 
