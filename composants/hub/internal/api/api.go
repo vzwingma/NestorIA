@@ -63,6 +63,11 @@ type Machine interface {
 	Mesures() []modele.Mesure
 }
 
+// Sauvegarde donne la date de la dernière sauvegarde réussie (sauvegarde.Sauvegarde).
+type Sauvegarde interface {
+	Derniere() time.Time
+}
+
 // Serveur de l'API locale.
 type Serveur struct {
 	Config      *config.Config
@@ -79,6 +84,7 @@ type Serveur struct {
 	Phases      *phases.Moteur
 	Supervision Supervision
 	Machine     Machine
+	Sauvegarde  Sauvegarde
 }
 
 // Route de l'API : méthode, chemin au format OpenAPI et ServeMux.

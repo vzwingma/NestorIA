@@ -9,11 +9,15 @@
 //	nestor-ia-sim freebox [options] fausse Freebox : autorisation, Wi-Fi, connexion,
 //	                                réseau local et pannes par /controle.
 //
+//	nestor-ia-sim nas [options]     faux NAS : dossier WebDAV en HTTPS, certificat
+//	                                auto-signé neuf à chaque démarrage.
+//
 // Il ne touche ni le vrai deCONZ ni la clé ConBee.
 package main
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"flag"
 	"fmt"
@@ -31,6 +35,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/deconz"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/deconz/faux"
 	fauxfbx "github.com/vzwingma/NestorIA/composants/hub/internal/freebox/faux"
+	fauxnas "github.com/vzwingma/NestorIA/composants/hub/internal/sauvegarde/faux"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/simulateur"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/z2m"
 )
@@ -53,6 +58,8 @@ func main() {
 		err = fauxDeconz(os.Args[2:], log)
 	} else if len(os.Args) > 1 && os.Args[1] == "freebox" {
 		err = fausseFreebox(os.Args[2:], log)
+	} else if len(os.Args) > 1 && os.Args[1] == "nas" {
+		err = fauxNas(os.Args[2:], log)
 	} else {
 		err = simulateurZ2M(os.Args[1:], log)
 	}
@@ -156,6 +163,33 @@ func fausseFreebox(args []string, log *slog.Logger) error {
 	}()
 	log.Info("fausse Freebox démarrée", "ecoute", *ecoute)
 	if err := hs.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
+}
+
+// fauxNas sert le dossier WebDAV simulé des tests (AD-37). Le hub l'accepte
+// par l'empreinte du certificat, qu'il affiche au premier essai.
+func fauxNas(args []string, log *slog.Logger) error {
+	fs := flag.NewFlagSet("nestor-ia-sim nas", flag.ContinueOnError)
+	ecoute := fs.String("ecoute", env("NESTOR_IA_ECOUTE", ":9104"), "adresse d'écoute (HTTPS)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	cert, empreinte, err := fauxnas.Certificat()
+	if err != nil {
+		return err
+	}
+	hs := &http.Server{Addr: *ecoute, Handler: fauxnas.Nouveau(), ReadHeaderTimeout: 5 * time.Second,
+		TLSConfig: &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}}
+	go func() {
+		attendreArret()
+		ctx, annuler := context.WithTimeout(context.Background(), 2*time.Second)
+		defer annuler()
+		_ = hs.Shutdown(ctx)
+	}()
+	log.Info("faux NAS démarré", "ecoute", *ecoute, "empreinte", empreinte)
+	if err := hs.ListenAndServeTLS("", ""); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
 	return nil

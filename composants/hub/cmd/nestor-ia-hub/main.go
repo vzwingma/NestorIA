@@ -134,7 +134,7 @@ func executer(args []string, sortie, erreurs io.Writer) error {
 
 func lancer(args []string, sortie, erreurs io.Writer) error {
 	if len(args) == 0 {
-		return errors.New("sous-commande attendue : serve, config verifier, cle generer, jeton emettre, chiffrement generer, freebox autoriser, freebox appareils, id, version")
+		return errors.New("sous-commande attendue : serve, config verifier, cle generer, jeton emettre, chiffrement generer, freebox autoriser, freebox appareils, sauvegarde tester, sauvegarde restaurer, id, version")
 	}
 	switch strings.Join(args[:min(2, len(args))], " ") {
 	case "config verifier":
@@ -177,6 +177,10 @@ func lancer(args []string, sortie, erreurs io.Writer) error {
 		return autoriserFreebox(args[2:], sortie, erreurs)
 	case "freebox appareils":
 		return listerAppareils(args[2:], sortie, erreurs)
+	case "sauvegarde tester":
+		return testerSauvegarde(args[2:], sortie, erreurs)
+	case "sauvegarde restaurer":
+		return restaurerSauvegarde(args[2:], sortie, erreurs)
 	}
 	if args[0] == "version" || args[0] == "id" { // sans option, sauf -h
 		fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
@@ -242,6 +246,13 @@ func servir(o *options) error {
 	if err != nil {
 		return err
 	}
+	nas, err := configurerSauvegarde(log)
+	if err != nil {
+		return err
+	}
+	if nas != nil && fbx.cle == nil {
+		log.Warn("NESTOR_IA_CHIFFREMENT_CLE absente : aucune sauvegarde")
+	}
 	o.position, err = lirePosition(log)
 	if err != nil {
 		return err
@@ -263,13 +274,13 @@ func servir(o *options) error {
 	defer fermer()
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	maison, superviseur, calendrier, releveur, registre, arreter := demarrerSurveillance(ctx, o, cfg, fbx, depot, pilote, log)
+	maison, superviseur, calendrier, releveur, quotidienne, registre, arreter := demarrerSurveillance(ctx, o, cfg, fbx, nas, depot, pilote, log)
 	defer arreter()
 
 	srv := &api.Serveur{
 		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Config: cfg, Pilote: pilote,
 		Jetons: &jeton.Emetteur{HubID: o.hubID, Cle: cle}, Journal: jl, Log: log, Version: version,
-		Maison: maison, Phases: calendrier, Alertes: registre, Supervision: superviseur, Machine: releveur,
+		Maison: maison, Phases: calendrier, Alertes: registre, Supervision: superviseur, Machine: releveur, Sauvegarde: quotidienne,
 	}
 	hs := &http.Server{
 		Addr: o.ecoute, Handler: srv.Handler(),

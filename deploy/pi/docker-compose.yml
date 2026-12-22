@@ -42,6 +42,13 @@ services:
       # de degré, ex. 48.9,2.3), pour l'heure du coucher du soleil : donnée
       # privée, Portainer seul. Sans elle, centre de la France.
       NESTOR_IA_POS_LONG_LAT: ${NESTOR_IA_POS_LONG_LAT:-}
+      # Sauvegarde quotidienne sur le NAS (WebDAV en HTTPS) : dossier, compte
+      # réservé au hub et, si le certificat est auto-signé, son empreinte
+      # SHA-256. Variables de la pile dans Portainer, jamais dans le dépôt.
+      NESTOR_IA_SAUVEGARDE_URL: ${NESTOR_IA_SAUVEGARDE_URL:-}
+      NESTOR_IA_SAUVEGARDE_UTILISATEUR: ${NESTOR_IA_SAUVEGARDE_UTILISATEUR:-}
+      NESTOR_IA_SAUVEGARDE_MOT_DE_PASSE: ${NESTOR_IA_SAUVEGARDE_MOT_DE_PASSE:-}
+      NESTOR_IA_SAUVEGARDE_EMPREINTE: ${NESTOR_IA_SAUVEGARDE_EMPREINTE:-}
     ports:
       - "8080:8080" # API locale, réseau de la maison seulement
     # config/ du dépôt est dans l'image : aucun montage depuis le dépôt,

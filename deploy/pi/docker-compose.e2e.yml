@@ -67,9 +67,18 @@ services:
     security_opt: ["no-new-privileges:true"]
     networks: [nestor-ia]
 
+  # Faux NAS : dossier WebDAV en HTTPS, pour la sauvegarde.
+  nas:
+    image: ${NESTOR_IA_IMAGE_SIM:-nestor-ia-sim:e2e}
+    command: ["nas", "--ecoute", ":9104"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [nestor-ia]
+
   tests:
     image: mcr.microsoft.com/playwright:v1.66.1-noble
-    depends_on: [hub, sim, deconz, freebox]
+    depends_on: [hub, sim, deconz, freebox, nas]
     working_dir: /depot
     environment:
       CI: "true"
@@ -81,6 +90,10 @@ services:
       NESTOR_IA_BIN: /bin-tests
       NESTOR_IA_FREEBOX_URL: http://freebox:9103
       NESTOR_IA_SIM_FREEBOX_URL: http://freebox:9103
+      # Faux NAS et son compte, propres aux tests.
+      NESTOR_IA_SAUVEGARDE_URL: https://nas:9104/nestor-ia
+      NESTOR_IA_SAUVEGARDE_UTILISATEUR: nestor-ia
+      NESTOR_IA_SAUVEGARDE_MOT_DE_PASSE: essai
       NESTOR_IA_CHIFFREMENT_CLE: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
     volumes:
       - ../..:/depot

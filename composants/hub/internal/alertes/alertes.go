@@ -23,16 +23,17 @@ const (
 	LienFaible            = "lien_faible"
 	PasserelleMuette      = "passerelle_muette"
 	// Story 4, lot 2 (AD-35, AD-36).
-	PiMemoire       = "pi_memoire"
-	PiProcesseur    = "pi_processeur"
-	PiTemperature   = "pi_temperature"
-	PiDisque        = "pi_disque"
-	NasInjoignable  = "nas_injoignable"
-	GenreEquipement = "equipement"
-	GenreMesure     = "mesure"
-	Ouverte         = "ouverte"
-	Resolue         = "resolue"
-	resoluesGardees = 200
+	PiMemoire         = "pi_memoire"
+	PiProcesseur      = "pi_processeur"
+	PiTemperature     = "pi_temperature"
+	PiDisque          = "pi_disque"
+	NasInjoignable    = "nas_injoignable"
+	SauvegardeEnEchec = "sauvegarde_en_echec" // story 4, lot 3 (AD-37)
+	GenreEquipement   = "equipement"
+	GenreMesure       = "mesure"
+	Ouverte           = "ouverte"
+	Resolue           = "resolue"
+	resoluesGardees   = 200
 )
 
 // Cible d'une alerte ; absente si l'alerte concerne le hub.

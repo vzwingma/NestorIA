@@ -28,6 +28,27 @@ export NESTOR_IA_JETON_ENFANT
 "$NESTOR_IA_BIN/nestor-ia-hub" freebox autoriser --donnees "$NESTOR_IA_DONNEES" --hub-id "$NESTOR_IA_HUB_ID"
 chown 65532:65532 "$NESTOR_IA_DONNEES/freebox.jeton"
 
+echo "== Sauvegarde et restauration (faux NAS) =="
+# Comme sur le Pi : le premier essai affiche l'empreinte du certificat.
+for _ in $(seq 1 50); do
+  (exec 3<> /dev/tcp/nas/9104) 2> /dev/null && break
+  sleep 0.2
+done
+sortie="$("$NESTOR_IA_BIN/nestor-ia-hub" sauvegarde tester --config tests/config 2>&1)" && {
+  echo "certificat auto-signé accepté sans empreinte" >&2
+  exit 1
+}
+NESTOR_IA_SAUVEGARDE_EMPREINTE="$(grep -oE 'EMPREINTE=[0-9a-f]{64}' <<< "$sortie" | head -1 | cut -d= -f2)"
+export NESTOR_IA_SAUVEGARDE_EMPREINTE
+"$NESTOR_IA_BIN/nestor-ia-hub" sauvegarde tester --config tests/config
+restauration="$(mktemp -d)"
+"$NESTOR_IA_BIN/nestor-ia-hub" sauvegarde restaurer --config tests/config --donnees "$restauration"
+cmp "$restauration/freebox.jeton" "$NESTOR_IA_DONNEES/freebox.jeton"
+if [[ -e "$restauration/cle-jetons.pem" ]]; then
+  echo "clé des jetons sauvegardée" >&2
+  exit 1
+fi
+
 echo "== Tests d'intégration (hub démarré) =="
 (cd composants/hub/internal/integration && "$NESTOR_IA_BIN/integration.test" -test.count=1)
 

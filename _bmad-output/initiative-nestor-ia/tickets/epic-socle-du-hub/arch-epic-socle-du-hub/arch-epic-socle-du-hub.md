@@ -1026,7 +1026,6 @@ flowchart TD
 - **Rule:** Le hub envoie chaque jour, à l'heure de `config/supervision.yaml` (1 h UTC, avant la sauvegarde mensuelle du NAS), une archive au NAS par WebDAV en HTTPS. En cas d'échec, il réessaie toutes les heures, jusqu'à la réussite.
 - **Rule:** Le hub envoie l'archive sous un nom provisoire, la relit, la compare, puis la renomme. Elle remplace celle du même jour de la semaine ; celle du premier du mois est gardée un an. Le hub ne supprime rien d'autre.
 - **Rule:** Le mot de passe est masqué dans chaque erreur et chaque log (AD-6).
-- **Rule:** Le client WebDAV refuse lui-même un certificat dont la clé RSA fait moins de 1024 bits, même si son empreinte est déclarée, avec un test. La box Tydom obligera tout le programme à accepter ces clés courtes (E02 AD-2, ADR-0007, proposés).
 - **Why:** choix de VinZ & Caro le 22/12/2026 ; aucune dépendance Go ni changement de la pile. Options écartées :
 
 | Option | Pourquoi non |

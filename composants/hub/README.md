@@ -18,8 +18,8 @@ Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API lo
 
 | Chemin | Rôle |
 |---|---|
-| `cmd/nestor-ia-hub` | Binaire du hub : `serve`, `config verifier`, `cle generer`, `jeton emettre`, `chiffrement generer`, `freebox autoriser`, `freebox appareils`, `id`, `version` |
-| `cmd/nestor-ia-sim` | Simulateur Zigbee2MQTT des équipements dont l'adresse commence par `sim_` ; `nestor-ia-sim deconz` : faux deCONZ ; `nestor-ia-sim freebox` : fausse Freebox |
+| `cmd/nestor-ia-hub` | Binaire du hub : `serve`, `config verifier`, `cle generer`, `jeton emettre`, `chiffrement generer`, `freebox autoriser`, `freebox appareils`, `sauvegarde tester`, `sauvegarde restaurer`, `id`, `version` |
+| `cmd/nestor-ia-sim` | Simulateur Zigbee2MQTT des équipements dont l'adresse commence par `sim_` ; `nestor-ia-sim deconz` : faux deCONZ ; `nestor-ia-sim freebox` : fausse Freebox ; `nestor-ia-sim nas` : faux NAS (WebDAV en HTTPS) |
 | `Dockerfile` | Images `hub` (production, publiée : `config/` en `/config`), `hub-tests` (la même plus `tests/config/` en `/config-tests`, pour la pile e2e, jamais publiée) et `sim` (distroless, non root, multi-architecture) ; contexte = racine du dépôt |
 | `internal/modele` | Capacités communes, types d'équipement, UUID |
 | `internal/config` | Chargement et validation de [`config/`](../../config) (YAML strict, fichier et ligne en cas d'erreur) ; registre des protocoles (nom, clé d'adresse, validation), alimenté par `cmd/` |
@@ -28,6 +28,7 @@ Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API lo
 | `internal/deconz` | Adaptateur deCONZ, **transitoire et isolé** (AD-10) : client REST (GET et `PUT /lights/<id>/state` seulement, clé masquée), flux WebSocket, accusé, reconnexion, rattachement par `uniqueid` |
 | `internal/deconz/faux` | Faux deCONZ (REST + WebSocket, données fixes, journal des requêtes, canal de contrôle) pour les tests |
 | `internal/freebox` | Client de l'API Freebox v16 (lecture seule, HTTPS vérifié contre les autorités de Free, jeton chiffré) ; `faux` pour les tests |
+| `internal/sauvegarde` | Archive chiffrée envoyée au NAS par WebDAV, rotation, restauration et alerte à 48 h ; `faux` pour les tests |
 | `internal/machine` | Santé du Raspberry Pi (mémoire, processeur, température, disque) lue sans privilège, et ses alertes |
 | `internal/supervision` | Santé des équipements : alertes, carte par pièce, maillage, équipements connectés (indépendant de la passerelle) |
 | `internal/presence` | Règles de présence, mesures techniques et alertes de la Freebox |
