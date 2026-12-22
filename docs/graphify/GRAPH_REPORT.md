@@ -11,6 +11,10 @@
 - Extraction: 85% EXTRACTED · 15% INFERRED · 0% AMBIGUOUS · INFERRED: 629 edges (avg confidence: 0.84)
 - Token cost: 415,041 input · 0 output
 
+## Graph Freshness
+- Built from the merged source revision: `398260beb4eda1d726a5c9b1b4805661094e83bf`
+- Run `graphify update .` after code changes (no API cost).
+
 ## Community Hubs (Navigation)
 - harnais_test.go
 - perimetre

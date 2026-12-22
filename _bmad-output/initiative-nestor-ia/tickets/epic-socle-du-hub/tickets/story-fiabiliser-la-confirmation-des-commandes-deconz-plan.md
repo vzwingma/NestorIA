@@ -3,7 +3,7 @@ title: 'Fiabiliser la confirmation des commandes deCONZ'
 type: bugfix
 ticket: 7
 created: '2026-12-22'
-status: in-review
+status: built
 baseline_revision: 'bebf2c1ce51216f604b2a43b8b7fdab36ad5aa04'
 route: full
 route_source: auto
@@ -104,10 +104,10 @@ Traiter remplacement, expiration et fin locale du `PUT` sous le verrou existant,
 - [Pile Docker hors ligne](../../../../../docs/exploitation/deploiement.md#tests-de-bout-en-bout) : `tests/parcours.sh` ; les scénarios d'intégration distinguent `409`, `504` et `200` au journal.
 - `graphify update .` avec `GRAPHIFY_OUT=docs/graphify`, puis appelants des symboles modifiés ; contrôle Archify selon `_bmad/custom/rules.toml`, comparé à `baseline_revision`. Consigner dans `## Vérification de conception`.
 
-Résultats : `go test -race ./internal/deconz -count=2` et `go vet ./internal/deconz ./internal/integration` réussis avec Go 1.26.12. Sur une archive Git propre en LF, le parcours Docker hors ligne officiel `tests/parcours.sh` passe sans filtre : intégration Go (y compris les régressions deCONZ, `TestBrunoParRoute` et `TestContratUnique`), Bruno 25/25 requêtes et 40/40 assertions, Playwright 14/14. Cela lève les deux échecs du montage Windows (fins de ligne et copies ignorées du contrat). Aucune commande ni mesure sur le Pi.
+Résultats après fusion avec `main` : `go test -race ./internal/deconz -count=2` et `go vet ./internal/deconz ./internal/integration` réussis avec Go 1.26.12. Sur une copie Git propre en LF et avec les binaires issus du code fusionné, le parcours Docker hors ligne officiel `tests/parcours.sh` passe sans filtre : intégration Go (y compris les régressions deCONZ, `TestBrunoParRoute` et `TestContratUnique`), Bruno 25/25 requêtes et 40/40 assertions, Playwright 14/14. Aucune commande ni mesure sur le Pi.
 
 ## Vérification de conception
 
-- Graphify : graphe régénéré et publié sur GitHub Pages, page Diagrammes du wiki mise à jour ; contrôles interactifs conservés et `tests/docs/graphify` exclu. Les nouvelles fonctions ne sont appelées que dans l'adaptateur ; `demarrerPasserelles` reste l'appelant de production hors diff pour son initialisation.
-- Archify : aucun écart de conception. Après résolution des chemins du diagramme par rapport à `composants/hub`, 0 → 0 erreur, 7 → 7 arêtes non déclarées (mêmes arêtes), 4 → 4 modules non cartographiés (mêmes modules), comparés à `bebf2c1ce51216f604b2a43b8b7fdab36ad5aa04`.
+- Graphify : régénéré après résolution des quatre conflits sur les fichiers dérivés. Contrôles interactifs conservés et `tests/docs/graphify` exclu. Les nouvelles fonctions restent internes à l'adaptateur ; `demarrerPasserelles` reste l'appelant de production hors diff pour son initialisation.
+- Archify : aucun écart de conception. Après résolution des chemins du diagramme par rapport à `composants/hub`, 0 → 0 erreur, 7 → 7 arêtes non déclarées (mêmes arêtes), 4 → 4 modules non cartographiés (mêmes modules) entre `bebf2c1ce51216f604b2a43b8b7fdab36ad5aa04` et le code fusionné `398260beb4eda1d726a5c9b1b4805661094e83bf`. La référence de source du diagramme pointe sur ce dernier.
 - Modèle : aucune modification du schéma, de la configuration, du contrat public ni du déploiement.
