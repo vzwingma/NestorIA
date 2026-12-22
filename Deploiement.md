@@ -151,6 +151,13 @@ Couper l'accès : vider `NESTOR_IA_DISTANT_URL` dans Portainer, puis *Update the
 
 Carte SD ou clé perdue : désactiver le certificat dans IoT Core, puis refaire les étapes 3, 4 (variable), 5, 6 (certificat) et 7.
 
+### 7. Sauvegarde sur le NAS (étape humaine, une fois)
+
+1. Sur le NAS (Asustor) : activer WebDAV sécurisé (*Services* → *WebDAV*, port 9802), créer le dossier partagé `nestor-ia` et un compte limité à ce dossier.
+2. Dans Portainer, variables de la pile : `NESTOR_IA_SAUVEGARDE_URL=https://<adresse du NAS>:9802/nestor-ia`, `NESTOR_IA_SAUVEGARDE_UTILISATEUR`, `NESTOR_IA_SAUVEGARDE_MOT_DE_PASSE`, puis *Update the stack*. `NESTOR_IA_CHIFFREMENT_CLE` doit déjà y être.
+3. `docker exec nestor-ia-hub /nestor-ia-hub sauvegarde tester`. Avec un certificat auto-signé, la commande affiche `NESTOR_IA_SAUVEGARDE_EMPREINTE=…` : ajouter cette variable, *Update the stack*, relancer.
+4. **Garder une copie de `NESTOR_IA_CHIFFREMENT_CLE` hors du NAS**, dans un gestionnaire de mots de passe. Portainer tourne sur le NAS : sans cette copie, perdre le NAS fait perdre la clé, et les sauvegardes sont illisibles.
+
 ## Tests de bout en bout
 
 Avant chaque publication, la CI démarre la même pile sur un réseau Docker sans sortie vers internet et y lance les parcours (intégration Go, Bruno, Playwright). Pour les lancer en local : [docs/exploitation/deploiement.md](https://github.com/vzwingma/NestorIA/blob/main/docs/exploitation/deploiement.md#tests-de-bout-en-bout).
