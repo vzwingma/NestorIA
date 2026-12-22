@@ -94,7 +94,7 @@ Volets et chauffage :
 
 - **E03-REQ-35 — Préparation du chauffage :** WHEN le Petit matin commence avec l'Été inactif, le hub shall appliquer la consigne du matin propre à la présence.
 - **E03-REQ-36 — Préparation en été :** WHEN le Petit matin commence avec l'Été actif, le hub shall ne pas modifier la consigne du thermostat.
-- **E03-REQ-37 — Réveil :** WHEN le Réveil commence avec Présents, hors mode Vacances, le hub shall ouvrir les volets des chambres au moins au niveau réveil.
+- **E03-REQ-37 — Réveil :** WHEN le Réveil commence avec Présents, hors mode Vacances, le hub shall pré-ouvrir les volets des deux chambres, sans refermer un volet plus ouvert.
 - **E03-REQ-38 — Journée :** WHEN la Journée commence, le hub shall placer les volets du salon et des chambres au niveau du mode, de l'Été et de la présence.
 - **E03-REQ-42 — Fermeture du soir :** WHEN la Soirée commence, le hub shall fermer chaque volet au niveau du soir sans en rouvrir aucun.
 - **E03-REQ-43 — Consigne de nuit :** WHEN la Nuit commence, le hub shall appliquer la consigne du soir propre à la présence.
@@ -150,6 +150,6 @@ Volets et chauffage :
 - Decision: 2026-12-22 (VinZ & Caro) — une phase précède le Réveil « pour chauffer la maison en hiver, avant que les gens se lèvent », sous un autre nom que « Préparation chauffage ». Le Réveil commence à 7 h 45, ou 10 h le week-end, « pour ouvrir les volets ».
 - Decision: 2026-12-22 (VinZ & Caro) — « le volet bébé s'ouvre maintenant comme les autres (contrairement à domoticz) ». E03-REQ-39 à 41, propres à ce volet, sont retirées ; leurs numéros ne sont pas réutilisés.
 - Assumption: nom « Petit matin » proposé. La Journée commence à 10 h 20 les jours de repos, pour rester 20 minutes après le Réveil, comme en semaine.
-- Open question: story 4, au Réveil, quels volets s'ouvrent, et à quel niveau ? Écrit pour l'instant : les volets des chambres, entrouverts ; tous s'ouvrent à la Journée.
+- Decision: 2026-12-22 (VinZ & Caro) — au Réveil, « on préouvre les volets des 2 chambres », avec les règles de `Scene_1_Reveil` : Présents seulement, pas en Vacances, y compris en Été, et jamais plus bas que la position en cours (5 % dans Domoticz, valeur à fixer avec OQ-2).
 - Open question: story 4, niveaux des volets quand Vacances et Été se cumulent (OQ-2).
 - Idée pour plus tard (VinZ & Caro, 2026-12-22) : caler la Soirée sur la luminosité réelle, avec un capteur Zigbee.

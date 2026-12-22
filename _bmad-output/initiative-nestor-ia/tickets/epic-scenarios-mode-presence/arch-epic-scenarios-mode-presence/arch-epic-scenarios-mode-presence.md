@@ -110,7 +110,7 @@ B coûte peu, car rien n'est codé. Après la mise en service, il aurait fallu c
 
 Jour de repos : samedi, dimanche et jour férié. Il se juge à la date du jour : la Nuit commence à 23 h le vendredi, à 23 h 59 le samedi et le dimanche.
 
-Le Petit matin précède le Réveil : le chauffage part avant que la famille se lève, sauf avec l'Été actif. Le Réveil sert à ouvrir les volets. Le volet de la chambre de l'enfant suit les mêmes règles que les autres, contrairement à Domoticz (VinZ & Caro, 22/12/2026). Ces actions relèvent de la story 4 (E03-REQ-35 à 38).
+Le Petit matin précède le Réveil : le chauffage part avant que la famille se lève, sauf avec l'Été actif. Le Réveil pré-ouvre les volets des deux chambres, avec les règles de `Scene_1_Reveil` ; la Journée ouvre tous les volets. Le volet de la chambre de l'enfant suit les mêmes règles que les autres, contrairement à Domoticz (VinZ & Caro, 22/12/2026). Ces actions relèvent de la story 4 (E03-REQ-35 à 38).
 
 La phase Nuit règle le chauffage. Les lumières ont leurs propres horaires, tous les jours : extinction à 1 h, puis vérification à 3 h. Ce ne sont pas des phases : ils seront déclarés avec les scénarios de la story 2 (E03-REQ-22 et 23).
 
@@ -336,7 +336,7 @@ Laissé à `bmad-build` : noms des fichiers et fonctions, valeurs de référence
 
 Laissé aux stories suivantes : actions sur les équipements, rejeu de la phase, lever du soleil + 30 min, paramètres des scénarios (OQ-2), notifications.
 
-À traiter en story 4 : les niveaux de volets quand Vacances et Été se cumulent, et l'ouverture des volets au Réveil : lesquels, et à quel niveau.
+À traiter en story 4 : les niveaux de volets quand Vacances et Été se cumulent.
 
 ## Assumptions
 
