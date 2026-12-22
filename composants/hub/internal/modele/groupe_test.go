@@ -25,3 +25,22 @@ func TestCalculerEtatGroupe(t *testing.T) {
 		t.Fatalf("%+v %v", e, indispo)
 	}
 }
+
+// E02-REQ-10, E02 AD-9 : ouvert si au moins un volet l'est (Groupes_Volets.lua).
+func TestCalculerEtatGroupeVolets(t *testing.T) {
+	g := Groupe{Famille: FamilleVolets, EquipementIDs: []string{"a", "b"}, Capacites: []Capacite{Ouvert, Position}}
+	etats := map[string]Instantane{
+		"a": {Etat: Etat{Ouvert: false, Position: 0}, Disponibilite: Disponible},
+		"b": {Etat: Etat{Ouvert: true, Position: 60}, Disponibilite: Disponible},
+	}
+	lire := func(id string) Instantane { return etats[id] }
+	e, _ := CalculerEtatGroupe(g, lire)
+	if e.Marche != nil || !e.Ouvert.Valeur || !e.Ouvert.Mixte || !e.Position.Mixte || *e.Position.Min != 0 || *e.Position.Max != 60 {
+		t.Fatalf("%+v", e)
+	}
+	etats["b"] = etats["a"]
+	e, _ = CalculerEtatGroupe(g, lire)
+	if e.Ouvert.Valeur || e.Ouvert.Mixte || e.Position.Mixte || *e.Position.Valeur != 0 {
+		t.Fatalf("%+v", e)
+	}
+}

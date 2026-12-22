@@ -40,7 +40,7 @@ func (c Capacite) Connue() bool {
 // Type d'équipement.
 type Type string
 
-// Types d'équipement de l'epic E01 (volet et thermostat arrivent en E02).
+// Types d'équipement (thermostat arrive avec la story 2.2).
 const (
 	Lumiere          Type = "lumiere"
 	LumiereSwitch    Type = "lumiere_switch"
@@ -49,6 +49,7 @@ const (
 	CapteurOuverture Type = "capteur_ouverture"
 	// Bouton : sans capacité ni commande, seulement supervisé (AD-43).
 	Bouton Type = "bouton"
+	Volet  Type = "volet" // E02 AD-9
 )
 
 // definition d'un type : ses capacités et celles qui se commandent.
@@ -64,10 +65,11 @@ var types = map[Type]definition{
 	CapteurClimat:    {[]Capacite{Temperature, Humidite}, nil},
 	CapteurOuverture: {[]Capacite{Ouvert}, nil},
 	Bouton:           {nil, nil},
+	Volet:            {[]Capacite{Ouvert, Position}, []Capacite{Ouvert, Position}},
 }
 
 // TypesConnus liste les types dans un ordre stable (messages d'erreur, documentation).
-var TypesConnus = []Type{Lumiere, LumiereSwitch, Prise, CapteurClimat, CapteurOuverture, Bouton}
+var TypesConnus = []Type{Lumiere, LumiereSwitch, Prise, CapteurClimat, CapteurOuverture, Bouton, Volet}
 
 // CapacitesDe renvoie les capacités d'un type, ou une erreur si le type est inconnu.
 func CapacitesDe(t Type) ([]Capacite, error) {
@@ -142,4 +144,16 @@ type Instantane struct {
 	Etat          Etat
 	Disponibilite Disponibilite
 	MisAJour      time.Time // dernier message reçu de l'équipement ; zéro si aucun
+	// Mouvement en cours d'un volet, jamais conservé ; nil à l'arrêt (E02 AD-5).
+	Mouvement *Mouvement
+	// PositionMemorisee d'un volet, rendue par « ouvrir » ; nil sans mémoire
+	// (E02 AD-7).
+	PositionMemorisee *int
+}
+
+// Mouvement d'un volet : la position visée et l'heure à laquelle la passerelle
+// a accepté la commande.
+type Mouvement struct {
+	Cible  int       `json:"cible"`
+	Depuis time.Time `json:"depuis"`
 }

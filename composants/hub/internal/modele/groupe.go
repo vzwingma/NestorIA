@@ -1,18 +1,37 @@
 package modele
 
+import "slices"
+
 // Famille d'un groupe : elle fixe les types admis et les capacités communes
 // (AD-18).
 type Famille string
 
-// Familles de l'epic E01 (volets arrive avec le type volet, en E02).
+// Familles de groupes.
 const (
 	FamilleLumieres Famille = "lumieres"
 	FamillePrises   Famille = "prises"
+	FamilleVolets   Famille = "volets"
 )
 
 var typesDeFamille = map[Famille][]Type{
 	FamilleLumieres: {Lumiere, LumiereSwitch},
 	FamillePrises:   {Prise},
+	FamilleVolets:   {Volet},
+}
+
+// FamillesConnues liste les familles dans un ordre stable (messages d'erreur).
+var FamillesConnues = []Famille{FamilleLumieres, FamillePrises, FamilleVolets}
+
+// Capacites d'un groupe de la famille (AD-18, E02 AD-9) ; variable : au moins
+// un équipement final a un niveau.
+func (f Famille) Capacites(variable bool) []Capacite {
+	switch {
+	case f == FamilleVolets:
+		return []Capacite{Ouvert, Position}
+	case variable:
+		return []Capacite{Marche, Niveau}
+	}
+	return []Capacite{Marche}
 }
 
 // Connue indique si la famille est prise en charge.
@@ -51,14 +70,14 @@ func (g Groupe) Commandable(c Capacite) bool {
 	return false
 }
 
-// EtatMarche d'un groupe : allumé si au moins un équipement l'est, mixte s'ils
-// diffèrent (AD-19).
+// EtatMarche d'un groupe (« marche » ou « ouvert ») : allumé ou ouvert si au
+// moins un équipement l'est, mixte s'ils diffèrent (AD-19).
 type EtatMarche struct {
 	Valeur bool `json:"valeur"`
 	Mixte  bool `json:"mixte"`
 }
 
-// EtatNiveau d'un groupe : la valeur commune, sinon le minimum et le maximum.
+// EtatNiveau d'un groupe (« niveau » ou « position ») : la valeur commune, sinon le minimum et le maximum.
 type EtatNiveau struct {
 	Mixte  bool `json:"mixte"`
 	Valeur *int `json:"valeur,omitempty"`
@@ -68,8 +87,10 @@ type EtatNiveau struct {
 
 // EtatGroupe : une capacité sans aucune valeur connue en est absente.
 type EtatGroupe struct {
-	Marche *EtatMarche `json:"marche,omitempty"`
-	Niveau *EtatNiveau `json:"niveau,omitempty"`
+	Marche   *EtatMarche `json:"marche,omitempty"`
+	Niveau   *EtatNiveau `json:"niveau,omitempty"`
+	Ouvert   *EtatMarche `json:"ouvert,omitempty"`
+	Position *EtatNiveau `json:"position,omitempty"`
 }
 
 // CalculerEtatGroupe déduit l'état d'un groupe des instantanés de ses
@@ -77,39 +98,50 @@ type EtatGroupe struct {
 // disponibles comptent, les autres sont renvoyés dans indisponibles (AD-19).
 func CalculerEtatGroupe(g Groupe, lire func(id string) Instantane) (e EtatGroupe, indisponibles []string) {
 	indisponibles = []string{}
-	var marches []bool
-	var niveaux []int
+	binaires := map[Capacite][]bool{}
+	entiers := map[Capacite][]int{}
 	for _, id := range g.EquipementIDs {
 		inst := lire(id)
 		if inst.Disponibilite != Disponible {
 			indisponibles = append(indisponibles, id)
 			continue
 		}
-		if b, ok := inst.Etat[Marche].(bool); ok {
-			marches = append(marches, b)
-		}
-		if n, ok := inst.Etat[Niveau].(int); ok {
-			niveaux = append(niveaux, n)
-		}
-	}
-	if len(marches) > 0 {
-		m := EtatMarche{}
-		for _, b := range marches {
-			m.Valeur = m.Valeur || b
-			m.Mixte = m.Mixte || b != marches[0]
-		}
-		e.Marche = &m
-	}
-	if len(niveaux) > 0 && g.Commandable(Niveau) {
-		lo, hi := niveaux[0], niveaux[0]
-		for _, n := range niveaux {
-			lo, hi = min(lo, n), max(hi, n)
-		}
-		if lo == hi {
-			e.Niveau = &EtatNiveau{Valeur: &lo}
-		} else {
-			e.Niveau = &EtatNiveau{Mixte: true, Min: &lo, Max: &hi}
+		for c, v := range inst.Etat {
+			switch x := v.(type) {
+			case bool:
+				binaires[c] = append(binaires[c], x)
+			case int:
+				entiers[c] = append(entiers[c], x)
+			}
 		}
 	}
+	e.Marche, e.Ouvert = etatBinaire(binaires[Marche]), etatBinaire(binaires[Ouvert])
+	if g.Commandable(Niveau) {
+		e.Niveau = etatEntier(entiers[Niveau])
+	}
+	e.Position = etatEntier(entiers[Position])
 	return e, indisponibles
+}
+
+func etatBinaire(valeurs []bool) *EtatMarche {
+	if len(valeurs) == 0 {
+		return nil
+	}
+	m := EtatMarche{}
+	for _, b := range valeurs {
+		m.Valeur = m.Valeur || b
+		m.Mixte = m.Mixte || b != valeurs[0]
+	}
+	return &m
+}
+
+func etatEntier(valeurs []int) *EtatNiveau {
+	if len(valeurs) == 0 {
+		return nil
+	}
+	lo, hi := slices.Min(valeurs), slices.Max(valeurs)
+	if lo == hi {
+		return &EtatNiveau{Valeur: &lo}
+	}
+	return &EtatNiveau{Mixte: true, Min: &lo, Max: &hi}
 }

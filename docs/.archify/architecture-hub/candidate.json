@@ -7,7 +7,7 @@
     "output": "docs/.archify/architecture-hub/architecture-hub.html",
     "quality_profile": "showcase",
     "parentHref": "architecture-globale.html",
-    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "3e4f9dae37bd9d8c8c0bde2523ca3cab15c7e1ef" }
+    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "b0034228a5de0f218c8f804672e7539e39988275" }
   },
   "layout": { "mode": "auto" },
   "components": [
@@ -47,7 +47,10 @@
     { "id": "alertes", "type": "backend", "label": "Alertes", "sublabel": "une par condition", "sources": [{ "path": "composants/hub/internal/alertes/alertes.go" }] },
     { "id": "etats", "type": "database", "label": "États", "sublabel": "etats.json", "sources": [{ "path": "composants/hub/internal/etats/etats.go" }] },
     { "id": "jeton", "type": "security", "label": "Jetons JWT", "sublabel": "authentifier chaque route", "sources": [{ "path": "composants/hub/internal/jeton/jeton.go" }] },
-    { "id": "box", "type": "external", "label": "Freebox", "sublabel": "Wi-Fi, connexion, Player" }
+    { "id": "box", "type": "external", "label": "Freebox", "sublabel": "Wi-Fi, connexion, Player" },
+    { "id": "tydom", "type": "backend", "label": "Adaptateur Tydom", "sublabel": "volets, position mémorisée", "sources": [{ "path": "composants/hub/internal/tydom/tydom.go" }] },
+    { "id": "relaistls", "type": "security", "label": "nestor-ia-tydom-tls", "sublabel": "relais de chiffrement ancien", "sources": [{ "path": "composants/hub/cmd/nestor-ia-tydom-tls/main.go" }] },
+    { "id": "boxtydom", "type": "external", "label": "Box Tydom", "sublabel": "volets" }
   ],
   "connections": [
     { "id": "requete", "from": "app", "to": "api", "label": "Requêtes + jeton", "variant": "emphasis" },
@@ -90,7 +93,7 @@
       "id": "supetat",
       "from": "supervision",
       "to": "etats",
-      "label": "Mesure deCONZ"
+      "label": "Mesures deCONZ, Tydom"
     },
     { "id": "apimac", "from": "api", "to": "machine", "label": "Mesure du Pi" },
     { "id": "macal", "from": "machine", "to": "alertes", "label": "Ouvre, résout" },
@@ -118,10 +121,17 @@
     { "id": "simmqtt", "from": "sim", "to": "mqtt", "label": "Joue les sim_*", "variant": "dashed" },
     { "id": "simfbx", "from": "sim", "to": "box", "label": "Fausse Freebox en test", "variant": "dashed" },
     { "id": "simdeconz", "from": "sim", "to": "passerelle", "label": "Faux deCONZ en test", "variant": "dashed" },
-    { "id": "simiot", "from": "sim", "to": "iot", "label": "Faux AWS en test", "variant": "dashed" }
+    { "id": "simiot", "from": "sim", "to": "iot", "label": "Faux AWS en test", "variant": "dashed" },
+    { "id": "ptydom", "from": "pilotage", "to": "tydom", "label": "tydom", "variant": "emphasis" },
+    { "id": "tydmod", "from": "tydom", "to": "modele", "label": "Volets, mouvement" },
+    { "id": "tydsec", "from": "tydom", "to": "secrets", "label": "Accès chiffré" },
+    { "id": "tydrel", "from": "tydom", "to": "relaistls", "label": "Lance, canal privé", "variant": "security" },
+    { "id": "relbox", "from": "relaistls", "to": "boxtydom", "label": "TLS 1.2, clé de 512 bits", "variant": "security" },
+    { "id": "simtydom", "from": "sim", "to": "boxtydom", "label": "Fausse box en test", "variant": "dashed" },
+    { "id": "simtydproto", "from": "sim", "to": "tydom", "label": "Protocole déclaré", "variant": "dashed" }
   ],
   "cards": [
-    { "dot": "cyan", "title": "Hors internet", "items": ["Le hub pilote la maison en local ; MQTT, deCONZ et la Freebox sont joignables sans internet."] },
+    { "dot": "cyan", "title": "Hors internet", "items": ["Le hub pilote la maison en local ; MQTT, deCONZ, la box Tydom et la Freebox sont joignables sans internet."] },
     { "dot": "amber", "title": "Source de vérité", "items": ["Les YAML sont en lecture seule ; un changement de config exige une nouvelle image."] }
   ]
 }

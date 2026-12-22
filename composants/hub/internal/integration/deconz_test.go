@@ -497,7 +497,10 @@ func TestHorsInventaire(t *testing.T) {
 	var ids []string
 	for _, x := range r.json(t)["elements"].([]any) {
 		el := x.(map[string]any)
-		if el["protocole"] != "deconz" || el["nomPasserelle"] == "" || el["vuLe"] == nil {
+		if el["protocole"] != "deconz" {
+			continue
+		}
+		if el["nomPasserelle"] == "" || el["vuLe"] == nil {
 			t.Errorf("élément %v", el)
 		}
 		ids = append(ids, el["uniqueid"].(string))

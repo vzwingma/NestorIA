@@ -129,3 +129,33 @@ equipements:
     type: bouton
     protocole: deconz
     adresse: { uniqueid: "00:15:8d:00:07:b7:f6:fc-01" }
+  # Volets par la box Tydom (E02), repris de TYDOM_DEVICES (global_data.lua) ;
+  # « nestor-ia-hub tydom autoriser » liste les adresses.
+  - id: 01a29b0c-8a94-7efc-aa91-7878b2c369da
+    alias: volet-salon-g
+    nom: Volet Salon G
+    pieceId: 01a29939-1dc5-79bf-8293-3be1eb23d8b9 # Salon
+    type: volet
+    protocole: tydom
+    adresse: { endpoint: "1612171343/1612171343" }
+  - id: 01a29b0c-8a99-785c-b740-14546345a3bd
+    alias: volet-salon-d
+    nom: Volet Salon D
+    pieceId: 01a29939-1dc5-79bf-8293-3be1eb23d8b9 # Salon
+    type: volet
+    protocole: tydom
+    adresse: { endpoint: "1612171455/1612171455" }
+  - id: 01a29b0c-8a9e-7325-b547-1c3a9e966b65
+    alias: volet-bebe
+    nom: Volet Bébé
+    pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57 # Chambre Bébé
+    type: volet
+    protocole: tydom
+    adresse: { endpoint: "1612171345/1612171343" }
+  - id: 01a29b0c-8aa2-7e56-8a0f-7cd807a31be9
+    alias: volet-nous
+    nom: Volet Nous
+    pieceId: 01a29939-1e57-77ff-94b2-04d794e81c5f # Chambre Nous
+    type: volet
+    protocole: tydom
+    adresse: { endpoint: "1612171344/1612171343" }

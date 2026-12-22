@@ -53,7 +53,7 @@ func nouveauBanc(t *testing.T) *banc {
 		t.Fatal(err)
 	}
 	b.depot = etats.Ouvrir("", muet)
-	for nom, contenu := range map[string]string{"etats.json": `{"mode":{}}`, "journal.jsonl": "{}\n", "freebox.jeton": "chiffre", "cle-jetons.pem": "SECRET"} {
+	for nom, contenu := range map[string]string{"etats.json": `{"mode":{}}`, "journal.jsonl": "{}\n", "freebox.jeton": "chiffre", "tydom.acces": "chiffre", "cle-jetons.pem": "SECRET"} {
 		if err := os.WriteFile(filepath.Join(b.donnees, nom), []byte(contenu), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -111,7 +111,7 @@ func TestSauvegardeQuotidienne(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(f) != 4 || string(f["config/pieces.yaml"]) != "pieces: []\n" || string(f["freebox.jeton"]) != "chiffre" || f["cle-jetons.pem"] != nil {
+	if len(f) != 5 || string(f["tydom.acces"]) != "chiffre" || string(f["config/pieces.yaml"]) != "pieces: []\n" || string(f["freebox.jeton"]) != "chiffre" || f["cle-jetons.pem"] != nil {
 		t.Fatalf("contenu %v", f)
 	}
 	b.nas.Refuser(http.StatusInsufficientStorage)
@@ -187,7 +187,7 @@ func TestRestauration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if bilan.Archive != "nestor-ia-mercredi.sauvegarde" || len(bilan.Fichiers) != 3 || !slices.Equal(bilan.Ecarts, []string{"pieces.yaml"}) {
+	if bilan.Archive != "nestor-ia-mercredi.sauvegarde" || len(bilan.Fichiers) != 4 || !slices.Equal(bilan.Ecarts, []string{"pieces.yaml"}) {
 		t.Fatalf("%+v", bilan)
 	}
 	if data, err := os.ReadFile(filepath.Join(vide, "etats.json")); err != nil || string(data) != "plus récent" {

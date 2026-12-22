@@ -114,7 +114,7 @@ func etatsConserves(depot *etats.Depot, equipements []modele.Equipement) map[str
 					etat[capa] = v
 				}
 			}
-			out[e.ID] = modele.Instantane{Etat: etat, MisAJour: conserve.MisAJour}
+			out[e.ID] = modele.Instantane{Etat: etat, MisAJour: conserve.MisAJour, PositionMemorisee: conserve.PositionMemorisee}
 		}
 	})
 	return out
@@ -131,8 +131,9 @@ func enregistrerEtats(depot *etats.Depot, equipements []modele.Equipement, pilot
 			if len(i.Etat) == 0 {
 				continue
 			}
-			if !connu || !i.MisAJour.Equal(ancien.MisAJour) || !reflect.DeepEqual(i.Etat, ancien.Etat) {
-				nouveaux[e.ID], change = etats.Equipement{Etat: i.Etat, MisAJour: i.MisAJour}, true
+			if !connu || !i.MisAJour.Equal(ancien.MisAJour) || !reflect.DeepEqual(i.Etat, ancien.Etat) ||
+				!reflect.DeepEqual(i.PositionMemorisee, ancien.PositionMemorisee) {
+				nouveaux[e.ID], change = etats.Equipement{Etat: i.Etat, MisAJour: i.MisAJour, PositionMemorisee: i.PositionMemorisee}, true
 			}
 		}
 	})
