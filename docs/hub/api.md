@@ -76,7 +76,9 @@ POST /api/v1/equipements/01a28e1d-9f6a-7b74-b2cd-02d7616c5602/commandes
 
 Réponse 200 : `{ "equipement": { … état confirmé … }, "delaiMs": 4.2 }`. `delaiMs` est le délai entre la réception de la commande et l'accusé de l'équipement (OKR-3, cible ≤ 160 ms).
 
-Accusé selon la passerelle : Zigbee2MQTT, le message d'état qui suit `/set` (jamais un message retenu) ; deCONZ, l'événement `changed` du flux WebSocket qui porte la valeur demandée après le `PUT /lights/<id>/state` (AD-3). deCONZ n'émettant rien quand l'état ne change pas, une commande vers un état déjà atteint est confirmée par la réponse au `PUT`.
+Accusé selon la passerelle : Zigbee2MQTT, le message d'état qui suit `/set` (jamais un message retenu) ; deCONZ, un `PUT /lights/<id>/state` réussi et les valeurs demandées confirmées par le flux WebSocket après le début de l'envoi (AD-3 et AD-13).
+
+deCONZ n'émet rien quand l'état ne change pas. Le succès du `PUT` suffit si l'état était fiable et toutes les valeurs demandées étaient déjà atteintes au début de l'envoi, sans observation contraire depuis. Si un envoi précédent a rendu l'état incertain, la commande doit recevoir toutes les valeurs demandées par le flux après le début de son envoi. Une relecture peut rétablir la confiance pour les commandes suivantes, mais ne confirme pas la commande en cours.
 
 Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `position`, nombre 5 à 30 par pas de 0,5 pour `consigne`. Règle de la mémoire : [modele-donnees.md](modele-donnees.md#état-binaire-et-niveau-mémorisé).
 

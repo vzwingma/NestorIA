@@ -2,6 +2,7 @@ package deconz
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
@@ -42,17 +43,23 @@ func demarrer(t *testing.T, delai time.Duration) (*Adaptateur, *faux.Faux) {
 // demarrerSur connecte un adaptateur au faux f servi par ts.
 func demarrerSur(t *testing.T, delai time.Duration, f *faux.Faux, ts *httptest.Server) (*Adaptateur, *faux.Faux) {
 	t.Helper()
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	t.Cleanup(ts.Close)
 	f.DefinirPortWebSocket(ts.Listener.Addr().(*net.TCPAddr).Port)
-	a, err := Nouveau(Options{URL: ts.URL, Cle: cleTest, DelaiAccuse: delai},
+	a := connecter(t, delai, ts.URL)
+	attendre(t, func() bool { return a.Etat(lumiere.ID).Disponibilite == modele.Disponible }, "connexion au faux deCONZ")
+	return a, f
+}
+
+func connecter(t *testing.T, delai time.Duration, url string) *Adaptateur {
+	t.Helper()
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	a, err := Nouveau(Options{URL: url, Cle: cleTest, DelaiAccuse: delai},
 		[]modele.Equipement{lumiere, prise, climat, ouverture}, log)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(a.Fermer)
-	attendre(t, func() bool { return a.Etat(lumiere.ID).Disponibilite == modele.Disponible }, "connexion au faux deCONZ")
-	return a, f
+	return a
 }
 
 func attendre(t *testing.T, ok func() bool, quoi string) {
@@ -185,22 +192,83 @@ func TestFluxCoupe(t *testing.T) {
 
 // Une nouvelle commande remplace celle qui attend encore son accusé.
 func TestCommandeRemplacee(t *testing.T) {
-	a, f := demarrer(t, 2*time.Second)
-	d := 300
-	f.Regler(faux.Reglages{DelaiMs: &d})
-	premiere := make(chan error, 1)
+	f := faux.Nouveau(cleTest, nil)
+	recu, liberer := make(chan struct{}), make(chan struct{})
+	var puts atomic.Int32
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/lights/1/state") && puts.Add(1) == 1 {
+			close(recu)
+			<-liberer
+		}
+		f.ServeHTTP(w, r)
+	}))
+	a, _ := demarrerSur(t, 4*time.Second, f, ts)
+	// Fermer la barrière avant la fermeture du serveur, même en cas d'échec.
+	t.Cleanup(func() { ouvrir(liberer) })
+	premiere := commanderEnFond(a, lumiere.ID, modele.Marche, true)
+	recevoir(t, recu)
+	// Un autre appareil n'attend pas le PUT retenu.
+	if _, err := a.Commander(context.Background(), prise.ID, modele.Marche, true); err != nil {
+		t.Fatal(err)
+	}
+	intermediaire := commanderEnFond(a, lumiere.ID, modele.Niveau, 20)
+	if r := recevoir(t, premiere); !errors.Is(r.err, modele.ErrRemplacee) {
+		t.Fatalf("première : %+v", r)
+	}
+	derniere := commanderEnFond(a, lumiere.ID, modele.Marche, false)
+	if r := recevoir(t, intermediaire); !errors.Is(r.err, modele.ErrRemplacee) {
+		t.Fatalf("commande en file : %+v", r)
+	}
+	if n := puts.Load(); n != 1 {
+		t.Errorf("%d PUT avant la libération du premier", n)
+	}
+	ouvrir(liberer)
+	if r := recevoir(t, derniere); r.err != nil || r.etat[modele.Marche] != false {
+		t.Fatalf("dernière commande : %+v", r)
+	}
+	var commandes []string
+	for _, r := range f.Journal() {
+		if r.Chemin == "/api/***/lights/1/state" {
+			commandes = append(commandes, r.Corps)
+		}
+	}
+	if strings.Join(commandes, ",") != `{"bri":102,"on":true},{"on":false}` {
+		t.Fatalf("ordre des PUT de la lumière : %v", commandes)
+	}
+}
+
+func ouvrir(ch chan struct{}) {
+	select {
+	case <-ch:
+	default:
+		close(ch)
+	}
+}
+
+func recevoir[T any](t *testing.T, ch <-chan T) T {
+	t.Helper()
+	select {
+	case v := <-ch:
+		return v
+	case <-time.After(5 * time.Second):
+		t.Fatal("délai dépassé en attendant l'étape du test")
+		var zero T
+		return zero
+	}
+}
+
+type resultatCommande struct {
+	etat modele.Etat
+	err  error
+}
+
+func commanderEnFond(a *Adaptateur, id string, c modele.Capacite, v any) <-chan resultatCommande {
+	ch := make(chan resultatCommande, 1)
 	go func() {
-		_, err := a.Commander(context.Background(), lumiere.ID, modele.Niveau, 20)
-		premiere <- err
+		etat, err := a.Commander(context.Background(), id, c, v)
+		ch <- resultatCommande{etat, err}
 	}()
-	time.Sleep(100 * time.Millisecond)
-	etat, err := a.Commander(context.Background(), lumiere.ID, modele.Niveau, 80)
-	if err != nil || etat[modele.Niveau] != 80 {
-		t.Fatalf("seconde : %v %v", etat, err)
-	}
-	if err := <-premiere; !errors.Is(err, modele.ErrRemplacee) {
-		t.Fatalf("première : %v", err)
-	}
+	return ch
 }
 
 // E01-REQ-51, E01-REQ-52 : un capteur climat rassemble température et
@@ -213,7 +281,7 @@ func TestCapteurClimat(t *testing.T) {
 	if i.Etat[modele.Temperature] != 21.5 || i.Etat[modele.Humidite] != 48.0 || len(i.Etat) != 2 {
 		t.Fatalf("mesure %v", i.Etat)
 	}
-	if i.MisAJour.IsZero() || i.MisAJour.Year() != 2026 {
+	if !i.MisAJour.Equal(time.Date(2026, 12, 19, 10, 0, 0, 0, time.UTC)) {
 		t.Fatalf("misAJour %v", i.MisAJour)
 	}
 	if _, err := a.Commander(context.Background(), climat.ID, modele.Marche, true); !errors.Is(err, modele.ErrInjoignable) {
@@ -284,18 +352,13 @@ func TestOptionsInvalides(t *testing.T) {
 func TestMisAJourNeReculePas(t *testing.T) {
 	a, _ := demarrer(t, time.Second)
 	avant := a.Etat(climat.ID).MisAJour
-	a.mu.Lock()
-	a.appliquer(climat.ID, genreCapteurs, map[string]any{"temperature": 1900.0}, avant.Add(-time.Hour), avant)
-	a.mu.Unlock()
-	if i := a.Etat(climat.ID); !i.MisAJour.Equal(avant) || i.Etat[modele.Temperature] != 19.0 {
-		t.Fatalf("misAJour %v (avant %v), état %v", i.MisAJour, avant, i.Etat)
-	}
+	r := &relectures{}
+	a.traiter(r, []byte(`{"t":"event","e":"changed","r":"sensors","id":"2","state":{"humidity":5000,"lastupdated":"2026-12-19T11:00:00"}}`), a.horodater())
 	plusTard := avant.Add(time.Hour)
-	a.mu.Lock()
-	a.appliquer(climat.ID, genreCapteurs, map[string]any{"temperature": 2000.0}, plusTard, plusTard)
-	a.mu.Unlock()
-	if i := a.Etat(climat.ID); !i.MisAJour.Equal(plusTard) {
-		t.Fatalf("misAJour %v, attendu %v", i.MisAJour, plusTard)
+	a.traiter(r, []byte(`{"t":"event","e":"changed","r":"sensors","id":"1","state":{"temperature":1900,"lastupdated":"2026-12-19T10:30:00"}}`), a.horodater())
+	a.traiter(r, []byte(`{"t":"event","e":"changed","r":"sensors","id":"1","state":{"temperature":1800,"lastupdated":"2026-12-19T10:15:00"}}`), a.horodater())
+	if i := a.Etat(climat.ID); !i.MisAJour.Equal(plusTard) || i.Etat[modele.Temperature] != 19.0 || i.Etat[modele.Humidite] != 50.0 {
+		t.Fatalf("misAJour %v (avant %v), état %v", i.MisAJour, avant, i.Etat)
 	}
 }
 
@@ -303,37 +366,520 @@ func TestMisAJourNeReculePas(t *testing.T) {
 // postérieur confirme.
 func TestAccusePosterieurALEnvoi(t *testing.T) {
 	a, _ := demarrer(t, time.Second)
-	at := &attente{depuis: time.Now(), attendu: map[modele.Capacite]any{modele.Marche: true}, fin: make(chan modele.Etat, 1)}
+	avant, envoi, apres := a.horodater(), a.horodater(), a.horodater()
+	at := &attente{depuis: envoi.heure, ordreEnvoi: envoi.ordre, lumiere: identiteLumiere{"1", lumiere.Adresse}, attendu: modele.Etat{modele.Marche: true},
+		observes: modele.Etat{}, fin: make(chan struct{}), annule: make(chan struct{})}
 	a.mu.Lock()
-	defer a.mu.Unlock()
-	a.attentes[lumiere.ID] = []*attente{at}
-	allumee := map[string]any{"on": true}
-	a.appliquer(lumiere.ID, genreLumieres, allumee, at.depuis, at.depuis.Add(-time.Millisecond))
-	if len(at.fin) != 0 {
+	a.attentes[lumiere.ID] = at
+	a.mu.Unlock()
+	allumee := []byte(`{"t":"event","e":"changed","r":"lights","id":"1","state":{"on":true}}`)
+	a.traiter(&relectures{}, allumee, reception{heure: at.depuis, ordre: avant.ordre})
+	select {
+	case <-at.fin:
 		t.Fatal("commande confirmée par un état antérieur")
+	default:
 	}
-	a.appliquer(lumiere.ID, genreLumieres, allumee, at.depuis, at.depuis.Add(time.Millisecond))
-	if len(at.fin) != 1 {
-		t.Fatal("état postérieur non pris pour accusé")
+	a.traiter(&relectures{}, allumee, reception{heure: at.depuis, ordre: apres.ordre})
+	recevoir(t, at.fin)
+}
+
+func TestExtinctionApresRemplacement(t *testing.T) {
+	for _, cas := range []struct {
+		nom          string
+		avantEnvoi   bool
+		pendantPut   bool
+		refus        bool
+		ancienBloque bool
+		ancienRefuse bool
+	}{
+		{nom: "succès REST seul"},
+		{nom: "événement pendant le PUT remplacé", ancienBloque: true},
+		{nom: "refus complet du PUT remplacé", ancienBloque: true, ancienRefuse: true},
+		{nom: "événement antérieur appliqué pendant le PUT", avantEnvoi: true},
+		{nom: "événement pendant le PUT", pendantPut: true},
+		{nom: "événement pendant un PUT refusé", pendantPut: true, refus: true},
+	} {
+		t.Run(cas.nom, func(t *testing.T) {
+			f := faux.Nouveau(cleTest, nil)
+			f.Regler(faux.Reglages{Muet: oui()})
+			allumage, extinction, liberer := make(chan struct{}), make(chan struct{}), make(chan struct{})
+			libererAncien := make(chan struct{})
+			var puts atomic.Int32
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method == http.MethodPut {
+					switch puts.Add(1) {
+					case 1:
+						if cas.ancienBloque {
+							close(allumage)
+							<-libererAncien
+						} else {
+							defer close(allumage)
+						}
+					case 2:
+						close(extinction)
+						<-liberer
+					}
+				}
+				f.ServeHTTP(w, r)
+			}))
+			a, _ := demarrerSur(t, time.Second, f, ts)
+			t.Cleanup(func() { ouvrir(liberer); ouvrir(libererAncien) })
+			if cas.ancienRefuse {
+				f.Regler(faux.Reglages{ErreurPut: oui()})
+			}
+			premiere := commanderEnFond(a, lumiere.ID, modele.Marche, true)
+			recevoir(t, allumage)
+			avant := a.horodater()
+			seconde := commanderEnFond(a, lumiere.ID, modele.Marche, false)
+			if r := recevoir(t, premiere); !errors.Is(r.err, modele.ErrRemplacee) {
+				t.Fatalf("allumage : %+v", r)
+			}
+			if cas.ancienBloque {
+				if !cas.ancienRefuse {
+					evenementLumiere(a, "1", `{"on":false,"bri":102}`, a.horodater())
+				}
+				ouvrir(libererAncien)
+			}
+			recevoir(t, extinction)
+			i := a.Etat(lumiere.ID)
+			if i.Etat[modele.Marche] != false || i.Disponibilite != modele.Disponible {
+				t.Fatalf("cache et disponibilité après remplacement : %+v", i)
+			}
+			if cas.avantEnvoi || cas.pendantPut {
+				recu := avant
+				if cas.pendantPut {
+					recu = a.horodater()
+				}
+				evenementLumiere(a, "1", `{"on":false}`, recu)
+			}
+			select {
+			case r := <-seconde:
+				t.Fatalf("réponse avant le retour REST : %+v", r)
+			default:
+			}
+			f.Regler(faux.Reglages{ErreurPut: &cas.refus})
+			ouvrir(liberer)
+			r := recevoir(t, seconde)
+			switch {
+			case cas.refus:
+				if !errors.Is(r.err, modele.ErrInjoignable) {
+					t.Fatalf("refus REST : %+v", r)
+				}
+			case cas.pendantPut:
+				if r.err != nil || r.etat[modele.Marche] != false {
+					t.Fatalf("extinction confirmée attendue : %+v", r)
+				}
+			default:
+				if !errors.Is(r.err, modele.ErrSansAccuse) {
+					t.Fatalf("extinction sans événement recevable : %+v", r)
+				}
+			}
+		})
+	}
+}
+
+func evenementLumiere(a *Adaptateur, id, etat string, recu reception) {
+	a.traiter(&relectures{}, []byte(`{"t":"event","e":"changed","r":"lights","id":"`+id+`","state":`+etat+`}`), recu)
+}
+
+func TestRepriseApresChangementIDREST(t *testing.T) {
+	for _, cas := range []struct {
+		nom      string
+		uniqueID string
+		relire   bool
+	}{
+		{nom: "même uniqueid par le flux", uniqueID: prise.Adresse},
+		{nom: "même uniqueid par relecture", uniqueID: prise.Adresse, relire: true},
+		{nom: "autre uniqueid", uniqueID: prise.Adresse + "-0006"},
+	} {
+		t.Run(cas.nom, func(t *testing.T) {
+			f := faux.Nouveau(cleTest, nil)
+			f.Regler(faux.Reglages{Muet: oui()})
+			var deplace atomic.Bool
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch {
+				case deplace.Load() && strings.HasSuffix(r.URL.Path, "/lights"):
+					etat := map[string]any{"reachable": true}
+					if cas.relire {
+						etat["on"] = false
+					}
+					_ = json.NewEncoder(w).Encode(map[string]any{"9": map[string]any{"uniqueid": cas.uniqueID, "state": etat}})
+				case r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/lights/9/state"):
+					_, _ = io.WriteString(w, `[{"success":{"/lights/9/state/on":false}}]`)
+				default:
+					f.ServeHTTP(w, r)
+				}
+			}))
+			a, _ := demarrerSur(t, 350*time.Millisecond, f, ts)
+			if _, err := a.Commander(t.Context(), prise.ID, modele.Marche, true); !errors.Is(err, modele.ErrSansAccuse) {
+				t.Fatalf("allumage sans accusé : %v", err)
+			}
+			deplace.Store(true)
+			if _, err := a.relire(t.Context(), &relectures{}); err != nil {
+				t.Fatal(err)
+			}
+			if !cas.relire {
+				evenementLumiere(a, "9", `{"on":false}`, a.horodater())
+			}
+			etat, err := a.Commander(t.Context(), prise.ID, modele.Marche, false)
+			if cas.uniqueID == prise.Adresse {
+				if err != nil || etat[modele.Marche] != false {
+					t.Fatalf("confiance non rétablie pour la même prise : %v, %v", etat, err)
+				}
+			} else if !errors.Is(err, modele.ErrSansAccuse) {
+				t.Fatalf("autre uniqueid utilisé comme preuve : %v, %v", etat, err)
+			}
+		})
+	}
+}
+
+func TestConfianceApresReponseDeCommande(t *testing.T) {
+	const refus = `{"error":{"type":201,"address":"/lights/2/state","description":"Device is not reachable."}}`
+	for _, cas := range []struct {
+		nom, corps string
+		fiable     bool
+	}{
+		{nom: "refus explicite", corps: `[` + refus + `]`, fiable: true},
+		{nom: "réponse mixte", corps: `[{"success":{"/lights/2/state/on":true}},` + refus + `]`},
+		{nom: "erreur incomplète", corps: `[{"error":{"type":201}}]`},
+		{nom: "JSON tronqué", corps: `[` + refus},
+		{nom: "réponse vide", corps: `[]`},
+		{nom: "transport interrompu"},
+	} {
+		t.Run(cas.nom, func(t *testing.T) {
+			f := faux.Nouveau(cleTest, nil)
+			var premier atomic.Bool
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method == http.MethodPut && !premier.Swap(true) {
+					if cas.corps == "" {
+						panic(http.ErrAbortHandler)
+					}
+					_, _ = io.WriteString(w, cas.corps)
+					return
+				}
+				f.ServeHTTP(w, r)
+			}))
+			a, _ := demarrerSur(t, 350*time.Millisecond, f, ts)
+			if _, err := a.Commander(t.Context(), prise.ID, modele.Marche, true); !errors.Is(err, modele.ErrInjoignable) {
+				t.Fatalf("allumage refusé : %v", err)
+			}
+			etat, err := a.Commander(t.Context(), prise.ID, modele.Marche, false)
+			if cas.fiable {
+				if err != nil || etat[modele.Marche] != false {
+					t.Fatalf("raccourci perdu après refus sans effet : %v, %v", etat, err)
+				}
+			} else if !errors.Is(err, modele.ErrSansAccuse) {
+				t.Fatalf("raccourci autorisé malgré une réponse indéterminée : %v, %v", etat, err)
+			}
+		})
+	}
+}
+
+func TestAttenteSansEnvoiPreserveLaConfiance(t *testing.T) {
+	a, f := demarrer(t, 500*time.Millisecond)
+	canal := a.emissions[prise.ID]
+	canal <- struct{}{}
+	avant := len(f.Journal())
+	enFile := commanderEnFond(a, prise.ID, modele.Marche, true)
+	attendre(t, func() bool {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return a.attentes[prise.ID] != nil
+	}, "première commande en file")
+	remplacante := commanderEnFond(a, prise.ID, modele.Marche, true)
+	if r := recevoir(t, enFile); !errors.Is(r.err, modele.ErrRemplacee) {
+		t.Fatalf("remplacement avant envoi : %+v", r)
+	}
+	if r := recevoir(t, remplacante); !errors.Is(r.err, modele.ErrSansAccuse) {
+		t.Fatalf("expiration avant envoi : %+v", r)
+	}
+	<-canal
+	if _, err := a.Commander(t.Context(), prise.ID, modele.Marche, false); err != nil {
+		t.Fatalf("raccourci déjà atteint perdu : %v", err)
+	}
+	j := f.Journal()[avant:]
+	if len(j) != 1 || j[0].Methode != http.MethodPut || j[0].Corps != `{"on":false}` {
+		t.Fatalf("seule l'extinction devait partir, sans GET supplémentaire : %+v", j)
+	}
+}
+
+func TestAccusePartielApresExpirationDuPut(t *testing.T) {
+	for _, complet := range []bool{false, true} {
+		nom := "on seul"
+		if complet {
+			nom = "on puis bri"
+		}
+		t.Run(nom, func(t *testing.T) {
+			f := faux.Nouveau(cleTest, nil)
+			f.Regler(faux.Reglages{Muet: oui()})
+			entame, suivant := make(chan struct{}), make(chan struct{})
+			var puts atomic.Int32
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method == http.MethodPut {
+					switch puts.Add(1) {
+					case 1:
+						// Laisse le transport expirer malgré un effet possible.
+						_, _ = io.Copy(io.Discard, r.Body)
+						close(entame)
+						<-r.Context().Done()
+						return
+					case 2:
+						defer close(suivant)
+					}
+				}
+				f.ServeHTTP(w, r)
+			}))
+			a, _ := demarrerSur(t, 500*time.Millisecond, f, ts)
+			premiere := commanderEnFond(a, lumiere.ID, modele.Niveau, 40)
+			recevoir(t, entame)
+			if r := recevoir(t, premiere); !errors.Is(r.err, modele.ErrSansAccuse) {
+				t.Fatalf("PUT expiré : %+v", r)
+			}
+			seconde := commanderEnFond(a, lumiere.ID, modele.Niveau, 40)
+			recevoir(t, suivant)
+			evenementLumiere(a, "1", `{"on":true}`, a.horodater())
+			if complet {
+				evenementLumiere(a, "1", `{"bri":102}`, a.horodater())
+			}
+			r := recevoir(t, seconde)
+			if complet {
+				if r.err != nil || r.etat[modele.Marche] != true || r.etat[modele.Niveau] != 40 {
+					t.Fatalf("accusé sur deux événements : %+v", r)
+				}
+			} else if !errors.Is(r.err, modele.ErrSansAccuse) {
+				t.Fatalf("un niveau présent seulement dans le cache ne confirme pas : %+v", r)
+			}
+		})
+	}
+}
+
+func TestRepriseParLeFlux(t *testing.T) {
+	for _, cas := range []struct {
+		nom         string
+		terminer    bool
+		reinvalider bool
+	}{
+		{nom: "autre ressource, disponibilité et on seul"},
+		{nom: "on puis bri", terminer: true},
+		{nom: "on puis expiration puis bri", terminer: true, reinvalider: true},
+	} {
+		t.Run(cas.nom, func(t *testing.T) {
+			a, f := demarrer(t, 350*time.Millisecond)
+			f.Regler(faux.Reglages{Muet: oui()})
+			if _, err := a.Commander(t.Context(), lumiere.ID, modele.Niveau, 40); !errors.Is(err, modele.ErrSansAccuse) {
+				t.Fatalf("allumage sans accusé : %v", err)
+			}
+			ancien := a.horodater()
+			evenementLumiere(a, "2", `{"on":false,"bri":102}`, a.horodater())
+			evenementLumiere(a, "1", `{"reachable":true}`, a.horodater())
+			evenementLumiere(a, "1", `{"on":false}`, a.horodater())
+			if cas.reinvalider {
+				if _, err := a.Commander(t.Context(), lumiere.ID, modele.Marche, false); !errors.Is(err, modele.ErrSansAccuse) {
+					t.Fatalf("preuve partielle avant nouvelle expiration : %v", err)
+				}
+				evenementLumiere(a, "1", `{"bri":102}`, a.horodater())
+				evenementLumiere(a, "1", `{"on":false}`, ancien)
+				if a.Etat(lumiere.ID).Etat[modele.Marche] != false {
+					t.Fatal("l'observation retardée a fait reculer l'état")
+				}
+				// Le bri du premier PUT reste requis ; le on doit être de nouveau observé.
+				if _, err := a.Commander(t.Context(), lumiere.ID, modele.Marche, false); !errors.Is(err, modele.ErrSansAccuse) {
+					t.Fatalf("preuve du on antérieure à la nouvelle incertitude : %v", err)
+				}
+				evenementLumiere(a, "1", `{"on":false}`, a.horodater())
+			}
+			if cas.terminer {
+				evenementLumiere(a, "1", `{"bri":102}`, a.horodater())
+			}
+			_, err := a.Commander(t.Context(), lumiere.ID, modele.Marche, false)
+			if cas.terminer && err != nil || !cas.terminer && !errors.Is(err, modele.ErrSansAccuse) {
+				t.Fatalf("raccourci déjà atteint après preuve du flux : %v", err)
+			}
+		})
+	}
+}
+
+func TestRepriseParRelecture(t *testing.T) {
+	for _, cas := range []struct {
+		nom        string
+		partielle  bool
+		prematuree bool
+		perimee    bool
+	}{
+		{nom: "complète après la fin de l’envoi"},
+		{nom: "partielle après la fin de l’envoi", partielle: true},
+		{nom: "complète lancée pendant l’envoi", prematuree: true},
+		{nom: "complète avec un champ périmé", perimee: true},
+	} {
+		t.Run(cas.nom, func(t *testing.T) {
+			f := faux.Nouveau(cleTest, nil)
+			f.Regler(faux.Reglages{Muet: oui()})
+			put, lecture, libererPut, libererLecture := make(chan struct{}), make(chan struct{}), make(chan struct{}), make(chan struct{})
+			var bloquerPut, relire atomic.Bool
+			bloquerPut.Store(cas.prematuree)
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch {
+				case r.Method == http.MethodPut && bloquerPut.Swap(false):
+					close(put)
+					<-libererPut
+				case strings.HasSuffix(r.URL.Path, "/lights") && relire.Load():
+					etat := map[string]any{"on": false}
+					if !cas.partielle {
+						etat["bri"] = 102
+					}
+					if cas.perimee {
+						etat["lastupdated"] = "2026-12-19T10:00:00"
+					}
+					_ = json.NewEncoder(w).Encode(map[string]any{
+						"1": map[string]any{"uniqueid": lumiere.Adresse, "state": etat},
+					})
+					return
+				case strings.HasSuffix(r.URL.Path, "/sensors") && relire.Load():
+					close(lecture)
+					<-libererLecture
+				}
+				f.ServeHTTP(w, r)
+			}))
+			a, _ := demarrerSur(t, time.Second, f, ts)
+			t.Cleanup(func() { ouvrir(libererPut); ouvrir(libererLecture) })
+			if cas.perimee {
+				evenementLumiere(a, "1", `{"bri":102,"lastupdated":"2026-12-19T11:00:00"}`, a.horodater())
+			}
+			premiere := commanderEnFond(a, lumiere.ID, modele.Niveau, 40)
+			if cas.prematuree {
+				recevoir(t, put)
+				ctx, annuler := context.WithCancel(t.Context())
+				annuler()
+				// Remplace l'attente sans lancer de deuxième envoi.
+				_, err := a.Commander(ctx, lumiere.ID, modele.Marche, false)
+				if !errors.Is(err, context.Canceled) {
+					t.Fatalf("attente annulée : %v", err)
+				}
+			}
+			attendu := modele.ErrSansAccuse
+			if cas.prematuree {
+				attendu = modele.ErrRemplacee
+			}
+			if r := recevoir(t, premiere); !errors.Is(r.err, attendu) {
+				t.Fatalf("première commande : %+v, attendu %v", r, attendu)
+			}
+			relire.Store(true)
+			relue := make(chan error, 1)
+			go func() {
+				_, err := a.relire(t.Context(), &relectures{})
+				relue <- err
+			}()
+			recevoir(t, lecture)
+			ouvrir(libererPut)
+			attendre(t, func() bool { return len(a.emissions[lumiere.ID]) == 0 }, "fin locale du PUT")
+			ouvrir(libererLecture)
+			if err := recevoir(t, relue); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := a.Commander(t.Context(), lumiere.ID, modele.Marche, false); cas.partielle || cas.prematuree || cas.perimee {
+				if !errors.Is(err, modele.ErrSansAccuse) {
+					t.Fatalf("raccourci autorisé par une relecture non recevable : %v", err)
+				}
+			} else if err != nil {
+				t.Fatalf("confiance non restaurée par la relecture : %v", err)
+			}
+		})
+	}
+}
+
+func TestReprisePendantCommandeSansAccuse(t *testing.T) {
+	f := faux.Nouveau(cleTest, nil)
+	f.Regler(faux.Reglages{Muet: oui()})
+	recue, liberer := make(chan struct{}), make(chan struct{})
+	var puts atomic.Int32
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut && puts.Add(1) == 2 {
+			rec := httptest.NewRecorder()
+			f.ServeHTTP(rec, r)
+			close(recue)
+			<-liberer
+			_, _ = w.Write(rec.Body.Bytes())
+			return
+		}
+		f.ServeHTTP(w, r)
+	}))
+	a, _ := demarrerSur(t, time.Second, f, ts)
+	t.Cleanup(func() { ouvrir(liberer) })
+	avant := len(f.Journal())
+	premiere := commanderEnFond(a, lumiere.ID, modele.Niveau, 40)
+	attendre(t, func() bool {
+		return len(f.Journal()) > avant
+	}, "PUT de l'allumage")
+	seconde := commanderEnFond(a, lumiere.ID, modele.Marche, false)
+	if r := recevoir(t, premiere); !errors.Is(r.err, modele.ErrRemplacee) {
+		t.Fatalf("allumage : %+v", r)
+	}
+	recevoir(t, recue)
+	if _, err := a.relire(t.Context(), &relectures{}); err != nil {
+		t.Fatal(err)
+	}
+	a.mu.Lock()
+	reprise := a.incertains[lumiere.ID] == nil
+	a.mu.Unlock()
+	if !reprise || a.Etat(lumiere.ID).Etat[modele.Marche] != false {
+		t.Fatal("la relecture n'a pas rétabli la confiance avec l'état demandé")
+	}
+	ouvrir(liberer)
+	if r := recevoir(t, seconde); !errors.Is(r.err, modele.ErrSansAccuse) {
+		t.Fatalf("accusé indu par la relecture : %+v", r)
 	}
 }
 
 // Flux coupé pendant l'attente de l'accusé : 503 injoignable, pas 504.
 func TestCoupurePendantAttente(t *testing.T) {
-	a, f := demarrer(t, 3*time.Second)
+	f := faux.Nouveau(cleTest, nil)
 	f.Regler(faux.Reglages{Muet: oui()})
-	go func() {
-		time.Sleep(200 * time.Millisecond)
-		f.Regler(faux.Reglages{RefuserFlux: oui(), CouperFlux: true})
-	}()
-	debut := time.Now()
-	_, err := a.Commander(context.Background(), lumiere.ID, modele.Marche, true)
-	if !errors.Is(err, modele.ErrInjoignable) {
-		t.Fatalf("erreur %v", err)
+	recu := make(chan struct{})
+	relecture, libererRelecture := make(chan struct{}), make(chan struct{})
+	premierPut := make(chan struct{})
+	var puts atomic.Int32
+	var reouverture atomic.Bool
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut {
+			switch puts.Add(1) {
+			case 1:
+				defer close(premierPut)
+			case 2:
+				defer close(recu)
+			}
+		}
+		if strings.HasSuffix(r.URL.Path, "/sensors") && reouverture.Swap(false) {
+			close(relecture)
+			<-libererRelecture
+		}
+		f.ServeHTTP(w, r)
+	}))
+	a, _ := demarrerSur(t, 3*time.Second, f, ts)
+	t.Cleanup(func() { ouvrir(libererRelecture) })
+	premiere := commanderEnFond(a, prise.ID, modele.Marche, true)
+	recevoir(t, premierPut)
+	commande := commanderEnFond(a, prise.ID, modele.Marche, false)
+	if r := recevoir(t, premiere); !errors.Is(r.err, modele.ErrRemplacee) {
+		t.Fatalf("première commande : %+v", r)
 	}
-	if d := time.Since(debut); d > 2*time.Second {
-		t.Fatalf("attente libérée après %v", d)
+	recevoir(t, recu)
+	attendre(t, func() bool { return len(a.emissions[prise.ID]) == 0 }, "PUT terminé, accusé en attente")
+	f.Regler(faux.Reglages{Muet: non(), RefuserFlux: oui(), CouperFlux: true})
+	if r := recevoir(t, commande); !errors.Is(r.err, modele.ErrInjoignable) || r.etat != nil {
+		t.Fatalf("coupure pendant l'attente sur état incertain : %+v", r)
 	}
+	reouverture.Store(true)
+	f.Regler(faux.Reglages{RefuserFlux: non()})
+	recevoir(t, relecture)
+	f.Changer("lights", "2", map[string]any{"on": false, "reachable": true}, nil)
+	if dispo := a.Etat(prise.ID).Disponibilite; dispo != modele.Injoignable {
+		t.Fatalf("flux rouvert mais relecture incomplète : %s", dispo)
+	}
+	if _, err := a.Commander(t.Context(), prise.ID, modele.Marche, false); !errors.Is(err, modele.ErrInjoignable) {
+		t.Fatalf("rétablissement avant la fin de la relecture : %v", err)
+	}
+	ouvrir(libererRelecture)
+	attendre(t, func() bool { return a.Etat(prise.ID).Disponibilite == modele.Disponible }, "disponibilité après relecture")
 }
 
 // État « déjà atteint » avant le PUT, mais un événement contraire arrive
@@ -410,4 +956,153 @@ func TestFluxIPv6(t *testing.T) {
 	ts.Listener = l
 	ts.Start()
 	demarrerSur(t, time.Second, f, ts)
+}
+
+func TestPortWebSocketDistinct(t *testing.T) {
+	f := faux.Nouveau(cleTest, nil)
+	rest := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			http.NotFound(w, r)
+			return
+		}
+		f.ServeHTTP(w, r)
+	}))
+	t.Cleanup(rest.Close)
+	flux := httptest.NewServer(f)
+	t.Cleanup(flux.Close)
+	f.DefinirPortWebSocket(flux.Listener.Addr().(*net.TCPAddr).Port)
+	a := connecter(t, time.Second, rest.URL)
+	attendre(t, func() bool { return a.Etat(lumiere.ID).Disponibilite == modele.Disponible }, "port du flux distinct")
+	if _, err := a.Commander(t.Context(), lumiere.ID, modele.Marche, true); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCommandeSansChangementReponseInvalide(t *testing.T) {
+	var redirections atomic.Int32
+	cible := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		redirections.Add(1)
+		_, _ = io.WriteString(w, `[{"success":{"/lights/2/state/on":false}}]`)
+	}))
+	t.Cleanup(cible.Close)
+	for _, cas := range []struct{ nom, corps string }{
+		{"redirection", ""},
+		{"json tronqué", `[{"success":`},
+		{"succès vide", `[{"success":{}}]`},
+		{"mauvaise ressource", `[{"success":{"/lights/1/state/on":false}}]`},
+		{"mauvaise valeur", `[{"success":{"/lights/2/state/on":true}}]`},
+		{"refus dans HTTP 200", `[{"success":{"/lights/2/state/on":false}},{"error":{"type":201}}]`},
+	} {
+		t.Run(cas.nom, func(t *testing.T) {
+			f := faux.Nouveau(cleTest, nil)
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != http.MethodPut {
+					f.ServeHTTP(w, r)
+				} else if cas.corps == "" {
+					http.Redirect(w, r, cible.URL+r.URL.Path, http.StatusTemporaryRedirect)
+				} else {
+					_, _ = io.WriteString(w, cas.corps)
+				}
+			}))
+			a, _ := demarrerSur(t, time.Second, f, ts)
+			if _, err := a.Commander(t.Context(), prise.ID, modele.Marche, false); !errors.Is(err, modele.ErrInjoignable) {
+				t.Fatalf("réponse invalide : %v", err)
+			}
+		})
+	}
+	if redirections.Load() != 0 {
+		t.Fatal("le client deCONZ a suivi la redirection")
+	}
+}
+
+func TestAccuseEvenementiel(t *testing.T) {
+	for _, cas := range []string{"instantané concordant", "rallumage au mauvais niveau", "niveau déjà connu"} {
+		t.Run(cas, func(t *testing.T) {
+			f := faux.Nouveau(cleTest, nil)
+			f.Regler(faux.Reglages{Muet: oui()})
+			putTermine := make(chan struct{})
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				f.ServeHTTP(w, r)
+				if r.Method == http.MethodPut {
+					close(putTermine)
+				}
+			}))
+			a, _ := demarrerSur(t, time.Second, f, ts)
+			commande := commanderEnFond(a, lumiere.ID, modele.Marche, true)
+			recevoir(t, putTermine)
+			f.Regler(faux.Reglages{Muet: non()})
+			switch cas {
+			case "instantané concordant":
+				f.Ajouter("lights", "99", map[string]any{"uniqueid": "00:17:88:01:00:00:00:99-0b"})
+				attendre(t, func() bool { return len(a.HorsInventaire()) == 3 }, "relecture à chaud")
+				if a.Etat(lumiere.ID).Etat[modele.Marche] != true {
+					t.Fatal("l'instantané concordant n'a pas été appliqué")
+				}
+			case "niveau déjà connu":
+				f.Changer("lights", "1", map[string]any{"on": true}, nil)
+				r := recevoir(t, commande)
+				if r.err != nil || r.etat[modele.Marche] != true || r.etat[modele.Niveau] != 40 {
+					t.Fatalf("rallumage au niveau déjà connu : %+v", r)
+				}
+				return
+			case "rallumage au mauvais niveau":
+				f.Changer("lights", "1", map[string]any{"on": true, "bri": 254.0}, nil)
+				attendre(t, func() bool { return a.Etat(lumiere.ID).Etat[modele.Niveau] == 100 }, "événement du niveau erroné")
+			}
+			if r := recevoir(t, commande); !errors.Is(r.err, modele.ErrSansAccuse) {
+				t.Fatalf("confirmation indue : %+v", r)
+			}
+		})
+	}
+}
+
+func TestRelectureNeBloquePasLeFlux(t *testing.T) {
+	for _, initiale := range []bool{true, false} {
+		nom := "à chaud"
+		if initiale {
+			nom = "initiale"
+		}
+		t.Run(nom, func(t *testing.T) {
+			f := faux.Nouveau(cleTest, nil)
+			capture, liberer := make(chan struct{}), make(chan struct{})
+			var bloquer atomic.Bool
+			bloquer.Store(initiale)
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/sensors") && bloquer.Swap(false) {
+					rec := httptest.NewRecorder()
+					f.ServeHTTP(rec, r)
+					close(capture)
+					<-liberer
+					_, _ = w.Write(rec.Body.Bytes())
+					return
+				}
+				f.ServeHTTP(w, r)
+			}))
+			t.Cleanup(ts.Close)
+			f.DefinirPortWebSocket(ts.Listener.Addr().(*net.TCPAddr).Port)
+			a := connecter(t, time.Second, ts.URL)
+			t.Cleanup(func() { ouvrir(liberer) })
+			if !initiale {
+				attendre(t, func() bool { return a.Etat(lumiere.ID).Disponibilite == modele.Disponible }, "connexion")
+				bloquer.Store(true)
+				f.Ajouter("lights", "99", map[string]any{"uniqueid": "00:17:88:01:00:00:00:99-0b"})
+			}
+			recevoir(t, capture)
+			f.Changer("sensors", "1", map[string]any{"temperature": 2300.0, "lastupdated": "2026-12-19T10:01:00"}, nil)
+			if !initiale {
+				attendre(t, func() bool { return a.Etat(climat.ID).Etat[modele.Temperature] == 23.0 }, "mesure pendant la relecture")
+				if _, err := a.Commander(t.Context(), prise.ID, modele.Marche, true); err != nil {
+					t.Fatalf("accusé bloqué par la relecture : %v", err)
+				}
+			}
+			ouvrir(liberer)
+			if !initiale {
+				attendre(t, func() bool { return len(a.HorsInventaire()) == 3 }, "instantané appliqué")
+			}
+			attendre(t, func() bool { return a.Etat(climat.ID).Etat[modele.Temperature] == 23.0 }, "instantané ancien non prioritaire")
+			if !initiale && a.Etat(prise.ID).Etat[modele.Marche] != true {
+				t.Fatal("la relecture a annulé le nouvel état de la prise")
+			}
+		})
+	}
 }
