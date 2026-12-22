@@ -76,15 +76,15 @@ func TestIsolation(t *testing.T) {
 }
 
 // E01-REQ-39 : l'inventaire réel de config/ se charge avec le protocole
-// deconz : 6 pièces, 16 équipements, chacun avec pièce et libellé.
+// deconz : 6 pièces, 17 équipements, chacun avec pièce et libellé.
 func TestInventaireReel(t *testing.T) {
 	config.EnregistrerProtocole(config.Protocole{Nom: Protocole, CleAdresse: CleAdresse, Valider: ValiderAdresse})
 	cfg, err := config.Charger("../../../../config")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(cfg.Pieces) != 6 || len(cfg.Equipements) != 16 {
-		t.Fatalf("6 pièces et 16 équipements attendus : %d, %d", len(cfg.Pieces), len(cfg.Equipements))
+	if len(cfg.Pieces) != 6 || len(cfg.Equipements) != 17 {
+		t.Fatalf("6 pièces et 17 équipements attendus : %d, %d", len(cfg.Pieces), len(cfg.Equipements))
 	}
 	parType := map[string]int{}
 	for _, e := range cfg.Equipements {
@@ -93,7 +93,7 @@ func TestInventaireReel(t *testing.T) {
 		}
 		parType[string(e.Type)]++
 	}
-	if parType["lumiere"] != 5 || parType["lumiere_switch"] != 2 || parType["capteur_climat"] != 5 || parType["capteur_ouverture"] != 4 {
+	if parType["lumiere"] != 5 || parType["lumiere_switch"] != 2 || parType["capteur_climat"] != 5 || parType["capteur_ouverture"] != 4 || parType["bouton"] != 1 {
 		t.Fatalf("répartition %v", parType)
 	}
 }

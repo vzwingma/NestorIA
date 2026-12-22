@@ -221,7 +221,7 @@ func (s *Superviseur) poser(protocole, valeur string, maintenant time.Time) {
 }
 
 func capteur(t modele.Type) bool {
-	return t == modele.CapteurClimat || t == modele.CapteurOuverture
+	return t == modele.CapteurClimat || t == modele.CapteurOuverture || t == modele.Bouton
 }
 
 // appliquer ouvre et résout les alertes d'un contrôle (AD-33).
@@ -260,7 +260,7 @@ func (s *Superviseur) appliquer(protocole string, sante map[string]modele.Sante,
 		case capteur(e.Type):
 			resoudre(alertes.EquipementInjoignable)
 			silence := s.o.Seuils.SilenceClimat
-			if e.Type == modele.CapteurOuverture {
+			if e.Type != modele.CapteurClimat { // contact et bouton : 7 jours (AD-43)
 				silence = s.o.Seuils.SilenceOuverture
 			}
 			if !etat.DerniereEmission.IsZero() && maintenant.Sub(etat.DerniereEmission) > silence {

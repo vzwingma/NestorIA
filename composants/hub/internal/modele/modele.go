@@ -47,6 +47,8 @@ const (
 	Prise            Type = "prise"
 	CapteurClimat    Type = "capteur_climat"
 	CapteurOuverture Type = "capteur_ouverture"
+	// Bouton : sans capacité ni commande, seulement supervisé (AD-43).
+	Bouton Type = "bouton"
 )
 
 // definition d'un type : ses capacités et celles qui se commandent.
@@ -61,10 +63,11 @@ var types = map[Type]definition{
 	Prise:            {[]Capacite{Marche}, []Capacite{Marche}},
 	CapteurClimat:    {[]Capacite{Temperature, Humidite}, nil},
 	CapteurOuverture: {[]Capacite{Ouvert}, nil},
+	Bouton:           {nil, nil},
 }
 
 // TypesConnus liste les types dans un ordre stable (messages d'erreur, documentation).
-var TypesConnus = []Type{Lumiere, LumiereSwitch, Prise, CapteurClimat, CapteurOuverture}
+var TypesConnus = []Type{Lumiere, LumiereSwitch, Prise, CapteurClimat, CapteurOuverture, Bouton}
 
 // CapacitesDe renvoie les capacités d'un type, ou une erreur si le type est inconnu.
 func CapacitesDe(t Type) ([]Capacite, error) {
@@ -72,7 +75,7 @@ func CapacitesDe(t Type) ([]Capacite, error) {
 	if !ok {
 		return nil, fmt.Errorf("type d'équipement inconnu %q (attendu : %v)", t, TypesConnus)
 	}
-	return append([]Capacite(nil), d.capacites...), nil
+	return append([]Capacite{}, d.capacites...), nil
 }
 
 // Disponibilite d'un équipement.

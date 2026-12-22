@@ -26,6 +26,7 @@ Le hub reprend Zigbee_health et Zigbee_map : il signale sous 1 h un équipement 
 - **E01-REQ-26 (OKR-5) — Lumière hors réseau :** IF une lumière non murale reste hors réseau plus de 24 h, THEN le hub shall ouvrir une alerte.
 - **E01-REQ-27 (OKR-5) — Pile faible :** IF la pile d'un équipement passe sous 20 %, THEN le hub shall ouvrir une alerte, résolue à 25 % ou plus.
 - **E01-REQ-28 (OKR-5) — Lien faible :** IF le meilleur lien d'un équipement dans le maillage passe sous un LQI de 100, THEN le hub shall ouvrir une alerte.
+- **E01-REQ-03, 25 à 28, 41 — Bouton :** Le hub shall superviser l'interrupteur de la veilleuse bébé (type `bouton`, sans commande) : pile, lien, silence de 7 jours et présence sur la carte (AD-43).
 - **E01-REQ-43 — Lumière murale :** WHILE une lumière déclarée murale est hors réseau, le hub shall l'afficher coupée au mur sans ouvrir d'alerte.
 - **E01-REQ-37 — deCONZ muet :** IF l'API de deCONZ ne répond plus, THEN le hub shall ouvrir une alerte.
 - **E01-REQ-41 — Carte par pièce :** Le hub shall publier, par pièce, chaque équipement Zigbee avec sa disponibilité, sa pile, sa dernière émission et son meilleur lien.
@@ -80,4 +81,5 @@ Verify: une panne provoquée de chaque type ouvre une alerte en moins de 1 h pui
 - Open question: 2026-12-20 — la vivacité du hub (sonde de santé compatible INV-3) n'est couverte par aucune exigence ; décision reportée à E05 (Notes de l'epic). L'horloge au démarrage reste couverte par E01-REQ-54 (story 3).
 - Decision: 2026-12-22 (VinZ & Caro ; REPLAN Sofia) — conception validée (AD-32 à AD-42) : sauvegarde WebDAV, NAS allumé en permanence, seuils du Pi 90 % mémoire, 90 % processeur, 75 °C, 85 % disque, tous les seuils dans `config/supervision.yaml`.
 - Decision: le NAS se sauvegarde une fois par mois entre 5 h et 9 h (heure de Paris) ; la sauvegarde du hub part à 01:00 UTC, avant ce créneau été comme hiver.
+- Decision: 2026-12-22 (VinZ & Caro) — le bouton de la veilleuse rejoint l'inventaire, supervisé seulement (AD-43) ; ses appuis restent gérés par deCONZ jusqu'à E04.
 - Risque élevé : en plus des critères, comparer la mémoire libre du Pi avant et après l'installation du hub.

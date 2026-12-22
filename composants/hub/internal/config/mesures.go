@@ -19,7 +19,7 @@ type fichierMesures struct {
 }
 
 // Clés de mesure technique admises (AD-30) ; « nas » arrivera avec la story 4.
-var clesMesures = map[string]bool{modele.MesurePlayer: true}
+var clesMesures = map[string]bool{modele.MesurePlayer: true, modele.MesureNas: true}
 
 // chargerMesures lit mesures.yaml, obligatoire ; la liste peut être vide.
 func chargerMesures(dir string, cfg *Config, h hash.Hash) error {
@@ -38,7 +38,7 @@ func chargerMesures(dir string, cfg *Config, h hash.Hash) error {
 			return &Erreur{chemin, ligne(lignes, i), fmt.Errorf("mesure n°%d : "+format, append([]any{i + 1}, a...)...)}
 		}
 		if !clesMesures[m.Cle] {
-			return ko("cle %q inconnue (attendu : %s)", m.Cle, modele.MesurePlayer)
+			return ko("cle %q inconnue (attendu : %s ou %s)", m.Cle, modele.MesurePlayer, modele.MesureNas)
 		}
 		if cles[m.Cle] {
 			return ko("cle %q déjà déclarée", m.Cle)

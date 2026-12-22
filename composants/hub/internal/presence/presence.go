@@ -25,8 +25,9 @@ const (
 	Periode         = 10 * time.Second
 	SilenceMax      = 30 * time.Second
 	periodeVersion  = 24 * time.Hour
-	relevesDepart   = 2 // relevés complets sans téléphone avant « absents »
-	relevesInternet = 2 // relevés sans connexion avant l'alerte
+	relevesDepart   = 2               // relevés complets sans téléphone avant « absents »
+	relevesInternet = 2               // relevés sans connexion avant l'alerte
+	delaiNas        = 5 * time.Minute // NAS injoignable avant l'alerte (AD-36)
 )
 
 // Valeurs du statut de présence et des mesures.
@@ -105,6 +106,10 @@ func Nouveau(o Options) *Moniteur {
 			}
 		}
 	})
+	// NAS retiré de mesures.yaml : son alerte n'a plus de cible (AD-33).
+	if !slices.ContainsFunc(o.Mesures, func(d modele.MesureDeclaree) bool { return d.Cle == modele.MesureNas }) {
+		o.Alertes.Resoudre(alertes.NasInjoignable, cibleNas)
+	}
 	if m.presence.Valeur == "" || len(o.Telephones) == 0 {
 		m.presence = etats.Valeur{Valeur: Inconnue}
 	}
@@ -163,7 +168,10 @@ func majeure(v string) int {
 	return n
 }
 
-var cibleFreebox = &alertes.Cible{Genre: alertes.GenreMesure, ID: modele.MesureFreebox}
+var (
+	cibleFreebox = &alertes.Cible{Genre: alertes.GenreMesure, ID: modele.MesureFreebox}
+	cibleNas     = &alertes.Cible{Genre: alertes.GenreMesure, ID: modele.MesureNas}
+)
 
 // Appliquer met à jour l'état publié à partir d'un relevé ou de son échec.
 // Elle n'est appelée que par Surveiller (et les tests).
@@ -208,6 +216,7 @@ func (m *Moniteur) Appliquer(r freebox.Releve, err error, maintenant time.Time) 
 		}
 		change = m.presenter(r, maintenant) || change
 		m.suivre(r, poser)
+		actions = append(actions, m.surveillerNas(maintenant)...)
 	default:
 		// Un relevé incomplet ne compte ni pour le départ ni pour la coupure.
 		m.absences, m.coupures = 0, 0
@@ -302,6 +311,24 @@ func (m *Moniteur) suivre(r freebox.Releve, poser func(cle, valeur string)) {
 			poser(d.Cle, Injoignable)
 		}
 	}
+}
+
+// surveillerNas ouvre ou résout l'alerte du NAS après un relevé complet : sans
+// Freebox, il garde son dernier état et aucune alerte ne change (AD-36).
+// Appelé sous m.mu.
+func (m *Moniteur) surveillerNas(maintenant time.Time) []func() {
+	v, suivi := m.mesures[modele.MesureNas]
+	switch {
+	case !suivi:
+		return nil
+	case v.Valeur == Normale:
+		return []func(){func() { m.o.Alertes.Resoudre(alertes.NasInjoignable, cibleNas) }}
+	case maintenant.Sub(v.Depuis) >= delaiNas:
+		return []func(){func() {
+			m.o.Alertes.Ouvrir(alertes.NasInjoignable, cibleNas, "Le NAS ne répond plus depuis 5 minutes.")
+		}}
+	}
+	return nil
 }
 
 func instant(t time.Time) *time.Time {

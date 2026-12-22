@@ -49,6 +49,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/etats"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/machine"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/phases"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/pilotage"
@@ -221,7 +222,12 @@ func demarrer() (func(), error) {
 		})
 		superviseur, arretSup := demarrerSupervision(cfg, pilote, registre, log)
 		arrets = append(arrets, arretSup)
-		srv := &api.Serveur{Phases: calendrier, Supervision: superviseur, Maison: maison, Alertes: registre, Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
+		releveur := machine.Nouveau(machine.Options{
+			Racine: "../machine/testdata", Seuils: cfg.Supervision.RaspberryPi, Alertes: registre, Log: log,
+			Disque: func(string) (int, error) { return 40, nil },
+		})
+		releveur.Relever(time.Now().UTC())
+		srv := &api.Serveur{Machine: releveur, Phases: calendrier, Supervision: superviseur, Maison: maison, Alertes: registre, Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
 		ts := httptest.NewServer(srv.Handler())
 		arrets = append(arrets, ts.Close)
 		baseURL = ts.URL

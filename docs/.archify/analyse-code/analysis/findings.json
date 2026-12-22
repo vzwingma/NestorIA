@@ -2,14 +2,14 @@
   "schema_version": 1,
   "repository": {
     "revision": null,
-    "baseRevision": "0a11ef362e51e68cc500efe51e9479caa0581a4a",
+    "baseRevision": "ff2c56c3bf1506e40145a22d02d2da4d9357efbc",
     "sourceKind": "working-tree",
     "root": "composants/hub",
-    "url": "https://github.com/vzwingma/NestorIA.git",
+    "url": "https://github.com/vzwingma/nestoria",
     "language": "go",
-    "adapter": "go-parser@1.26.12",
+    "adapter": "go-parser@1.27.5",
     "adapterRevision": 7,
-    "snapshotId": "677fb32c28497a269b585babcba626855b9c33f90b07bd089f109192364c76c1"
+    "snapshotId": "3b3c2a00a5ce98a2498754e835d1d97fc353b8df7bd3bb9e5a3e97491c7d9fc5"
   },
   "rules": [
     "coupling/import-cycle",
@@ -22,7 +22,7 @@
   "summary": {
     "errors": 0,
     "warnings": 0,
-    "info": 8,
+    "info": 18,
     "suppressed": 0
   },
   "analysis": {
@@ -31,7 +31,7 @@
       "version": "0.1.0-dev.1"
     },
     "language": "go",
-    "adapter": "go-parser@1.26.12",
+    "adapter": "go-parser@1.27.5",
     "adapterRevision": 7,
     "configDigest": "6352ac7c60ad60d648d6bc7c05bf1960a6db7ad20370d972b422f9e8c9d446a2",
     "ruleVersions": {
@@ -43,7 +43,7 @@
       "coupling/internal-leak": 1
     },
     "goBuildScope": {
-      "goos": "windows",
+      "goos": "linux",
       "goarch": "amd64",
       "cgo": false,
       "tests": true,
@@ -68,6 +68,7 @@
         "go1.24",
         "go1.25",
         "go1.26",
+        "go1.27",
         "go1.3",
         "go1.4",
         "go1.5",
@@ -80,13 +81,15 @@
         "amd64.v1",
         "goexperiment.dwarf5",
         "goexperiment.greenteagc",
+        "goexperiment.jsonv2",
         "goexperiment.randomizedheapbase64",
         "goexperiment.regabiargs",
-        "goexperiment.regabiwrappers"
+        "goexperiment.regabiwrappers",
+        "goexperiment.sizespecializedmalloc"
       ]
     },
     "coverage": {
-      "files": 18,
+      "files": 49,
       "excludedRoles": [
         "generated",
         "test"
@@ -101,12 +104,212 @@
       "dimension": "complexity",
       "severity": "info",
       "confidence": 1,
-      "message": "lancer in cmd/nestor-ia-hub/main.go has cyclomatic complexity 17 (57 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "message": "lancer in cmd/nestor-ia-hub/main.go has cyclomatic complexity 22 (73 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
       "subject": {
         "file": "cmd/nestor-ia-hub/main.go",
         "function": "lancer",
-        "line": 123,
-        "endLine": 179
+        "line": 135,
+        "endLine": 207
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 22,
+        "nesting": 2,
+        "deepestLine": 142,
+        "length": 73
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cmd/nestor-ia-hub/main.go"
+        ],
+        "lines": [
+          135,
+          207
+        ],
+        "sha256": "7c1d53dcee50253f23cff52281f32781128f925a0e701037d9b26c0c6023b77f"
+      }
+    },
+    {
+      "id": "COMP-08be0d28bbac",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "Charger in internal/config/config.go has cyclomatic complexity 23 (95 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/config/config.go",
+        "function": "Charger",
+        "line": 134,
+        "endLine": 228
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 23,
+        "nesting": 2,
+        "deepestLine": 151,
+        "length": 95
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/config/config.go"
+        ],
+        "lines": [
+          134,
+          228
+        ],
+        "sha256": "fd613c6e5c1850401e7e373df9173b0f877e1821215bf3689c99871d5de9ef50"
+      }
+    },
+    {
+      "id": "COMP-add32c525223",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "chargerGroupes in internal/config/groupes.go has cyclomatic complexity 21 (109 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/config/groupes.go",
+        "function": "chargerGroupes",
+        "line": 27,
+        "endLine": 135
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 21,
+        "nesting": 4,
+        "deepestLine": 69,
+        "length": 109
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/config/groupes.go"
+        ],
+        "lines": [
+          27,
+          135
+        ],
+        "sha256": "9f9eec8719c3a2f60cace8551742b4434211cd23a939610581f4d64f9a8cd0cb"
+      }
+    },
+    {
+      "id": "COMP-a76fc1b0557b",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "lirePhase in internal/config/phases.go has cyclomatic complexity 18 (51 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/config/phases.go",
+        "function": "lirePhase",
+        "line": 103,
+        "endLine": 153
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 18,
+        "nesting": 2,
+        "deepestLine": 135,
+        "length": 51
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/config/phases.go"
+        ],
+        "lines": [
+          103,
+          153
+        ],
+        "sha256": "db5c599110a801fb49e38757cdba29ad1c407fb809e2665e307fd93c2e8c4e2f"
+      }
+    },
+    {
+      "id": "COMP-3673ec99ae0a",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*Adaptateur.Commander in internal/deconz/deconz.go has cyclomatic complexity 17 (60 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/deconz/deconz.go",
+        "function": "*Adaptateur.Commander",
+        "line": 701,
+        "endLine": 760
       },
       "evidence": {
         "threshold": {
@@ -125,8 +328,8 @@
         },
         "complexity": 17,
         "nesting": 2,
-        "deepestLine": 130,
-        "length": 57
+        "deepestLine": 740,
+        "length": 60
       },
       "supportedFixes": [
         "start at the deepest nested block: extract it into a named helper with its own tests",
@@ -136,27 +339,27 @@
       ],
       "evidenceDigest": {
         "files": [
-          "cmd/nestor-ia-hub/main.go"
+          "internal/deconz/deconz.go"
         ],
         "lines": [
-          123,
-          179
+          701,
+          760
         ],
-        "sha256": "3d3c30d5a0317fa172cf06a73271a56503734ad8814fdfd4c06437ff8cee29b1"
+        "sha256": "c6af0d066f25c6ccbe466151b633e7f618b026c00d79ee5cfb7b5ed4ad9d2a62"
       }
     },
     {
-      "id": "COMP-08be0d28bbac",
+      "id": "COMP-a5e25539c83a",
       "code": "complexity/function",
       "dimension": "complexity",
       "severity": "info",
       "confidence": 1,
-      "message": "Charger in internal/config/config.go has cyclomatic complexity 19 (83 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "message": "*Adaptateur.relire in internal/deconz/deconz.go has cyclomatic complexity 22 (84 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
       "subject": {
-        "file": "internal/config/config.go",
-        "function": "Charger",
-        "line": 127,
-        "endLine": 209
+        "file": "internal/deconz/deconz.go",
+        "function": "*Adaptateur.relire",
+        "line": 364,
+        "endLine": 447
       },
       "evidence": {
         "threshold": {
@@ -173,10 +376,10 @@
             "nesting": 6
           }
         },
-        "complexity": 19,
-        "nesting": 2,
-        "deepestLine": 144,
-        "length": 83
+        "complexity": 22,
+        "nesting": 4,
+        "deepestLine": 402,
+        "length": 84
       },
       "supportedFixes": [
         "start at the deepest nested block: extract it into a named helper with its own tests",
@@ -186,27 +389,77 @@
       ],
       "evidenceDigest": {
         "files": [
-          "internal/config/config.go"
+          "internal/deconz/deconz.go"
         ],
         "lines": [
-          127,
-          209
+          364,
+          447
         ],
-        "sha256": "59ffe1b7d833c6447187088b722fab6d8868b198cb8a405680c97c6d7e357e49"
+        "sha256": "dbab9d9420eae4cb992e732f21682dc22bdf4470e780daeeda10c704d8e52435"
       }
     },
     {
-      "id": "COMP-3673ec99ae0a",
+      "id": "COMP-96a308d1135f",
       "code": "complexity/function",
       "dimension": "complexity",
       "severity": "info",
       "confidence": 1,
-      "message": "*Adaptateur.Commander in internal/deconz/deconz.go has cyclomatic complexity 16 (67 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "message": "*Faux.controler in internal/deconz/faux/faux.go has cyclomatic complexity 20 (52 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
       "subject": {
-        "file": "internal/deconz/deconz.go",
-        "function": "*Adaptateur.Commander",
-        "line": 460,
-        "endLine": 526
+        "file": "internal/deconz/faux/faux.go",
+        "function": "*Faux.controler",
+        "line": 411,
+        "endLine": 462
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 20,
+        "nesting": 2,
+        "deepestLine": 421,
+        "length": 52
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/deconz/faux/faux.go"
+        ],
+        "lines": [
+          411,
+          462
+        ],
+        "sha256": "4ae0eaabeacc1a259f60960b0830d6f4153842ac2e44367c1e8fc3d95964aeaa"
+      }
+    },
+    {
+      "id": "COMP-247451c89541",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*Faux.servirAPI in internal/deconz/faux/faux.go has cyclomatic complexity 16 (48 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/deconz/faux/faux.go",
+        "function": "*Faux.servirAPI",
+        "line": 224,
+        "endLine": 271
       },
       "evidence": {
         "threshold": {
@@ -224,9 +477,9 @@
           }
         },
         "complexity": 16,
-        "nesting": 2,
-        "deepestLine": 494,
-        "length": 67
+        "nesting": 1,
+        "deepestLine": 228,
+        "length": 48
       },
       "supportedFixes": [
         "start at the deepest nested block: extract it into a named helper with its own tests",
@@ -236,27 +489,27 @@
       ],
       "evidenceDigest": {
         "files": [
-          "internal/deconz/deconz.go"
+          "internal/deconz/faux/faux.go"
         ],
         "lines": [
-          460,
-          526
+          224,
+          271
         ],
-        "sha256": "c5047aab549dfe69e0760630d357a4dcff912b1bc2c928a4590c5375ed247b05"
+        "sha256": "851b26246381c5342e001e094c12c5dcdc2a9d62d63f635da4f8d386f91a5887"
       }
     },
     {
-      "id": "COMP-a5e25539c83a",
+      "id": "COMP-9b92616979da",
       "code": "complexity/function",
       "dimension": "complexity",
       "severity": "info",
       "confidence": 1,
-      "message": "*Adaptateur.relire in internal/deconz/deconz.go has cyclomatic complexity 16 (65 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "message": "*Adaptateur.Sante in internal/deconz/sante.go has cyclomatic complexity 16 (43 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
       "subject": {
-        "file": "internal/deconz/deconz.go",
-        "function": "*Adaptateur.relire",
-        "line": 248,
-        "endLine": 312
+        "file": "internal/deconz/sante.go",
+        "function": "*Adaptateur.Sante",
+        "line": 25,
+        "endLine": 67
       },
       "evidence": {
         "threshold": {
@@ -275,8 +528,8 @@
         },
         "complexity": 16,
         "nesting": 4,
-        "deepestLine": 281,
-        "length": 65
+        "deepestLine": 50,
+        "length": 43
       },
       "supportedFixes": [
         "start at the deepest nested block: extract it into a named helper with its own tests",
@@ -286,13 +539,13 @@
       ],
       "evidenceDigest": {
         "files": [
-          "internal/deconz/deconz.go"
+          "internal/deconz/sante.go"
         ],
         "lines": [
-          248,
-          312
+          25,
+          67
         ],
-        "sha256": "9ba50ff281ec1e2c7cb51e04c40fefb9f1497791025e56f9b83b8cb16aa270ef"
+        "sha256": "ec8fa50a69cb3ffb19dd48917393549eac36ad8e39c77e289f6f810d0ca9f414"
       }
     },
     {
@@ -346,12 +599,112 @@
       }
     },
     {
+      "id": "COMP-8ddb618cb6d1",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*Superviseur.Carte in internal/supervision/supervision.go has cyclomatic complexity 16 (50 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/supervision/supervision.go",
+        "function": "*Superviseur.Carte",
+        "line": 408,
+        "endLine": 457
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 16,
+        "nesting": 4,
+        "deepestLine": 437,
+        "length": 50
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/supervision/supervision.go"
+        ],
+        "lines": [
+          408,
+          457
+        ],
+        "sha256": "de3650d52157baf09ab29befd3faf4c939cf915a04d952e43895d730f48c8297"
+      }
+    },
+    {
+      "id": "COMP-70c63e9c9f02",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*Superviseur.appliquer in internal/supervision/supervision.go has cyclomatic complexity 20 (58 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/supervision/supervision.go",
+        "function": "*Superviseur.appliquer",
+        "line": 228,
+        "endLine": 285
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 20,
+        "nesting": 3,
+        "deepestLine": 242,
+        "length": 58
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/supervision/supervision.go"
+        ],
+        "lines": [
+          228,
+          285
+        ],
+        "sha256": "2aae22b729be44812cae1ad54cfbf7c986f6deb7a2d4bad3c65fc3a061323c66"
+      }
+    },
+    {
       "id": "COUP-6c416f363712",
       "code": "coupling/concentration",
       "dimension": "coupling",
       "severity": "info",
       "confidence": 1,
-      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/modele: 8 of the other 11 modules depend on it directly or through other modules (73%). It depends on no other module, the usual shape of a shared kernel: keep it small and stable.",
+      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/modele: 12 of the other 20 modules depend on it directly or through other modules (60%). It depends on no other module, the usual shape of a shared kernel: keep it small and stable.",
       "subject": {
         "module": "github-com-vzwingma-nestoria-composants-hub-internal-modele"
       },
@@ -360,19 +713,23 @@
           "reach"
         ],
         "reach": {
-          "dependents": 8,
-          "direct": 7,
+          "dependents": 12,
+          "direct": 11,
           "dependencies": 0,
-          "modules": 11,
-          "share": 0.73,
+          "modules": 20,
+          "share": 0.6,
           "sample": [
             "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
             "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim",
             "github-com-vzwingma-nestoria-composants-hub-internal-api",
             "github-com-vzwingma-nestoria-composants-hub-internal-config",
             "github-com-vzwingma-nestoria-composants-hub-internal-deconz",
+            "github-com-vzwingma-nestoria-composants-hub-internal-etats",
+            "github-com-vzwingma-nestoria-composants-hub-internal-phases",
             "github-com-vzwingma-nestoria-composants-hub-internal-pilotage",
+            "github-com-vzwingma-nestoria-composants-hub-internal-presence",
             "github-com-vzwingma-nestoria-composants-hub-internal-simulateur",
+            "github-com-vzwingma-nestoria-composants-hub-internal-supervision",
             "github-com-vzwingma-nestoria-composants-hub-internal-z2m"
           ]
         },
@@ -389,11 +746,251 @@
       ],
       "evidenceDigest": {
         "files": [
+          "internal/modele/calendrier.go",
+          "internal/modele/groupe.go",
+          "internal/modele/mesure.go",
           "internal/modele/modele.go",
           "internal/modele/pilotage.go",
+          "internal/modele/statut.go",
+          "internal/modele/supervision.go",
           "internal/modele/valeur.go"
         ],
-        "sha256": "39dd2cd1d1f681dd6aa2c8928b1363c172fb702708966d733bd2cbb6af075598"
+        "sha256": "ad59e27f057b65b31a05d2c3db3c360e0499985c05995eaa87bd31fb41056de5"
+      }
+    },
+    {
+      "id": "COUP-35ed8ce635c8",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/api has no entry file: 1 module imports 5 of its 5 files directly (5 imports).",
+      "subject": {
+        "module": "github-com-vzwingma-nestoria-composants-hub-internal-api"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/api/api.go",
+          "internal/api/groupes.go",
+          "internal/api/phases.go",
+          "internal/api/supervision.go",
+          "internal/api/surveillance.go"
+        ],
+        "moduleFiles": 5,
+        "consumers": [
+          "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub"
+        ],
+        "viaEntry": 0,
+        "totalImports": 5,
+        "files": [
+          "cmd/nestor-ia-hub/main.go"
+        ],
+        "imports": [
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 35,
+            "to": "internal/api/api.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 35,
+            "to": "internal/api/groupes.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 35,
+            "to": "internal/api/phases.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 35,
+            "to": "internal/api/supervision.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 35,
+            "to": "internal/api/surveillance.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/vzwingma/NestorIA/composants/hub/internal/api that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cmd/nestor-ia-hub/main.go",
+          "internal/api/api.go",
+          "internal/api/groupes.go",
+          "internal/api/phases.go",
+          "internal/api/supervision.go",
+          "internal/api/surveillance.go"
+        ],
+        "sha256": "cf866938ec4541f46d0d1a41559cb498b33b91e2934692969562d14d89fdb0a8"
+      }
+    },
+    {
+      "id": "COUP-64382ab9e177",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/config has no entry file: 3 modules import 5 of its 5 files directly (20 imports).",
+      "subject": {
+        "module": "github-com-vzwingma-nestoria-composants-hub-internal-config"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/config/config.go",
+          "internal/config/groupes.go",
+          "internal/config/mesures.go",
+          "internal/config/phases.go",
+          "internal/config/supervision.go"
+        ],
+        "moduleFiles": 5,
+        "consumers": [
+          "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+          "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim",
+          "github-com-vzwingma-nestoria-composants-hub-internal-api"
+        ],
+        "viaEntry": 0,
+        "totalImports": 20,
+        "files": [
+          "cmd/nestor-ia-hub/main.go",
+          "cmd/nestor-ia-hub/surveillance.go",
+          "cmd/nestor-ia-sim/main.go",
+          "internal/api/api.go"
+        ],
+        "imports": [
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 36,
+            "to": "internal/config/config.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 36,
+            "to": "internal/config/groupes.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 36,
+            "to": "internal/config/mesures.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 36,
+            "to": "internal/config/phases.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 36,
+            "to": "internal/config/supervision.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 21,
+            "to": "internal/config/config.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 21,
+            "to": "internal/config/groupes.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 21,
+            "to": "internal/config/mesures.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 21,
+            "to": "internal/config/phases.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 21,
+            "to": "internal/config/supervision.go"
+          },
+          {
+            "file": "cmd/nestor-ia-sim/main.go",
+            "line": 30,
+            "to": "internal/config/config.go"
+          },
+          {
+            "file": "cmd/nestor-ia-sim/main.go",
+            "line": 30,
+            "to": "internal/config/groupes.go"
+          },
+          {
+            "file": "cmd/nestor-ia-sim/main.go",
+            "line": 30,
+            "to": "internal/config/mesures.go"
+          },
+          {
+            "file": "cmd/nestor-ia-sim/main.go",
+            "line": 30,
+            "to": "internal/config/phases.go"
+          },
+          {
+            "file": "cmd/nestor-ia-sim/main.go",
+            "line": 30,
+            "to": "internal/config/supervision.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 22,
+            "to": "internal/config/config.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 22,
+            "to": "internal/config/groupes.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 22,
+            "to": "internal/config/mesures.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 22,
+            "to": "internal/config/phases.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 22,
+            "to": "internal/config/supervision.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/vzwingma/NestorIA/composants/hub/internal/config that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cmd/nestor-ia-hub/main.go",
+          "cmd/nestor-ia-hub/surveillance.go",
+          "cmd/nestor-ia-sim/main.go",
+          "internal/api/api.go",
+          "internal/config/config.go",
+          "internal/config/groupes.go",
+          "internal/config/mesures.go",
+          "internal/config/phases.go",
+          "internal/config/supervision.go"
+        ],
+        "sha256": "d826e6defb3cb4110e898f4ede2b7083a27111e8744f761691daf13efa970e4b"
       }
     },
     {
@@ -402,7 +999,7 @@
       "dimension": "coupling",
       "severity": "info",
       "confidence": 1,
-      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/deconz has no entry file: 2 modules import 3 of its 3 files directly (6 imports).",
+      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/deconz has no entry file: 2 modules import 4 of its 4 files directly (8 imports).",
       "subject": {
         "module": "github-com-vzwingma-nestoria-composants-hub-internal-deconz"
       },
@@ -412,15 +1009,16 @@
         "internalFiles": [
           "internal/deconz/client.go",
           "internal/deconz/conversion.go",
-          "internal/deconz/deconz.go"
+          "internal/deconz/deconz.go",
+          "internal/deconz/sante.go"
         ],
-        "moduleFiles": 3,
+        "moduleFiles": 4,
         "consumers": [
           "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
           "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim"
         ],
         "viaEntry": 0,
-        "totalImports": 6,
+        "totalImports": 8,
         "files": [
           "cmd/nestor-ia-hub/main.go",
           "cmd/nestor-ia-sim/main.go"
@@ -428,33 +1026,43 @@
         "imports": [
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 33,
+            "line": 37,
             "to": "internal/deconz/client.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 33,
+            "line": 37,
             "to": "internal/deconz/conversion.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 33,
+            "line": 37,
             "to": "internal/deconz/deconz.go"
           },
           {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 37,
+            "to": "internal/deconz/sante.go"
+          },
+          {
             "file": "cmd/nestor-ia-sim/main.go",
-            "line": 28,
+            "line": 31,
             "to": "internal/deconz/client.go"
           },
           {
             "file": "cmd/nestor-ia-sim/main.go",
-            "line": 28,
+            "line": 31,
             "to": "internal/deconz/conversion.go"
           },
           {
             "file": "cmd/nestor-ia-sim/main.go",
-            "line": 28,
+            "line": 31,
             "to": "internal/deconz/deconz.go"
+          },
+          {
+            "file": "cmd/nestor-ia-sim/main.go",
+            "line": 31,
+            "to": "internal/deconz/sante.go"
           }
         ],
         "threshold": {
@@ -471,9 +1079,10 @@
           "cmd/nestor-ia-sim/main.go",
           "internal/deconz/client.go",
           "internal/deconz/conversion.go",
-          "internal/deconz/deconz.go"
+          "internal/deconz/deconz.go",
+          "internal/deconz/sante.go"
         ],
-        "sha256": "cfdcfcf3ca7f2a0bc64c1a3bbc99b43c055d58f91defe2bd7a415c7f1f7caf8b"
+        "sha256": "f913cf8f7f6af9049e04d1cb0fb4106af098427afd482548428bf435b33e73f9"
       }
     },
     {
@@ -482,7 +1091,7 @@
       "dimension": "coupling",
       "severity": "info",
       "confidence": 1,
-      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/modele has no entry file: 7 modules import 3 of its 3 files directly (24 imports).",
+      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/modele has no entry file: 11 modules import 8 of its 8 files directly (160 imports).",
       "subject": {
         "module": "github-com-vzwingma-nestoria-composants-hub-internal-modele"
       },
@@ -490,62 +1099,228 @@
         "entries": [],
         "entrySource": "none",
         "internalFiles": [
+          "internal/modele/calendrier.go",
+          "internal/modele/groupe.go",
+          "internal/modele/mesure.go",
           "internal/modele/modele.go",
           "internal/modele/pilotage.go",
+          "internal/modele/statut.go",
+          "internal/modele/supervision.go",
           "internal/modele/valeur.go"
         ],
-        "moduleFiles": 3,
+        "moduleFiles": 8,
         "consumers": [
           "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
           "github-com-vzwingma-nestoria-composants-hub-internal-api",
           "github-com-vzwingma-nestoria-composants-hub-internal-config",
           "github-com-vzwingma-nestoria-composants-hub-internal-deconz",
+          "github-com-vzwingma-nestoria-composants-hub-internal-etats",
+          "github-com-vzwingma-nestoria-composants-hub-internal-phases",
           "github-com-vzwingma-nestoria-composants-hub-internal-pilotage",
+          "github-com-vzwingma-nestoria-composants-hub-internal-presence",
           "github-com-vzwingma-nestoria-composants-hub-internal-simulateur",
+          "github-com-vzwingma-nestoria-composants-hub-internal-supervision",
           "github-com-vzwingma-nestoria-composants-hub-internal-z2m"
         ],
         "viaEntry": 0,
-        "totalImports": 24,
+        "totalImports": 160,
         "files": [
           "cmd/nestor-ia-hub/main.go",
+          "cmd/nestor-ia-hub/surveillance.go",
           "internal/api/api.go",
+          "internal/api/groupes.go",
           "internal/config/config.go",
+          "internal/config/groupes.go",
+          "internal/config/mesures.go",
+          "internal/config/phases.go",
           "internal/deconz/conversion.go",
           "internal/deconz/deconz.go",
+          "internal/deconz/sante.go",
+          "internal/etats/etats.go",
+          "internal/phases/calcul.go",
+          "internal/phases/moteur.go",
+          "internal/pilotage/groupe.go",
           "internal/pilotage/multi.go",
+          "internal/presence/presence.go",
           "internal/simulateur/simulateur.go",
+          "internal/supervision/supervision.go",
           "internal/z2m/z2m.go"
         ],
         "imports": [
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 36,
+            "line": 42,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 42,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 42,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 42,
             "to": "internal/modele/modele.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 36,
+            "line": 42,
             "to": "internal/modele/pilotage.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 36,
+            "line": 42,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 42,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 42,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 25,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 25,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 25,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 25,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 25,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 25,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 25,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 25,
             "to": "internal/modele/valeur.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 24,
+            "line": 25,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 25,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 25,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 25,
             "to": "internal/modele/modele.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 24,
+            "line": 25,
             "to": "internal/modele/pilotage.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 24,
+            "line": 25,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 25,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 25,
             "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/api/groupes.go",
+            "line": 12,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/api/groupes.go",
+            "line": 12,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/api/groupes.go",
+            "line": 12,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/api/groupes.go",
+            "line": 12,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/api/groupes.go",
+            "line": 12,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/api/groupes.go",
+            "line": 12,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/api/groupes.go",
+            "line": 12,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/api/groupes.go",
+            "line": 12,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/config/config.go",
+            "line": 24,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/config/config.go",
+            "line": 24,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/config/config.go",
+            "line": 24,
+            "to": "internal/modele/mesure.go"
           },
           {
             "file": "internal/config/config.go",
@@ -560,7 +1335,152 @@
           {
             "file": "internal/config/config.go",
             "line": 24,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/config/config.go",
+            "line": 24,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/config/config.go",
+            "line": 24,
             "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/config/groupes.go",
+            "line": 10,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/config/groupes.go",
+            "line": 10,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/config/groupes.go",
+            "line": 10,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/config/groupes.go",
+            "line": 10,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/config/groupes.go",
+            "line": 10,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/config/groupes.go",
+            "line": 10,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/config/groupes.go",
+            "line": 10,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/config/groupes.go",
+            "line": 10,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/config/mesures.go",
+            "line": 10,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/config/mesures.go",
+            "line": 10,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/config/mesures.go",
+            "line": 10,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/config/mesures.go",
+            "line": 10,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/config/mesures.go",
+            "line": 10,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/config/mesures.go",
+            "line": 10,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/config/mesures.go",
+            "line": 10,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/config/mesures.go",
+            "line": 10,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/config/phases.go",
+            "line": 16,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/config/phases.go",
+            "line": 16,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/config/phases.go",
+            "line": 16,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/config/phases.go",
+            "line": 16,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/config/phases.go",
+            "line": 16,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/config/phases.go",
+            "line": 16,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/config/phases.go",
+            "line": 16,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/config/phases.go",
+            "line": 16,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/deconz/conversion.go",
+            "line": 10,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/deconz/conversion.go",
+            "line": 10,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/deconz/conversion.go",
+            "line": 10,
+            "to": "internal/modele/mesure.go"
           },
           {
             "file": "internal/deconz/conversion.go",
@@ -575,22 +1495,272 @@
           {
             "file": "internal/deconz/conversion.go",
             "line": 10,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/deconz/conversion.go",
+            "line": 10,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/deconz/conversion.go",
+            "line": 10,
             "to": "internal/modele/valeur.go"
           },
           {
             "file": "internal/deconz/deconz.go",
-            "line": 28,
+            "line": 30,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/deconz/deconz.go",
+            "line": 30,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/deconz/deconz.go",
+            "line": 30,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/deconz/deconz.go",
+            "line": 30,
             "to": "internal/modele/modele.go"
           },
           {
             "file": "internal/deconz/deconz.go",
-            "line": 28,
+            "line": 30,
             "to": "internal/modele/pilotage.go"
           },
           {
             "file": "internal/deconz/deconz.go",
-            "line": 28,
+            "line": 30,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/deconz/deconz.go",
+            "line": 30,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/deconz/deconz.go",
+            "line": 30,
             "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/deconz/sante.go",
+            "line": 13,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/deconz/sante.go",
+            "line": 13,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/deconz/sante.go",
+            "line": 13,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/deconz/sante.go",
+            "line": 13,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/deconz/sante.go",
+            "line": 13,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/deconz/sante.go",
+            "line": 13,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/deconz/sante.go",
+            "line": 13,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/deconz/sante.go",
+            "line": 13,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/etats/etats.go",
+            "line": 16,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/etats/etats.go",
+            "line": 16,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/etats/etats.go",
+            "line": 16,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/etats/etats.go",
+            "line": 16,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/etats/etats.go",
+            "line": 16,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/etats/etats.go",
+            "line": 16,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/etats/etats.go",
+            "line": 16,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/etats/etats.go",
+            "line": 16,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/phases/calcul.go",
+            "line": 9,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/phases/calcul.go",
+            "line": 9,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/phases/calcul.go",
+            "line": 9,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/phases/calcul.go",
+            "line": 9,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/phases/calcul.go",
+            "line": 9,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/phases/calcul.go",
+            "line": 9,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/phases/calcul.go",
+            "line": 9,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/phases/calcul.go",
+            "line": 9,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/phases/moteur.go",
+            "line": 15,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/phases/moteur.go",
+            "line": 15,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/phases/moteur.go",
+            "line": 15,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/phases/moteur.go",
+            "line": 15,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/phases/moteur.go",
+            "line": 15,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/phases/moteur.go",
+            "line": 15,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/phases/moteur.go",
+            "line": 15,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/phases/moteur.go",
+            "line": 15,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/pilotage/groupe.go",
+            "line": 8,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/pilotage/groupe.go",
+            "line": 8,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/pilotage/groupe.go",
+            "line": 8,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/pilotage/groupe.go",
+            "line": 8,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/pilotage/groupe.go",
+            "line": 8,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/pilotage/groupe.go",
+            "line": 8,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/pilotage/groupe.go",
+            "line": 8,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/pilotage/groupe.go",
+            "line": 8,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/pilotage/multi.go",
+            "line": 11,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/pilotage/multi.go",
+            "line": 11,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/pilotage/multi.go",
+            "line": 11,
+            "to": "internal/modele/mesure.go"
           },
           {
             "file": "internal/pilotage/multi.go",
@@ -605,7 +1775,72 @@
           {
             "file": "internal/pilotage/multi.go",
             "line": 11,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/pilotage/multi.go",
+            "line": 11,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/pilotage/multi.go",
+            "line": 11,
             "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/presence/presence.go",
+            "line": 20,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/presence/presence.go",
+            "line": 20,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/presence/presence.go",
+            "line": 20,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/presence/presence.go",
+            "line": 20,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/presence/presence.go",
+            "line": 20,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/presence/presence.go",
+            "line": 20,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/presence/presence.go",
+            "line": 20,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/presence/presence.go",
+            "line": 20,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/simulateur/simulateur.go",
+            "line": 31,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/simulateur/simulateur.go",
+            "line": 31,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/simulateur/simulateur.go",
+            "line": 31,
+            "to": "internal/modele/mesure.go"
           },
           {
             "file": "internal/simulateur/simulateur.go",
@@ -620,7 +1855,72 @@
           {
             "file": "internal/simulateur/simulateur.go",
             "line": 31,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/simulateur/simulateur.go",
+            "line": 31,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/simulateur/simulateur.go",
+            "line": 31,
             "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/supervision/supervision.go",
+            "line": 16,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/supervision/supervision.go",
+            "line": 16,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/supervision/supervision.go",
+            "line": 16,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/supervision/supervision.go",
+            "line": 16,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/supervision/supervision.go",
+            "line": 16,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/supervision/supervision.go",
+            "line": 16,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/supervision/supervision.go",
+            "line": 16,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/supervision/supervision.go",
+            "line": 16,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/z2m/z2m.go",
+            "line": 19,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/z2m/z2m.go",
+            "line": 19,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/z2m/z2m.go",
+            "line": 19,
+            "to": "internal/modele/mesure.go"
           },
           {
             "file": "internal/z2m/z2m.go",
@@ -631,6 +1931,16 @@
             "file": "internal/z2m/z2m.go",
             "line": 19,
             "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/z2m/z2m.go",
+            "line": 19,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/z2m/z2m.go",
+            "line": 19,
+            "to": "internal/modele/supervision.go"
           },
           {
             "file": "internal/z2m/z2m.go",
@@ -649,18 +1959,193 @@
       "evidenceDigest": {
         "files": [
           "cmd/nestor-ia-hub/main.go",
+          "cmd/nestor-ia-hub/surveillance.go",
           "internal/api/api.go",
+          "internal/api/groupes.go",
           "internal/config/config.go",
+          "internal/config/groupes.go",
+          "internal/config/mesures.go",
+          "internal/config/phases.go",
           "internal/deconz/conversion.go",
           "internal/deconz/deconz.go",
+          "internal/deconz/sante.go",
+          "internal/etats/etats.go",
+          "internal/modele/calendrier.go",
+          "internal/modele/groupe.go",
+          "internal/modele/mesure.go",
           "internal/modele/modele.go",
           "internal/modele/pilotage.go",
+          "internal/modele/statut.go",
+          "internal/modele/supervision.go",
           "internal/modele/valeur.go",
+          "internal/phases/calcul.go",
+          "internal/phases/moteur.go",
+          "internal/pilotage/groupe.go",
           "internal/pilotage/multi.go",
+          "internal/presence/presence.go",
           "internal/simulateur/simulateur.go",
+          "internal/supervision/supervision.go",
           "internal/z2m/z2m.go"
         ],
-        "sha256": "e8e4403f00ce8295d3485142912fc29369d9d808712367b32ac33f8799f016e4"
+        "sha256": "20b697491f31ec9a7b9e35e7163af549bf664f21cecfc069c03db70a019a6ae2"
+      }
+    },
+    {
+      "id": "COUP-ea4232557ee7",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/phases has no entry file: 2 modules import 5 of its 5 files directly (20 imports).",
+      "subject": {
+        "module": "github-com-vzwingma-nestoria-composants-hub-internal-phases"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/phases/calcul.go",
+          "internal/phases/feries.go",
+          "internal/phases/moteur.go",
+          "internal/phases/position.go",
+          "internal/phases/soleil.go"
+        ],
+        "moduleFiles": 5,
+        "consumers": [
+          "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+          "github-com-vzwingma-nestoria-composants-hub-internal-api"
+        ],
+        "viaEntry": 0,
+        "totalImports": 20,
+        "files": [
+          "cmd/nestor-ia-hub/main.go",
+          "cmd/nestor-ia-hub/surveillance.go",
+          "internal/api/api.go",
+          "internal/api/phases.go"
+        ],
+        "imports": [
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 43,
+            "to": "internal/phases/calcul.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 43,
+            "to": "internal/phases/feries.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 43,
+            "to": "internal/phases/moteur.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 43,
+            "to": "internal/phases/position.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 43,
+            "to": "internal/phases/soleil.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 26,
+            "to": "internal/phases/calcul.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 26,
+            "to": "internal/phases/feries.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 26,
+            "to": "internal/phases/moteur.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 26,
+            "to": "internal/phases/position.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 26,
+            "to": "internal/phases/soleil.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 26,
+            "to": "internal/phases/calcul.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 26,
+            "to": "internal/phases/feries.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 26,
+            "to": "internal/phases/moteur.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 26,
+            "to": "internal/phases/position.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 26,
+            "to": "internal/phases/soleil.go"
+          },
+          {
+            "file": "internal/api/phases.go",
+            "line": 13,
+            "to": "internal/phases/calcul.go"
+          },
+          {
+            "file": "internal/api/phases.go",
+            "line": 13,
+            "to": "internal/phases/feries.go"
+          },
+          {
+            "file": "internal/api/phases.go",
+            "line": 13,
+            "to": "internal/phases/moteur.go"
+          },
+          {
+            "file": "internal/api/phases.go",
+            "line": 13,
+            "to": "internal/phases/position.go"
+          },
+          {
+            "file": "internal/api/phases.go",
+            "line": 13,
+            "to": "internal/phases/soleil.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/vzwingma/NestorIA/composants/hub/internal/phases that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cmd/nestor-ia-hub/main.go",
+          "cmd/nestor-ia-hub/surveillance.go",
+          "internal/api/api.go",
+          "internal/api/phases.go",
+          "internal/phases/calcul.go",
+          "internal/phases/feries.go",
+          "internal/phases/moteur.go",
+          "internal/phases/position.go",
+          "internal/phases/soleil.go"
+        ],
+        "sha256": "debf97e6824dc7cd1733a3e86ad0c5d383a9ded5f4c920d55c2ef17e94f7e9f7"
       }
     }
   ]

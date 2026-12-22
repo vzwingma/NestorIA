@@ -663,7 +663,7 @@ components:
         alias: { $ref: "#/components/schemas/Alias" }
         nom: { type: string, minLength: 1, maxLength: 64 }
         pieceId: { $ref: "#/components/schemas/Uuid" }
-        type: { type: string, enum: [lumiere, lumiere_switch, prise, capteur_climat, capteur_ouverture] }
+        type: { type: string, enum: [lumiere, lumiere_switch, prise, capteur_climat, capteur_ouverture, bouton] }
         protocole: { type: string, enum: [zigbee2mqtt, deconz] }
         capacites:
           type: array
@@ -902,20 +902,31 @@ components:
       required: [cle, nom]
       additionalProperties: false
       properties:
-        cle: { type: string, enum: [freebox, player, deconz] }
+        cle: { type: string, enum: [freebox, player, nas, deconz, raspberry_pi] }
         nom: { type: string }
         etat: { type: string, enum: [normale, degradee, injoignable] }
         connexion: { type: string, description: "freebox seule : up, going_up, going_down ou down" }
         versionApi: { type: string, description: "freebox seule : version d'API annoncée" }
         depuis: { type: string, format: date-time }
         misAJour: { type: string, format: date-time }
+        pi:
+          type: object
+          description: "raspberry_pi seule : dernier relevé ; une mesure illisible est absente"
+          additionalProperties: false
+          properties:
+            memoirePct: { type: integer, minimum: 0, maximum: 100 }
+            memoireDisponibleMo: { type: integer, minimum: 0 }
+            memoireDisponibleMinMo: { type: integer, minimum: 0, description: "Plus bas depuis le démarrage du hub" }
+            processeurPct: { type: integer, minimum: 0, maximum: 100 }
+            temperatureC: { type: number }
+            disquePct: { type: integer, minimum: 0, maximum: 100 }
     Alerte:
       type: object
       required: [id, type, etat, message, ouverteLe]
       additionalProperties: false
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
-        type: { type: string, enum: [internet_coupe, freebox_muette, freebox_non_autorisee, horloge_non_synchronisee, equipement_muet, equipement_injoignable, pile_faible, lien_faible, passerelle_muette] }
+        type: { type: string, enum: [internet_coupe, freebox_muette, freebox_non_autorisee, horloge_non_synchronisee, equipement_muet, equipement_injoignable, pile_faible, lien_faible, passerelle_muette, pi_memoire, pi_processeur, pi_temperature, pi_disque, nas_injoignable] }
         cible:
           type: object
           description: Objet concerné ; absent si l'alerte concerne le hub

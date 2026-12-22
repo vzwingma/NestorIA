@@ -7,7 +7,7 @@
     "output": "docs/.archify/architecture-hub/architecture-hub.html",
     "quality_profile": "standard",
     "parentHref": "architecture-globale.html",
-    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "e61560af0b841e517755c7bf58f98f7df42d55f5" }
+    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "ff2c56c3bf1506e40145a22d02d2da4d9357efbc" }
   },
   "layout": { "mode": "auto" },
   "components": [
@@ -32,6 +32,7 @@
         }
       ]
     },
+    { "id": "machine", "type": "backend", "label": "Raspberry Pi", "sublabel": "mémoire, processeur, disque", "sources": [{ "path": "composants/hub/internal/machine/machine.go" }] },
     { "id": "presence", "type": "backend", "label": "Présence", "sublabel": "règles, mesures techniques", "sources": [{ "path": "composants/hub/internal/presence/presence.go" }] },
     { "id": "phases", "type": "backend", "label": "Phases", "sublabel": "calendrier, soleil, mode, Été", "sources": [{ "path": "composants/hub/internal/phases/moteur.go" }] },
     { "id": "freebox", "type": "backend", "label": "Client Freebox", "sublabel": "API v16, lecture seule", "sources": [{ "path": "composants/hub/internal/freebox/client.go" }] },
@@ -79,6 +80,9 @@
       "to": "etats",
       "label": "Mesure deCONZ"
     },
+    { "id": "apimac", "from": "api", "to": "machine", "label": "Mesure du Pi" },
+    { "id": "macal", "from": "machine", "to": "alertes", "label": "Ouvre, résout" },
+    { "id": "macmod", "from": "machine", "to": "modele", "label": "Seuils, mesure" },
     { "id": "presfbx", "from": "presence", "to": "freebox", "label": "Relevés" },
     { "id": "presal", "from": "presence", "to": "alertes", "label": "Ouvre, résout" },
     { "id": "presetat", "from": "presence", "to": "etats", "label": "Conserve" },
