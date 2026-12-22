@@ -165,7 +165,7 @@ Tirés des scripts dzVents (lecture validée par VinZ & Caro le 19/12/2026) et d
 flowchart LR
   P0["Préparation chauffage<br/>7h00 / 8h00"] --> P1["Réveil<br/>7h45 / 9h50"] --> P2["Journée<br/>8h05 / 10h00<br/>(Été, Vacances : 10h00)"] --> P3["Soirée<br/>coucher du soleil + 45 min"] --> P4["Nuit<br/>1h00 / 3h00"]
 ```
-_Horaires actuels : semaine / week-end et jours fériés._ Décisions du 22/12/2026 pour NestorIA : Nuit à 23h00 / 23h59 pour le chauffage, lumières éteintes à 1h puis vérifiées à 3h ; la préparation du chauffage est un horaire du chauffage, plus une phase ([epic E03](../tickets/epic-scenarios-mode-presence/epic-scenarios-mode-presence.md#notes)).
+_Horaires actuels : semaine / week-end et jours fériés._ Décisions du 22/12/2026 pour NestorIA : Nuit à 23h00 / 23h59 pour le chauffage, lumières éteintes à 1h puis vérifiées à 3h ; la préparation du chauffage est l'action de début du Réveil, à 7h00 / 8h00, plus une phase ([epic E03](../tickets/epic-scenarios-mode-presence/epic-scenarios-mode-presence.md#notes)).
 
 **Ce qui doit évoluer** (mots de VinZ & Caro) : les horaires actuels sont liés aux limites de Domoticz ; « après le lever du soleil » n'est « pas toujours très adapté suivant si on est en été ou en hiver ». La préparation chauffage doit s'adapter : « en été c'est surtout pour être prêt pour le chauffe-eau de la douche (donc pas forcément besoin de toucher au thermostat) ; alors qu'en hiver c'est important de chauffer l'appartement pour le matin ». La « Nuit 2 » était une seconde passe : la fonctionnalité à garder est « être sûr que tout est éteint à partir de 1h ».
 

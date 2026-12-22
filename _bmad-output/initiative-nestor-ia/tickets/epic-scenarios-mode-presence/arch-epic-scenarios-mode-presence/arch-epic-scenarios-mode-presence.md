@@ -51,13 +51,13 @@ Demandée par VinZ & Caro le 22/12/2026. **Option B choisie par VinZ & Caro le 2
 **Ce qui était fragile dans l'option A.**
 
 1. **Été et Vacances s'excluent.** Vacances prime sur Été. En vacances à la maison pendant une canicule, la maison suit donc les réglages normaux : volets ouverts à 100 % le matin au lieu de 10 % ([paramètres actuels](../../../prd-nestor-ia/inventaire-parite.md#paramètres-actuels-des-scénarios)). « Il fait chaud » et « nous sommes en vacances » sont deux informations indépendantes.
-2. **« Préparation chauffage » n'est pas un moment de la journée.** C'est un horaire du chauffage. À 7 h, la maison est encore dans la nuit pour les volets et les lumières.
+2. **« Préparation chauffage » n'est pas un moment de la journée.** C'est une action, à lancer au début d'une phase.
 3. **Une phase ne peut pas donner toutes les heures.** Décision du 22/12/2026 : chauffage à 23 h, lumières à 1 h et 3 h. Une règle doit donc pouvoir partir d'une phase, d'une heure, du soleil ou d'un changement de présence. À concevoir en story 2, quelle que soit l'option.
 
 | Option | Contenu | Pour | Contre |
 | --- | --- | --- | --- |
 | A — Comme Domoticz | 5 phases ; mode Normal, Été ou Vacances | Conception prête, parité directe | Garde les fragilités 1 et 2 |
-| **B — Trois informations, mieux découpées (choisie)** | 4 phases : Réveil, Journée, Soirée, Nuit. Mode Normal ou Vacances. Réglage « Été » à part, activé ou non. La préparation devient un horaire du chauffage (story 4) | Vacances et canicule se cumulent ; phases claires | Revient sur « Vacances prime sur Été » ; un réglage de plus à changer ; niveaux « vacances + été » à définir (OQ-2) |
+| **B — Trois informations, mieux découpées (choisie)** | 4 phases : Réveil, Journée, Soirée, Nuit. Mode Normal ou Vacances. Réglage « Été » à part, activé ou non. La préparation devient l'action de début du Réveil (story 4) | Vacances et canicule se cumulent ; phases claires | Revient sur « Vacances prime sur Été » ; un réglage de plus à changer ; niveaux « vacances + été » à définir (OQ-2) |
 | C — Sans phase | Un planning par équipement | Souplesse totale | Heures répétées partout ; plus de « phase en cours » à rejouer au retour |
 
 B coûte peu, car rien n'est codé. Après la mise en service, il aurait fallu changer l'API, le fichier d'horaires et les scénarios.
@@ -101,7 +101,7 @@ B coûte peu, car rien n'est codé. Après la mise en service, il aurait fallu c
 
 | Phase | Jour ouvré | Jour de repos | Origine |
 | --- | --- | --- | --- |
-| Réveil | 7 h 45 | 9 h 50 | Domoticz |
+| Réveil | 7 h 00 | 8 h 00 | Domoticz, heure de la préparation du chauffage |
 | Journée | 8 h 05 | 10 h 00 | Domoticz |
 | Journée, en Vacances ou avec l'Été actif | 10 h 00 | 10 h 00 | Domoticz |
 | Soirée | Coucher du soleil + 0 min au cœur de l'hiver, + 45 min au cœur de l'été | Idem | **Décision** de VinZ & Caro, 22/12/2026, à ajuster à l'usage |
@@ -109,7 +109,7 @@ B coûte peu, car rien n'est codé. Après la mise en service, il aurait fallu c
 
 Jour de repos : samedi, dimanche et jour férié. Il se juge à la date du jour : la Nuit commence à 23 h le vendredi, à 23 h 59 le samedi et le dimanche.
 
-La préparation du chauffage (7 h, ou 8 h les jours de repos) n'est plus une phase. C'est un horaire du chauffage, déclaré avec les scénarios de la story 4 (E03-REQ-35 et 36). La Nuit dure donc jusqu'au Réveil.
+La préparation du chauffage n'est plus une phase : c'est l'action lancée au début du Réveil, sa raison principale (VinZ & Caro, 22/12/2026). Le Réveil commence donc à l'heure où le chauffage doit partir. Le volet parental garde son heure de Domoticz, 7 h 45 ou 9 h 50, comme horaire propre pendant le Réveil. Ces actions relèvent de la story 4 (E03-REQ-35 à 37).
 
 La phase Nuit règle le chauffage. Les lumières ont leurs propres horaires, tous les jours : extinction à 1 h, puis vérification à 3 h. Ce ne sont pas des phases : ils seront déclarés avec les scénarios de la story 2 (E03-REQ-22 et 23).
 
@@ -163,8 +163,8 @@ Réponses de `PUT /api/v1/statuts/mode` et de `PUT /api/v1/statuts/ete` :
 fuseau: Europe/Paris
 phases:
   - cle: reveil
-    ouvre: "07:45"
-    repos: "09:50"
+    ouvre: "07:00"
+    repos: "08:00"
   - cle: journee
     ouvre: "08:05"
     repos: "10:00"
@@ -217,7 +217,7 @@ stateDiagram-v2
     Reveil --> Journee: 8 h 05, ou 10 h
     Journee --> Soiree: coucher + 0 à 45 min
     Soiree --> Nuit: 23 h ou 23 h 59
-    Nuit --> Reveil: 7 h 45 ou 9 h 50
+    Nuit --> Reveil: 7 h ou 8 h
   }
   note right of PhaseEnCours: au démarrage, le hub rejoint directement la phase en cours
 ```
@@ -331,7 +331,7 @@ Laissé à `bmad-build` : noms des fichiers et fonctions, valeurs de référence
 
 Laissé aux stories suivantes : actions sur les équipements, rejeu de la phase, lever du soleil + 30 min, paramètres des scénarios (OQ-2), notifications.
 
-Points à traiter en story 4 : les niveaux de volets quand Vacances et Été se cumulent, et le rejeu de la Nuit entre la préparation du chauffage et le Réveil, qui ne doit pas remettre la consigne de nuit.
+À traiter en story 4 : les niveaux de volets quand Vacances et Été se cumulent, et l'heure du volet parental pendant le Réveil.
 
 ## Assumptions
 

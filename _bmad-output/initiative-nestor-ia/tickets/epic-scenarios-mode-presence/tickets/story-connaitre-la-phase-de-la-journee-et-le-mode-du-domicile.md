@@ -84,4 +84,4 @@ Verify: sur le Pi, la phase change aux horaires déclarés à 30 s près pendant
 - Assumption: conception et horaires proposés le 22/12/2026, à valider par VinZ & Caro avant tout code.
 - Decision: 2026-12-22 (VinZ & Caro) — la Nuit commence à 23 h, ou 23 h 59 les jours de repos. L'extinction de 1 h et la vérification de 3 h concernent les lumières : story 2.
 - Decision: 2026-12-22 (VinZ & Caro) — Soirée dès le coucher du soleil en hiver, 45 min après en été ; fériés calculés par le hub, et consultables.
-- Decision: 2026-12-22 (VinZ & Caro) — l'Été est séparé du mode, et la préparation du chauffage n'est plus une phase.
+- Decision: 2026-12-22 (VinZ & Caro) — l'Été est séparé du mode, et la préparation du chauffage devient l'action de début du Réveil, qui commence à 7 h, ou 8 h les jours de repos.
