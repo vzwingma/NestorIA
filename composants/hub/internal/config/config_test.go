@@ -77,7 +77,7 @@ func TestConfigurationsDuDepot(t *testing.T) {
 		groupes             int
 		protocoles          map[string]int
 	}{
-		{"../../../../config", 6, 16, 3, map[string]int{"deconz": 16}},
+		{"../../../../config", 6, 17, 3, map[string]int{"deconz": 17}},
 		{"../../../../tests/config", 2, 9, 2, map[string]int{"zigbee2mqtt": 5, "deconz": 4}},
 	} {
 		cfg, err := Charger(c.dossier)
@@ -90,7 +90,7 @@ func TestConfigurationsDuDepot(t *testing.T) {
 		protos := map[string]int{}
 		for _, e := range cfg.Equipements {
 			protos[e.Protocole]++
-			if !modele.EstUUID(e.ID) || e.Nom == "" || !modele.EstUUID(e.PieceID) || e.Type == "" || len(e.Capacites) == 0 || e.Adresse == "" {
+			if !modele.EstUUID(e.ID) || e.Nom == "" || !modele.EstUUID(e.PieceID) || e.Type == "" || (len(e.Capacites) == 0 && e.Type != modele.Bouton) || e.Adresse == "" {
 				t.Errorf("équipement incomplet : %+v", e)
 			}
 			if e.Protocole == z2m.Protocole && !strings.HasPrefix(e.Adresse, "sim_") {

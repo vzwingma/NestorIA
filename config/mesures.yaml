@@ -4,3 +4,6 @@ mesures:
   - cle: player
     nom: Player Freebox
     nomFreebox: Freebox Player POP
+  - cle: nas
+    nom: NAS
+    nomFreebox: NAS-CS-VZ

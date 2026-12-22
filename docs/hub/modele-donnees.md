@@ -2,7 +2,7 @@
 
 Validé par VinZ & Caro le 19/12/2026 (document de revue « NestorIA : API locale, modèle de données et déploiement »). Le hub connaît des **pièces**, des **équipements** et des **groupes**, déclarés dans des fichiers YAML versionnés dans [`config/`](../../config). Ces fichiers sont la **seule source de vérité** : l'application les affiche en lecture seule dans un écran technique (`GET /api/v1/configuration`) et ne peut pas les modifier.
 
-Deux configurations vivent dans le dépôt et dans l'image du hub (AD-7) : [`config/`](../../config), la maison réelle (6 pièces, 16 équipements Zigbee pilotés par deCONZ, 3 groupes, repris de `ZIGBEE_DEVICES` de `global_data.lua`), utilisée sur le Pi ; [`tests/config/`](../../tests/config), la maison simulée (équipements `sim_` et équipements deCONZ fictifs du faux deCONZ), utilisée par les tests et la pile e2e. `NESTOR_IA_CONFIG` choisit le dossier.
+Deux configurations vivent dans le dépôt et dans l'image du hub (AD-7) : [`config/`](../../config), la maison réelle (6 pièces, 17 équipements Zigbee pilotés par deCONZ, 3 groupes, repris de `ZIGBEE_DEVICES` de `global_data.lua`), utilisée sur le Pi ; [`tests/config/`](../../tests/config), la maison simulée (équipements `sim_` et équipements deCONZ fictifs du faux deCONZ), utilisée par les tests et la pile e2e. `NESTOR_IA_CONFIG` choisit le dossier.
 
 ## Identifiants
 
@@ -56,6 +56,7 @@ equipements:
 | `prise` | `marche` | E01 |
 | `capteur_climat` | `temperature`, `humidite` | E01 |
 | `capteur_ouverture` | `ouvert` (lecture seule) | E01 |
+| `bouton` | aucune : seulement supervisé (pile, lien, silence de 7 jours) | E01 |
 | `volet` | `ouvert`, `position` | E02 |
 | `thermostat` | `consigne`, `temperature` | E02 |
 
@@ -168,7 +169,7 @@ Fichier obligatoire (`mesures: []` si aucune), dans l'empreinte de la configurat
 
 | Champ | Valeurs | Rôle |
 | --- | --- | --- |
-| `cle` | `player` (le `nas` viendra avec le lot 2 de la story 1.4) | Identifie la mesure dans l'API et les alertes |
+| `cle` | `player`, `nas` | Identifie la mesure dans l'API et les alertes |
 | `nom` | 1 à 64 caractères | Nom affiché |
 | `nomFreebox` | nom de l'appareil dans Freebox OS | Appareil suivi ; absent de la Freebox = injoignable |
 
@@ -181,8 +182,10 @@ La mesure `freebox` est toujours suivie, sans déclaration.
 | Statut `presence` | `presents` (un téléphone déclaré associé au Wi-Fi), `absents` (aucun sur 2 relevés complets), `inconnue` (avant le premier relevé ou sans téléphone) |
 | Mesure `freebox` | `normale`, `degradee` (répond, connexion coupée), `injoignable` (aucun relevé complet depuis 30 s) |
 | Mesure `player` | `normale`, `injoignable` (jamais d'alerte) |
+| Mesure `nas` | `normale`, `injoignable` ; `nas_injoignable` après 5 min, rien ne change si la Freebox ne répond plus |
+| Mesure `raspberry_pi` | `normale`, `degradee` (une alerte `pi_*` ouverte) ; détail dans `pi` |
 | Mesure `acces_distant` | `normale` (liaison AWS ouverte), `injoignable` (fermée) ; absente sans `NESTOR_IA_DISTANT_URL` |
-| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee`, `equipement_muet`, `equipement_injoignable`, `pile_faible`, `lien_faible`, `passerelle_muette`, `acces_distant_coupe` (liaison AWS fermée 5 min, sauf si `internet_coupe`) |
+| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee`, `equipement_muet`, `equipement_injoignable`, `pile_faible`, `lien_faible`, `passerelle_muette`, `nas_injoignable`, `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque`, `acces_distant_coupe` (liaison AWS fermée 5 min, sauf si `internet_coupe`) |
 | Alerte `etat` | `ouverte`, `resolue` ; une seule alerte ouverte par type et cible, 200 résolues gardées |
 
 Relevé toutes les 10 s (AD-24 ; 1 s dans la pile de tests, par `NESTOR_IA_FREEBOX_PERIODE`). Les adresses des téléphones viennent de `NESTOR_IA_TELEPHONES` seulement : jamais dans un fichier, l'API, le journal ou les logs.
@@ -219,11 +222,23 @@ Fichier obligatoire. Tous les champs sont requis, aucun autre n'est admis.
 | `zigbee.lienFaibleLqi` | 1 à 255 | meilleur lien du maillage, dans les deux sens |
 | `zigbee.silenceClimatHeures`, `silenceOuvertureHeures` | 1 à 8760 | capteur muet |
 | `zigbee.lumiereHorsReseauHeures` | 1 à 8760 | lumière ou prise non murale hors réseau |
-| `raspberryPi.memoirePct`, `processeurPct`, `disquePct` | 1 à 99 | lot 2 de la story 1.4 |
-| `raspberryPi.temperatureC` | 40 à 85 | lot 2 de la story 1.4 |
+| `raspberryPi.memoirePct`, `processeurPct`, `disquePct` | 1 à 99 | seuil du Pi : atteint sur 5 relevés d'une minute, résolu après 5 relevés à 5 points dessous |
+| `raspberryPi.temperatureC` | 40 à 85 | même règle, à 5 °C dessous |
 | `sauvegarde.heureUtc` | `"HH:MM"` | lot 3 de la story 1.4 |
 
 Santé vérifiée toutes les 10 min (deCONZ lui-même chaque minute, `passerelle_muette` après 5 min, sans autre alerte pendant ce temps). Un capteur injoignable est signalé après deux contrôles de suite ; une lumière murale hors réseau n'ouvre aucune alerte. Le maillage est relevé au démarrage, à 3 h UTC et à la demande.
+
+## Raspberry Pi (mesure `raspberry_pi`)
+
+Relevé chaque minute, sans privilège. Une mesure illisible est absente et ne change aucune alerte. Les valeurs ne sont pas conservées.
+
+| Champ de `pi` | Source | Sens |
+| --- | --- | --- |
+| `memoirePct`, `memoireDisponibleMo` | `/proc/meminfo` | total moins `MemAvailable` |
+| `memoireDisponibleMinMo` | | plus bas depuis le démarrage du hub |
+| `processeurPct` | `/proc/stat` | moyenne depuis le relevé précédent, absente au premier |
+| `temperatureC` | `/sys/class/thermal/thermal_zone0/temp` | |
+| `disquePct` | volume `/donnees` | comme `df` |
 
 ## Fichiers du volume de données
 

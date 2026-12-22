@@ -59,6 +59,11 @@ type Supervision interface {
 	Demander() error
 }
 
+// Machine donne la mesure du Raspberry Pi (machine.Releveur).
+type Machine interface {
+	Mesures() []modele.Mesure
+}
+
 // Serveur de l'API locale.
 type Serveur struct {
 	Config      *config.Config
@@ -76,6 +81,7 @@ type Serveur struct {
 	Supervision Supervision
 	// Distant : mesure de la liaison avec AWS ; nil si elle n'est pas réglée.
 	Distant interface{ Mesures() []modele.Mesure }
+	Machine Machine
 }
 
 // Route de l'API : méthode, chemin au format OpenAPI et ServeMux.

@@ -15,6 +15,7 @@ func (s *Serveur) listerStatuts(w http.ResponseWriter, _ *http.Request, _ *jeton
 
 func (s *Serveur) listerMesuresTechniques(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
 	mesures := append(s.Maison.Mesures(), s.Supervision.Mesures()...)
+	mesures = append(mesures, s.Machine.Mesures()...)
 	if s.Distant != nil {
 		mesures = append(mesures, s.Distant.Mesures()...)
 	}

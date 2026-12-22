@@ -272,13 +272,13 @@ func servir(o *options) error {
 	defer fermer()
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	maison, superviseur, calendrier, registre, arreter := demarrerSurveillance(ctx, o, cfg, fbx, depot, pilote, log)
+	maison, superviseur, calendrier, releveur, registre, arreter := demarrerSurveillance(ctx, o, cfg, fbx, depot, pilote, log)
 	defer arreter()
 
 	srv := &api.Serveur{
 		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Config: cfg, Pilote: pilote,
 		Jetons: &jeton.Emetteur{HubID: o.hubID, Cle: cle}, Journal: jl, Log: log, Version: version,
-		Maison: maison, Phases: calendrier, Alertes: registre, Supervision: superviseur,
+		Maison: maison, Phases: calendrier, Alertes: registre, Supervision: superviseur, Machine: releveur,
 	}
 	// Fermée après la dernière commande et avant les passerelles (AD-4).
 	if l := demarrerDistant(o, cfg, dist, pilote, jl, registre, log); l != nil {

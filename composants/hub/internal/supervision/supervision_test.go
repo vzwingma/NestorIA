@@ -240,3 +240,20 @@ func TestStatutEtEquipementRetire(t *testing.T) {
 		t.Fatalf("%+v %+v", s, s.Equipements)
 	}
 }
+
+// AD-43 : le bouton suit les règles d'un capteur, muet après 7 jours.
+func TestBouton(t *testing.T) {
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	p := &faussePasserelle{sante: map[string]modele.Sante{"bouton": {Joignable: true, DerniereEmission: depart}}}
+	a := alertes.Nouveau(nil)
+	bouton := modele.Equipement{ID: "bouton", Nom: "Bouton", PieceID: "salon", Type: modele.Bouton, Protocole: "deconz"}
+	b := banc{Nouveau(Options{
+		Pieces: []modele.Piece{{ID: "salon"}}, Equipements: []modele.Equipement{bouton}, Seuils: seuils,
+		Passerelles: map[string]Passerelle{"deconz": p}, Pilote: pilote{}, Alertes: a, Depot: etats.Ouvrir("", log), Log: log,
+	}), p, a}
+	b.controler(t, 7*24*time.Hour)
+	b.controler(t, 7*24*time.Hour+10*time.Minute, "bouton:equipement_muet")
+	b.regler("bouton", func(s *modele.Sante) { s.Joignable = false })
+	b.controler(t, 7*24*time.Hour+20*time.Minute, "bouton:equipement_muet")
+	b.controler(t, 7*24*time.Hour+30*time.Minute, "bouton:equipement_injoignable")
+}

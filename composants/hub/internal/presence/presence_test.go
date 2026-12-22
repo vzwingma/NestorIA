@@ -170,3 +170,37 @@ func TestLogPresence(t *testing.T) {
 		t.Fatal(log)
 	}
 }
+
+// E01-REQ-53, 56 : NAS éteint puis rallumé ; sans Freebox, rien ne change.
+func TestNas(t *testing.T) {
+	r := alertes.Nouveau(nil)
+	o := Options{Alertes: r, Depot: etats.Ouvrir("", muet), Log: muet,
+		Mesures: []modele.MesureDeclaree{{Cle: modele.MesureNas, Nom: "NAS", NomFreebox: "NAS"}}}
+	b := &banc{t, Nouveau(o), r, time.Now()}
+	releve := func(apres time.Duration, actif bool) {
+		b.h = b.h.Add(apres)
+		b.m.Appliquer(freebox.Releve{Connexion: "up", Appareils: map[string]bool{"NAS": actif}}, nil, b.h)
+	}
+	releve(0, false)
+	releve(5*time.Minute-time.Second, false)
+	b.ouvertes()
+	releve(time.Second, false)
+	b.ouvertes(alertes.NasInjoignable)
+	if m := b.m.Mesures()[1]; m.Cle != "nas" || m.Etat != Injoignable {
+		t.Fatalf("%+v", m)
+	}
+	releve(Periode, true)
+	b.ouvertes()
+
+	// Freebox muette : le NAS garde son état, sans alerte.
+	releve(Periode, false)
+	b.h = b.h.Add(10 * time.Minute)
+	b.m.Appliquer(freebox.Releve{}, errors.New("muette"), b.h)
+	b.ouvertes(alertes.FreeboxMuette)
+
+	// NAS retiré de la configuration : son alerte est résolue au démarrage.
+	r.Ouvrir(alertes.NasInjoignable, cibleNas, "NAS")
+	o.Mesures = nil
+	Nouveau(o)
+	b.ouvertes(alertes.FreeboxMuette)
+}
