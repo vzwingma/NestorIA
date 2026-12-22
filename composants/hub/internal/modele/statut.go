@@ -11,12 +11,19 @@ type Statut struct {
 	MisAJour    *time.Time           `json:"misAJour,omitempty"`
 	Telephones  *Telephones          `json:"telephones,omitempty"`
 	Equipements *ComptageEquipements `json:"equipements,omitempty"`
+	Prochaine   *Prochaine           `json:"prochaine,omitempty"`
 }
 
 // Telephones : nombres seulement, jamais lesquels.
 type Telephones struct {
 	Declares  int `json:"declares"`
 	Connectes int `json:"connectes"`
+}
+
+// Prochaine : la phase qui suit et son heure prévue (statut « phase »).
+type Prochaine struct {
+	Valeur   string    `json:"valeur"`
+	PrevueLe time.Time `json:"prevueLe"`
 }
 
 // ComptageEquipements du statut equipements_connectes (E01-REQ-50).

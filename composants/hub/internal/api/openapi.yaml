@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: NestorIA, API locale du hub
-  version: 0.6.0
+  version: 0.7.0
   description: |
     API REST locale du hub NestorIA, servie sur le réseau de la maison et
     utilisable sans internet (INV-1). Toute route exige un jeton d'appareil
@@ -292,14 +292,51 @@ paths:
                       required: [nom, contenu]
                       additionalProperties: false
                       properties:
-                        nom: { type: string, enum: [pieces.yaml, equipements.yaml, groupes.yaml, mesures.yaml, supervision.yaml] }
+                        nom: { type: string, enum: [pieces.yaml, equipements.yaml, groupes.yaml, mesures.yaml, supervision.yaml, phases.yaml] }
                         contenu: { type: string, description: "Contenu YAML brut" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+  /api/v1/configuration/jours-feries:
+    get:
+      tags: [configuration]
+      operationId: listerJoursFeries
+      summary: Jours fériés de métropole calculés par le hub (E03-REQ-47)
+      parameters:
+        - name: annee
+          in: query
+          required: false
+          description: De 2000 à 2099 ; l'année en cours sans ce paramètre
+          schema: { type: integer, minimum: 2000, maximum: 2099 }
+      responses:
+        "200":
+          description: Les 11 jours fériés, dans l'ordre des dates
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [annee, joursFeries]
+                additionalProperties: false
+                properties:
+                  annee: { type: integer }
+                  joursFeries:
+                    type: array
+                    items:
+                      type: object
+                      required: [date, nom]
+                      additionalProperties: false
+                      properties:
+                        date: { type: string, format: date }
+                        nom: { type: string }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "422":
+          description: Année illisible ou hors de 2000 à 2099 (motif valeur_invalide)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
   /api/v1/statuts:
     get:
       tags: [surveillance]
       operationId: listerStatuts
-      summary: Statuts de la maison, dont la présence (E01-REQ-49)
+      summary: "Statuts de la maison : présence, mode, Été et phase (E01-REQ-49, E03-REQ-01)"
       responses:
         "200":
           description: Liste
@@ -314,6 +351,100 @@ paths:
                     type: array
                     items: { $ref: "#/components/schemas/Statut" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+  /api/v1/statuts/mode:
+    put:
+      tags: [surveillance]
+      operationId: choisirMode
+      summary: Choisit le mode du domicile (E03-REQ-14)
+      description: |
+        Rôle admin seulement. Chaque demande est journalisée, refus compris.
+        Aucun équipement n'est commandé. Redemander la valeur en cours répond
+        200 sans changer « depuis ».
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [valeur]
+              additionalProperties: false
+              properties:
+                valeur: { type: string, enum: [normal, vacances] }
+      responses:
+        "200":
+          description: Valeur appliquée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Statut" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403":
+          description: Rôle autre que admin (motif role_insuffisant)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "422":
+          description: Valeur inconnue (motif valeur_invalide)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Journal impossible à écrire, la valeur ne change pas (motif journal_indisponible)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/statuts/ete:
+    put:
+      tags: [surveillance]
+      operationId: choisirEte
+      summary: Active ou désactive le réglage Été (E03-REQ-49)
+      description: |
+        Rôle admin seulement. Chaque demande est journalisée, refus compris.
+        Aucun équipement n'est commandé. Redemander la valeur en cours répond
+        200 sans changer « depuis ».
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [valeur]
+              additionalProperties: false
+              properties:
+                valeur: { type: string, enum: [actif, inactif] }
+      responses:
+        "200":
+          description: Valeur appliquée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Statut" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403":
+          description: Rôle autre que admin (motif role_insuffisant)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "422":
+          description: Valeur inconnue (motif valeur_invalide)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Journal impossible à écrire, la valeur ne change pas (motif journal_indisponible)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
   /api/v1/mesures-techniques:
     get:
       tags: [surveillance]
@@ -660,21 +791,37 @@ components:
         status: { type: integer }
         motif:
           type: string
-          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible, releve_en_cours]
+          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible, releve_en_cours, role_insuffisant]
         detail: { type: string }
     Statut:
       type: object
-      description: Statut de la maison ; telephones accompagne « presence », equipements accompagne « equipements_connectes »
+      description: |
+        Statut de la maison. « presence » porte « telephones » ;
+        « equipements_connectes » porte « equipements » ; « phase » porte
+        « prochaine », sauf quand elle vaut « inconnue ».
       required: [cle, nom, valeur]
       additionalProperties: false
       properties:
-        cle: { type: string, enum: [presence, equipements_connectes] }
+        cle: { type: string, enum: [presence, equipements_connectes, mode, ete, phase] }
         nom: { type: string }
         valeur:
           type: string
-          description: presents, absents ou inconnue pour presence ; un nombre pour equipements_connectes
-        depuis: { type: string, format: date-time, description: "Dernier changement de valeur" }
-        misAJour: { type: string, format: date-time, description: "Dernier relevé complet" }
+          description: |
+            presence : presents, absents, inconnue (avant le premier relevé ou
+            sans téléphone déclaré). mode : normal, vacances. ete : actif,
+            inactif. phase : petit_matin, reveil, journee, soiree, nuit,
+            inconnue (horloge jamais synchronisée depuis le démarrage).
+            equipements_connectes : un nombre.
+        depuis: { type: string, format: date-time, description: "Dernier changement de valeur ; absent pour un mode ou un Été jamais choisi" }
+        misAJour: { type: string, format: date-time, description: "presence : dernier relevé complet ; phase : dernier calcul" }
+        prochaine:
+          type: object
+          description: Phase suivante et son heure prévue
+          required: [valeur, prevueLe]
+          additionalProperties: false
+          properties:
+            valeur: { type: string, enum: [petit_matin, reveil, journee, soiree, nuit] }
+            prevueLe: { type: string, format: date-time }
         telephones:
           type: object
           description: Nombres seulement, jamais lesquels
