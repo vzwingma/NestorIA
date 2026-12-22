@@ -168,7 +168,7 @@ Fichier obligatoire (`mesures: []` si aucune), dans l'empreinte de la configurat
 
 | Champ | Valeurs | Rôle |
 | --- | --- | --- |
-| `cle` | `player` (le `nas` viendra avec la story 1.4) | Identifie la mesure dans l'API et les alertes |
+| `cle` | `player` (le `nas` viendra avec le lot 2 de la story 1.4) | Identifie la mesure dans l'API et les alertes |
 | `nom` | 1 à 64 caractères | Nom affiché |
 | `nomFreebox` | nom de l'appareil dans Freebox OS | Appareil suivi ; absent de la Freebox = injoignable |
 
@@ -181,10 +181,26 @@ La mesure `freebox` est toujours suivie, sans déclaration.
 | Statut `presence` | `presents` (un téléphone déclaré associé au Wi-Fi), `absents` (aucun sur 2 relevés complets), `inconnue` (avant le premier relevé ou sans téléphone) |
 | Mesure `freebox` | `normale`, `degradee` (répond, connexion coupée), `injoignable` (aucun relevé complet depuis 30 s) |
 | Mesure `player` | `normale`, `injoignable` (jamais d'alerte) |
-| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee` |
+| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee`, `equipement_muet`, `equipement_injoignable`, `pile_faible`, `lien_faible`, `passerelle_muette` |
 | Alerte `etat` | `ouverte`, `resolue` ; une seule alerte ouverte par type et cible, 200 résolues gardées |
 
 Relevé toutes les 10 s (AD-24 ; 1 s dans la pile de tests, par `NESTOR_IA_FREEBOX_PERIODE`). Les adresses des téléphones viennent de `NESTOR_IA_TELEPHONES` seulement : jamais dans un fichier, l'API, le journal ou les logs.
+
+## Supervision des équipements (`supervision.yaml`)
+
+Cinquième fichier obligatoire. Tous les champs sont requis, aucun autre n'est admis.
+
+| Champ | Valeurs | Rôle |
+|---|---|---|
+| `zigbee.pileFaiblePct` | 1 à 99 | alerte sous cette valeur, résolue 5 points au-dessus |
+| `zigbee.lienFaibleLqi` | 1 à 255 | meilleur lien du maillage, dans les deux sens |
+| `zigbee.silenceClimatHeures`, `silenceOuvertureHeures` | 1 à 8760 | capteur muet |
+| `zigbee.lumiereHorsReseauHeures` | 1 à 8760 | lumière ou prise non murale hors réseau |
+| `raspberryPi.memoirePct`, `processeurPct`, `disquePct` | 1 à 99 | lot 2 de la story 1.4 |
+| `raspberryPi.temperatureC` | 40 à 85 | lot 2 de la story 1.4 |
+| `sauvegarde.heureUtc` | `"HH:MM"` | lot 3 de la story 1.4 |
+
+Santé vérifiée toutes les 10 min (deCONZ lui-même chaque minute, `passerelle_muette` après 5 min, sans autre alerte pendant ce temps). Un capteur injoignable est signalé après deux contrôles de suite ; une lumière murale hors réseau n'ouvre aucune alerte. Le maillage est relevé au démarrage, à 3 h UTC et à la demande.
 
 ## Fichiers du volume de données
 

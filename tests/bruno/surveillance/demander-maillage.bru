@@ -1,0 +1,19 @@
+meta {
+  name: Demander un relevé du maillage
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/supervision/zigbee/maillage
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 202
+}

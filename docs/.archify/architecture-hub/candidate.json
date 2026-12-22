@@ -17,10 +17,21 @@
     { "id": "journal", "type": "backend", "label": "Journal", "sublabel": "traces des commandes", "sources": [{ "path": "composants/hub/internal/journal/journal.go" }] },
     { "id": "modele", "type": "backend", "label": "Modèle", "sublabel": "types, capacités, instantané", "sources": [{ "path": "composants/hub/internal/modele/modele.go" }] },
     { "id": "config", "type": "backend", "label": "Configuration", "sublabel": "validation au démarrage", "sources": [{ "path": "composants/hub/internal/config/config.go" }] },
-    { "id": "yaml", "type": "database", "label": "config/*.yaml", "sublabel": "pièces, équipements, groupes, mesures" },
+    { "id": "yaml", "type": "database", "label": "config/*.yaml", "sublabel": "pièces, équipements, groupes, mesures, seuils" },
     { "id": "pilotage", "type": "backend", "label": "Pilotage multi-protocole", "sublabel": "route la commande", "sources": [{ "path": "composants/hub/internal/pilotage/multi.go" }] },
     { "id": "z2m", "type": "backend", "label": "Adaptateur Zigbee2MQTT", "sublabel": "client MQTT", "sources": [{ "path": "composants/hub/internal/z2m/z2m.go" }] },
     { "id": "deconz", "type": "backend", "label": "Adaptateur deCONZ", "sublabel": "REST + WebSocket", "sources": [{ "path": "composants/hub/internal/deconz/deconz.go" }] },
+    {
+      "id": "supervision",
+      "type": "backend",
+      "label": "Supervision",
+      "sublabel": "santé, carte Zigbee, alertes",
+      "sources": [
+        {
+          "path": "composants/hub/internal/supervision/supervision.go"
+        }
+      ]
+    },
     { "id": "presence", "type": "backend", "label": "Présence", "sublabel": "règles, mesures techniques", "sources": [{ "path": "composants/hub/internal/presence/presence.go" }] },
     { "id": "freebox", "type": "backend", "label": "Client Freebox", "sublabel": "API v16, lecture seule", "sources": [{ "path": "composants/hub/internal/freebox/client.go" }] },
     { "id": "alertes", "type": "backend", "label": "Alertes", "sublabel": "une par condition", "sources": [{ "path": "composants/hub/internal/alertes/alertes.go" }] },
@@ -40,6 +51,30 @@
     { "id": "types", "from": "api", "to": "modele", "label": "Instantané et types" },
     { "id": "apipres", "from": "api", "to": "presence", "label": "Statuts, mesures" },
     { "id": "apial", "from": "api", "to": "alertes", "label": "Alertes" },
+    {
+      "id": "apisup",
+      "from": "api",
+      "to": "supervision",
+      "label": "Carte, statuts"
+    },
+    {
+      "id": "supal",
+      "from": "supervision",
+      "to": "alertes",
+      "label": "Ouvre, résout"
+    },
+    {
+      "id": "supmod",
+      "from": "supervision",
+      "to": "modele",
+      "label": "Santé, maillage"
+    },
+    {
+      "id": "supetat",
+      "from": "supervision",
+      "to": "etats",
+      "label": "Mesure deCONZ"
+    },
     { "id": "presfbx", "from": "presence", "to": "freebox", "label": "Relevés" },
     { "id": "presal", "from": "presence", "to": "alertes", "label": "Ouvre, résout" },
     { "id": "presetat", "from": "presence", "to": "etats", "label": "Conserve" },

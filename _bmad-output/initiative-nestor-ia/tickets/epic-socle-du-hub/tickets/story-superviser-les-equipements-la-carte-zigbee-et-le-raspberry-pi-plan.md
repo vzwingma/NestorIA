@@ -3,7 +3,7 @@ title: 'Superviser les équipements, la carte Zigbee et le Raspberry Pi'
 type: feature
 ticket: '4'
 created: '2026-12-22'
-status: draft
+status: in-progress
 baseline_revision: 'b546b0c1ba85ddabb92e9c5e24c337734b75d561'
 route: full
 route_source: auto
@@ -49,11 +49,11 @@ context:
 ## Tasks & Acceptance
 
 **Lot 1 — Zigbee** (E01-REQ-25 à 28, 37, 40 à 43, 50, 78)
-- [ ] `config/supervision.yaml` et ses refus au démarrage
-- [ ] Santé et maillage lus par `deconz` ; faux deCONZ avec `/topology`, pile et `lastseen` réglables
-- [ ] Règles d'AD-32 à AD-34, horloge injectée, tests de chaque panne et de sa résolution
-- [ ] Statut `equipements_connectes`, mesure `deconz`, correctif de `presence` (AD-39)
-- [ ] `GET` et `POST /api/v1/supervision/zigbee…` avec leurs quatre livrables
+- [x] `config/supervision.yaml` et ses refus au démarrage
+- [x] Santé et maillage lus par `deconz` ; faux deCONZ avec `/topology`, pile et `lastseen` réglables
+- [x] Règles d'AD-32 à AD-34, horloge injectée, tests de chaque panne et de sa résolution
+- [x] Statut `equipements_connectes`, mesure `deconz`, correctif de `presence` (AD-39)
+- [x] `GET` et `POST /api/v1/supervision/zigbee…` avec leurs quatre livrables
 
 **Lot 2 — Raspberry Pi et NAS** (E01-REQ-29, 30, 53, 56)
 - [ ] `machine` : mesures, seuils, alertes, tests sur fichiers d'exemple (AD-35)
@@ -77,3 +77,13 @@ context:
 - `go run ./cmd/nestor-ia-hub config verifier --config ../../config`
 - pile Docker sans internet (`docs/exploitation/deploiement.md#tests-de-bout-en-bout`)
 - contrôle d'écart de conception (`_bmad/custom/rules.toml`) et `graphify update .` à chaque lot
+
+## Vérification de conception
+
+- Lot 1 (22/12/2026) : contrôle Archify, 0 erreur avant et après ; les mêmes 7 arêtes non déclarées et 4 modules non cartographiés qu'à la base, aucun nouveau.
+- `supervision` et ses liens ajoutés au diagramme `architecture-hub` (prévus par la conception ; l'écriture de la mesure deCONZ dans `etats` découle d'AD-39). `supervision` lit `pilotage` par une interface, sans dépendance de code.
+- Modèle : `Sante`, `Maillage`, `Reglages`, et `Statut` et `Mesure` déplacés dans `modele`, documentés dans `docs/hub/modele-donnees.md` ; aucun objet conservé nouveau (`erd-modele` inchangé).
+
+## Implementation Notes
+
+- `GET /topology` : format tiré du code du fork (`rest_topology.cpp`) ; coordinateur reconnu par le `bridgeid` de `/config`. À confirmer à la recette sur le Pi.

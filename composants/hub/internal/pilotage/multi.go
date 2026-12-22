@@ -40,6 +40,9 @@ func Nouveau(equipements []modele.Equipement, passerelles map[string]Passerelle)
 	return m, nil
 }
 
+// Passerelles renvoie les adaptateurs démarrés, par protocole.
+func (m *Multi) Passerelles() map[string]Passerelle { return m.passerelles }
+
 // Etat renvoie l'état d'un équipement ; disponibilité inconnue s'il n'est pas déclaré.
 func (m *Multi) Etat(id string) modele.Instantane {
 	p, ok := m.passerelles[m.protocole[id]]

@@ -13,10 +13,22 @@ test('un administrateur voit la présence, la Freebox, le Player et les alertes'
       const { mesures } = await (await request.get('/api/v1/mesures-techniques')).json();
       return mesures.map((m: { cle: string; etat: string }) => `${m.cle}:${m.etat}`);
     }, { timeout: 30_000 })
-    .toEqual(['freebox:normale', 'player:normale']);
+    .toEqual(['freebox:normale', 'player:normale', 'deconz:normale']);
 
   const r = await request.get('/api/v1/alertes?etat=ouverte');
   expect(r.status()).toBe(200);
   const { alertes } = await r.json();
   expect(alertes.map((a: { type: string }) => a.type)).not.toContain('internet_coupe');
+});
+
+// Story 1.4 « Superviser les équipements » : carte Zigbee et maillage
+// (E01-REQ-40, E01-REQ-41).
+test('un administrateur voit la carte Zigbee et demande un relevé du maillage', async ({ request }) => {
+  await expect
+    .poll(async () => (await (await request.get('/api/v1/supervision/zigbee')).json()).maillage?.liens.length ?? 0, { timeout: 90_000 })
+    .toBeGreaterThan(0);
+  const { pieces } = await (await request.get('/api/v1/supervision/zigbee')).json();
+  expect(pieces.length).toBeGreaterThan(0);
+  const r = await request.post('/api/v1/supervision/zigbee/maillage');
+  expect([202, 409]).toContain(r.status());
 });
