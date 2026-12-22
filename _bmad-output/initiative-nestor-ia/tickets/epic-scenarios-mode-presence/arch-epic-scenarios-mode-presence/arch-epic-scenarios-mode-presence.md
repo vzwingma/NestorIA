@@ -207,7 +207,7 @@ Aucune migration : un ancien fichier se lit tel quel. Retour arrière : l'ancien
 
 | Variable | Valeur | Si elle manque |
 | --- | --- | --- |
-| `NESTOR_IA_POSITION` | Latitude et longitude arrondies au dixième de degré, par exemple `48.9,2.3` | Centre de la France, avec un avertissement dans les logs. L'heure de la Soirée peut se décaler d'une demi-heure environ |
+| `NESTOR_IA_POS_LONG_LAT` | Longitude puis latitude, arrondies au dixième de degré, par exemple `2.3,48.9` | Centre de la France, avec un avertissement dans les logs. L'heure de la Soirée peut se décaler d'une demi-heure environ |
 
 Une valeur illisible ou hors de la métropole fait refuser le démarrage, en nommant la variable.
 
@@ -275,7 +275,7 @@ sequenceDiagram
 - **Binds:** E03-REQ-05, INV-1, INV-9, OQ-4, OQ-16
 - **Prevents:** un appel à une API météo, une dépendance abandonnée, ou l'adresse de la maison publiée sur GitHub.
 - **Rule:** Le hub calcule le coucher du soleil avec les formules de la NOAA, sans dépendance. Les tests le comparent à des valeurs de référence, à 2 minutes près.
-- **Rule:** La position vient seulement de `NESTOR_IA_POSITION`, arrondie au dixième de degré. Le hub ne l'écrit ni dans l'API ni dans les logs.
+- **Rule:** La position vient seulement de `NESTOR_IA_POS_LONG_LAT`, arrondie au dixième de degré. Le hub ne l'écrit ni dans l'API ni dans les logs.
 - **Rule:** Le décalage suit la durée du jour entre les deux valeurs déclarées, sans saut d'un jour à l'autre. Autour de Paris : 16 h 55 le 21 décembre (+ 0), 19 h 24 le 20 mars (+ 22), 22 h 42 le 21 juin (+ 45).
 - **Why:** changer de décalage au passage à l'heure d'été ferait sauter la Soirée de 45 min d'un coup. Une hauteur de soleil unique, comme dans Home Assistant, ne convient pas non plus : le souhait vaut 0° environ en hiver et −6° en été.
 - **Luminosité réelle :** aucun des 16 équipements ne la mesure. Un capteur Zigbee comme l'[Aqara T1](https://www.zigbee2mqtt.io/devices/GZCGQ11LM.html) la donnerait, en lux. Il pourrait avancer la Soirée par temps sombre, dans une plage autour du coucher, et le calcul resterait le repli si le capteur se tait. Une météo en ligne est écartée : elle demande internet (INV-1). Hors de cette story.

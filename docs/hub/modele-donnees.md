@@ -206,7 +206,7 @@ Relevé toutes les 10 s (AD-24 ; 1 s dans la pile de tests, par `NESTOR_IA_FREEB
 
 Jour de repos : samedi, dimanche ou jour férié de métropole (8 dates fixes, et lundi de Pâques, Ascension, lundi de Pentecôte), à la date du jour. La phase se calcule toutes les 10 s et après chaque choix de mode ou d'Été. Un cycle va d'un Petit matin au suivant : la phase avance, elle ne recule pas. La Soirée commence au plus tard 15 minutes avant la Nuit.
 
-La position de la maison vient de `NESTOR_IA_POSITION` (`latitude,longitude`, métropole, arrondie à 0,1°), jamais publiée ni journalisée ; absente, le centre de la France.
+La position de la maison vient de `NESTOR_IA_POS_LONG_LAT` (`longitude,latitude`, métropole, arrondie à 0,1°), jamais publiée ni journalisée ; absente, le centre de la France.
 
 ## Supervision des équipements (`supervision.yaml`)
 

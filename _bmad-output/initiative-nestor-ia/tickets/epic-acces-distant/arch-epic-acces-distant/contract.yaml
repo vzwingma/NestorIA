@@ -1,0 +1,124 @@
+# Contrat de l'API distante NestorIA (E05), validé avec la conception le 22/12/2026.
+# Au build, il devient composants/cloud/contrat-distant.yaml.
+openapi: 3.1.0
+info:
+  title: NestorIA, API distante
+  version: 1.0.0
+  description: Commande de la maison depuis l'extérieur, par AWS. Même chemin et même corps que l'API locale.
+servers:
+  - url: https://{api}.execute-api.eu-west-3.amazonaws.com
+    variables:
+      api: { default: identifiant-de-l-api }
+security:
+  - cognito: [nestor-ia/commander]
+paths:
+  /api/v1/equipements/{id}/commandes:
+    post:
+      operationId: commanderADistance
+      summary: Commander une lumière à distance
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Demande" }
+      responses:
+        "200":
+          description: État confirmé par l'équipement.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Resultat" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/Passerelle" }
+        "403": { $ref: "#/components/responses/Probleme" }
+        "404": { $ref: "#/components/responses/Probleme" }
+        "409": { $ref: "#/components/responses/Probleme" }
+        "413": { $ref: "#/components/responses/Probleme" }
+        "422": { $ref: "#/components/responses/Probleme" }
+        "429": { $ref: "#/components/responses/Passerelle" }
+        "503": { $ref: "#/components/responses/Probleme" }
+        "504": { $ref: "#/components/responses/Probleme" }
+components:
+  securitySchemes:
+    cognito:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: https://nestor-ia.auth.eu-west-3.amazoncognito.com/oauth2/authorize
+          tokenUrl: https://nestor-ia.auth.eu-west-3.amazoncognito.com/oauth2/token
+          scopes:
+            nestor-ia/commander: Commander la maison
+  responses:
+    Probleme:
+      description: Refus ou échec (RFC 9457).
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Probleme" }
+    Passerelle:
+      description: Refus d'API Gateway avant l'API distante, à son propre format.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message: { type: string }
+  schemas:
+    Demande:
+      type: object
+      additionalProperties: false
+      required: [capacite, valeur]
+      properties:
+        capacite: { type: string, enum: [marche, niveau] }
+        valeur:
+          description: Booléen pour marche, entier de 0 à 100 pour niveau.
+          oneOf:
+            - { type: boolean }
+            - { type: integer, minimum: 0, maximum: 100 }
+    Resultat:
+      type: object
+      additionalProperties: false
+      required: [commandeId, equipement, delaiMs, delaiHubMs]
+      properties:
+        commandeId: { type: string, format: uuid }
+        equipement:
+          type: object
+          additionalProperties: false
+          required: [id, disponibilite, etat]
+          properties:
+            id: { type: string, format: uuid }
+            disponibilite: { type: string, enum: [disponible, injoignable, inconnue] }
+            etat:
+              type: object
+              additionalProperties: false
+              properties:
+                marche: { type: boolean }
+                niveau: { type: integer, minimum: 0, maximum: 100 }
+            misAJour: { type: string, format: date-time }
+        delaiMs: { type: number, description: De l'arrivée dans l'API distante à la réponse du hub. }
+        delaiHubMs: { type: number, description: Part de la maison. }
+    Probleme:
+      type: object
+      required: [title, status, motif]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        motif:
+          type: string
+          enum:
+            - requete_invalide
+            - role_insuffisant
+            - hors_perimetre_distant
+            - introuvable
+            - remplacee
+            - corps_trop_grand
+            - capacite_absente
+            - valeur_invalide
+            - injoignable
+            - journal_indisponible
+            - hub_injoignable
+            - sans_accuse
+            - expiree
+            - sans_reponse

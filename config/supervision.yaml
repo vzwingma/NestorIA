@@ -11,4 +11,4 @@ raspberryPi:
   temperatureC: 75
   disquePct: 85
 sauvegarde:
-  heureUtc: "03:00"          # à caler sur la sauvegarde du NAS lui-même
+  heureUtc: "01:00"          # avant la sauvegarde mensuelle du NAS (5 h à 9 h à Paris)

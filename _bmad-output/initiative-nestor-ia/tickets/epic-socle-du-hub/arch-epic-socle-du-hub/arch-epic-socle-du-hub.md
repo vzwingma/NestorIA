@@ -931,7 +931,7 @@ raspberryPi:
   temperatureC: 75
   disquePct: 85
 sauvegarde:
-  heureUtc: "03:00"          # à caler sur la sauvegarde du NAS lui-même
+  heureUtc: "01:00"          # avant la sauvegarde mensuelle du NAS (5 h à 9 h à Paris)
 ```
 
 - Refus au démarrage, avec fichier et ligne : champ absent ou inconnu, pourcentage hors de 1 à 99, LQI hors de 1 à 255, durée nulle ou négative, température hors de 40 à 85, heure illisible.
@@ -1015,7 +1015,7 @@ flowchart TD
 #### AD-37 — Sauvegarde poussée par WebDAV [ADOPTED]
 - **Binds:** E01-REQ-55, INV-1, INV-2
 - **Prevents:** un hub qui ne démarre plus parce que le NAS est éteint.
-- **Rule:** Le hub envoie chaque jour, à l'heure de `config/supervision.yaml` (3 h UTC par défaut), une archive au NAS par WebDAV en HTTPS. En cas d'échec, il réessaie toutes les heures, jusqu'à la réussite.
+- **Rule:** Le hub envoie chaque jour, à l'heure de `config/supervision.yaml` (1 h UTC, avant la sauvegarde mensuelle du NAS), une archive au NAS par WebDAV en HTTPS. En cas d'échec, il réessaie toutes les heures, jusqu'à la réussite.
 - **Rule:** Le hub envoie l'archive sous un nom provisoire, la relit, la compare, puis la renomme. Elle remplace celle du même jour de la semaine ; celle du premier du mois est gardée un an. Le hub ne supprime rien d'autre.
 - **Rule:** Le mot de passe est masqué dans chaque erreur et chaque log (AD-6).
 - **Rule:** Le client WebDAV refuse lui-même un certificat dont la clé RSA fait moins de 1024 bits, même si son empreinte est déclarée, avec un test. La box Tydom obligera tout le programme à accepter ces clés courtes (E02 AD-2, ADR-0007, proposés).
@@ -1075,9 +1075,9 @@ flowchart TD
 | Freebox, Player | `freebox`, `player` | Story 1.3, faite |
 | Raspberry Pi, deCONZ, NAS | `raspberry_pi`, `deconz`, `nas` | Cette story |
 | Box Tydom | `tydom` | Story 2.1, proposée |
-| Liaison avec AWS | `acces_distant` | Story 5.1, proposée |
+| Liaison avec AWS | `acces_distant` | Story 5.1, conception validée |
 | Mosquitto et Zigbee2MQTT | à définir | E04, à leur arrivée sur le Pi |
-| Services AWS au-delà de la liaison | à définir | E05 |
+| Services AWS au-delà de la liaison : API distante, connexion aux comptes | à définir | Story 5.3 (E05-REQ-39, 40) |
 | Agent IA | à définir | E09 |
 
 - **Why:** demande de VinZ & Caro, 22/12/2026.
@@ -1126,7 +1126,7 @@ Supervision, `/topology` et cartes Zigbee : voir la [story 4](#story-4--supervis
 
 ## Open questions
 
-Story 4 : l'heure de la sauvegarde du NAS lui-même, que VinZ & Caro donneront, pour caler `sauvegarde.heureUtc`. Tranché le 22/12/2026 : WebDAV (AD-37), NAS allumé en permanence, seuils du Pi, seuils dans la configuration du hub (AD-41). Conception d'ensemble validée le 22/12/2026.
+Story 4 : aucune. Le NAS se sauvegarde une fois par mois entre 5 h et 9 h (VinZ & Caro, 22/12/2026) : `sauvegarde.heureUtc` vaut 01:00, soit 2 h à Paris en hiver et 3 h en été. Tranché le 22/12/2026 : WebDAV (AD-37), NAS allumé en permanence, seuils du Pi, seuils dans la configuration du hub (AD-41). Conception d'ensemble validée le 22/12/2026.
 
 Story 3 : aucune. Conception validée le 21/12/2026. Tranché par VinZ & Caro : suivre le Player seul, pas la TV (AD-30) ; pas de répéteur Wi-Fi ; Freebox en API 16.1 (AD-31).
 

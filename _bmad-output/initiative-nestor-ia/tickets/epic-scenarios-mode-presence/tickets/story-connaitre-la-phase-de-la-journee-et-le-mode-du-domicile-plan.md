@@ -91,6 +91,8 @@ context:
 
 ## Plan Change Log
 
+- 2026-12-22 (demande de VinZ & Caro) : `NESTOR_IA_POSITION` renommée `NESTOR_IA_POS_LONG_LAT`, valeur `longitude,latitude` (auparavant `latitude,longitude`).
+
 ## Review Triage Log
 
 Revue rapide (2026-12-22), 5 constats :
