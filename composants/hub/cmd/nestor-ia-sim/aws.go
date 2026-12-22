@@ -64,10 +64,12 @@ func preparerFauxAWS(args []string) error {
 	} {
 		chemin := filepath.Join(*sortie, nom)
 		if contenu != nil {
-			if err := os.WriteFile(chemin, contenu, 0o644); err != nil {
+			// Lisibles par les conteneurs de test, qui tournent sous un autre
+			// utilisateur ; clés jetables.
+			if err := os.WriteFile(chemin, contenu, 0o644); err != nil { // NOSONAR
 				return err
 			}
-		} else if err := os.Chmod(chemin, 0o644); err != nil {
+		} else if err := os.Chmod(chemin, 0o644); err != nil { // NOSONAR
 			return err
 		}
 	}

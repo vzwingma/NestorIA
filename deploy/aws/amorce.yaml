@@ -45,10 +45,42 @@ Resources:
       BucketEncryption:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      VersioningConfiguration: {Status: Enabled}
+      # Journaux d'accès gardés dans le compartiment même, purgés comme le reste.
+      LoggingConfiguration: {LogFilePrefix: acces/}
       LifecycleConfiguration:
         Rules:
-          - {Id: purge, Status: Enabled, ExpirationInDays: 30}
+          - Id: purge
+            Status: Enabled
+            ExpirationInDays: 30
+            NoncurrentVersionExpiration: {NoncurrentDays: 30}
       Tags: [{Key: projet, Value: nestor-ia}]
+
+  AccesArtefacts:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Artefacts
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: HttpsSeulement
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt Artefacts.Arn
+              - !Sub ${Artefacts.Arn}/*
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+          - Sid: JournauxDAcces
+            Effect: Allow
+            Principal: {Service: logging.s3.amazonaws.com}
+            Action: s3:PutObject
+            Resource: !Sub ${Artefacts.Arn}/acces/*
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
 
   # Plafond des rôles que la CI crée : quoi qu'elle écrive dans leurs droits,
   # ils ne dépassent pas ceux-ci.
@@ -97,7 +129,7 @@ Resources:
               - Sid: ValiderUnModele
                 Effect: Allow
                 Action: ["cloudformation:ValidateTemplate", "cloudformation:GetTemplateSummary"]
-                Resource: "*"
+                Resource: "*" # NOSONAR : actions sans ressource, lecture seule
               - Sid: Artefacts
                 Effect: Allow
                 Action: ["s3:GetObject", "s3:PutObject", "s3:ListBucket", "s3:GetBucketLocation"]
@@ -115,7 +147,7 @@ Resources:
               - Sid: ListerLesJournaux
                 Effect: Allow
                 Action: "logs:DescribeLogGroups"
-                Resource: "*"
+                Resource: "*" # NOSONAR : action sans ressource, lecture seule
               - Sid: CreerLeRoleDeLaFonction
                 Effect: Allow
                 Action: ["iam:CreateRole", "iam:PutRolePolicy", "iam:PutRolePermissionsBoundary"]
@@ -158,7 +190,6 @@ Resources:
               - Sid: CertificatDuHub
                 Effect: Allow
                 Action:
-                  - iot:CreateCertificateFromCsr
                   - iot:DescribeCertificate
                   - iot:UpdateCertificate
                   - iot:DeleteCertificate
@@ -168,8 +199,11 @@ Resources:
                   - iot:ListPrincipalPolicies
                   - iot:AttachPrincipalPolicy
                   - iot:DetachPrincipalPolicy
-                  - iot:DescribeEndpoint
-                Resource: "*"
+                Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:cert/*
+              - Sid: CreerLeCertificat
+                Effect: Allow
+                Action: ["iot:CreateCertificateFromCsr", "iot:DescribeEndpoint"]
+                Resource: "*" # NOSONAR : actions sans ressource, bornées à la région
                 Condition:
                   StringEquals:
                     aws:RequestedRegion: !Ref AWS::Region
@@ -184,17 +218,22 @@ Resources:
                   - apigateway:PATCH
                   - apigateway:DELETE
                 Resource: !Sub arn:aws:apigateway:${AWS::Region}::/*
+              - Sid: CreerLesComptes
+                Effect: Allow
+                Action: ["cognito-idp:CreateUserPool", "cognito-idp:DescribeUserPoolDomain"]
+                Resource: "*" # NOSONAR : actions sans ressource, bornées à la région
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: !Ref AWS::Region
               - Sid: Comptes
                 Effect: Allow
                 Action:
-                  - cognito-idp:CreateUserPool
                   - cognito-idp:DescribeUserPool
                   - cognito-idp:UpdateUserPool
                   - cognito-idp:SetUserPoolMfaConfig
                   - cognito-idp:GetUserPoolMfaConfig
                   - cognito-idp:CreateUserPoolDomain
                   - cognito-idp:DeleteUserPoolDomain
-                  - cognito-idp:DescribeUserPoolDomain
                   - cognito-idp:CreateResourceServer
                   - cognito-idp:DescribeResourceServer
                   - cognito-idp:UpdateResourceServer
@@ -209,10 +248,7 @@ Resources:
                   - cognito-idp:DeleteGroup
                   - cognito-idp:TagResource
                   - cognito-idp:ListTagsForResource
-                Resource: "*"
-                Condition:
-                  StringEquals:
-                    aws:RequestedRegion: !Ref AWS::Region
+                Resource: !Sub arn:aws:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*
               - Sid: Budget
                 Effect: Allow
                 Action: ["budgets:ModifyBudget", "budgets:ViewBudget", "budgets:TagResource", "budgets:ListTagsForResource"]
