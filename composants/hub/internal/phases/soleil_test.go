@@ -46,13 +46,13 @@ func TestCoucherDuSoleil(t *testing.T) {
 // E03-REQ-12 : position en métropole, arrondie au dixième de degré.
 func TestLirePosition(t *testing.T) {
 	for s, attendu := range map[string]Position{
-		"48.86,2.35": {48.9, 2.4}, " 41 , -5.5 ": {41, -5.5}, "51.5,9.8": {51.5, 9.8}, "48.44,-4.52": {48.4, -4.5},
+		"2.35,48.86": {48.9, 2.4}, " -5.5 , 41 ": {41, -5.5}, "9.8,51.5": {51.5, 9.8}, "-4.52,48.44": {48.4, -4.5},
 	} {
 		if p, err := LirePosition(s); err != nil || p != attendu {
 			t.Errorf("%q : %v %v", s, p, err)
 		}
 	}
-	for _, s := range []string{"", "47.7", "47.7;2.3", "a,b", "47.7,", "NaN,2", "47,NaN", "Inf,2", "40.9,2", "51.6,2", "47,-5.6", "47,9.9", "47,2,3"} {
+	for _, s := range []string{"", "47.7", "2.3;47.7", "a,b", "2,", "2,NaN", "NaN,47", "2,Inf", "2,40.9", "2,51.6", "-5.6,47", "9.9,47", "2,47,3", "48.9,2.3"} {
 		if p, err := LirePosition(s); err == nil {
 			t.Errorf("%q accepté : %v", s, p)
 		}

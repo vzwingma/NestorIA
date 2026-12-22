@@ -87,10 +87,10 @@ func phasesTest(t *testing.T) string {
 // E03-REQ-12 : une position illisible ou hors de la métropole fait refuser le
 // démarrage, en nommant la variable et sans citer la valeur.
 func TestPositionInvalide(t *testing.T) {
-	for _, v := range []string{"ailleurs", "47.7", "48.9;2.3", "NaN,2.3", "52.0,2.3", "48.9,12.5"} {
-		t.Setenv("NESTOR_IA_POSITION", v)
+	for _, v := range []string{"ailleurs", "47.7", "2.3;48.9", "2.3,NaN", "2.3,52.0", "12.5,48.9", "48.9,2.3"} {
+		t.Setenv("NESTOR_IA_POS_LONG_LAT", v)
 		err := executer([]string{"serve", "--config", configuration(t), "--donnees", t.TempDir()}, io.Discard, io.Discard)
-		if err == nil || !strings.Contains(err.Error(), "NESTOR_IA_POSITION") || strings.Contains(err.Error(), v) {
+		if err == nil || !strings.Contains(err.Error(), "NESTOR_IA_POS_LONG_LAT") || strings.Contains(err.Error(), v) {
 			t.Errorf("%q : %v", v, err)
 		}
 	}

@@ -246,15 +246,15 @@
     "semantic_hash": ""
   },
   "deploy/pi/docker-compose.e2e.yml": {
-    "mtime": 1797940310.6605163,
-    "seen": 1797953687.4125032,
-    "ast_hash": "e2da4c6dd29d27f4a8e509a23a3ffc69",
+    "mtime": 1797968441.429606,
+    "seen": 1797968481.029159,
+    "ast_hash": "0242f2ce3625c1770a4049c6cb60ad94",
     "semantic_hash": ""
   },
   "deploy/pi/docker-compose.yml": {
-    "mtime": 1797940103.503387,
-    "seen": 1797953687.4125054,
-    "ast_hash": "022a03c5f45a698cba69a28912ee3d75",
+    "mtime": 1797968441.4298205,
+    "seen": 1797968481.029162,
+    "ast_hash": "aeec8e559451c1a78bc8044d484fde3c",
     "semantic_hash": ""
   },
   "outils/mesure_latence_domoticz.py": {
@@ -444,9 +444,9 @@
     "semantic_hash": ""
   },
   "composants/hub/README.md": {
-    "mtime": 1797953543.7315714,
-    "seen": 1797953687.4126499,
-    "ast_hash": "6b45827169349cb4f02e306e77a9f540",
+    "mtime": 1797968441.4287565,
+    "seen": 1797968481.0293813,
+    "ast_hash": "34f14eacaa6e4b5a1524f8e0cb63b105",
     "semantic_hash": ""
   },
   "deploy/pi/README.md": {
@@ -504,9 +504,9 @@
     "semantic_hash": ""
   },
   "docs/exploitation/deploiement.md": {
-    "mtime": 1797940349.4918733,
-    "seen": 1797953687.4126737,
-    "ast_hash": "f9bc88db81aba3a89bfe8aa76a486938",
+    "mtime": 1797968441.3057792,
+    "seen": 1797968481.0294213,
+    "ast_hash": "bca6c011d7165ec793399123bcbd93e1",
     "semantic_hash": ""
   },
   "docs/hub/api.md": {
@@ -516,15 +516,15 @@
     "semantic_hash": ""
   },
   "docs/hub/modele-donnees.md": {
-    "mtime": 1797953564.1893198,
-    "seen": 1797953687.412678,
-    "ast_hash": "acfaa7d75b68b690d00f3d7ee93afee8",
+    "mtime": 1797968441.430152,
+    "seen": 1797968481.0294266,
+    "ast_hash": "2df9667b2a8b792fa5d9020b8798eea6",
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/main_test.go": {
-    "mtime": 1797953555.9850779,
-    "seen": 1797953687.4122627,
-    "ast_hash": "9a009318745dc12746c2ba60ad1c18a2",
+    "mtime": 1797968441.4290998,
+    "seen": 1797968481.0288813,
+    "ast_hash": "dfa1abf20696fb8281bb5314c97b24f3",
     "semantic_hash": ""
   },
   "composants/hub/internal/integration/robustesse_test.go": {
@@ -684,9 +684,9 @@
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/surveillance.go": {
-    "mtime": 1797953555.9853578,
-    "seen": 1797953687.4122655,
-    "ast_hash": "b7523b792d0bf3abac35d9d0e4752238",
+    "mtime": 1797968441.4293635,
+    "seen": 1797968481.0288858,
+    "ast_hash": "0c5a162169e6f525a6ad3b307aef23f6",
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/surveillance_test.go": {
@@ -1026,9 +1026,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/phases/position.go": {
-    "mtime": 1797940103.48057,
-    "seen": 1797953687.4124503,
-    "ast_hash": "7865cf9406d6049aff8b74e5b0273ae9",
+    "mtime": 1797968441.3023705,
+    "seen": 1797968481.0290897,
+    "ast_hash": "5522b1f14124ade3002f9c5e36a3a180",
     "semantic_hash": ""
   },
   "composants/hub/internal/phases/soleil.go": {
@@ -1038,9 +1038,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/phases/soleil_test.go": {
-    "mtime": 1797940181.678655,
-    "seen": 1797953687.4124537,
-    "ast_hash": "f80952b1d15dbedb6f5c1a52015ec3c9",
+    "mtime": 1797968441.303293,
+    "seen": 1797968481.0290952,
+    "ast_hash": "42a23a8f94eb77c94cd9c89bd2c3390b",
     "semantic_hash": ""
   },
   "config/phases.yaml": {
@@ -1068,9 +1068,9 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence.md": {
-    "mtime": 1797930580.4672878,
-    "seen": 1797953687.4125812,
-    "ast_hash": "2ffc36be95160dc0e899cc7d2cc9a350",
+    "mtime": 1797968441.4281027,
+    "seen": 1797968481.029311,
+    "ast_hash": "fe75bccd9128cf274867d008eb0e4251",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/epic-scenarios-mode-presence.md": {
@@ -1080,9 +1080,9 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/tickets/story-connaitre-la-phase-de-la-journee-et-le-mode-du-domicile-plan.md": {
-    "mtime": 1797940724.9585617,
-    "seen": 1797953687.4125843,
-    "ast_hash": "dd0b298634247c4392c520be6d546404",
+    "mtime": 1797968441.4408617,
+    "seen": 1797968481.0293176,
+    "ast_hash": "a553a68a288939e2d1fe1cad99229f54",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/tickets/story-connaitre-la-phase-de-la-journee-et-le-mode-du-domicile.md": {
