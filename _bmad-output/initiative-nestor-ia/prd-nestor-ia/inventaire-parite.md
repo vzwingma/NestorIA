@@ -29,7 +29,7 @@ Les mesures de température et d'humidité d'une pièce sont déduites de mesure
 | 3. Lumières et prises (7) | Lumière TV G., Prise Lumière TV D., Lumière Salon, Lumière Cuisine, Lumière Bébé, Prise Veilleuse Bébé, Lumière Nous | Zigbee | E04 |
 | 4. Capteurs température et humidité (5) | Chambre Nous, Chambre Bébé, Cuisine, Salle de bain, Salon (chacun : température et humidité) | Zigbee | E04 |
 | 5. Capteurs d'ouverture (4) | Balcon D, Balcon G, Fenêtre bébé, Porte | Zigbee | E04 |
-| 6. Interrupteur (1) | Interrupteur veilleuse bébé | Zigbee | E04 |
+| 6. Interrupteur (1) | Interrupteur veilleuse bébé (supervisé dès E01 ; appui simple : veilleuse, appui double : veilleuse et lampe bébé, gérés par deCONZ jusqu'à E04) | Zigbee | E04 |
 
 Les lumières Cuisine et Salon peuvent être coupées à l'interrupteur mural : « hors réseau » n'est pas une alerte pour elles (à conserver).
 

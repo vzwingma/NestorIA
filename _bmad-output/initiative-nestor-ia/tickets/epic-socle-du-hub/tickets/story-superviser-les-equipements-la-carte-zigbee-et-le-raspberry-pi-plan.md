@@ -56,6 +56,7 @@ context:
 - [x] `GET` et `POST /api/v1/supervision/zigbee…` avec leurs quatre livrables
 
 **Lot 2 — Raspberry Pi et NAS** (E01-REQ-29, 30, 53, 56)
+- [ ] Type `bouton` et interrupteur de la veilleuse dans `config/`, supervisé comme un capteur, avec OpenAPI, faux deCONZ, tests et `docs/hub/` (AD-43)
 - [ ] `machine` : mesures, seuils, alertes, tests sur fichiers d'exemple (AD-35)
 - [ ] Mesure `nas` suivie par la Freebox, alerte après 5 min (AD-36)
 

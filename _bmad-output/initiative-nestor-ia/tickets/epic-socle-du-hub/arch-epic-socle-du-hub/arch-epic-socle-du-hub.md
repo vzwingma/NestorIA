@@ -132,7 +132,7 @@ Correspondance des valeurs :
 | `capteur_climat` | Temp+H Salon, Cuisine, Chambre Nous, Chambre Bébé, Salle de bain |
 | `capteur_ouverture` | Balcon D, Balcon G, Fenêtre bébé, Porte |
 
-Le bouton « Interrupteur Veilleuse Bébé » (cluster Multistate Input) reste hors inventaire : il n'a pas d'état pilotable.
+Le bouton « Interrupteur Veilleuse Bébé » (cluster Multistate Input) reste hors inventaire : il n'a pas d'état pilotable. Il y revient avec la story 4 (AD-43).
 
 **Migration.** Les 5 équipements `sim_` et leurs 2 pièces passent de `config/` à `tests/config/`. `config/` reçoit l'inventaire réel avec de nouveaux UUID v7. Retour arrière : revert du commit, sans donnée à migrer.
 
@@ -854,7 +854,7 @@ Contrôle Zigbee toutes les 10 min, Raspberry Pi chaque minute, NAS à chaque re
 
 | Alerte (`type`) | Cible | Ouverture | Résolution |
 | --- | --- | --- | --- |
-| `equipement_muet` | équipement | Capteur joignable sans émission depuis plus de 24 h (`capteur_climat`) ou 7 jours (`capteur_ouverture`) | Nouvelle émission, ou l'équipement devient injoignable (l'autre alerte prend le relais) |
+| `equipement_muet` | équipement | Capteur joignable sans émission depuis plus de 24 h (`capteur_climat`) ou 7 jours (`capteur_ouverture`, `bouton`) | Nouvelle émission, ou l'équipement devient injoignable (l'autre alerte prend le relais) |
 | `equipement_injoignable` | équipement | Capteur hors ligne sur 2 contrôles de suite ; lumière ou prise non murale hors réseau, vue pour la dernière fois il y a plus de 24 h | Équipement de nouveau joignable |
 | `pile_faible` | équipement | Pile sous 20 % | Pile à 25 % ou plus |
 | `lien_faible` | équipement | Meilleur lien, dans les deux sens, sous un LQI de 100 | Meilleur lien à 100 ou plus au relevé suivant |
@@ -990,6 +990,14 @@ flowchart TD
 - **Rule:** Un équipement a au plus une alerte parmi `equipement_muet` et `equipement_injoignable`. Sans date d'émission, il n'est pas déclaré muet.
 - **Rule:** Au démarrage, une alerte ouverte dont la cible n'est plus déclarée est résolue.
 - **Why:** `passerelle_muette` est générique : la box Tydom pourra la reprendre en E02 avec sa propre mesure.
+
+#### AD-43 — Le bouton est un équipement sans capacité, seulement supervisé
+- **Binds:** E01-REQ-03, 25 à 28, 41
+- **Prevents:** une pile vide découverte le jour où la veilleuse ne s'allume plus.
+- **Rule:** Nouveau type `bouton`, sans capacité ni commande. Il déclare l'interrupteur de la veilleuse bébé (`00:15:8d:00:07:b7:f6:fc-01`, pièce Chambre Bébé) : l'inventaire passe à 17 équipements.
+- **Rule:** Il paraît dans la carte par pièce et dans le maillage, et compte dans `equipements_connectes`. Il suit les règles d'un capteur : `equipement_injoignable` après 2 contrôles, `equipement_muet` après `silenceOuvertureHeures` (7 jours), `pile_faible`, `lien_faible`.
+- **Rule:** Le hub ne lit pas ses appuis : deCONZ garde les actions (appui simple : veilleuse ; appui double : veilleuse et lampe bébé, allumées ou éteintes). E04 devra les reprendre avant de retirer deCONZ.
+- **Why:** demandé et précisé par VinZ & Caro le 22/12/2026.
 
 #### AD-34 — Une route pour les deux cartes, le maillage en option
 - **Binds:** E01-REQ-40, 41, 42
