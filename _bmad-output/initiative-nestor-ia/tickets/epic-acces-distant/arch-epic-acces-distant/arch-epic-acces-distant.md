@@ -386,6 +386,17 @@ Points partagés avec les autres stories en conception :
 
 Suite de l'epic, à concevoir le moment venu : Google (2), état et groupes à distance (3), appairage et HTTPS local (4), révocation (5), historique (6).
 
+Supervision d'AWS, pour le synoptique technique demandé par VinZ & Caro le 22/12/2026. Le périmètre validé de la story 1 ne change pas ; le reste est **proposé** pour la story 3, à concevoir avec elle :
+
+| Composant | Story 1 | Story 3, proposé |
+| --- | --- | --- |
+| Liaison du hub avec AWS | Mesure `acces_distant`, alerte `acces_distant_coupe` | — |
+| API distante (API Gateway et Lambda) | — | Mesure et alerte sur ses erreurs |
+| Connexion des comptes (Cognito) | — | Mesure et alerte si la connexion ne répond plus |
+| Coût | Courriel du budget AWS | Affichage dans le synoptique, à étudier |
+
+Contraintes pour la story 3 : forme commune d'E01 AD-39, aucun coût fixe, aucun port ouvert.
+
 Laissé à `bmad-build` : noms des fichiers et des types, découpage des commits, format exact des logs.
 
 ## Assumptions
