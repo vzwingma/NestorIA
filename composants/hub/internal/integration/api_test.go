@@ -305,12 +305,14 @@ func TestRequeteSansIdentite(t *testing.T) {
 		{"GET", "/api/v1/equipements/hors-inventaire"},
 		{"POST", "/api/v1/equipements/" + lumiereSalon + "/commandes"}, {"GET", "/api/v1/configuration"},
 		{"GET", "/api/v1/journal"}, {"GET", "/api/v1/openapi.yaml"},
+		{"GET", "/api/v1/statuts"}, {"PUT", "/api/v1/statuts/mode"}, {"PUT", "/api/v1/statuts/ete"},
+		{"GET", "/api/v1/configuration/jours-feries"},
 	}
 	recus := ecouterSet(t)
 	for nom, j := range jetons {
 		for _, rt := range routes {
 			var corps any
-			if rt.methode == "POST" {
+			if rt.methode != "GET" {
 				corps = map[string]any{"capacite": "marche", "valeur": true}
 			}
 			r := appeler(t, rt.methode, rt.chemin, corps, j)
@@ -386,7 +388,7 @@ func TestLireConfiguration(t *testing.T) {
 	}
 	m := r.json(t)
 	fichiers := m["fichiers"].([]any)
-	if len(fichiers) != 5 || len(m["empreinte"].(string)) != 64 {
+	if len(fichiers) != 6 || len(m["empreinte"].(string)) != 64 {
 		t.Fatalf("configuration %v", m)
 	}
 	eqs := fichiers[1].(map[string]any)

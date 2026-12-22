@@ -1,0 +1,25 @@
+meta {
+  name: Choisir le mode (administrateur ; « normal » ou « vacances »)
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/v1/statuts/mode
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  { "valeur": "normal" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.cle: eq mode
+  res.body.valeur: eq normal
+}

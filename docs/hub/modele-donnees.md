@@ -186,9 +186,31 @@ La mesure `freebox` est toujours suivie, sans déclaration.
 
 Relevé toutes les 10 s (AD-24 ; 1 s dans la pile de tests, par `NESTOR_IA_FREEBOX_PERIODE`). Les adresses des téléphones viennent de `NESTOR_IA_TELEPHONES` seulement : jamais dans un fichier, l'API, le journal ou les logs.
 
+## Phases, mode et Été
+
+`phases.yaml` (obligatoire) déclare le fuseau et les cinq phases, toutes présentes, dans cet ordre :
+
+| Champ | Valeurs possibles |
+| --- | --- |
+| `fuseau` | nom de fuseau connu (`Europe/Paris`), règles embarquées dans le binaire |
+| `cle` | `petit_matin`, `reveil`, `journee`, `soiree`, `nuit` |
+| `ouvre`, `repos` | `"HH:MM"`, hors de 02:00 à 02:59 ; toutes les phases sauf `soiree` ; croissants de `petit_matin` à `journee` ; `nuit` de 22:00 à 23:59 |
+| `vacances`, `ete` | `"HH:MM"`, obligatoires, `journee` seulement : entre l'horaire du jour et ceux applicables, le plus tardif l'emporte |
+| `coucher` | `{ hiver, ete }`, de −120 à 120 minutes après le coucher du soleil, `soiree` seulement ; `hiver` au jour le plus court, `ete` au plus long, proportionnel à la durée du jour entre les deux |
+
+| Statut | Valeurs | Règle |
+| --- | --- | --- |
+| `phase` | `petit_matin`, `reveil`, `journee`, `soiree`, `nuit`, `inconnue` | `inconnue` tant que l'horloge n'a pas été synchronisée depuis le démarrage ; `prochaine` (`valeur`, `prevueLe`) donne la suivante |
+| `mode` | `normal`, `vacances` | `normal` au premier démarrage |
+| `ete` | `actif`, `inactif` | `inactif` au premier démarrage, indépendant du mode |
+
+Jour de repos : samedi, dimanche ou jour férié de métropole (8 dates fixes, et lundi de Pâques, Ascension, lundi de Pentecôte), à la date du jour. La phase se calcule toutes les 10 s et après chaque choix de mode ou d'Été. Un cycle va d'un Petit matin au suivant : la phase avance, elle ne recule pas. La Soirée commence au plus tard 15 minutes avant la Nuit.
+
+La position de la maison vient de `NESTOR_IA_POSITION` (`latitude,longitude`, métropole, arrondie à 0,1°), jamais publiée ni journalisée ; absente, le centre de la France.
+
 ## Supervision des équipements (`supervision.yaml`)
 
-Cinquième fichier obligatoire. Tous les champs sont requis, aucun autre n'est admis.
+Fichier obligatoire. Tous les champs sont requis, aucun autre n'est admis.
 
 | Champ | Valeurs | Rôle |
 |---|---|---|
@@ -208,7 +230,7 @@ Santé vérifiée toutes les 10 min (deCONZ lui-même chaque minute, `passerelle
 | --- | --- |
 | `cle-jetons.pem`, `journal.jsonl` | Clé des jetons, journal |
 | `freebox.jeton` | Jeton de la Freebox, chiffré (AES-256-GCM) avec `NESTOR_IA_CHIFFREMENT_CLE` |
-| `etats.json` | Présence, mesures, alertes (à chaque changement) et états des équipements (au plus une fois par minute et à l'arrêt) ; illisible, il est renommé `etats.json.illisible` |
+| `etats.json` | Présence, mesures, alertes, phase, mode et Été (à chaque changement) et états des équipements (au plus une fois par minute et à l'arrêt) ; illisible, il est renommé `etats.json.illisible` |
 
 Au redémarrage, un équipement reprend son dernier état (niveau mémorisé compris) sans qu'aucune commande soit envoyée.
 

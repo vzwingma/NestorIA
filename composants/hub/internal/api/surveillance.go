@@ -9,7 +9,8 @@ import (
 )
 
 func (s *Serveur) listerStatuts(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
-	ecrireJSON(w, http.StatusOK, map[string]any{"statuts": append(s.Maison.Statuts(), s.Supervision.Statuts()...)})
+	statuts := append(s.Maison.Statuts(), s.Supervision.Statuts()...)
+	ecrireJSON(w, http.StatusOK, map[string]any{"statuts": append(statuts, s.Phases.Statuts()...)})
 }
 
 func (s *Serveur) listerMesuresTechniques(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {

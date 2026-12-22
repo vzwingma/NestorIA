@@ -1,0 +1,21 @@
+# Phases de la journée (story 3.1, E03). Heures locales « HH:MM » du fuseau.
+# « repos » : samedi, dimanche et jours fériés. Modèle et bornes :
+# docs/hub/modele-donnees.md.
+fuseau: Europe/Paris
+phases:
+  - cle: petit_matin
+    ouvre: "07:00"
+    repos: "08:00"
+  - cle: reveil
+    ouvre: "07:45"
+    repos: "10:00"
+  - cle: journee
+    ouvre: "08:05"
+    repos: "10:20"
+    vacances: "10:00"                            # au plus tôt, en mode Vacances
+    ete: "10:00"                                 # au plus tôt, avec l'Été actif
+  - cle: soiree
+    coucher: { hiver: 0, ete: 45 }               # minutes après le coucher, aux deux solstices
+  - cle: nuit
+    ouvre: "23:00"
+    repos: "23:59"

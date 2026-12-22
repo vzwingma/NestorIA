@@ -17,4 +17,6 @@ auth:bearer {
 assert {
   res.status: eq 200
   res.body.statuts[0].cle: eq presence
+  res.body.statuts.length: eq 5
+  res.body.statuts[4].cle: eq phase
 }
