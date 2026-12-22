@@ -29,6 +29,8 @@ type erreurDeconz struct {
 	Description string `json:"description"`
 }
 
+type refusCommandeDeconz struct{ error }
+
 // masquer remplace la clé par *** dans le message d'erreur ; net/http
 // recopie l'URL, donc la clé, dans ses erreurs.
 func (c *client) masquer(err error) error {
@@ -134,8 +136,13 @@ func (c *client) executer(req *http.Request) ([]byte, error) {
 	if len(corps) > tailleMax {
 		return nil, errors.New("réponse deCONZ trop grande")
 	}
-	if e := premiereErreur(corps); e != nil {
-		return nil, c.masquer(fmt.Errorf("deCONZ %s %s : erreur %d %s", req.Method, chemin, e.Type, e.Description))
+	if e, refusComplet := premiereErreur(corps); e != nil {
+		err := c.masquer(fmt.Errorf("deCONZ %s %s : erreur %d %s", req.Method, chemin, e.Type, e.Description))
+		if req.Method == http.MethodPut && refusComplet &&
+			(res.StatusCode == http.StatusOK || res.StatusCode >= 400 && res.StatusCode < 500) {
+			return nil, refusCommandeDeconz{err}
+		}
+		return nil, err
 	}
 	if res.StatusCode != http.StatusOK {
 		return nil, c.masquer(fmt.Errorf("deCONZ %s %s : statut %d", req.Method, chemin, res.StatusCode))
@@ -143,17 +150,26 @@ func (c *client) executer(req *http.Request) ([]byte, error) {
 	return corps, nil
 }
 
-func premiereErreur(corps []byte) *erreurDeconz {
+func premiereErreur(corps []byte) (premiere *erreurDeconz, refusComplet bool) {
 	var l []map[string]json.RawMessage
 	if json.Unmarshal(corps, &l) != nil {
-		return nil
+		return nil, false
 	}
+	refusComplet = len(l) > 0
 	for _, el := range l {
-		if brut, ok := el["error"]; ok {
-			var e erreurDeconz
-			_ = json.Unmarshal(brut, &e)
-			return &e
+		brut, ok := el["error"]
+		if !ok {
+			refusComplet = false
+			continue
+		}
+		var e erreurDeconz
+		if json.Unmarshal(brut, &e) != nil || len(el) != 1 || e.Type <= 0 ||
+			strings.TrimSpace(e.Adresse) == "" || strings.TrimSpace(e.Description) == "" {
+			refusComplet = false
+		}
+		if premiere == nil {
+			premiere = &e
 		}
 	}
-	return nil
+	return premiere, refusComplet
 }

@@ -50,10 +50,13 @@ type Options struct {
 
 type cleRessource struct{ genre, id string }
 
+type identiteLumiere struct{ id, uniqueID string }
+
 type attente struct {
 	depuis      time.Time // début de l'envoi : un état reçu avant ne confirme rien (AD-13)
 	ordreEnvoi  uint64
-	lumiere     string
+	finEnvoi    uint64
+	lumiere     identiteLumiere
 	attendu     modele.Etat
 	observes    modele.Etat
 	dejaAtteint bool
@@ -61,6 +64,15 @@ type attente struct {
 	fin         chan struct{}
 	annule      chan struct{}
 	erreur      error
+}
+
+// Champs affectés ; vrai si observé sur le flux depuis la dernière invalidation.
+type preuveReprise map[modele.Capacite]bool
+
+type incertitude struct {
+	apres      uint64
+	enCours    *attente                 // PUT abandonné dont le résultat local est encore inconnu
+	ressources map[string]preuveReprise // par uniqueid, indépendamment de l'id REST
 }
 
 // Adaptateur relie les équipements deCONZ déclarés à l'API REST et au flux
@@ -84,6 +96,7 @@ type Adaptateur struct {
 	suivi      map[cleRessource]*suiviRessource
 	attentes   map[string]*attente       // dernière commande non terminée, par id
 	emissions  map[string]chan struct{}  // un seul PUT en vol par id, pas d'attente d'accusé
+	incertains map[string]*incertitude   // confiance dans le cache, indépendante de la disponibilité
 	inconnus   map[string]modele.Inconnu // par adresse (MAC et endpoint)
 	connecte   bool                      // flux ouvert et état relu
 	relu       bool                      // une relecture au moins depuis le démarrage
@@ -123,6 +136,7 @@ func Nouveau(opts Options, equipements []modele.Equipement, log *slog.Logger) (*
 		suivi:       map[cleRessource]*suiviRessource{},
 		attentes:    map[string]*attente{},
 		emissions:   map[string]chan struct{}{},
+		incertains:  map[string]*incertitude{},
 		inconnus:    map[string]modele.Inconnu{},
 	}
 	for _, e := range equipements {
@@ -268,7 +282,8 @@ func (a *Adaptateur) deconnecter() bool {
 	defer a.mu.Unlock()
 	etaitConnecte := a.connecte
 	a.connecte = false
-	for _, at := range a.attentes {
+	for id, at := range a.attentes {
+		a.invaliderConfiance(id, at)
 		at.invalider(modele.ErrInjoignable)
 	}
 	clear(a.attentes)
@@ -406,7 +421,10 @@ func (a *Adaptateur) relire(ctx context.Context, relectures *relectures) (bool, 
 			}
 			a.noterDisponibilite(k, r.State, r.Config, recu)
 			lastseen, _ := heureDeconz(r.LastSeen)
-			a.fusionnerEtat(k, eqID, r.State, lastseen, recu)
+			valeurs := a.fusionnerEtat(k, eqID, r.State, lastseen, recu)
+			if genre == genreLumieres {
+				a.noterPreuveReprise(eqID, r.UniqueID, valeurs, recu, true)
+			}
 		}
 	}
 	for adr := range a.inconnus {
@@ -494,9 +512,14 @@ func (a *Adaptateur) appliquerEvenement(ev evenementRecu) bool {
 	a.noterDisponibilite(k, ev.State, ev.Config, ev.recu)
 	a.noterActivite(eqID, ev.Attr.LastSeen)
 	valeurs := a.fusionnerEtat(k, eqID, ev.State, time.Time{}, ev.recu)
+	if k.genre != genreLumieres || len(valeurs) == 0 {
+		return true
+	}
+	lumiere := identiteLumiere{k.id, a.suivi[k].uniqueID}
+	a.noterPreuveReprise(eqID, lumiere.uniqueID, valeurs, ev.recu, false)
 	at := a.attentes[eqID]
-	if at != nil && ev.R == genreLumieres && at.lumiere == ev.ID && !at.depuis.IsZero() &&
-		!ev.recu.heure.Before(at.depuis) && ev.recu.ordre > at.ordreEnvoi && at.confirme == nil && len(valeurs) != 0 {
+	if at != nil && at.lumiere == lumiere && !at.depuis.IsZero() &&
+		!ev.recu.heure.Before(at.depuis) && ev.recu.ordre > at.ordreEnvoi && at.confirme == nil {
 		maps.Copy(at.observes, valeurs)
 		if satisfait(at.observes, at.attendu) && satisfait(a.etats[eqID], at.attendu) {
 			at.confirme = copie(a.etats[eqID])
@@ -504,6 +527,68 @@ func (a *Adaptateur) appliquerEvenement(ev evenementRecu) bool {
 		}
 	}
 	return true
+}
+
+// invaliderConfiance conserve les champs de tous les envois encore en cause,
+// mais écarte les preuves antérieures. Appelé sous a.mu.
+func (a *Adaptateur) invaliderConfiance(id string, at *attente) {
+	if at.ordreEnvoi == 0 {
+		return
+	}
+	i := a.incertains[id]
+	if i == nil {
+		i = &incertitude{ressources: map[string]preuveReprise{}}
+		a.incertains[id] = i
+	}
+	if at.finEnvoi == 0 {
+		i.enCours = at
+		return
+	}
+	i.invalider(at, a.horodater().ordre)
+}
+
+func (i *incertitude) invalider(at *attente, apres uint64) {
+	i.apres = apres
+	champs := i.ressources[at.lumiere.uniqueID]
+	if champs == nil {
+		champs = preuveReprise{}
+		i.ressources[at.lumiere.uniqueID] = champs
+	}
+	for c := range at.attendu {
+		champs[c] = false
+	}
+	for _, preuve := range i.ressources {
+		for c := range preuve {
+			preuve[c] = false
+		}
+	}
+}
+
+// noterPreuveReprise ne complète jamais les observations d'une commande.
+// Toute preuve doit suivre la fin de l'ancien PUT ; une relecture doit être complète à elle seule.
+func (a *Adaptateur) noterPreuveReprise(id, uniqueID string, valeurs modele.Etat, recu reception, instantane bool) {
+	i := a.incertains[id]
+	if i == nil || i.enCours != nil || recu.ordre <= i.apres || uniqueID == "" {
+		return
+	}
+	preuve, ok := i.ressources[uniqueID]
+	if !ok {
+		return
+	}
+	complet := true
+	for c, vu := range preuve {
+		_, present := valeurs[c]
+		if !instantane && present {
+			preuve[c] = true
+		}
+		complet = complet && (present || (!instantane && vu))
+	}
+	if complet {
+		delete(i.ressources, uniqueID)
+		if len(i.ressources) == 0 {
+			delete(a.incertains, id)
+		}
+	}
 }
 
 func (a *Adaptateur) noterDisponibilite(k cleRessource, state, config map[string]any, recu reception) {
@@ -613,7 +698,7 @@ func (a *Adaptateur) HorsInventaire() []modele.Inconnu {
 // Commander envoie la commande par PUT /lights/<id>/state et attend
 // l'événement du flux qui porte l'état demandé (AD-3). La valeur doit être
 // normalisée (modele.NormaliserValeur).
-func (a *Adaptateur) Commander(ctx context.Context, id string, c modele.Capacite, v any) (modele.Etat, error) {
+func (a *Adaptateur) Commander(ctx context.Context, id string, c modele.Capacite, v any) (_ modele.Etat, err error) {
 	a.mu.Lock()
 	eq, ok := a.equipement[id]
 	if !ok {
@@ -626,13 +711,14 @@ func (a *Adaptateur) Commander(ctx context.Context, id string, c modele.Capacite
 	}
 	// Une nouvelle commande remplace celle qui attend encore son accusé.
 	if ancienne := a.attentes[id]; ancienne != nil {
+		a.invaliderConfiance(id, ancienne)
 		ancienne.invalider(modele.ErrRemplacee)
 	}
 	at := &attente{fin: make(chan struct{}), annule: make(chan struct{})}
 	a.attentes[id] = at
 	emission := a.emissions[id]
 	a.mu.Unlock()
-	defer a.retirer(id, at)
+	defer func() { a.retirer(id, at, err) }()
 	// Un seul délai couvre le PUT et l'accusé.
 	dctx, annuler := context.WithTimeout(ctx, a.delaiAccuse)
 	defer annuler()
@@ -692,12 +778,17 @@ func (a *Adaptateur) envoyer(ctx context.Context, eq modele.Equipement, at *atte
 		a.mu.Unlock()
 		return err
 	}
-	at.lumiere, at.attendu, at.dejaAtteint = id, attendu, satisfait(etat, attendu)
+	at.lumiere = identiteLumiere{id, a.suivi[cleRessource{genreLumieres, id}].uniqueID}
+	at.attendu = attendu
 	at.observes = modele.Etat{}
 	// Le flux peut ne publier que les valeurs qui changent.
-	for capacite, valeur := range attendu {
-		if connue, ok := etat[capacite]; ok && modele.MemeValeur(connue, valeur) {
-			at.observes[capacite] = connue
+	// Sur un état incertain, seuls les événements frais peuvent les fournir.
+	if a.incertains[eq.ID] == nil {
+		at.dejaAtteint = satisfait(etat, attendu)
+		for capacite, valeur := range attendu {
+			if connue, ok := etat[capacite]; ok && modele.MemeValeur(connue, valeur) {
+				at.observes[capacite] = connue
+			}
 		}
 	}
 	envoi := a.horodater()
@@ -708,11 +799,19 @@ func (a *Adaptateur) envoyer(ctx context.Context, eq modele.Equipement, at *atte
 	fin, _ := ctx.Deadline()
 	contexteEnvoi, annuler := context.WithDeadline(a.vie, fin)
 	defer annuler()
-	if err := a.rest.commanderEtat(contexteEnvoi, id, corps); err != nil {
+	err = a.rest.commanderEtat(contexteEnvoi, id, corps)
+	a.mu.Lock()
+	at.finEnvoi = a.horodater().ordre
+	if i := a.incertains[eq.ID]; i != nil && i.enCours == at {
+		i.enCours = nil
+		i.invalider(at, at.finEnvoi)
+	}
+	a.mu.Unlock()
+	if err != nil {
 		if errors.Is(contexteEnvoi.Err(), context.DeadlineExceeded) {
 			return modele.ErrSansAccuse
 		}
-		return fmt.Errorf("%w : %v", modele.ErrInjoignable, err)
+		return fmt.Errorf("%w : %w", modele.ErrInjoignable, err)
 	}
 	return nil
 }
@@ -723,13 +822,17 @@ func (a *Adaptateur) accuse(id string, at *attente) (modele.Etat, error) {
 	switch {
 	case at.erreur != nil:
 		return nil, at.erreur
-	case a.dispo(id) != modele.Disponible || a.lumiere[id] != at.lumiere:
+	case a.dispo(id) != modele.Disponible || a.lumiere[id] != at.lumiere.id:
+		return nil, modele.ErrInjoignable
+	case a.suivi[cleRessource{genreLumieres, at.lumiere.id}].uniqueID != at.lumiere.uniqueID:
 		return nil, modele.ErrInjoignable
 	case at.confirme != nil:
+		delete(a.attentes, id)
 		return at.confirme, nil
 	case at.dejaAtteint:
 		// deCONZ n'émet rien si l'état, déjà atteint au début du PUT, ne
 		// change pas. Un événement contraire invalide ce raccourci.
+		delete(a.attentes, id)
 		return copie(a.etats[id]), nil
 	default:
 		return nil, nil
@@ -755,10 +858,14 @@ func (a *Adaptateur) erreurAttente(ctx context.Context, at *attente) error {
 	return a.erreurEmission(ctx, ctx, at, modele.ErrSansAccuse)
 }
 
-func (a *Adaptateur) retirer(id string, cible *attente) {
+func (a *Adaptateur) retirer(id string, cible *attente, err error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.attentes[id] == cible {
+		var refus refusCommandeDeconz
+		if !errors.As(err, &refus) {
+			a.invaliderConfiance(id, cible)
+		}
 		delete(a.attentes, id)
 	}
 }

@@ -30,7 +30,8 @@ Le hub ne confirme plus une commande deCONZ à partir d'un état rendu incertain
 - **E01-REQ-61 — Preuve complète :** WHILE l'état était incertain au début du `PUT`, le hub shall exiger des événements WebSocket couvrant toutes les valeurs demandées.
 - **E01-REQ-61 — Événement postérieur :** Le hub shall écarter de l'accusé tout événement reçu avant le début de l'envoi.
 - **E01-REQ-35 — Succès REST insuffisant :** IF un `PUT` réussi manque encore d'accusé à l'échéance, THEN le hub shall renvoyer `504 sans_accuse`.
-- **E01-REQ-36 — Confiance rétablie par le flux :** WHEN des événements frais de la ressource couvrent toutes les valeurs potentiellement modifiées, le hub shall rétablir la confiance.
+- **E01-REQ-36 — Fraîcheur des preuves :** Le hub shall exclure les événements reçus avant la mise en incertitude ou la fin locale des `PUT` concernés.
+- **E01-REQ-36 — Confiance rétablie par le flux :** WHEN les événements admissibles de la ressource couvrent toutes les valeurs potentiellement modifiées, le hub shall rétablir la confiance.
 - **E01-REQ-36 — Confiance rétablie par relecture :** WHEN une relecture admissible au sens d'AD-3 couvre toutes les valeurs potentiellement modifiées, le hub shall rétablir la confiance.
 - **E01-REQ-61 — Pas d'accusé par relecture :** WHILE une commande attend son événement, le hub shall ignorer les instantanés REST comme preuve d'accusé.
 - **E01-REQ-35 (OKR-3) — Aucun aller-retour ajouté :** WHILE l'état est fiable, le hub shall piloter deCONZ sans relecture REST supplémentaire.
@@ -50,6 +51,7 @@ Le hub ne confirme plus une commande deCONZ à partir d'un état rendu incertain
 | E01-REQ-35, 61 | Expiration après début du `PUT` ; une commande suivante attend `on` et `bri` | Un champ fourni uniquement par le cache ne suffit pas ; les deux champs confirmés par des événements successifs suffisent | Test de régression |
 | E01-REQ-35 (OKR-3) | Commande annulée avant envoi par remplacement ou expiration, sur un état fiable | Aucun `PUT` pour cette commande ; le raccourci « déjà atteint » reste disponible sans lecture supplémentaire | Journal du faux deCONZ |
 | E01-REQ-36, 61 | Relecture lancée trop tôt, observation partielle, puis observation fraîche couvrant toutes les valeurs affectées | Seule la preuve complète rétablit la confiance ; la relecture ne confirme pas la commande en cours et ne change pas ses conditions d'accusé | Test de régression, événements et relectures |
+| E01-REQ-35, 36 | Un événement `on=false` arrive pendant que le `PUT on=true` remplacé est encore en vol ; l'extinction suivante obtient le succès REST sans événement | L'événement ne rétablit pas la confiance ; l'extinction renvoie `504 sans_accuse` | Test de régression avec faux deCONZ |
 | E01-REQ-36 | Le flux se coupe pendant l'attente sur un état incertain | `503 injoignable` ; rouvrir le flux ne suffit pas, la disponibilité revient après la relecture d'AD-4 | Intégration avec faux deCONZ |
 | INV-3 | Commande sans jeton sur un équipement deCONZ | `401` ; aucun `PUT` vers deCONZ | Parcours hors ligne et journal du faux |
 | OKR-3 | Confirmation nominale par le faux deCONZ sans retard injecté | `delaiMs` reste sous la borne de non-régression de 500 ms, sans assimiler ce résultat à la mesure sur le Pi | Parcours hors ligne |
@@ -66,4 +68,5 @@ Verify: exécuter les scénarios d'allumage remplacé dans la pile Docker hors l
 ## Notes
 
 - Risque élevé : un faux succès masque l'état réel de la lumière. En plus des critères, exécuter les tests de concurrence ciblés sous `-race`.
+- Decision: 2026-12-22 (VinZ & Caro, REPLAN de revue) — attendre la fin locale des anciens envois pour rétablir la confiance, y compris via le flux ; ne pas déplacer le seuil d'accusé du `PUT` courant.
 - Reprendre sur `fix/story-1.5-deconz`, avec les corrections déjà présentes dans `18f70ce` ; le statut `done` de la 1.5 ne veut pas dire que ce lot est dans `main`. Le seuil de la 1.6 reste le début de l'envoi (AD-13), pas le retour du `PUT`.

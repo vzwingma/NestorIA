@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -314,9 +315,9 @@ func TestDeconzCommandeRemplacee(t *testing.T) {
 	})
 	controlerDeconz(t, "", map[string]any{"muet": true})
 	avant := len(journalDeconz(t))
-	premiere := commanderDeconzEnFond(t, 20)
+	premiere := commanderDeconzEnFond(t, "niveau", 20)
 	attendrePutDeconz(t, avant, `{"bri":51,"on":true}`)
-	seconde := commanderDeconzEnFond(t, 80)
+	seconde := commanderDeconzEnFond(t, "niveau", 80)
 	if r := premiere(); r.statut != 409 || r.json(t)["motif"] != "remplacee" {
 		t.Fatalf("première commande : %d %s", r.statut, r.corps)
 	}
@@ -334,20 +335,100 @@ func TestDeconzCommandeRemplacee(t *testing.T) {
 	verifierTraceDeconz(t, derniereEntree(t), lumiereDeconz, "succes", "")
 }
 
+func TestDeconzExtinctionApresRemplacement(t *testing.T) {
+	for _, avecEvenement := range []bool{false, true} {
+		nom := "REST_seul"
+		if avecEvenement {
+			nom = "avec_evenement"
+		}
+		t.Run(nom, func(t *testing.T) {
+			attendreDispo(t, lumiereDeconz, "disponible")
+			etatDe(t, commander(t, lumiereDeconz, "niveau", 40))
+			etatDe(t, commander(t, lumiereDeconz, "marche", false))
+			controlerDeconz(t, "", map[string]any{"muet": true})
+			t.Cleanup(func() {
+				controlerDeconz(t, "", map[string]any{"muet": false})
+				controlerDeconz(t, "/lights/1", map[string]any{"state": map[string]any{"on": false, "bri": 203}})
+				attendreEtat(t, lumiereDeconz, "niveau", 80.0, 2*time.Second)
+				etatDe(t, commander(t, lumiereDeconz, "niveau", 40))
+				etatDe(t, commander(t, lumiereDeconz, "marche", false))
+			})
+			avant := len(journalDeconz(t))
+			premiere := commanderDeconzEnFond(t, "marche", true)
+			attendrePutDeconz(t, avant, `{"bri":102,"on":true}`)
+			seconde := commanderDeconzEnFond(t, "marche", false)
+			if r := premiere(); r.statut != 409 || r.json(t)["motif"] != "remplacee" {
+				t.Fatalf("allumage : %d %s", r.statut, r.corps)
+			}
+			e := derniereEntree(t)
+			verifierTraceDeconz(t, e, lumiereDeconz, "refus", "remplacee")
+			if e["capacite"] != "marche" || e["valeur"] != true || e["delaiMs"] != nil {
+				t.Fatalf("trace de l'allumage : %v", e)
+			}
+			attendrePutDeconz(t, avant, `{"on":false}`)
+			if avecEvenement {
+				controlerDeconz(t, "", map[string]any{"muet": false})
+				controlerDeconz(t, "/lights/1", map[string]any{"state": map[string]any{"on": false, "bri": 102}})
+			}
+			r := seconde()
+			e = derniereEntree(t)
+			if avecEvenement {
+				if etatDe(t, r)["marche"] != false {
+					t.Fatalf("extinction non confirmée : %s", r.corps)
+				}
+				verifierTraceDeconz(t, e, lumiereDeconz, "succes", "")
+				if d, ok := e["delaiMs"].(float64); !ok || d <= 0 || d != r.json(t)["delaiMs"] {
+					t.Fatalf("délai au journal : %v ; réponse : %s", e, r.corps)
+				}
+			} else {
+				if r.statut != 504 || r.json(t)["motif"] != "sans_accuse" {
+					t.Fatalf("extinction sur le seul REST : %d %s", r.statut, r.corps)
+				}
+				verifierTraceDeconz(t, e, lumiereDeconz, "echec", "sans_accuse")
+				if e["delaiMs"] != nil {
+					t.Fatalf("délai d'accusé sans succès : %v", e)
+				}
+			}
+			if e["capacite"] != "marche" || e["valeur"] != false {
+				t.Fatalf("trace de l'extinction : %v", e)
+			}
+		})
+	}
+}
+
+func TestDeconzCommandeSansJeton(t *testing.T) {
+	attendreDispo(t, lumiereDeconz, "disponible")
+	avant := len(journalDeconz(t))
+	chemin := "/api/v1/equipements/" + lumiereDeconz + "/commandes"
+	r := appeler(t, "POST", chemin, map[string]any{"capacite": "marche", "valeur": true}, "")
+	if r.statut != 401 || r.json(t)["motif"] != "non_authentifie" {
+		t.Fatalf("commande sans jeton : %d %s", r.statut, r.corps)
+	}
+	if slices.ContainsFunc(journalDeconz(t)[avant:], func(r faux.Requete) bool { return r.Methode == http.MethodPut }) {
+		t.Fatal("un PUT a été envoyé sans jeton")
+	}
+	e := derniereEntree(t)
+	if e["type"] != "securite" || e["action"] != "requete_refusee POST "+chemin || e["nature"] != "humain" ||
+		e["resultat"] != "refus" || e["motif"] != "jeton absent" || e["auteur"] != nil {
+		t.Fatalf("trace du refus sans jeton : %v", e)
+	}
+}
+
 func verifierTraceDeconz(t *testing.T, e map[string]any, id, resultat, motif string) {
 	t.Helper()
 	auteur, _ := e["auteur"].(map[string]any)
 	origine, _ := e["origine"].(map[string]any)
 	adresse, _ := origine["adresse"].(string)
 	raison, _ := e["motif"].(string)
-	if e["type"] != "commande" || e["equipementId"] != id || e["resultat"] != resultat || raison != motif ||
+	if e["type"] != "commande" || e["action"] != "commande" || e["nature"] != "humain" || e["heure"] == nil ||
+		e["equipementId"] != id || e["resultat"] != resultat || raison != motif ||
 		auteur["sujet"] != "admin-test" || auteur["role"] != "admin" || origine["canal"] != "locale" ||
 		origine["appareil"] != "tests-integration" || net.ParseIP(adresse) == nil {
 		t.Fatalf("trace de commande incorrecte : %v", e)
 	}
 }
 
-func commanderDeconzEnFond(t *testing.T, niveau int) func() reponse {
+func commanderDeconzEnFond(t *testing.T, capacite string, valeur any) func() reponse {
 	t.Helper()
 	ctx, annuler := context.WithTimeout(t.Context(), 5*time.Second)
 	t.Cleanup(annuler)
@@ -360,14 +441,14 @@ func commanderDeconzEnFond(t *testing.T, niveau int) func() reponse {
 	reponses := make(chan resultat, 1)
 	go func() {
 		req, res, data, err := appelerBrut(ctx, "POST", "/api/v1/equipements/"+lumiereDeconz+"/commandes",
-			map[string]any{"capacite": "niveau", "valeur": niveau}, jetonOK)
+			map[string]any{"capacite": capacite, "valeur": valeur}, jetonOK)
 		reponses <- resultat{req, res, data, err}
 	}()
 	return func() reponse {
 		t.Helper()
 		select {
 		case <-ctx.Done():
-			t.Fatalf("pas de réponse pour la commande de niveau %d : %v", niveau, ctx.Err())
+			t.Fatalf("pas de réponse pour la commande %s=%v : %v", capacite, valeur, ctx.Err())
 		case r := <-reponses:
 			if r.err != nil {
 				t.Fatal(r.err)
