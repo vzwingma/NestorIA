@@ -3,7 +3,7 @@ id: 1
 type: story
 title: "Connaître la phase de la journée et le mode du domicile"
 parent: epic-scenarios-mode-presence
-covers: [E03-REQ-01, E03-REQ-02, E03-REQ-03, E03-REQ-04, E03-REQ-05, E03-REQ-06, E03-REQ-07, E03-REQ-08, E03-REQ-09, E03-REQ-10, E03-REQ-11, E03-REQ-12, E03-REQ-13, E03-REQ-14, E03-REQ-15, E03-REQ-16, E03-REQ-17, E03-REQ-18]
+covers: [E03-REQ-01, E03-REQ-02, E03-REQ-03, E03-REQ-04, E03-REQ-05, E03-REQ-06, E03-REQ-07, E03-REQ-08, E03-REQ-09, E03-REQ-10, E03-REQ-11, E03-REQ-12, E03-REQ-13, E03-REQ-14, E03-REQ-15, E03-REQ-16, E03-REQ-17, E03-REQ-18, E03-REQ-47]
 okrs: [OKR-1]
 invariants: [INV-1, INV-3, INV-6, INV-11]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/epic-scenarios-mode-presence.md, _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence.md]
@@ -25,6 +25,7 @@ Le hub publie la phase en cours, la suivante et le mode du domicile, qu'un admin
 - **E03-REQ-02 — Passage à l'heure :** WHEN l'heure locale atteint l'horaire déclaré d'une phase, le hub shall passer à cette phase sous 30 s.
 - **E03-REQ-03 — Jours de repos :** WHILE le jour est un samedi, un dimanche ou un jour férié, le hub shall appliquer les horaires de repos.
 - **E03-REQ-04 — Jours fériés :** Le hub shall déterminer les jours fériés de métropole sans accès à internet.
+- **E03-REQ-47 — Fériés consultables :** Le hub shall publier la date et le nom des jours fériés de l'année demandée.
 - **E03-REQ-05 — Soirée :** WHEN le coucher du soleil plus son décalage est atteint, au plus tard 15 minutes avant la Nuit, le hub shall passer à la Soirée.
 - **E03-REQ-06 — Journée selon le mode :** WHILE le mode est Été ou Vacances, le hub shall commencer la Journée à l'horaire déclaré pour ce mode.
 - **E03-REQ-07 — Pas de retour en arrière :** WHEN le mode change, le hub shall ne pas revenir à une phase antérieure du même cycle.
@@ -54,6 +55,8 @@ Le hub publie la phase en cours, la suivante et le mode du domicile, qu'un admin
 | E03-REQ-01, 02 | Horloge simulée, un mardi ordinaire minute par minute | Cinq phases, chacune à son horaire déclaré | Test citant les scripts `Scene_*` |
 | E03-REQ-03, 04 | Jeudi de l'Ascension 2027 (6 mai), samedi, dimanche | Horaires de repos | Test sur table |
 | E03-REQ-04 | Onze fériés des années 2026 à 2030 | Dates du calendrier officiel | Test sur table |
+| E03-REQ-47 | Fériés de 2027, puis de l'année 1900 | 11 dates nommées ; 422 | Intégration, Bruno, Playwright |
+| E03-REQ-05 | 21 décembre 2026, 20 mars et 21 juin 2027 | Décalage de 0, 22 et 45 min, à 2 min près | Test sur table |
 | E03-REQ-05 | Chaque jour de 2027, trois villes | Coucher à 2 min près des valeurs de référence | Test sur table |
 | E03-REQ-05 | 21 juin 2027, position à la pointe de la Bretagne | Soirée à 22 h 45, puis Nuit à 23 h | Test |
 | E03-REQ-06, 07 | Mardi 9 h, mode Normal puis Été | La Journée reste en cours | Test |
@@ -78,4 +81,5 @@ Verify: sur le Pi, la phase change aux horaires déclarés à 30 s près pendant
 
 - Assumption: conception et horaires proposés le 22/12/2026, à valider par VinZ & Caro avant tout code.
 - Decision: 2026-12-22 (VinZ & Caro) — la Nuit commence à 23 h, ou 23 h 59 les jours de repos. L'extinction de 1 h et la vérification de 3 h concernent les lumières : story 2.
-- Open question: décalage de la Soirée, voir les Notes de l'epic. C'est une valeur du fichier d'horaires : la changer ne modifie pas la conception.
+- Decision: 2026-12-22 (VinZ & Caro) — Soirée dès le coucher du soleil en hiver, 45 min après en été ; fériés calculés par le hub, et consultables.
+- Open question: option A ou B de l'analyse critique de l'arch-epic ; B change les phases et le mode de cette story.

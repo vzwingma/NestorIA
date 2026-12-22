@@ -47,6 +47,7 @@ Phase de la journée :
 - **E03-REQ-02 — Passage à l'heure :** WHEN l'heure locale atteint l'horaire déclaré d'une phase, le hub shall passer à cette phase sous 30 s.
 - **E03-REQ-03 — Jours de repos :** WHILE le jour est un samedi, un dimanche ou un jour férié, le hub shall appliquer les horaires de repos.
 - **E03-REQ-04 — Jours fériés :** Le hub shall déterminer les jours fériés de métropole sans accès à internet.
+- **E03-REQ-47 — Fériés consultables :** Le hub shall publier la date et le nom des jours fériés de l'année demandée.
 - **E03-REQ-05 — Soirée :** WHEN le coucher du soleil plus son décalage est atteint, au plus tard 15 minutes avant la Nuit, le hub shall passer à la Soirée.
 - **E03-REQ-06 — Journée selon le mode :** WHILE le mode est Été ou Vacances, le hub shall commencer la Journée à l'horaire déclaré pour ce mode.
 - **E03-REQ-07 — Pas de retour en arrière :** WHEN le mode change, le hub shall ne pas revenir à une phase antérieure du même cycle.
@@ -106,7 +107,7 @@ Volets et chauffage :
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
-| **S1** | Connaître la phase de la journée et choisir le mode du domicile, sans commander d'équipement | E03-REQ-01 à 18 | INV-1, INV-3, INV-6, INV-11 | OKR-1 |
+| **S1** | Connaître la phase de la journée et choisir le mode du domicile, sans commander d'équipement | E03-REQ-01 à 18, 47 | INV-1, INV-3, INV-6, INV-11 | OKR-1 |
 | **S2** | Éclairer selon la phase et la présence, premier usage du moteur de scénarios | E03-REQ-19 à 30 | INV-1, INV-6, INV-11 | OKR-1, OKR-2 |
 | **S3** | Être alerté d'une ouverture oubliée | E03-REQ-31 à 34 | INV-1, INV-3, INV-6, INV-11 | OKR-1 |
 | **S4** | Piloter les volets et le chauffage selon la phase, le mode et la présence | E03-REQ-26, 29, 30, 35 à 46 | INV-1, INV-6, INV-11 | OKR-1, OKR-2 |
@@ -125,7 +126,7 @@ Volets et chauffage :
 - Non-goal : proposer un mode par l'IA (E10) ; envoyer les alertes par notification ou Signal (E06, E11).
 - Non-goal : exécuter une règle à la fois dans Domoticz et dans NestorIA ; chaque story qui commande des équipements dit quel script est coupé.
 - Touch point : volets et thermostat ; owner : epic-tydom-natif.
-- Touch point : écran des modes et des scénarios ; owner : epic-application-v1.
+- Touch point : écran des modes, des scénarios et des jours fériés ; owner : epic-application-v1.
 
 ## References
 
@@ -144,5 +145,7 @@ Volets et chauffage :
 - Assumption: la vérification de 3 h porte sur les lumières et l'emporte sur une commande manuelle, comme l'extinction de 1 h (exception à OQ-13).
 - Open question: story 2, un retour à la maison entre 23 h et 1 h tombe pendant la Nuit : E03-REQ-25 n'allume alors pas les lampes du salon. Est-ce voulu ?
 - Open question: chauffe-eau (story 4) : le PRD veut préparer « le chauffe-eau seul » en mode Été, mais aucun chauffe-eau ne figure dans l'inventaire des équipements. Est-il pilotable, et par quoi ?
-- Source conflict: OQ-15 prévoit de charger les fériés mobiles un an à l'avance ; tous se calculent depuis la date de Pâques, sans appel réseau (arch-epic, AD-3). À valider par VinZ & Caro.
-- Source conflict: OQ-4 fait partir les décalages de 0, Domoticz commence la Soirée 45 min après le coucher. Proposé : garder 45 min en été comme en hiver, puis ajuster à l'usage.
+- Decision: 2026-12-22 (VinZ & Caro) — les jours fériés sont calculés par le hub depuis la date de Pâques, sans appel réseau, et consultables (arch-epic, AD-3). Remplace le chargement à l'avance prévu par OQ-15.
+- Decision: 2026-12-22 (VinZ & Caro) — Soirée dès le coucher du soleil en hiver, 45 min après en été, à ajuster à l'usage. Le décalage varie peu à peu entre les deux (arch-epic, AD-4). Précise OQ-4.
+- Open question: séparer « Été » du mode et retirer la « Préparation chauffage » des phases ? Voir l'analyse critique de l'arch-epic (options A et B). L'option B revient sur OQ-13, « Vacances prime sur Été ».
+- Idée pour plus tard (VinZ & Caro, 2026-12-22) : caler la Soirée sur la luminosité réelle, avec un capteur Zigbee.

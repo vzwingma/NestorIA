@@ -22,6 +22,7 @@ sources:
 
 ## Table of Contents
 
+- [Analyse critique et alternatives](#analyse-critique-et-alternatives) : autres systèmes, fragilités, options A, B et C
 - [Context and inherited spine](#context-and-inherited-spine) : epic, invariants, décisions d'E01 réutilisées
 - [Codebase grounding](#codebase-grounding) : ce qui existe dans le hub et dans Domoticz
 - [Story seam contracts](#story-seam-contracts) : horaires proposés, routes, journal
@@ -34,9 +35,36 @@ sources:
 - [Assumptions](#assumptions)
 - [Open questions](#open-questions)
 
+## Analyse critique et alternatives
+
+Demandée par VinZ & Caro le 22/12/2026. Le choix entre les options reste à faire ; les sections suivantes décrivent l'option A.
+
+**Ce qui tient.** Présence, mode et phase répondent à trois questions : qui est là, dans quelle période, à quel moment. Les garder séparés est le bon choix.
+
+| Système | Ce qu'il fait | Leçon |
+| --- | --- | --- |
+| Hubitat | Un seul « mode » global porte à la fois le moment et la présence. Des utilisateurs [s'en plaignent](https://community.hubitat.com/t/sleep-awake-should-be-untethered-from-modes/165704) et ajoutent des interrupteurs virtuels pour séparer les deux | Ne pas fusionner présence, mode et phase |
+| openHAB | Le modèle communautaire [« Time of Day »](https://community.openhab.org/t/design-pattern-simple-state-machine-e-g-time-of-day/15407) publie un état du moment, que les autres règles lisent ; la présence est un autre état | Même principe que notre phase. Un état peut être sauté si le soleil passe avant l'heure fixe : AD-2 traite ce cas pour la Soirée |
+| Home Assistant | Pour le crépuscule, [conseille la hauteur du soleil](https://www.home-assistant.io/docs/automation/trigger/) plutôt qu'un décalage fixe, car la durée du crépuscule varie | Un décalage unique toute l'année est à éviter (AD-4) |
+| Jeedom | Le [plugin Mode](https://doc.jeedom.com/en_US/plugins/organization/mode) exécute des actions à l'entrée et à la sortie d'un mode | Proche des scènes Domoticz ; un changement manqué laisse un état faux (AD-1) |
+
+**Ce qui est fragile.**
+
+1. **Été et Vacances s'excluent.** Vacances prime sur Été. En vacances à la maison pendant une canicule, la maison suit donc les réglages normaux : volets ouverts à 100 % le matin au lieu de 10 % ([paramètres actuels](../../../prd-nestor-ia/inventaire-parite.md#paramètres-actuels-des-scénarios)). « Il fait chaud » et « nous sommes en vacances » sont deux informations indépendantes.
+2. **« Préparation chauffage » n'est pas un moment de la journée.** C'est un horaire du chauffage. À 7 h, la maison est encore dans la nuit pour les volets et les lumières.
+3. **Une phase ne peut pas donner toutes les heures.** Décision du 22/12/2026 : chauffage à 23 h, lumières à 1 h et 3 h. Une règle doit donc pouvoir partir d'une phase, d'une heure, du soleil ou d'un changement de présence. À concevoir en story 2, quelle que soit l'option.
+
+| Option | Contenu | Pour | Contre |
+| --- | --- | --- | --- |
+| A — Comme Domoticz | 5 phases ; mode Normal, Été ou Vacances | Conception prête, parité directe | Garde les fragilités 1 et 2 |
+| **B — Trois informations, mieux découpées (recommandée)** | 4 phases : Réveil, Journée, Soirée, Nuit. Mode Normal ou Vacances. Réglage « Été » à part, activé ou non. La préparation devient un horaire du chauffage (story 4) | Vacances et canicule se cumulent ; phases claires | Revient sur « Vacances prime sur Été » ; un réglage de plus à changer ; niveaux « vacances + été » à définir (OQ-2) |
+| C — Sans phase | Un planning par équipement | Souplesse totale | Heures répétées partout ; plus de « phase en cours » à rejouer au retour |
+
+B coûte peu maintenant, car rien n'est codé. Après la mise en service, il faudrait changer l'API, le fichier d'horaires et les scénarios.
+
 ## Context and inherited spine
 
-- Epic : [La maison suit la journée, le mode et la présence](../epic-scenarios-mode-presence.md) (E03). Exigences de la story : E03-REQ-01 à 18.
+- Epic : [La maison suit la journée, le mode et la présence](../epic-scenarios-mode-presence.md) (E03). Exigences de la story : E03-REQ-01 à 18 et 47.
 - OKR : parité avec Domoticz (OKR-1). La tolérance de ±30 s d'OKR-2 borne le retard d'un changement de phase.
 - Invariants : local d'abord (INV-1), identité obligatoire (INV-3), journal complet (INV-6), règles déterministes (INV-11).
 - Pas d'`arch-spine` parent. Les `AD-n` repartent à AD-1 et se citent « E03 AD-1 » hors de ce document. Ceux du [socle du hub](../../epic-socle-du-hub/arch-epic-socle-du-hub/arch-epic-socle-du-hub.md) se citent « E01 AD-n ».
@@ -77,7 +105,7 @@ sources:
 | Réveil | 7 h 45 | 9 h 50 | Domoticz |
 | Journée, mode Normal | 8 h 05 | 10 h 00 | Domoticz |
 | Journée, mode Été ou Vacances | 10 h 00 | 10 h 00 | Domoticz |
-| Soirée | Coucher du soleil + 45 min | Coucher du soleil + 45 min | Domoticz |
+| Soirée | Coucher du soleil + 0 min au cœur de l'hiver, + 45 min au cœur de l'été | Idem | **Décision** de VinZ & Caro, 22/12/2026, à ajuster à l'usage |
 | Nuit | 23 h 00 | 23 h 59 | **Décision** de VinZ & Caro, 22/12/2026 |
 
 Jour de repos : samedi, dimanche et jour férié. Il se juge à la date du jour : la Nuit commence à 23 h le vendredi, à 23 h 59 le samedi et le dimanche.
@@ -89,6 +117,7 @@ La phase Nuit règle le chauffage. Les lumières ont leurs propres horaires, tou
 | Méthode | Route | Contrat | Réponses |
 | --- | --- | --- | --- |
 | GET | `/api/v1/statuts` | Existante : `mode` et `phase` s'ajoutent à la liste | 200, 401 |
+| GET | `/api/v1/configuration/jours-feries?annee=2027` | **Nouvelle** : jours fériés calculés ; sans `annee`, l'année en cours. De 2000 à 2099, sinon 422 `valeur_invalide` | 200, 401, 422 |
 | PUT | `/api/v1/statuts/mode` | Corps `{ "valeur": "vacances" }` ; réponse : le statut `mode` | 200, 400, 401, 403, 413, 422, 503 |
 
 ```json
@@ -102,6 +131,14 @@ La phase Nuit règle le chauffage. Les lumières ont leurs propres horaires, tou
     "depuis": "2026-12-22T16:42:00Z", "misAJour": "2026-12-22T17:40:00Z",
     "prochaine": { "valeur": "nuit", "prevueLe": "2026-12-22T22:00:00Z" } } ] }
 ```
+
+```json
+{ "annee": 2027, "joursFeries": [
+  { "date": "2027-01-01", "nom": "Jour de l'an" },
+  { "date": "2027-03-29", "nom": "Lundi de Pâques" } ] }
+```
+
+Réponses de `PUT /api/v1/statuts/mode` :
 
 | Statut | `motif` | Cas | Journalisé |
 | --- | --- | --- | --- |
@@ -132,7 +169,7 @@ phases:
     repos: "10:00"
     modes: { ete: "10:00", vacances: "10:00" }   # tous les jours dans ce mode
   - cle: soiree
-    coucher: { ete: 45, hiver: 45 }              # minutes après le coucher du soleil
+    coucher: { hiver: 0, ete: 45 }               # minutes après le coucher, aux deux solstices
   - cle: nuit
     ouvre: "23:00"
     repos: "23:59"
@@ -144,7 +181,7 @@ phases:
 | `cle` | Les cinq phases, toutes présentes, dans cet ordre |
 | `ouvre`, `repos` | `HH:MM`, hors de 02:00 à 02:59 (heure absente ou double aux changements d'heure). Pour `nuit` : de 22:00 à 23:59 |
 | `modes` | `ete`, `vacances` ; phase `journee` seulement |
-| `coucher` | −120 à 120 minutes ; phase `soiree` seulement. `ete` vaut pendant l'heure d'été, `hiver` le reste de l'année, sans lien avec le mode Été |
+| `coucher` | −120 à 120 minutes ; phase `soiree` seulement. `hiver` vaut au jour le plus court, `ete` au jour le plus long ; entre les deux, le décalage suit la durée du jour. Sans lien avec le mode Été |
 
 Refus au démarrage, avec fichier et ligne : phase absente, en double ou dans le désordre, horaires non croissants de `preparation_chauffage` à `journee`, valeur hors bornes.
 
@@ -176,7 +213,7 @@ stateDiagram-v2
   state PhaseEnCours {
     Preparation --> Reveil: 7 h 45 ou 9 h 50
     Reveil --> Journee: 8 h 05, ou 10 h
-    Journee --> Soiree: coucher + 45 min
+    Journee --> Soiree: coucher + 0 à 45 min
     Soiree --> Nuit: 23 h ou 23 h 59
     Nuit --> Preparation: 7 h ou 8 h
   }
@@ -218,10 +255,11 @@ sequenceDiagram
 - **Why:** la phase atteinte est conservée dans `etats.json` pour tenir cette règle après un redémarrage.
 
 ### AD-3 — Jours fériés calculés, sans internet
-- **Binds:** E03-REQ-03, 04, INV-1, OQ-15
+- **Binds:** E03-REQ-03, 04, 47, INV-1, OQ-15
 - **Prevents:** un jour férié traité comme un jour ouvré parce qu'une API n'a pas répondu.
 - **Rule:** Le hub calcule les 11 jours fériés de métropole : 8 dates fixes, et 3 dates déduites de Pâques (lundi de Pâques, Ascension, lundi de Pentecôte). Il n'appelle aucun service.
-- **Why:** écart avec OQ-15, qui chargeait les fériés mobiles un an à l'avance. Un essai du calcul donne les bonnes dates pour 2026, 2027 et 2028 ([calendrier de contrôle](https://icalendrier.fr/feries/)).
+- **Why:** calcul validé par VinZ & Caro le 22/12/2026. C'est un écart avec OQ-15, qui chargeait les fériés mobiles un an à l'avance. Un essai du calcul donne les bonnes dates pour 2026, 2027 et 2028 ([calendrier de contrôle](https://icalendrier.fr/feries/)).
+- **Rule:** `GET /api/v1/configuration/jours-feries` donne la date et le nom de chaque férié, pour les relire. L'écran de configuration de l'application (E06) les affichera ; d'ici là, la requête Bruno suffit.
 - **Limite:** un férié ajouté ou retiré par la loi demande une nouvelle version du hub.
 
 ### AD-4 — Coucher du soleil calculé dans le hub
@@ -229,6 +267,9 @@ sequenceDiagram
 - **Prevents:** un appel à une API météo, une dépendance abandonnée, ou l'adresse de la maison publiée sur GitHub.
 - **Rule:** Le hub calcule le coucher du soleil avec les formules de la NOAA, sans dépendance. Les tests le comparent à des valeurs de référence, à 2 minutes près.
 - **Rule:** La position vient seulement de `NESTOR_IA_POSITION`, arrondie au dixième de degré. Le hub ne l'écrit ni dans l'API ni dans les logs.
+- **Rule:** Le décalage suit la durée du jour entre les deux valeurs déclarées, sans saut d'un jour à l'autre. Autour de Paris : 16 h 55 le 21 décembre (+ 0), 19 h 24 le 20 mars (+ 22), 22 h 42 le 21 juin (+ 45).
+- **Why:** changer de décalage au passage à l'heure d'été ferait sauter la Soirée de 45 min d'un coup. Une hauteur de soleil unique, comme dans Home Assistant, ne convient pas non plus : le souhait vaut 0° environ en hiver et −6° en été.
+- **Luminosité réelle :** aucun des 16 équipements ne la mesure. Un capteur Zigbee comme l'[Aqara T1](https://www.zigbee2mqtt.io/devices/GZCGQ11LM.html) la donnerait, en lux. Il pourrait avancer la Soirée par temps sombre, dans une plage autour du coucher, et le calcul resterait le repli si le capteur se tait. Une météo en ligne est écartée : elle demande internet (INV-1). Hors de cette story.
 - **Why:** la bibliothèque Go candidate, `go-sunrise` v1.1.0, n'a pas eu de version depuis août 2022 : notre règle d'obsolescence (OQ-14) la classe « non maintenue ». L'arrondi change l'heure d'une trentaine de secondes au plus, dans un essai fait autour de Paris.
 
 ### AD-5 — Pas de phase sans horloge sûre
@@ -273,7 +314,7 @@ Pendant la cohabitation, le mode de Domoticz et celui de NestorIA sont indépend
 
 ## Vérification de conception
 
-- Archify, `architecture-hub`, à mettre à jour au build : module `phases` ; liens `api` → `phases` (statuts, mode), `phases` → `etats` (conserve), `phases` → `modele` (types). `config` lit un fichier de plus, sans lien nouveau.
+- Archify, `architecture-hub`, à mettre à jour au build : module `phases` ; liens `api` → `phases` (statuts, mode), `phases` → `etats` (conserve), `phases` → `modele` (types). `config` lit un fichier de plus, sans lien nouveau. La route des fériés passe par `api` → `phases`.
 - Archify, `erd-modele` : `statut` gagne `prochaine` ; entité `phase` (`cle`, `ouvre`, `repos`, `modes`, `coucher`).
 - Le contrôle d'écart n'a pas été lancé : aucun code n'est modifié.
 
@@ -293,6 +334,6 @@ Laissé aux stories suivantes : actions sur les équipements, rejeu de la phase,
 
 ## Open questions
 
-À trancher par VinZ & Caro. C'est une valeur de `phases.yaml` : elle ne change pas la conception.
+À trancher par VinZ & Caro.
 
-1. **Décalage de la Soirée** : garder 45 min après le coucher en été comme en hiver (proposé), ou partir de 0 comme écrit dans OQ-4 ?
+1. **Option A ou B** de l'[analyse critique](#analyse-critique-et-alternatives) ? Contrairement aux horaires, ce choix change la conception.
