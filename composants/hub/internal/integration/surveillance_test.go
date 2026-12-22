@@ -138,7 +138,7 @@ func alerte(typ, etat string) func(map[string]any) bool {
 // E01-REQ-17 à 22, 24, 49.
 func TestPresenceMesuresEtAlertes(t *testing.T) {
 	present := map[string]any{"stations": map[string]string{strings.ToUpper(telephone): "telephone-simule"},
-		"connexion": "up", "appareils": map[string]bool{"Freebox Player POP": true}}
+		"connexion": "up", "appareils": map[string]bool{"Freebox Player POP": true, "NAS-CS-VZ": true}}
 	t.Cleanup(func() { simulerFreebox(t, present) })
 	simulerFreebox(t, present)
 	attendre(t, "/api/v1/statuts", presenceVaut(presence.Presents))

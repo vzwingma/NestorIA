@@ -4,6 +4,8 @@ package modele
 const (
 	MesureFreebox = "freebox" // toujours suivie par le hub
 	MesurePlayer  = "player"
+	MesureNas     = "nas"
+	MesurePi      = "raspberry_pi" // suivie sans déclaration (AD-35)
 )
 
 // MesureDeclaree : appareil du réseau suivi, déclaré dans mesures.yaml.

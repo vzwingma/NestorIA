@@ -42,7 +42,7 @@ type Freebox struct {
 // Nouvelle simule une Freebox connectée, avec un Player actif.
 func Nouvelle() *Freebox {
 	return &Freebox{etat: Etat{Version: "16.1", Stations: map[string]string{}, Connexion: "up",
-		Appareils: map[string]bool{"Freebox Player POP": true}, Autorisation: "granted"}}
+		Appareils: map[string]bool{"Freebox Player POP": true, "NAS-CS-VZ": true}, Autorisation: "granted"}}
 }
 
 // Modifier change l'état simulé.

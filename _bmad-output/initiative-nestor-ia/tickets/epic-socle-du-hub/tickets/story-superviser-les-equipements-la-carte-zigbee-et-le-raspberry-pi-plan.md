@@ -56,9 +56,9 @@ context:
 - [x] `GET` et `POST /api/v1/supervision/zigbee…` avec leurs quatre livrables
 
 **Lot 2 — Raspberry Pi et NAS** (E01-REQ-29, 30, 53, 56)
-- [ ] Type `bouton` et interrupteur de la veilleuse dans `config/`, supervisé comme un capteur, avec OpenAPI, faux deCONZ, tests et `docs/hub/` (AD-43)
-- [ ] `machine` : mesures, seuils, alertes, tests sur fichiers d'exemple (AD-35)
-- [ ] Mesure `nas` suivie par la Freebox, alerte après 5 min (AD-36)
+- [x] Type `bouton` et interrupteur de la veilleuse dans `config/`, supervisé comme un capteur, avec OpenAPI, faux deCONZ, tests et `docs/hub/` (AD-43)
+- [x] `machine` : mesures, seuils, alertes, tests sur fichiers d'exemple (AD-35)
+- [x] Mesure `nas` suivie par la Freebox, alerte après 5 min (AD-36)
 
 **Lot 3 — Sauvegarde et relevé** (E01-REQ-31, 55, 77)
 - [ ] Archive chiffrée, envoi WebDAV, rotation, alerte à 48 h, refus d'une clé RSA de moins de 1024 bits (AD-37, AD-38)
@@ -85,6 +85,11 @@ context:
 - `supervision` et ses liens ajoutés au diagramme `architecture-hub` (prévus par la conception ; l'écriture de la mesure deCONZ dans `etats` découle d'AD-39). `supervision` lit `pilotage` par une interface, sans dépendance de code.
 - Modèle : `Sante`, `Maillage`, `Reglages`, et `Statut` et `Mesure` déplacés dans `modele`, documentés dans `docs/hub/modele-donnees.md` ; aucun objet conservé nouveau (`erd-modele` inchangé).
 
+- Lot 2 (22/12/2026) : contrôle Archify, 0 erreur ; `machine` et ses trois liens ajoutés au diagramme `architecture-hub` (prévus par la conception) ; les mêmes 7 arêtes non déclarées et 4 modules non cartographiés qu'à la base, aucun nouveau. Aucun objet conservé nouveau.
+
 ## Implementation Notes
+
+- Lot 2 : `machine` mesure le disque par `statfs` sous Linux seulement (compilation possible sous Windows). Le bouton n'a aucune capacité (`capacites: []`). Second relevé `/topology` réel du 22/12/2026 en jeu d'essai.
+- Recette du lot 2 sur le Pi : comparer la mesure `raspberry_pi` à `free`, `df`, `vcgencmd` ; vérifier que la Freebox voit le NAS sous `NAS-CS-VZ`.
 
 - `GET /topology` : format conforme au relevé réel fourni par VinZ & Caro (`testdata/releve-topology.json`, `TestTopologieReelle`) ; coordinateur reconnu par le `bridgeid` de `/config`, à confirmer à la recette.

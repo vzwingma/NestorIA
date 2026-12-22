@@ -3,8 +3,9 @@
 # pilotés par deCONZ jusqu'à la bascule Zigbee2MQTT (ADR-0006, story 1.5).
 # adresse.uniqueid : MAC et endpoint deCONZ, sans cluster ; un capteur climat
 # rassemble ses ressources -0402 (température) et -0405 (humidité), la
-# pression (-0403) est ignorée. L'interrupteur de la veilleuse bébé
-# (00:15:8d:00:07:b7:f6:fc-01) reste hors inventaire : aucun état pilotable.
+# pression (-0403) est ignorée. L'interrupteur de la veilleuse bébé (type
+# bouton) est seulement supervisé : deCONZ garde les actions de ses appuis
+# jusqu'à E04 (AD-43).
 equipements:
   - id: 01a29939-1f6a-75dd-a64a-0e4ad3174b00
     alias: lumiere-salon
@@ -121,3 +122,10 @@ equipements:
     type: capteur_ouverture
     protocole: deconz
     adresse: { uniqueid: "00:15:8d:00:06:c3:cb:a4-01" }
+  - id: 01a29b0c-3c00-7b95-8c52-2f2ffe579791
+    alias: bouton-veilleuse-bebe
+    nom: Interrupteur Veilleuse Bébé
+    pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57
+    type: bouton
+    protocole: deconz
+    adresse: { uniqueid: "00:15:8d:00:07:b7:f6:fc-01" }
