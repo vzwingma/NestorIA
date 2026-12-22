@@ -39,6 +39,10 @@ func passerelleReelle(t *testing.T) (*httptest.Server, chan<- string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	topologie, err := os.ReadFile("testdata/releve-topology.json")
+	if err != nil {
+		t.Fatal(err)
+	}
 	flux := make(chan string, len(evenementsReels)+1)
 	ts := httptest.NewUnstartedServer(nil)
 	port := ts.Listener.Addr().(*net.TCPAddr).Port
@@ -63,11 +67,13 @@ func passerelleReelle(t *testing.T) (*httptest.Server, chan<- string) {
 				}
 			}
 		case "/api/" + cleTest + "/config":
-			_, _ = io.WriteString(w, `{"apiversion":"1.16.0","swversion":"2.33.2","websocketport":`+strconv.Itoa(port)+`}`)
+			_, _ = io.WriteString(w, `{"apiversion":"1.16.0","bridgeid":"00212EFFFF064CFD","swversion":"2.33.2","websocketport":`+strconv.Itoa(port)+`}`)
 		case "/api/" + cleTest + "/lights":
 			_, _ = w.Write(lights)
 		case "/api/" + cleTest + "/sensors":
 			_, _ = w.Write(sensors)
+		case "/api/" + cleTest + "/topology":
+			_, _ = w.Write(topologie)
 		default:
 			http.NotFound(w, r)
 		}
@@ -148,4 +154,46 @@ func TestReleveReel(t *testing.T) {
 	if i := a.Etat(veilleuse); i.Disponibilite != modele.Disponible || i.Etat[modele.Marche] != false {
 		t.Fatalf("événement attr : veilleuse %+v", i)
 	}
+}
+
+// E01-REQ-28, E01-REQ-40 : réponse réelle de GET /topology du Pi (fournie par
+// VinZ & Caro, tables du 2026-12-14). Le bridgeid est celui du coordinateur
+// vu dans ce relevé.
+func TestTopologieReelle(t *testing.T) {
+	config.EnregistrerProtocole(config.Protocole{Nom: Protocole, CleAdresse: CleAdresse, Valider: ValiderAdresse})
+	cfg, err := config.Charger("../../../../config")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts, _ := passerelleReelle(t)
+	a, err := Nouveau(Options{URL: ts.URL, Cle: cleTest, DelaiAccuse: time.Second}, cfg.Equipements,
+		slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(a.Fermer)
+	m, err := a.Maillage(t.Context())
+	if err != nil || m == nil {
+		t.Fatalf("%v %v", m, err)
+	}
+	genres, meilleur := map[string]int{}, map[string]int{}
+	for _, n := range m.Noeuds {
+		genres[n.Genre]++
+		for _, l := range m.Liens {
+			if l.Source == n.ID || l.Cible == n.ID {
+				meilleur[n.ID] = max(meilleur[n.ID], l.Lqi)
+			}
+		}
+		if n.Genre == modele.NoeudInconnu && n.ID != "00:15:8d:00:07:b7:f6:fc" {
+			t.Errorf("seul le bouton de la veilleuse est inconnu : %s", n.ID)
+		}
+		// Seuil de config/supervision.yaml : aucune alerte sur ce relevé.
+		if n.EquipementID != "" && meilleur[n.ID] < cfg.Supervision.Zigbee.LienFaibleLqi {
+			t.Errorf("%s : meilleur lien %d", n.ID, meilleur[n.ID])
+		}
+	}
+	if len(m.Liens) != 32 || genres[modele.NoeudCoordinateur] != 1 || genres[modele.NoeudInconnu] != 1 {
+		t.Fatalf("%d liens, %v", len(m.Liens), genres)
+	}
+	t.Logf("nœuds : %v", genres)
 }

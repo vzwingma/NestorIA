@@ -86,4 +86,4 @@ context:
 
 ## Implementation Notes
 
-- `GET /topology` : format tiré du code du fork (`rest_topology.cpp`) ; coordinateur reconnu par le `bridgeid` de `/config`. À confirmer à la recette sur le Pi.
+- `GET /topology` : format conforme au relevé réel fourni par VinZ & Caro (`testdata/releve-topology.json`, `TestTopologieReelle`) ; coordinateur reconnu par le `bridgeid` de `/config`, à confirmer à la recette.
