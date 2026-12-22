@@ -39,7 +39,7 @@ Un administrateur allume une vraie lumière depuis l'extérieur, par AWS et sans
 - **E05-REQ-14 — Débit limité :** IF les requêtes dépassent le débit autorisé, THEN l'API distante shall refuser les requêtes en trop.
 - **E05-REQ-15 — Alerte de coût :** IF le coût AWS mensuel prévu dépasse le seuil fixé, THEN AWS shall prévenir les administrateurs par courriel.
 - **E05-REQ-16 — Infrastructure déclarée :** Le dépôt shall décrire chaque ressource AWS de l'accès distant.
-- **E05-REQ-17 — Déploiement sans clé :** WHEN un administrateur crée un tag de version `vM.m.c`, la CI shall déployer les ressources AWS sans clé AWS permanente, si elles ont changé depuis leur dernier déploiement.
+- **E05-REQ-17 — Déploiement sans clé :** WHEN un administrateur crée un tag `vM.m.c`, la CI shall déployer sans clé AWS permanente les ressources AWS si elles ont changé.
 - **E05-REQ-18 — État de la liaison :** Le hub shall publier l'état de sa liaison avec AWS comme mesure technique.
 - **E05-REQ-19 — Liaison perdue :** IF la liaison avec AWS reste coupée alors qu'internet fonctionne, THEN le hub shall ouvrir une alerte.
 
