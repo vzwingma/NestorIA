@@ -1,0 +1,21 @@
+meta {
+  name: NestorIA - API distante (vrai compte AWS)
+}
+
+auth {
+  mode: oauth2
+}
+
+auth:oauth2 {
+  grant_type: authorization_code
+  callback_url: {{retourConnexion}}
+  authorization_url: {{pageDeConnexion}}/oauth2/authorize
+  access_token_url: {{pageDeConnexion}}/oauth2/token
+  client_id: {{clientId}}
+  scope: openid nestor-ia/commander
+  pkce: true
+  credentials_placement: body
+  token_source: access_token
+  token_placement: header
+  token_header_prefix: Bearer
+}

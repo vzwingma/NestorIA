@@ -1,0 +1,20 @@
+meta {
+  name: Hub arrêté, à lancer seul (E05-REQ-07)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{apiUrl}}/api/v1/equipements/{{lumiere}}/commandes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "capacite": "marche", "valeur": true }
+}
+
+assert {
+  res.status: eq 503
+  res.body.motif: eq hub_injoignable
+}

@@ -19,6 +19,19 @@ updates:
       go-mineures:
         update-types: [minor, patch]
 
+  - package-ecosystem: gomod
+    directory: /composants/cloud
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    commit-message:
+      prefix: "deps"
+    groups:
+      cloud-mineures:
+        update-types: [minor, patch]
+
   - package-ecosystem: npm
     directory: /tests/playwright
     schedule:
