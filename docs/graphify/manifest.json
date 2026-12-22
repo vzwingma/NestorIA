@@ -894,15 +894,15 @@
     "semantic_hash": ""
   },
   "docs/.archify/architecture-hub/candidate.json": {
-    "mtime": 1797973647.8477747,
-    "seen": 1797973657.0018473,
-    "ast_hash": "241bbb6327c023664193999e00a39b2c",
+    "mtime": 1797974675.262626,
+    "seen": 1797974683.5169652,
+    "ast_hash": "8d9352f0262d0a6b477245c401d17b95",
     "semantic_hash": ""
   },
   "docs/.archify/erd-modele/candidate.json": {
-    "mtime": 1797973647.848254,
-    "seen": 1797973657.0018482,
-    "ast_hash": "32de074cd31885266463394cb317d3c7",
+    "mtime": 1797973674.3801875,
+    "seen": 1797974683.5169666,
+    "ast_hash": "bd8fb883032279553fa0f1d31bfb738b",
     "semantic_hash": ""
   },
   "outils/mesure_latence_domoticz.py": {
@@ -1440,9 +1440,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/tydom/session.go": {
-    "mtime": 1797972989.4010978,
-    "seen": 1797973657.0018227,
-    "ast_hash": "a70df6f78770d4d43103e856af683c42",
+    "mtime": 1797974675.2504694,
+    "seen": 1797974683.5169368,
+    "ast_hash": "e2d90d722cf4801bd0ed074345b40647",
     "semantic_hash": ""
   },
   "composants/hub/internal/tydom/tydom.go": {
@@ -1461,6 +1461,12 @@
     "mtime": 1797973213.8657415,
     "seen": 1797973657.0018718,
     "ast_hash": "1d586d2d71eb131d898f84502d35b717",
+    "semantic_hash": ""
+  },
+  "_bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/tickets/story-piloter-les-volets-par-tydom-plan.md": {
+    "mtime": 1797974675.2639642,
+    "seen": 1797974683.5170507,
+    "ast_hash": "16d38bee11ce61d433a7ef15800083dd",
     "semantic_hash": ""
   },
   "tests/playwright/package-lock.json": {

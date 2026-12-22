@@ -181,7 +181,10 @@ func Verifier(ctx context.Context, relais string, hote netip.AddrPort, acces Acc
 	defer l.conn.CloseNow()
 	lctx, fin := context.WithCancel(ctx)
 	defer fin()
-	go func() { _ = l.lire(lctx, func([]byte) {}) }()
+	ignorer := func([]byte) {
+		// Vérification seule : les messages poussés par la box ne servent pas.
+	}
+	go func() { _ = l.lire(lctx, ignorer) }()
 	corps, err := l.demander(ctx, dureesDefaut.connexion, http.MethodGet, cheminNoms)
 	if err != nil {
 		return nil, err
