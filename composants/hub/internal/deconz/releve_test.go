@@ -39,9 +39,14 @@ func passerelleReelle(t *testing.T) (*httptest.Server, chan<- string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	flux := make(chan string, len(evenementsReels))
-	var port int
-	ts := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	topologie, err := os.ReadFile("testdata/releve-topology.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	flux := make(chan string, len(evenementsReels)+1)
+	ts := httptest.NewUnstartedServer(nil)
+	port := ts.Listener.Addr().(*net.TCPAddr).Port
+	ts.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
 		case "/":
@@ -62,17 +67,18 @@ func passerelleReelle(t *testing.T) (*httptest.Server, chan<- string) {
 				}
 			}
 		case "/api/" + cleTest + "/config":
-			_, _ = io.WriteString(w, `{"apiversion":"1.16.0","swversion":"2.33.2","websocketport":`+strconv.Itoa(port)+`}`)
+			_, _ = io.WriteString(w, `{"apiversion":"1.16.0","bridgeid":"00212EFFFF064CFD","swversion":"2.33.2","websocketport":`+strconv.Itoa(port)+`}`)
 		case "/api/" + cleTest + "/lights":
 			_, _ = w.Write(lights)
 		case "/api/" + cleTest + "/sensors":
 			_, _ = w.Write(sensors)
+		case "/api/" + cleTest + "/topology":
+			_, _ = w.Write(topologie)
 		default:
 			http.NotFound(w, r)
 		}
-	}))
+	})
 	ts.Start()
-	port = ts.Listener.Addr().(*net.TCPAddr).Port
 	t.Cleanup(ts.Close)
 	return ts, flux
 }
@@ -86,10 +92,13 @@ func TestReleveReel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	parNom := map[string]string{}
-	for _, e := range cfg.Equipements {
-		parNom[e.Nom] = e.ID
-	}
+	const (
+		salon        = "01a29939-2051-7bb1-9fd2-a05451b8aaf2"
+		nous         = "01a29939-220e-7f01-9d6a-2d4286e38b55"
+		veilleuse    = "01a29939-22a8-78e8-8f4b-94ecc5b99574"
+		balconG      = "01a29939-20e4-7b72-b7af-df34bbb2ee9d"
+		lumiereSalon = "01a29939-1f6a-75dd-a64a-0e4ad3174b00"
+	)
 	ts, flux := passerelleReelle(t)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	a, err := Nouveau(Options{URL: ts.URL, Cle: cleTest, DelaiAccuse: time.Second}, cfg.Equipements, log)
@@ -97,13 +106,16 @@ func TestReleveReel(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(a.Fermer)
-	salon := parNom["Temp+H Salon"]
 	attendre(t, func() bool { return a.Etat(salon).Disponibilite == modele.Disponible }, "lecture du relevé")
 
-	injoignables := map[string]bool{"Lumière Cuisine": true, "Lumière Nous": true, "Temp+H Chambre Bébé": true}
+	injoignables := map[string]bool{
+		"01a29939-2132-7bd4-9152-0b5e7a0411bf": true,
+		"01a29939-21c3-7bda-bcb8-d6098f2eb3f4": true,
+		"01a29939-22f3-7cd0-abe2-800593dbf1b7": true,
+	}
 	for _, e := range cfg.Equipements {
 		attendu := modele.Disponible
-		if injoignables[e.Nom] {
+		if injoignables[e.ID] {
 			attendu = modele.Injoignable
 		}
 		if d := a.Etat(e.ID).Disponibilite; d != attendu {
@@ -117,25 +129,71 @@ func TestReleveReel(t *testing.T) {
 	if m := a.Etat(salon).Etat; m[modele.Temperature] != 20.13 || m[modele.Humidite] != 51.07 || len(m) != 2 {
 		t.Fatalf("mesure Salon %v", m)
 	}
-	if e := a.Etat(parNom["Prise Veilleuse Bébé"]).Etat; e[modele.Marche] != false {
+	if e := a.Etat(veilleuse).Etat; e[modele.Marche] != false {
 		t.Fatalf("veilleuse %v", e)
 	}
-	if e := a.Etat(parNom["Balcon G"]).Etat; e[modele.Ouvert] != true {
+	if e := a.Etat(balconG).Etat; e[modele.Ouvert] != true {
 		t.Fatalf("Balcon G %v", e)
 	}
-	if e := a.Etat(parNom["Lumière Salon"]).Etat; e[modele.Marche] != false || e[modele.Niveau] != 100 {
+	if e := a.Etat(lumiereSalon).Etat; e[modele.Marche] != false || e[modele.Niveau] != 100 {
 		t.Fatalf("Lumière Salon %v", e)
 	}
 
 	for _, ev := range evenementsReels {
 		flux <- ev
 	}
-	nous := parNom["Temp+H Chambre Nous"]
+	// Même format que le relevé, mais plus récent que l'activité de l'instantané.
+	flux <- `{"attr":{"lastseen":"2026-12-21T16:19Z"},"e":"changed","id":"7","r":"lights","t":"event","uniqueid":"54:ef:44:10:00:21:2e:b6-01"}`
 	attendre(t, func() bool {
 		m := a.Etat(nous).Etat
 		return m[modele.Temperature] == 20.73 && m[modele.Humidite] == 46.91
 	}, "événements réels de la Chambre Nous")
-	if d := a.Etat(parNom["Prise Veilleuse Bébé"]).Disponibilite; d != modele.Disponible {
-		t.Fatalf("événement attr : veilleuse %s", d)
+	attendre(t, func() bool {
+		return a.Etat(veilleuse).MisAJour.Equal(time.Date(2026, 12, 21, 16, 19, 0, 0, time.UTC))
+	}, "heure d'activité du relevé")
+	if i := a.Etat(veilleuse); i.Disponibilite != modele.Disponible || i.Etat[modele.Marche] != false {
+		t.Fatalf("événement attr : veilleuse %+v", i)
 	}
+}
+
+// E01-REQ-28, E01-REQ-40 : réponse réelle de GET /topology du Pi (fournie par
+// VinZ & Caro, tables du 2026-12-14). Le bridgeid est celui du coordinateur
+// vu dans ce relevé.
+func TestTopologieReelle(t *testing.T) {
+	config.EnregistrerProtocole(config.Protocole{Nom: Protocole, CleAdresse: CleAdresse, Valider: ValiderAdresse})
+	cfg, err := config.Charger("../../../../config")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts, _ := passerelleReelle(t)
+	a, err := Nouveau(Options{URL: ts.URL, Cle: cleTest, DelaiAccuse: time.Second}, cfg.Equipements,
+		slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(a.Fermer)
+	m, err := a.Maillage(t.Context())
+	if err != nil || m == nil {
+		t.Fatalf("%v %v", m, err)
+	}
+	genres, meilleur := map[string]int{}, map[string]int{}
+	for _, n := range m.Noeuds {
+		genres[n.Genre]++
+		for _, l := range m.Liens {
+			if l.Source == n.ID || l.Cible == n.ID {
+				meilleur[n.ID] = max(meilleur[n.ID], l.Lqi)
+			}
+		}
+		if n.Genre == modele.NoeudInconnu && n.ID != "00:15:8d:00:07:b7:f6:fc" {
+			t.Errorf("seul le bouton de la veilleuse est inconnu : %s", n.ID)
+		}
+		// Seuil de config/supervision.yaml : aucune alerte sur ce relevé.
+		if n.EquipementID != "" && meilleur[n.ID] < cfg.Supervision.Zigbee.LienFaibleLqi {
+			t.Errorf("%s : meilleur lien %d", n.ID, meilleur[n.ID])
+		}
+	}
+	if len(m.Liens) != 32 || genres[modele.NoeudCoordinateur] != 1 || genres[modele.NoeudInconnu] != 1 {
+		t.Fatalf("%d liens, %v", len(m.Liens), genres)
+	}
+	t.Logf("nœuds : %v", genres)
 }

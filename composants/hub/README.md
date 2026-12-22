@@ -26,6 +26,7 @@ Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API lo
 | `internal/deconz` | Adaptateur deCONZ, **transitoire et isolé** (AD-10) : client REST (GET et `PUT /lights/<id>/state` seulement, clé masquée), flux WebSocket, accusé, reconnexion, rattachement par `uniqueid` |
 | `internal/deconz/faux` | Faux deCONZ (REST + WebSocket, données fixes, journal des requêtes, canal de contrôle) pour les tests |
 | `internal/freebox` | Client de l'API Freebox v16 (lecture seule, HTTPS vérifié contre les autorités de Free, jeton chiffré) ; `faux` pour les tests |
+| `internal/supervision` | Santé des équipements : alertes, carte par pièce, maillage, équipements connectés (indépendant de la passerelle) |
 | `internal/presence` | Règles de présence, mesures techniques et alertes de la Freebox |
 | `internal/alertes`, `internal/horloge` | Registre des alertes (une par condition) ; surveillance de l'horloge |
 | `internal/etats`, `internal/secrets` | `etats.json` ; chiffrement des accès et écriture atomique |
@@ -55,6 +56,8 @@ Retirer deCONZ (après son arrêt, OQ-9) : supprimer `internal/deconz/`, `intern
 
 Capacités, valeurs possibles et motifs d'erreur : voir [modele-donnees.md](../../docs/hub/modele-donnees.md) et [api.md](../../docs/hub/api.md#erreurs).
 
+Pour deCONZ, les `PUT` sont ordonnés par équipement ; une nouvelle commande remplace l'attente précédente, pas un envoi déjà parti. Un instantané REST peut rafraîchir l'état, mais seul un événement reçu après l'envoi confirme un changement. Un état déjà atteint peut être confirmé par un succès REST valide. La relecture d'inventaire ne suspend pas la lecture du WebSocket.
+
 ## Règles de développement (toutes les stories)
 
 - **Une route = OpenAPI + Bruno + test d'intégration + parcours Playwright** (E01-REQ-44 à 48). Les tests échouent si une route de `api.Routes()` manque au document OpenAPI, si une opération OpenAPI n'a pas de requête dans [`tests/bruno/`](../../tests/bruno) ou n'est appelée par aucun test d'intégration, ou si une réponse s'écarte du schéma.
@@ -70,4 +73,4 @@ go test -race ./...          # unitaires + intégration en processus (broker MQT
 
 ## Hors périmètre de la story 1.1
 
-Registre des appareils, appairage, renouvellement, rejeu, révocation et TLS local (E05, ADR-0005) : en attendant, l'API locale est en HTTP sur le réseau de la maison et un jeton reste valable jusqu'à son expiration. Freebox et alertes (1.3), supervision, `/topology`, pile et LQI (1.4).
+Registre des appareils, appairage, renouvellement, rejeu, révocation et TLS local (E05, ADR-0005) : en attendant, l'API locale est en HTTP sur le réseau de la maison et un jeton reste valable jusqu'à son expiration. Freebox et alertes (1.3), Raspberry Pi, NAS et sauvegarde (lots 2 et 3 de la 1.4).

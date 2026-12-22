@@ -67,7 +67,7 @@ Commande à distance :
 - **E05-REQ-14 — Débit limité :** IF les requêtes dépassent le débit autorisé, THEN l'API distante shall refuser les requêtes en trop.
 - **E05-REQ-15 — Alerte de coût :** IF le coût AWS mensuel prévu dépasse le seuil fixé, THEN AWS shall prévenir les administrateurs par courriel.
 - **E05-REQ-16 — Infrastructure déclarée :** Le dépôt shall décrire chaque ressource AWS de l'accès distant.
-- **E05-REQ-17 — Déploiement sans clé :** WHEN un administrateur approuve un déploiement, la CI shall déployer les ressources AWS sans clé AWS permanente.
+- **E05-REQ-17 — Déploiement sans clé :** WHEN un administrateur crée un tag de version `cloud-v*`, la CI shall déployer les ressources AWS sans clé AWS permanente.
 - **E05-REQ-18 — État de la liaison :** Le hub shall publier l'état de sa liaison avec AWS comme mesure technique.
 - **E05-REQ-19 — Liaison perdue :** IF la liaison avec AWS reste coupée alors qu'internet fonctionne, THEN le hub shall ouvrir une alerte.
 
@@ -151,5 +151,6 @@ Historique :
 - Assumption: S2 à S6 restent des entrées courtes. Chacune reçoit sa fiche et sa conception avant d'être construite.
 - Assumption: S1 à S3 n'attendent aucune autre story d'E01 à l'état planifié. S6 profite des mesures de la supervision (1.4) si elles existent.
 - Parked: reports d'E01 vers E05 (décision du 20/12/2026). Repris ici : jetons sans révocation (S5), API locale en HTTP (S4). Proposés ailleurs : authentification de Mosquitto, retiré du Pi jusqu'à la bascule Zigbee (E04) ; rotation du journal, avec son déplacement (E12) ; images publiées identiques aux images testées, fusion automatique Dependabot et sonde de santé (E12) ; rôle `enfant` sans effet, avec les écrans (E06). À valider.
-- Open question: les noms d'équipements et de pièces peuvent-ils transiter par AWS (S3) ? OQ-16 interdit « les noms » sans dire s'il s'agit des personnes. S1 n'en envoie aucun. VinZ & Caro, avant S3.
-- Parked: suivi des services AWS au-delà de la liaison, pour le synoptique technique demandé par VinZ & Caro le 22/12/2026 (E01 AD-42, proposé dans la PR 61). Proposition à valider : S3 l'ajoute, S1 ne change pas. Détail dans la conception, « Spine impact and deferred ».
+- Decision: 2026-12-22 (VinZ & Caro) — les noms d'équipements et de pièces peuvent passer par AWS, ce qui précise OQ-16 du PRD : l'interdiction vise les noms de personnes. S1 n'en envoie aucun ; S3 en a besoin pour afficher la maison.
+- Decision: 2026-12-22 (VinZ & Caro) — un tag GitHub déclenche le déploiement AWS, comme dans `gestion-budget-serverless`. Il remplace l'approbation manuelle.
+- Parked: suivi des services AWS au-delà de la liaison, pour le synoptique technique demandé par VinZ & Caro le 22/12/2026 (E01 AD-42). Proposition à valider : S3 l'ajoute, S1 ne change pas. Détail dans la conception, « Spine impact and deferred ».

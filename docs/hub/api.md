@@ -29,6 +29,8 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 | GET | `/api/v1/groupes` | Groupes, membres et état (commun ou mixte) | 200, 401 | 1.2 |
 | GET | `/api/v1/groupes/{id}` | Un groupe | 200, 401, 404 | 1.2 |
 | POST | `/api/v1/groupes/{id}/commandes` | Commander les équipements finals ; résultat par membre | 200, 207, 400, 401, 404, 413, 422, 503 | 1.2 |
+| GET | `/api/v1/supervision/zigbee` | Carte par pièce, et maillage s'il est connu | 200, 401 | 1.4 |
+| POST | `/api/v1/supervision/zigbee/maillage` | Demander un relevé du maillage, sans corps et sans attendre | 202, 401, 409, 503 | 1.4 |
 
 ## Équipement renvoyé
 
@@ -76,7 +78,9 @@ POST /api/v1/equipements/01a28e1d-9f6a-7b74-b2cd-02d7616c5602/commandes
 
 Réponse 200 : `{ "equipement": { … état confirmé … }, "delaiMs": 4.2 }`. `delaiMs` est le délai entre la réception de la commande et l'accusé de l'équipement (OKR-3, cible ≤ 160 ms).
 
-Accusé selon la passerelle : Zigbee2MQTT, le message d'état qui suit `/set` (jamais un message retenu) ; deCONZ, l'événement `changed` du flux WebSocket qui porte la valeur demandée après le `PUT /lights/<id>/state` (AD-3). deCONZ n'émettant rien quand l'état ne change pas, une commande vers un état déjà atteint est confirmée par la réponse au `PUT`.
+Accusé selon la passerelle : Zigbee2MQTT, le message d'état qui suit `/set` (jamais un message retenu) ; deCONZ, un `PUT /lights/<id>/state` réussi et les valeurs demandées confirmées par le flux WebSocket après le début de l'envoi (AD-3 et AD-13).
+
+deCONZ n'émet rien quand l'état ne change pas. Le succès du `PUT` suffit si l'état était fiable et toutes les valeurs demandées étaient déjà atteintes au début de l'envoi, sans observation contraire depuis. Si un envoi précédent a rendu l'état incertain, la commande doit recevoir toutes les valeurs demandées par le flux après le début de son envoi. Une relecture peut rétablir la confiance pour les commandes suivantes, mais ne confirme pas la commande en cours.
 
 Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `position`, nombre 5 à 30 par pas de 0,5 pour `consigne`. Règle de la mémoire : [modele-donnees.md](modele-donnees.md#état-binaire-et-niveau-mémorisé).
 
@@ -100,6 +104,7 @@ Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `
 | 401 | `non_authentifie` | jeton absent, expiré, `kid` inconnu, algorithme autre qu'EdDSA |
 | 404 | `introuvable` | équipement ou route inconnus |
 | 405 | `methode_non_prevue` | route existante, méthode non prévue ; non journalisé |
+| 409 | `releve_en_cours` | un relevé du maillage est déjà en cours |
 | 409 | `remplacee` | une commande plus récente sur le même équipement a remplacé celle-ci |
 | 413 | `corps_trop_grand` | corps de commande de plus de 4 096 octets |
 | 422 | `capacite_absente` | l'équipement n'a pas cette capacité, ou elle est en lecture seule |
@@ -111,7 +116,7 @@ Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `
 
 ## Configuration (écran technique)
 
-`GET /api/v1/configuration` → `{ "empreinte": "<sha256>", "fichiers": [{ "nom": "pieces.yaml", "contenu": "…" }, { "nom": "equipements.yaml", "contenu": "…" }, { "nom": "groupes.yaml", "contenu": "…" }, { "nom": "mesures.yaml", "contenu": "…" }] }`, en lecture seule.
+`GET /api/v1/configuration` → `{ "empreinte": "<sha256>", "fichiers": [{ "nom": "pieces.yaml", "contenu": "…" }, { "nom": "equipements.yaml", "contenu": "…" }, { "nom": "groupes.yaml", "contenu": "…" }, { "nom": "mesures.yaml", "contenu": "…" }, { "nom": "supervision.yaml", "contenu": "…" }] }`, en lecture seule.
 
 ## Présence, mesures techniques et alertes
 
@@ -119,7 +124,23 @@ Lecture seule ; les valeurs possibles sont dans [modele-donnees.md](modele-donne
 
 - `GET /api/v1/statuts` → `{ "statuts": [{ "cle": "presence", "nom": "Présence", "valeur": "presents", "depuis": "…", "misAJour": "…", "telephones": { "declares": 2, "connectes": 1 } }] }`. Jamais quels téléphones.
 - `GET /api/v1/mesures-techniques` → `{ "mesures": [{ "cle": "freebox", "nom": "Freebox", "etat": "normale", "connexion": "up", "versionApi": "16.1", "depuis": "…", "misAJour": "…" }, …] }` ; `etat` et `misAJour` absents si jamais lue.
-- `GET /api/v1/alertes?etat=ouverte|resolue&limite=1..200` (50 par défaut) → `{ "alertes": [{ "id", "type", "cible": { "genre": "mesure", "id": "freebox" }, "etat", "message", "ouverteLe", "resolueLe" }] }`, la plus récente d'abord ; `cible` absente si l'alerte concerne le hub.
+- `GET /api/v1/alertes?etat=ouverte|resolue&limite=1..200` (50 par défaut) → `{ "alertes": [{ "id", "type", "cible": { "genre": "mesure", "id": "freebox" }, "etat", "message", "ouverteLe", "resolueLe" }] }`, la plus récente d'abord ; `cible` absente si l'alerte concerne le hub ; `genre` vaut `mesure` ou `equipement` (l'`id` est alors l'UUID de l'équipement).
+- `statuts` porte aussi `{ "cle": "equipements_connectes", "valeur": "13", "equipements": { "declares": 16, "connectes": 13, "coupesAuMur": 3 } }`.
+- `mesures-techniques` porte aussi `deconz` (`normale`, `injoignable`), si un équipement l'utilise.
+
+## Supervision Zigbee
+
+```json
+{ "releveLe": "2026-12-22T08:10:00Z",
+  "pieces": [ { "pieceId": "…", "equipements": [
+    { "equipementId": "…", "disponibilite": "injoignable", "coupeAuMur": false, "pile": 38,
+      "derniereEmission": "2026-11-15T12:46:00Z", "meilleurLien": 142, "anomalies": ["injoignable"] } ] } ],
+  "maillage": { "releveLe": "2026-12-22T03:00:00Z",
+    "noeuds": [ { "id": "00:21:2e:ff:ff:06:4c:fd", "genre": "coordinateur" } ],
+    "liens": [ { "source": "…", "cible": "…", "lqi": 187 } ] } }
+```
+
+`anomalies` reprend les alertes ouvertes : `muet`, `injoignable`, `pile_faible`, `lien_faible`. `pile`, `derniereEmission` et `meilleurLien` sont absents si la passerelle ne les donne pas. `genre` : `coordinateur`, `equipement`, `inconnu`. `maillage` est absent si deCONZ ne fournit pas la topologie.
 
 ## Entrée du journal
 
@@ -132,7 +153,7 @@ Les textes venus d'un client (`action`, `motif`, `equipementId`, `capacite`, `va
 | `auteur` | `{ sujet, role }`, absent pour un refus d'identité |
 | `origine` | `canal` : `locale`, `distante`, `ia`, `signal`, `regle` ; plus `appareil` et `adresse` en local |
 | `nature` | `humain`, `ia`, `regle` |
-| `action` | `commande`, `commande_groupe`, ou `requete_refusee <méthode> <chemin>` |
+| `action` | `commande`, `commande_groupe`, `releve_maillage`, ou `requete_refusee <méthode> <chemin>` |
 | `equipementId`, `capacite`, `valeur` | la commande demandée ; pour un membre d'un groupe, celle réellement envoyée |
 | `groupeId` | ligne d'un groupe (`action` `commande_groupe`) |
 | `commandeId` | commande de groupe exécutée : le même sur ses lignes de membres et de groupe |

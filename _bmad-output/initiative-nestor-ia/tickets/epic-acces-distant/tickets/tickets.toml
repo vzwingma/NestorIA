@@ -5,7 +5,7 @@
 id = 1
 type = "story"
 title = "Commander une lumière à distance"
-description = "Un administrateur allume une vraie lumière depuis l'extérieur, par AWS et sans port ouvert, et reçoit l'état confirmé. Une personne prépare le compte AWS, approuve le déploiement et règle le hub dans Portainer."
+description = "Un administrateur allume une vraie lumière depuis l'extérieur, par AWS et sans port ouvert, et reçoit l'état confirmé. Une personne prépare le compte AWS, crée le tag de version et règle le hub dans Portainer."
 verify = "Depuis le réseau mobile, une requête Bruno allume une vraie lumière et reçoit son état ; hub arrêté, elle est refusée aussitôt et la lumière ne s'allume pas au retour."
 covers = ["E05-REQ-01", "E05-REQ-02", "E05-REQ-03", "E05-REQ-04", "E05-REQ-05", "E05-REQ-06", "E05-REQ-07", "E05-REQ-08", "E05-REQ-09", "E05-REQ-10", "E05-REQ-11", "E05-REQ-12", "E05-REQ-13", "E05-REQ-14", "E05-REQ-15", "E05-REQ-16", "E05-REQ-17", "E05-REQ-18", "E05-REQ-19"]
 okrs = ["OKR-3"]

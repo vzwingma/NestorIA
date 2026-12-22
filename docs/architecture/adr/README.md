@@ -10,6 +10,7 @@ Chaque décision structurante de NestorIA est consignée ici (format : contexte,
 | [0004](0004-hub-local-et-plan-de-controle-aws.md) | Hub local + AWS comme plan de contrôle | Accepté | 2026-12-18 |
 | [0005](0005-jetons-identite-emis-par-le-hub.md) | Jetons d'identité émis et vérifiés par le hub | Accepté | 2026-12-19 |
 | [0006](0006-deconz-transitoire.md) | Pilotage transitoire des équipements Zigbee par l'API REST de deCONZ | Accepté | 2026-12-19 |
+| [0007](0007-tydom-natif-tls-ancien.md) | Connexion native à la box Tydom, chiffrement ancien isolé dans un relais | Accepté | 2026-12-22 |
 | [0009](0009-canal-distant-iot-core.md) | Commandes à distance par message direct AWS IoT Core | Accepté | 2026-12-22 |
 
 Référence : [architecture cible](../architecture.md).

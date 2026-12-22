@@ -1,0 +1,14 @@
+# Seuils de supervision et heure de sauvegarde (docs/hub/modele-donnees.md, AD-41).
+zigbee:
+  pileFaiblePct: 20          # alerte sous cette valeur ; résolue 5 points au-dessus
+  lienFaibleLqi: 100
+  silenceClimatHeures: 24
+  silenceOuvertureHeures: 168
+  lumiereHorsReseauHeures: 24
+raspberryPi:
+  memoirePct: 90
+  processeurPct: 90
+  temperatureC: 75
+  disquePct: 85
+sauvegarde:
+  heureUtc: "03:00"          # à caler sur la sauvegarde du NAS lui-même

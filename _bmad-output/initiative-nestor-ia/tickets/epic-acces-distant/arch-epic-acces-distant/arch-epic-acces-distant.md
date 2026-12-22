@@ -61,7 +61,7 @@ sources:
 | Contrôles, journal et envoi d'une commande sont écrits dans le gestionnaire HTTP `api.commander`, et repris dans `api.commanderGroupe` | Une commande venue d'AWS n'est pas une requête HTTP locale : cette logique passe dans un paquet commun (AD-4) |
 | Le journal prévoit déjà l'origine `distante` et le champ `commandeId` | Aucun champ à ajouter |
 | `secrets` chiffre un fichier avec `NESTOR_IA_CHIFFREMENT_CLE` (E01 AD-26) | Réutilisé pour la clé privée de la liaison (AD-7) |
-| Mesures et alertes ont une forme commune à plusieurs producteurs (E01 AD-39, proposé dans la PR 61) | Une clé et un type d'alerte s'ajoutent (AD-11) |
+| Mesures et alertes ont une forme commune à plusieurs producteurs (E01 AD-39) | Une clé et un type d'alerte s'ajoutent (AD-11) |
 | Le client MQTT Paho et le broker de test Mochi sont déjà des dépendances du hub | Aucune dépendance ajoutée au hub |
 | `TestContratUnique` refuse un second fichier nommé `openapi.yaml` dans le dépôt | Le contrat distant s'appelle `contrat-distant.yaml` ; le test ne change pas |
 
@@ -147,7 +147,7 @@ Les motifs du hub gardent leur statut HTTP local ([docs/hub/api.md](../../../../
 | Statut | `motif` | Cas | La lumière a pu changer ? |
 | --- | --- | --- | --- |
 | 401 | — (corps d'API Gateway) | Jeton absent, expiré ou d'un autre type | Non |
-| 403 | `role_insuffisant` | Compte hors du groupe `administrateurs` ; même motif que la story 3.1 (PR 62, proposé) | Non |
+| 403 | `role_insuffisant` | Compte hors du groupe `administrateurs` ; même motif que la story 3.1 (E03 AD-6) | Non |
 | 403 | `hors_perimetre_distant` | Équipement non commandable à distance | Non |
 | 429 | — (corps d'API Gateway) | Débit dépassé | Non |
 | 503 | `hub_injoignable` | Hub non connecté à AWS | Non |
@@ -238,7 +238,7 @@ B est le meilleur repli si l'attente de la réponse (AD-2) déçoit. Détail : [
 - **Prevents:** deux copies des contrôles, dont une oublie le journal.
 - **Rule:** Un paquet `commandes` porte le contrôle de la demande, le contrôle du journal, l'envoi à `pilotage`, l'écriture au journal et le choix du motif. `api` et `distant` l'appellent ; aucun des deux n'appelle `pilotage` pour commander.
 - **Rule:** `commandes` ignore HTTP et MQTT. `api` garde la traduction des motifs en statuts. Les réponses et le journal de l'API locale ne changent pas : les tests existants passent sans être modifiés.
-- **Rule:** `commandes` rend un résultat « confirmée » ou « acceptée ». Une lumière est toujours confirmée. « Acceptée » servira aux volets, qui répondent 202 avant la fin du mouvement (E02 AD-5, proposé dans la PR 64).
+- **Rule:** `commandes` rend un résultat « confirmée » ou « acceptée ». Une lumière est toujours confirmée. « Acceptée » servira aux volets, qui répondent 202 avant la fin du mouvement (E02 AD-5).
 - **Rule:** Les commandes de groupe passent aussi dans ce paquet, pour ne pas laisser deux chemins. Elles restent refusées à distance jusqu'à la story 3.
 - **Rule:** Une commande distante reçue va jusqu'au bout, même si la liaison tombe. À l'arrêt du hub, la liaison se ferme après la dernière commande et avant les passerelles (E01 AD-11).
 
@@ -269,7 +269,7 @@ B est le meilleur repli si l'attente de la réponse (AD-2) déçoit. Détail : [
 - **Rule:** `nestor-ia-hub distant preparer` crée une clé P-256, l'écrit chiffrée dans `/donnees/distant.cle` et affiche une demande de certificat, qui n'est pas secrète. AWS signe cette demande.
 - **Rule:** Le hub se connecte sur le port 8883 et vérifie AWS avec l'autorité racine Amazon embarquée dans le binaire, comme pour la Freebox (E01 AD-29).
 - **Rule:** Le certificat permet seulement de se connecter sous le nom du hub, de recevoir `commandes` et de publier dans `reponses/`. La fonction peut seulement écrire au hub et lire `reponses/`.
-- **Rule:** Clé perdue ou carte SD volée : le certificat est révoqué dans AWS et l'étape est refaite. La clé suit la règle de sauvegarde de la clé des jetons (E01 AD-38, proposé) : elle n'est pas sauvegardée.
+- **Rule:** Clé perdue ou carte SD volée : le certificat est révoqué dans AWS et l'étape est refaite. La clé suit la règle de sauvegarde de la clé des jetons (E01 AD-38) : elle n'est pas sauvegardée.
 
 ### AD-8 — Accès distant facultatif, coupé en un geste
 - **Binds:** E05-REQ-04, 11, INV-1
@@ -277,13 +277,15 @@ B est le meilleur repli si l'attente de la réponse (AD-2) déçoit. Détail : [
 - **Rule:** Sans `NESTOR_IA_DISTANT_URL`, le hub ne tente aucune connexion à AWS. Vider cette variable dans Portainer coupe l'accès distant.
 - **Rule:** Le hub démarre sans attendre la liaison. Aucune erreur de la liaison n'arrête le hub. Seule une valeur présente mais illisible fait refuser le démarrage, comme les autres variables.
 
-### AD-9 — AWS décrit dans le dépôt, déployé par la CI après accord
+### AD-9 — AWS décrit dans le dépôt, déployé par un tag
 - **Binds:** E05-REQ-16, 17, INV-7
 - **Prevents:** des réglages faits à la main que personne ne sait refaire, ou une clé AWS volée dans GitHub.
-- **Rule:** `deploy/aws/` contient deux modèles CloudFormation : `amorce.yaml` (droits de la CI, à créer une fois à la main) et `distant.yaml` (tout le reste).
-- **Rule:** Le workflow `cloud.yml` teste `composants/cloud`, puis déploie depuis `main` après l'accord d'un administrateur dans l'environnement GitHub `aws`. Il obtient un accès temporaire par OIDC, réservé à ce dépôt, cet environnement et `main`.
+- **Rule:** `deploy/aws/` contient deux modèles : `amorce.yaml`, en CloudFormation (droits de la CI, à créer une fois à la main), et `distant.yaml`, en AWS SAM (tout le reste).
+- **Rule:** Le workflow `cloud.yml` teste `composants/cloud` à chaque PR. Il déploie seulement quand un tag `cloud-vX.Y.Z` est créé, après avoir vérifié que ce commit est sur `main` et que ses tests passent. Une fusion ne déploie rien.
+- **Rule:** Le tag vaut accord : aucun second clic. Une règle GitHub réserve la création des tags `cloud-v*` à VinZ & Caro ; aucun agent ne les crée.
+- **Rule:** Le workflow obtient un accès temporaire par OIDC, réservé à ce dépôt et à l'environnement GitHub `aws`, qui n'accepte que les tags `cloud-v*`. Aucune clé AWS permanente dans GitHub.
 - **Rule:** Les droits de la CI se limitent aux ressources `nestor-ia-*`.
-- **Why:** CloudFormation est fourni par AWS, sans outil ni fichier d'état à gérer. Terraform impose de stocker cet état ; le CDK ajoute un langage ou une chaîne Node.
+- **Why:** le tag et SAM reprennent `gestion-budget-serverless`, déjà connu. Deux différences : le préfixe `cloud-`, car le hub se déploie autrement ; l'accès temporaire, au lieu d'une clé AWS enregistrée dans GitHub, car ce dépôt commande la maison. SAM s'appuie sur CloudFormation, sans fichier d'état à gérer. Terraform impose de stocker cet état ; le CDK ajoute un langage ou une chaîne Node.
 
 ### AD-10 — Dépense bornée
 - **Binds:** E05-REQ-14, 15, contre-mesure ≤ 5 € par mois
@@ -327,7 +329,7 @@ La limite de 5 € couvre AWS **et** l'IA de toute l'initiative. L'accès distan
 | `composants/cloud/` | Module Go de l'API distante, avec son `contrat-distant.yaml` |
 | `composants/hub/internal/distant/`, `internal/commandes/` | Liaison AWS du hub ; chemin de commande commun |
 | `deploy/aws/` | `amorce.yaml`, `distant.yaml` |
-| `.github/workflows/cloud.yml` | Tests, accord, déploiement |
+| `.github/workflows/cloud.yml` | Tests à chaque PR, déploiement sur un tag `cloud-v*` |
 
 Les règles du projet disent aujourd'hui que le déploiement passe « uniquement » par Docker Hub et Portainer (`AGENTS.md`). Cela reste vrai pour le hub ; la règle sera complétée pour AWS au build.
 
@@ -342,12 +344,12 @@ Les règles du projet disent aujourd'hui que le déploiement passe « uniquement
 
 1. Sur le compte AWS : vérifier la double authentification du compte racine, puis créer la pile `amorce.yaml` dans la console.
 2. Sur le Pi : `docker exec nestor-ia-hub /nestor-ia-hub distant preparer`, et copier la demande de certificat affichée.
-3. Dans GitHub : créer l'environnement `aws` avec vous comme approbateur ; y mettre le rôle AWS, la demande de certificat et l'adresse de courriel des alertes.
-4. Lancer le workflow Cloud et approuver le déploiement.
+3. Dans GitHub : réserver les tags `cloud-v*` à VinZ & Caro ; créer l'environnement `aws`, limité à ces tags ; y mettre le rôle AWS, la demande de certificat et l'adresse de courriel des alertes.
+4. Créer le tag `cloud-v1.0.0` sur `main` : le déploiement part seul.
 5. Dans la console AWS : activer l'étiquette de coût `projet`, créer le compte administrateur, copier l'adresse et le certificat.
 6. Dans Portainer : régler les deux variables, redéployer.
 
-Retour arrière : vider `NESTOR_IA_DISTANT_URL` coupe tout de suite l'accès. Supprimer la pile `distant` retire toutes les ressources, comptes compris.
+Retour arrière : vider `NESTOR_IA_DISTANT_URL` coupe tout de suite l'accès. Pour revenir à une version, créer un nouveau tag sur `main` après l'annulation du changement. Supprimer la pile `distant` retire toutes les ressources, comptes compris.
 
 ## Tests et recette
 
@@ -381,7 +383,7 @@ Mis à jour au build, pas dans cette PR : `docs/hub/api.md`, `docs/hub/modele-do
 Points partagés avec les autres stories en conception :
 
 - Le paquet `commandes` (AD-4) servira aux scénarios d'E03 et aux volets d'E02. La première story qui en a besoin le crée ; les autres le réutilisent.
-- La story 1.7 (PR 52) touche la confirmation deCONZ. La 5.1 se construit après sa fusion.
+- La story 1.7 (PR 52, fusionnée) touche la confirmation deCONZ : la 5.1 part de ce code.
 
 Suite de l'epic, à concevoir le moment venu : Google (2), état et groupes à distance (3), appairage et HTTPS local (4), révocation (5), historique (6).
 
@@ -392,6 +394,7 @@ Supervision d'AWS, pour le synoptique technique demandé par VinZ & Caro le 22/1
 | Liaison du hub avec AWS | Mesure `acces_distant`, alerte `acces_distant_coupe` | — |
 | API distante (API Gateway et Lambda) | — | Mesure et alerte sur ses erreurs |
 | Connexion des comptes (Cognito) | — | Mesure et alerte si la connexion ne répond plus |
+| Hub muet, vu d'AWS (report de la story 1.4) | — | Alerte envoyée par AWS, à étudier |
 | Coût | Courriel du budget AWS | Affichage dans le synoptique, à étudier |
 
 Contraintes pour la story 3 : forme commune d'E01 AD-39, aucun coût fixe, aucun port ouvert.
@@ -407,12 +410,12 @@ Laissé à `bmad-build` : noms des fichiers et des types, découpage des commits
 
 ## Open questions
 
-Tranchées par la validation du 22/12/2026, qui retient les propositions. Reste à dire, avant l'amorçage AWS : quel compte AWS utiliser.
+Tranchées par la validation du 22/12/2026, qui et par les réponses de VinZ & Caro du même jour.
 
 | Question | Retenu |
 | --- | --- |
 | Avez-vous déjà un compte AWS à utiliser, avec d'autres projets dedans ? | Oui, région Paris ; le budget ne suit que NestorIA |
 | Google dès la story 1, ou en story 2 ? | Story 2 : la 1 prouve d'abord la liaison et le délai |
 | Quoi commander à distance pour commencer ? | Les lumières seulement ; les volets par une story, après E02 |
-| Approuver chaque déploiement AWS à la main ? | Oui, un clic dans GitHub |
-| Les noms d'équipements et de pièces peuvent-ils passer par AWS ? | Aucun en story 1 ; à trancher avant la story 3 |
+| Comment déclencher un déploiement AWS ? | Un tag GitHub, sans autre clic (AD-9) |
+| Les noms d'équipements et de pièces peuvent-ils passer par AWS ? | Oui. Aucun en story 1 ; utiles dès la story 3, pour afficher la maison de loin |

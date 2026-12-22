@@ -8,6 +8,7 @@
 //
 //	GET /api/<clé>/config               websocketport
 //	GET /api/<clé>/lights, /sensors     ressources
+//	GET /api/<clé>/topology             liens du maillage (fork du greffon REST)
 //	PUT /api/<clé>/lights/<id>/state    {on, bri} ; événement « changed » si l'état change
 //	GET /  (WebSocket)                  événements
 //
@@ -15,6 +16,8 @@
 //
 //	POST /controle                       {"muet", "refuserFlux", "couperFlux", "delaiMs", "erreurPut"}
 //	POST /controle/<lights|sensors>/<id> {"state": {...}, "config": {...}} : changement venu d'ailleurs (Domoticz)
+//	POST /controle/ajouter/<lights|sensors>/<id> {...} : nouvelle ressource
+//	POST /controle/retirer/<lights|sensors>/<id> : retire une ressource de test
 //	POST /controle/reinitialiser         données fixes et réglages d'origine
 //	GET  /controle/journal               {"requetes": [{"methode", "chemin"}]}
 package faux
@@ -34,6 +37,12 @@ import (
 	"github.com/coder/websocket"
 )
 
+// En-tête et type des réponses JSON.
+const (
+	enTeteContentType = "Content-Type"
+	typeJSON          = "application/json"
+)
+
 // Requete reçue sur l'API deCONZ (clé remplacée par ***).
 type Requete struct {
 	Methode string `json:"methode"`
@@ -48,6 +57,8 @@ type Reglages struct {
 	CouperFlux  bool  `json:"couperFlux,omitempty"`  // ferme les connexions WebSocket ouvertes
 	DelaiMs     *int  `json:"delaiMs,omitempty"`     // retard des événements après un PUT
 	ErreurPut   *bool `json:"erreurPut,omitempty"`   // le PUT répond une erreur deCONZ
+	// Topologie : « donnees » (défaut), « vide » ou « absente » (404).
+	Topologie *string `json:"topologie,omitempty"`
 }
 
 // Faux deCONZ.
@@ -64,6 +75,7 @@ type Faux struct {
 	refuserFlux bool
 	delai       time.Duration
 	erreurPut   bool
+	topologie   string
 }
 
 // Nouveau crée un faux deCONZ qui accepte la clé cle.
@@ -89,8 +101,16 @@ func (f *Faux) Reinitialiser() {
 	if err := json.Unmarshal([]byte(capteursJSON), &s); err != nil {
 		panic(err)
 	}
+	// Les capteurs viennent d'émettre : aucun n'est muet au démarrage.
+	maintenant := time.Now().UTC().Format("2006-01-02T15:04Z")
+	for _, r := range s {
+		if _, ok := r["lastseen"]; ok {
+			r["lastseen"] = maintenant
+		}
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.topologie = "donnees"
 	f.ressources = map[string]map[string]map[string]any{"lights": l, "sensors": s}
 	f.muet, f.refuserFlux, f.delai, f.erreurPut = false, false, 0, false
 }
@@ -110,6 +130,9 @@ func (f *Faux) Regler(r Reglages) {
 	}
 	if r.ErreurPut != nil {
 		f.erreurPut = *r.ErreurPut
+	}
+	if r.Topologie != nil {
+		f.topologie = *r.Topologie
 	}
 	if r.CouperFlux {
 		for ch := range f.abonnes {
@@ -140,6 +163,33 @@ func (f *Faux) Changer(genre, id string, state, config map[string]any) bool {
 	}
 	f.mu.Unlock()
 	f.diffuser(ev, 0)
+	return true
+}
+
+// Ajouter publie l'apparition d'une ressource sur le flux.
+func (f *Faux) Ajouter(genre, id string, ressource map[string]any) bool {
+	f.mu.Lock()
+	liste := f.ressources[genre]
+	if liste == nil || liste[id] != nil || id == "" || ressource["uniqueid"] == nil {
+		f.mu.Unlock()
+		return false
+	}
+	liste[id] = ressource
+	f.mu.Unlock()
+	f.diffuser(map[string]any{"t": "event", "e": "added", "r": genre, "id": id}, 0)
+	return true
+}
+
+func (f *Faux) retirer(genre, id string) bool {
+	f.mu.Lock()
+	liste := f.ressources[genre]
+	if liste[id] == nil {
+		f.mu.Unlock()
+		return false
+	}
+	delete(liste, id)
+	f.mu.Unlock()
+	f.diffuser(map[string]any{"t": "event", "e": "deleted", "r": genre, "id": id}, 0)
 	return true
 }
 
@@ -203,19 +253,47 @@ func (f *Faux) servirAPI(w http.ResponseWriter, r *http.Request) {
 		f.mu.Unlock()
 		ecrire(w, http.StatusOK, map[string]any{
 			"name": "Faux deCONZ NestorIA", "apiversion": "1.16.0", "swversion": "2.28.1", "websocketport": port,
-			"websocketnotifyall": true, "modelid": "deCONZ",
+			"websocketnotifyall": true, "modelid": "deCONZ", "bridgeid": "00212EFFFF000000",
 		})
 	case r.Method == http.MethodGet && (ressource == "lights" || ressource == "sensors"):
 		f.mu.Lock()
 		data, _ := json.Marshal(f.ressources[ressource])
 		f.mu.Unlock()
-		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set(enTeteContentType, typeJSON)
 		_, _ = w.Write(data)
+	case r.Method == http.MethodGet && ressource == "topology":
+		f.servirTopologie(w)
 	case r.Method == http.MethodPut && len(parties) == 3 && parties[0] == "lights" && parties[2] == "state":
 		f.commanderLumiere(w, r, parties[1])
 	default:
 		erreur(w, http.StatusMethodNotAllowed, 4, "/"+ressource, "method, "+r.Method+", not available for resource, /"+ressource)
 	}
+}
+
+func (f *Faux) servirTopologie(w http.ResponseWriter) {
+	f.mu.Lock()
+	mode := f.topologie
+	f.mu.Unlock()
+	switch mode {
+	case "absente":
+		erreur(w, http.StatusNotFound, 3, "/topology", "resource, /topology, not available")
+	case "vide":
+		ecrire(w, http.StatusOK, map[string]any{"links": []any{}})
+	default:
+		w.Header().Set(enTeteContentType, typeJSON)
+		_, _ = w.Write([]byte(topologieJSON))
+	}
+}
+
+// DaterEmission fixe lastseen d'une ressource ; faux si elle n'existe pas.
+func (f *Faux) DaterEmission(genre, id, lastseen string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	r, ok := f.ressources[genre][id]
+	if ok {
+		r["lastseen"] = lastseen
+	}
+	return ok
 }
 
 func (f *Faux) commanderLumiere(w http.ResponseWriter, r *http.Request, id string) {
@@ -234,7 +312,7 @@ func (f *Faux) commanderLumiere(w http.ResponseWriter, r *http.Request, id strin
 	}
 	if f.erreurPut {
 		f.mu.Unlock()
-		erreur(w, http.StatusBadRequest, 201, adresse, "parameter, on, is not modifiable. Device is not reachable.")
+		erreur(w, http.StatusOK, 201, adresse, "parameter, on, is not modifiable. Device is not reachable.")
 		return
 	}
 	etat, _ := lum["state"].(map[string]any)
@@ -259,6 +337,9 @@ func (f *Faux) commanderLumiere(w http.ResponseWriter, r *http.Request, id strin
 	ecrire(w, http.StatusOK, succes)
 	// Comme deCONZ, aucun événement quand l'état ne change pas.
 	if change {
+		if delai > 0 {
+			_ = http.NewResponseController(w).Flush()
+		}
 		f.diffuser(ev, delai)
 	}
 }
@@ -287,30 +368,27 @@ func (f *Faux) diffuser(ev map[string]any, delai time.Duration) {
 }
 
 func (f *Faux) servirFlux(w http.ResponseWriter, r *http.Request) {
+	ch := make(chan []byte, 64)
 	f.mu.Lock()
-	refuser := f.refuserFlux
-	f.mu.Unlock()
-	if refuser {
+	if f.refuserFlux {
+		f.mu.Unlock()
 		http.Error(w, "flux refusé (réglage de test)", http.StatusServiceUnavailable)
 		return
 	}
+	// Inscription avant l'envoi du 101 : le premier événement n'est pas perdu.
+	f.abonnes[ch] = struct{}{}
+	f.mu.Unlock()
+	defer func() {
+		f.mu.Lock()
+		delete(f.abonnes, ch)
+		f.mu.Unlock()
+	}()
 	conn, err := websocket.Accept(w, r, nil)
 	if err != nil {
 		return
 	}
 	defer conn.CloseNow()
 	ctx := conn.CloseRead(context.Background())
-	ch := make(chan []byte, 64)
-	f.mu.Lock()
-	f.abonnes[ch] = struct{}{}
-	f.mu.Unlock()
-	defer func() {
-		f.mu.Lock()
-		if _, ok := f.abonnes[ch]; ok {
-			delete(f.abonnes, ch)
-		}
-		f.mu.Unlock()
-	}()
 	for {
 		select {
 		case <-ctx.Done():
@@ -346,17 +424,34 @@ func (f *Faux) controler(w http.ResponseWriter, r *http.Request) {
 		}
 		f.Regler(reg)
 		w.WriteHeader(http.StatusNoContent)
+	case r.Method == http.MethodPost && strings.HasPrefix(chemin, "/ajouter/"):
+		genre, id, _ := strings.Cut(strings.TrimPrefix(chemin, "/ajouter/"), "/")
+		var ressource map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&ressource); err != nil || !f.Ajouter(genre, id, ressource) {
+			http.Error(w, "ressource invalide ou déjà présente", http.StatusBadRequest)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	case r.Method == http.MethodPost && strings.HasPrefix(chemin, "/retirer/"):
+		genre, id, _ := strings.Cut(strings.TrimPrefix(chemin, "/retirer/"), "/")
+		if !f.retirer(genre, id) {
+			http.Error(w, "ressource inconnue", http.StatusNotFound)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	case r.Method == http.MethodPost:
 		genre, id, _ := strings.Cut(strings.TrimPrefix(chemin, "/"), "/")
 		var c struct {
 			State  map[string]any `json:"state"`
 			Config map[string]any `json:"config"`
+			// Dernière émission, sans événement.
+			LastSeen string `json:"lastseen"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		if !f.Changer(genre, id, c.State, c.Config) {
+		if (c.LastSeen != "" && !f.DaterEmission(genre, id, c.LastSeen)) || !f.Changer(genre, id, c.State, c.Config) {
 			http.Error(w, "ressource inconnue", http.StatusNotFound)
 			return
 		}
@@ -367,7 +462,7 @@ func (f *Faux) controler(w http.ResponseWriter, r *http.Request) {
 }
 
 func ecrire(w http.ResponseWriter, statut int, v any) {
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set(enTeteContentType, typeJSON)
 	w.WriteHeader(statut)
 	_ = json.NewEncoder(w).Encode(v)
 }

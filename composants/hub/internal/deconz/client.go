@@ -29,6 +29,10 @@ type erreurDeconz struct {
 	Description string `json:"description"`
 }
 
+type refusCommandeDeconz struct{ error }
+
+var errRessourceAbsente = errors.New("ressource absente (404)")
+
 // masquer remplace la clé par *** dans le message d'erreur ; net/http
 // recopie l'URL, donc la clé, dans ses erreurs.
 func (c *client) masquer(err error) error {
@@ -78,8 +82,43 @@ func (c *client) commanderEtat(ctx context.Context, idLumiere string, etat map[s
 		return c.masquer(err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	_, err = c.executer(req)
-	return err
+	corps, err := c.executer(req)
+	if err != nil {
+		return err
+	}
+	adresse := "/lights/" + idLumiere + "/state/"
+	if !succesDeconz(corps, adresse, etat) {
+		return errors.New("réponse de commande deCONZ sans succès valide")
+	}
+	return nil
+}
+
+// Chaque valeur envoyée doit être confirmée à son adresse exacte.
+func succesDeconz(corps []byte, adresse string, attendu map[string]any) bool {
+	var elements []struct {
+		Succes map[string]any `json:"success"`
+	}
+	if json.Unmarshal(corps, &elements) != nil || len(elements) == 0 {
+		return false
+	}
+	recus := make(map[string]bool, len(attendu))
+	for _, el := range elements {
+		if len(el.Succes) == 0 {
+			return false
+		}
+		for chemin, valeur := range el.Succes {
+			champ, ok := strings.CutPrefix(chemin, adresse)
+			v, demande := attendu[champ]
+			if n, ok := v.(int); ok {
+				v = float64(n)
+			}
+			if !ok || !demande || recus[champ] || valeur != v {
+				return false
+			}
+			recus[champ] = true
+		}
+	}
+	return len(recus) == len(attendu)
 }
 
 // executer envoie la requête ; une erreur réseau, un statut autre que 200 ou
@@ -91,12 +130,24 @@ func (c *client) executer(req *http.Request) ([]byte, error) {
 		return nil, c.masquer(err)
 	}
 	defer res.Body.Close()
-	corps, err := io.ReadAll(io.LimitReader(res.Body, 4<<20))
+	const tailleMax = 4 << 20
+	corps, err := io.ReadAll(io.LimitReader(res.Body, tailleMax+1))
 	if err != nil {
 		return nil, c.masquer(err)
 	}
-	if e := premiereErreur(corps); e != nil {
-		return nil, c.masquer(fmt.Errorf("deCONZ %s %s : erreur %d %s", req.Method, chemin, e.Type, e.Description))
+	if len(corps) > tailleMax {
+		return nil, errors.New("réponse deCONZ trop grande")
+	}
+	if req.Method == http.MethodGet && res.StatusCode == http.StatusNotFound {
+		return nil, fmt.Errorf("deCONZ GET %s : %w", c.masquerTexte(chemin), errRessourceAbsente)
+	}
+	if e, refusComplet := premiereErreur(corps); e != nil {
+		err := c.masquer(fmt.Errorf("deCONZ %s %s : erreur %d %s", req.Method, chemin, e.Type, e.Description))
+		if req.Method == http.MethodPut && refusComplet &&
+			(res.StatusCode == http.StatusOK || res.StatusCode >= 400 && res.StatusCode < 500) {
+			return nil, refusCommandeDeconz{err}
+		}
+		return nil, err
 	}
 	if res.StatusCode != http.StatusOK {
 		return nil, c.masquer(fmt.Errorf("deCONZ %s %s : statut %d", req.Method, chemin, res.StatusCode))
@@ -104,17 +155,26 @@ func (c *client) executer(req *http.Request) ([]byte, error) {
 	return corps, nil
 }
 
-func premiereErreur(corps []byte) *erreurDeconz {
+func premiereErreur(corps []byte) (premiere *erreurDeconz, refusComplet bool) {
 	var l []map[string]json.RawMessage
 	if json.Unmarshal(corps, &l) != nil {
-		return nil
+		return nil, false
 	}
+	refusComplet = len(l) > 0
 	for _, el := range l {
-		if brut, ok := el["error"]; ok {
-			var e erreurDeconz
-			_ = json.Unmarshal(brut, &e)
-			return &e
+		brut, ok := el["error"]
+		if !ok {
+			refusComplet = false
+			continue
+		}
+		var e erreurDeconz
+		if json.Unmarshal(brut, &e) != nil || len(el) != 1 || e.Type <= 0 ||
+			strings.TrimSpace(e.Adresse) == "" || strings.TrimSpace(e.Description) == "" {
+			refusComplet = false
+		}
+		if premiere == nil {
+			premiere = &e
 		}
 	}
-	return nil
+	return premiere, refusComplet
 }
