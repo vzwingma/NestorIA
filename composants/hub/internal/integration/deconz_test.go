@@ -167,7 +167,8 @@ func TestDeconzAllumerLumiere(t *testing.T) {
 	if d := r.json(t)["delaiMs"].(float64); d <= 0 || d >= 500 {
 		t.Fatalf("délai %v ms", d)
 	}
-	j := journalDeconz(t)
+	// Dernier PUT : la supervision lit la passerelle en parallèle.
+	j := slices.DeleteFunc(journalDeconz(t), func(r faux.Requete) bool { return r.Methode != http.MethodPut })
 	if der := j[len(j)-1]; der.Methode != "PUT" || !strings.HasSuffix(der.Chemin, "/lights/1/state") || der.Corps != `{"bri":102,"on":true}` {
 		t.Fatalf("requête deCONZ %+v", der)
 	}
