@@ -15,13 +15,13 @@ companions:
   - arch-epic-acces-distant/arch-epic-acces-distant.md
   - arch-epic-acces-distant/contract.yaml
 after: []
-refined: false
+refined: true
 risk: high
 ---
 
 # Les administrateurs pilotent la maison de l'extérieur, sans port ouvert
 
-> Proposition du 22/12/2026, à valider par VinZ & Caro avec la conception de la première story.
+> Validé par VinZ & Caro le 22/12/2026, avec la conception de la première story.
 
 ## Description
 
@@ -146,7 +146,7 @@ Historique :
 ## Notes
 
 - Decision: 2026-12-19 (VinZ & Caro) — se connecter avec son compte Google à l'application mobile et web ; rattaché à cet epic.
-- Assumption: découpage en six stories et leur ordre, proposés par Sofia le 22/12/2026, à valider. S1 prouve le chemin le plus risqué : la liaison AWS et le délai.
+- Assumption: découpage en six stories et leur ordre, proposés par Sofia et validés par VinZ & Caro le 22/12/2026 ; connexion Google en story 2. S1 prouve le chemin le plus risqué : la liaison AWS et le délai.
 - Assumption: Google arrive en S2 et non en S1. S1 a déjà deux étapes humaines sur AWS ; S2 ajoute celles de Google sans toucher à la liaison avec le hub.
 - Assumption: S2 à S6 restent des entrées courtes. Chacune reçoit sa fiche et sa conception avant d'être construite.
 - Assumption: S1 à S3 n'attendent aucune autre story d'E01 à l'état planifié. S6 profite des mesures de la supervision (1.4) si elles existent.

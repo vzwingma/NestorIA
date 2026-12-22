@@ -1,4 +1,4 @@
-# Contrat proposé de l'API distante NestorIA (E05), à valider avec la conception.
+# Contrat de l'API distante NestorIA (E05), validé avec la conception le 22/12/2026.
 # Au build, il devient composants/cloud/contrat-distant.yaml.
 openapi: 3.1.0
 info:

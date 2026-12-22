@@ -8,14 +8,14 @@ okrs: [OKR-3]
 invariants: [INV-1, INV-2, INV-3, INV-6, INV-7]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/epic-acces-distant.md, _bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/arch-epic-acces-distant/arch-epic-acces-distant.md, _bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/arch-epic-acces-distant/contract.yaml, docs/architecture/adr/0004-hub-local-et-plan-de-controle-aws.md, docs/architecture/adr/0005-jetons-identite-emis-par-le-hub.md, docs/hub/api.md, docs/hub/modele-donnees.md, docs/exploitation/deploiement.md]
 after: ["1.1", "1.3", "1.5", "1.6"]
-refined: false
+refined: true
 hitl: true
 risk: high
 ---
 
 # Commander une lumière à distance
 
-> Proposition du 22/12/2026, à valider par VinZ & Caro avant tout code et toute ressource AWS.
+> Conception validée par VinZ & Caro le 22/12/2026. À construire après la story 1.7.
 
 ## Description
 
@@ -77,7 +77,7 @@ Verify: Wi-Fi du téléphone ou du PC coupé, sur le réseau mobile, une requêt
 
 - parent — _bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/epic-acces-distant.md, section Requirements
 - architecture — _bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/arch-epic-acces-distant/arch-epic-acces-distant.md (AD-1 à AD-11), contract.yaml
-- adr — docs/architecture/adr/0009-canal-distant-iot-core.md (proposé)
+- adr — docs/architecture/adr/0009-canal-distant-iot-core.md
 - adr — docs/architecture/adr/0005-jetons-identite-emis-par-le-hub.md, section Articulation avec Cognito et AWS
 
 ## Notes

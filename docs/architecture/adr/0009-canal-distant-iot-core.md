@@ -1,6 +1,6 @@
 # ADR-0009 : Commandes distantes par message direct IoT Core
 
-- Statut : **Proposé** (à valider par VinZ & Caro avec la conception de la story 5.1)
+- Statut : Accepté
 - Date : 2026-12-22
 
 ## Contexte

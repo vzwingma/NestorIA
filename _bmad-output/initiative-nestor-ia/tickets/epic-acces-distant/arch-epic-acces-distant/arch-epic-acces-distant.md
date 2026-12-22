@@ -1,7 +1,7 @@
 ---
 title: "Conception technique de l'epic E05 : accès distant (story 1 d'abord)"
 template: arch-epic
-status: draft
+status: final
 created: "2026-12-22"
 updated: "2026-12-22"
 sources:
@@ -26,7 +26,7 @@ sources:
 
 # Conception technique de l'epic E05 : accès distant
 
-> **Proposition à valider par VinZ & Caro.** Aucun code écrit, aucune ressource AWS créée.
+> **Conception validée par VinZ & Caro le 22/12/2026.** Aucun code écrit, aucune ressource AWS créée.
 
 ## Table of Contents
 
@@ -216,7 +216,7 @@ Liaison du hub : à la coupure, le hub se reconnecte après 1 s, puis 2 s, 4 s, 
 | Suivi intégré par AWS | Non : journal du hub et logs | Oui | Partiel |
 | Code à écrire | Moyen | Moyen | Faible |
 
-B est le meilleur repli si l'attente de la réponse (AD-2) déçoit. Détail : [ADR-0009](../../../../../docs/architecture/adr/0009-canal-distant-iot-core.md), proposé.
+B est le meilleur repli si l'attente de la réponse (AD-2) déçoit. Détail : [ADR-0009](../../../../../docs/architecture/adr/0009-canal-distant-iot-core.md).
 
 ### AD-2 — La fonction attend la réponse elle-même
 - **Binds:** E05-REQ-02, 13, OKR-3
@@ -397,9 +397,9 @@ Laissé à `bmad-build` : noms des fichiers et des types, découpage des commits
 
 ## Open questions
 
-Pour VinZ & Caro, avec la validation. La proposition s'applique sans autre avis :
+Tranchées par la validation du 22/12/2026, qui retient les propositions. Reste à dire, avant l'amorçage AWS : quel compte AWS utiliser.
 
-| Question | Proposition |
+| Question | Retenu |
 | --- | --- |
 | Avez-vous déjà un compte AWS à utiliser, avec d'autres projets dedans ? | Oui, région Paris ; le budget ne suit que NestorIA |
 | Google dès la story 1, ou en story 2 ? | Story 2 : la 1 prouve d'abord la liaison et le délai |
