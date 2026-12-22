@@ -8,6 +8,7 @@
 //	nestor-ia-hub chiffrement generer  produit une valeur pour NESTOR_IA_CHIFFREMENT_CLE
 //	nestor-ia-hub freebox autoriser    autorise le hub sur la Freebox (à valider sur son écran)
 //	nestor-ia-hub freebox appareils    liste les appareils Wi-Fi, pour remplir NESTOR_IA_TELEPHONES
+//	nestor-ia-hub tydom autoriser      enregistre l'accès à la box Tydom et liste ses équipements
 //	nestor-ia-hub distant preparer     crée la clé de l'accès distant et la demande de certificat
 //	nestor-ia-hub version          affiche la version
 //
@@ -23,9 +24,11 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -46,6 +49,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/phases"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/pilotage"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/secrets"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/tydom"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/z2m"
 )
 
@@ -63,6 +67,7 @@ const (
 func enregistrerProtocoles() {
 	config.EnregistrerProtocole(config.Protocole{Nom: z2m.Protocole, CleAdresse: z2m.CleAdresse, Valider: z2m.ValiderAdresse})
 	config.EnregistrerProtocole(config.Protocole{Nom: deconz.Protocole, CleAdresse: deconz.CleAdresse, Valider: deconz.ValiderAdresse})
+	config.EnregistrerProtocole(config.Protocole{Nom: tydom.Protocole, CleAdresse: tydom.CleAdresse, Valider: tydom.ValiderAdresse, Types: tydom.Types()})
 }
 
 func main() {
@@ -82,11 +87,14 @@ func env(nom, defaut string) string {
 
 type options struct {
 	config, donnees, ecoute, broker, hubID, deconzURL string
-	freeboxURL                                        string
+	freeboxURL, tydomHote                             string
 	delaiAccuse                                       time.Duration
 	erreurDelai                                       error // NESTOR_IA_DELAI_ACCUSE illisible
 	// position : lue au démarrage par « serveur », pour la Soirée.
 	position phases.Position
+	// Accès à la box Tydom, lus au démarrage par « serveur » (E02 AD-4).
+	boxTydom       netip.AddrPort
+	cleChiffrement secrets.Cle
 }
 
 // Délai d'accusé : borne exclue (E01-REQ-67), et marge laissée à l'arrêt pour
@@ -119,6 +127,7 @@ func drapeaux(nom string, sortie io.Writer) (*flag.FlagSet, *options) {
 	fs.StringVar(&o.deconzURL, "deconz-url", env("NESTOR_IA_DECONZ_URL", ""), "API REST de deCONZ, obligatoire si un équipement deconz est déclaré (la clé vient de NESTOR_IA_DECONZ_CLE ; valeur du Pi dans deploy/pi/docker-compose.yml)")
 	fs.StringVar(&o.hubID, "hub-id", env("NESTOR_IA_HUB_ID", "hub-maison"), "identifiant du hub (émetteur des jetons)")
 	fs.StringVar(&o.freeboxURL, "freebox-url", env("NESTOR_IA_FREEBOX_URL", freebox.URLDefaut), "adresse de la Freebox (les téléphones viennent de NESTOR_IA_TELEPHONES, la clé de NESTOR_IA_CHIFFREMENT_CLE)")
+	fs.StringVar(&o.tydomHote, "tydom-hote", env("NESTOR_IA_TYDOM_HOTE", ""), "adresse IP de la box Tydom dans la maison, en chiffres (l'accès s'enregistre avec « tydom autoriser »)")
 	delai, err := time.ParseDuration(env("NESTOR_IA_DELAI_ACCUSE", "2s"))
 	o.erreurDelai = err
 	fs.DurationVar(&o.delaiAccuse, "delai-accuse", delai, "attente maximale de l'accusé d'une commande")
@@ -137,7 +146,7 @@ func executer(args []string, sortie, erreurs io.Writer) error {
 
 func lancer(args []string, sortie, erreurs io.Writer) error {
 	if len(args) == 0 {
-		return errors.New("sous-commande attendue : serve, config verifier, cle generer, jeton emettre, chiffrement generer, freebox autoriser, freebox appareils, distant preparer, id, version")
+		return errors.New("sous-commande attendue : serve, config verifier, cle generer, jeton emettre, chiffrement generer, freebox autoriser, freebox appareils, tydom autoriser, distant preparer, id, version")
 	}
 	switch strings.Join(args[:min(2, len(args))], " ") {
 	case "config verifier":
@@ -176,6 +185,8 @@ func lancer(args []string, sortie, erreurs io.Writer) error {
 		}
 		fmt.Fprintln(sortie, cle)
 		return nil
+	case "tydom autoriser":
+		return autoriserTydom(args[2:], sortie, erreurs)
 	case "distant preparer":
 		return preparerDistant(args[2:], sortie, erreurs)
 	case "freebox autoriser":
@@ -247,6 +258,10 @@ func servir(o *options) error {
 	if err != nil {
 		return err
 	}
+	o.cleChiffrement = fbx.cle
+	if o.boxTydom, err = lireHoteTydom(o.tydomHote); err != nil {
+		return err
+	}
 	dist, err := configurerDistant(log)
 	if err != nil {
 		return err
@@ -300,7 +315,17 @@ func servir(o *options) error {
 	}
 	log.Info("hub démarré", "version", version, "ecoute", o.ecoute, "kid", cle.KID,
 		"pieces", len(cfg.Pieces), "equipements", len(cfg.Equipements), "groupes", len(cfg.Groupes))
-	return servirJusquALArret(ctx, hs, l, o.delaiAccuse+margeArret, log)
+	return servirJusquALArret(ctx, hs, l, delaiArret(o, cfg.Equipements), log)
+}
+
+// delaiArret : le plus long délai d'accusé des passerelles, plus la marge
+// (E02 AD-5).
+func delaiArret(o *options, equipements []modele.Equipement) time.Duration {
+	d := o.delaiAccuse
+	if slices.ContainsFunc(equipements, func(e modele.Equipement) bool { return e.Protocole == tydom.Protocole }) {
+		d = max(d, tydom.DelaiAccuse)
+	}
+	return d + margeArret
 }
 
 // servirJusquALArret rend la main quand les requêtes en cours sont terminées :
@@ -356,6 +381,13 @@ func demarrerPasserelles(o *options, equipements []modele.Equipement, initial ma
 			return nil, nil, err
 		}
 		passerelles[deconz.Protocole], fermetures = a, append(fermetures, a.Fermer)
+	}
+	if eqs := parProtocole[tydom.Protocole]; len(eqs) > 0 {
+		a := tydom.Nouveau(tydom.Options{
+			Hote: o.boxTydom, Cle: o.cleChiffrement, CheminAcces: filepath.Join(o.donnees, tydom.FichierAcces),
+			Relais: tydom.RelaisInstalle(), Initial: initial,
+		}, eqs, log)
+		passerelles[tydom.Protocole], fermetures = a, append(fermetures, a.Fermer)
 	}
 	m, err := pilotage.Nouveau(equipements, passerelles)
 	if err != nil {

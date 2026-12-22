@@ -1,0 +1,24 @@
+meta {
+  name: Position hors limites
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/equipements/{{volet}}/commandes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  { "capacite": "position", "valeur": 101 }
+}
+
+assert {
+  res.status: eq 422
+  res.body.motif: eq valeur_invalide
+}

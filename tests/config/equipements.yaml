@@ -3,7 +3,9 @@
 # - zigbee2mqtt : adresse.nom = friendly_name, préfixé sim_, joué par
 #   « nestor-ia-sim » (simulateur Zigbee2MQTT) ;
 # - deconz : adresse.uniqueid fictive, servie par le faux deCONZ
-#   (« nestor-ia-sim deconz », données fixes de internal/deconz/faux).
+#   (« nestor-ia-sim deconz », données fixes de internal/deconz/faux) ;
+# - tydom : adresse.endpoint fictive, servie par la fausse box Tydom
+#   (« nestor-ia-sim tydom », volets de internal/tydom/faux).
 equipements:
   - id: 01a28e1d-9f6a-7b74-b2cd-02d7616c5602
     alias: lumiere-salon
@@ -69,3 +71,17 @@ equipements:
     type: capteur_ouverture
     protocole: deconz
     adresse: { uniqueid: "00:15:8d:00:00:00:00:04-01" }
+  - id: 01a29b0c-9000-7000-8000-000000000001
+    alias: volet-salon
+    nom: Volet du salon
+    pieceId: 01a28e1d-9f65-79de-990e-9a89139f2dbb
+    type: volet
+    protocole: tydom
+    adresse: { endpoint: "1001/1001" }
+  - id: 01a29b0c-9000-7000-8000-000000000002
+    alias: volet-chambre
+    nom: Volet de la chambre
+    pieceId: 01a28e1d-9f68-793a-8213-af5fbae01a7c
+    type: volet
+    protocole: tydom
+    adresse: { endpoint: "1002/1001" }

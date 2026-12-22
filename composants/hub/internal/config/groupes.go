@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"hash"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
@@ -49,7 +50,7 @@ func chargerGroupes(dir string, cfg *Config, h hash.Hash, pieces, ids, alias map
 		}
 		noms[g.Nom], rang[g.ID] = true, i
 		if !modele.Famille(g.Famille).Connue() {
-			return ko(i, "famille %q non prise en charge (attendu : %s, %s)", g.Famille, modele.FamilleLumieres, modele.FamillePrises)
+			return ko(i, "famille %q non prise en charge (attendu : %v)", g.Famille, modele.FamillesConnues)
 		}
 		if g.PieceID != "" && !pieces[g.PieceID] {
 			return ko(i, "pieceId %q ne renvoie à aucune pièce", g.PieceID)
@@ -121,14 +122,10 @@ func chargerGroupes(dir string, cfg *Config, h hash.Hash, pieces, ids, alias map
 		}
 		groupe := modele.Groupe{
 			ID: g.ID, Alias: g.Alias, Nom: g.Nom, Famille: modele.Famille(g.Famille), PieceID: g.PieceID,
-			Membres: g.Membres, EquipementIDs: finals, Capacites: []modele.Capacite{modele.Marche},
+			Membres: g.Membres, EquipementIDs: finals,
 		}
-		for _, id := range finals {
-			if equipements[id].A(modele.Niveau) {
-				groupe.Capacites = append(groupe.Capacites, modele.Niveau)
-				break
-			}
-		}
+		variable := slices.ContainsFunc(finals, func(id string) bool { return equipements[id].A(modele.Niveau) })
+		groupe.Capacites = groupe.Famille.Capacites(variable)
 		cfg.Groupes = append(cfg.Groupes, groupe)
 	}
 	return nil

@@ -103,7 +103,7 @@ func TestListerEquipements(t *testing.T) {
 	}
 	// Filtre par pièce.
 	r = appeler(t, "GET", "/api/v1/equipements?pieceId="+chambre, nil, jetonOK)
-	if n := len(r.json(t)["equipements"].([]any)); r.statut != 200 || n != 3 {
+	if n := len(r.json(t)["equipements"].([]any)); r.statut != 200 || n != 4 {
 		t.Fatalf("chambre : statut %d, %d équipements", r.statut, n)
 	}
 	if r := appeler(t, "GET", "/api/v1/equipements?pieceId=chambre", nil, jetonOK); r.statut != 400 {

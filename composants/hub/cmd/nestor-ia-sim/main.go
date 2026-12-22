@@ -9,6 +9,9 @@
 //	nestor-ia-sim freebox [options] fausse Freebox : autorisation, Wi-Fi, connexion,
 //	                                réseau local et pannes par /controle.
 //
+//	nestor-ia-sim tydom [options]   fausse box Tydom (E02) : volets, télécommande
+//	                                et pannes par /controle.
+//
 //	nestor-ia-sim aws [options]     faux AWS IoT Core (E05) ; « aws preparer »
 //	                                écrit les clés de test.
 //
@@ -35,6 +38,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/deconz/faux"
 	fauxfbx "github.com/vzwingma/NestorIA/composants/hub/internal/freebox/faux"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/simulateur"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/tydom"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/z2m"
 )
 
@@ -49,6 +53,7 @@ func main() {
 	// Mêmes protocoles que le hub, pour lire la même configuration.
 	config.EnregistrerProtocole(config.Protocole{Nom: z2m.Protocole, CleAdresse: z2m.CleAdresse, Valider: z2m.ValiderAdresse})
 	config.EnregistrerProtocole(config.Protocole{Nom: deconz.Protocole, CleAdresse: deconz.CleAdresse, Valider: deconz.ValiderAdresse})
+	config.EnregistrerProtocole(config.Protocole{Nom: tydom.Protocole, CleAdresse: tydom.CleAdresse, Valider: tydom.ValiderAdresse, Types: tydom.Types()})
 
 	log := slog.New(slog.NewJSONHandler(os.Stderr, nil))
 	var err error
@@ -56,6 +61,8 @@ func main() {
 		err = fauxDeconz(os.Args[2:], log)
 	} else if len(os.Args) > 1 && os.Args[1] == "aws" {
 		err = fauxAWS(os.Args[2:], log)
+	} else if len(os.Args) > 1 && os.Args[1] == "tydom" {
+		err = fausseTydom(os.Args[2:], log)
 	} else if len(os.Args) > 1 && os.Args[1] == "freebox" {
 		err = fausseFreebox(os.Args[2:], log)
 	} else {

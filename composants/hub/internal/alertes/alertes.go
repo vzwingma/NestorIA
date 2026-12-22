@@ -30,6 +30,8 @@ const (
 	NasInjoignable = "nas_injoignable"
 	// E05 (AD-11).
 	AccesDistantCoupe = "acces_distant_coupe"
+	// E02 (AD-10) : remplace passerelle_muette pour la box Tydom.
+	TydomNonAutorisee = "tydom_non_autorisee"
 	GenreEquipement   = "equipement"
 	GenreMesure       = "mesure"
 	Ouverte           = "ouverte"

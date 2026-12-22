@@ -10,6 +10,8 @@ Story 1.2 : **groupes** et groupes de groupes (`groupes.yaml`), commandés d'un 
 
 Story 1.3 : **présence** par la Freebox, mesures techniques (Freebox, Player), **alertes** et reprise des états au redémarrage.
 
+Story 2.1 : **volets** par la box Tydom ([ADR-0007](../../docs/architecture/adr/0007-tydom-natif-tls-ancien.md)), un par un ou en groupe, avec position mémorisée et box supervisée.
+
 Story 3.1 : **phase de la journée**, **mode** du domicile, réglage **Été** et jours fériés, sans commander d'équipement.
 
 Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API locale](../../docs/hub/api.md), [règles de déploiement](../../docs/exploitation/deploiement.md), [exploitation (wiki)](https://github.com/vzwingma/NestorIA/wiki/Exploitation).
@@ -18,8 +20,9 @@ Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API lo
 
 | Chemin | Rôle |
 |---|---|
-| `cmd/nestor-ia-hub` | Binaire du hub : `serve`, `config verifier`, `cle generer`, `jeton emettre`, `chiffrement generer`, `freebox autoriser`, `freebox appareils`, `distant preparer`, `id`, `version` |
-| `cmd/nestor-ia-sim` | Simulateur Zigbee2MQTT des équipements dont l'adresse commence par `sim_` ; `nestor-ia-sim deconz` : faux deCONZ ; `nestor-ia-sim freebox` : fausse Freebox |
+| `cmd/nestor-ia-hub` | Binaire du hub : `serve`, `config verifier`, `cle generer`, `jeton emettre`, `chiffrement generer`, `freebox autoriser`, `freebox appareils`, `tydom autoriser`, `distant preparer`, `id`, `version` |
+| `cmd/nestor-ia-sim` | Simulateur Zigbee2MQTT des équipements dont l'adresse commence par `sim_` ; `nestor-ia-sim deconz` : faux deCONZ ; `nestor-ia-sim freebox` : fausse Freebox ; `nestor-ia-sim tydom` : fausse box Tydom |
+| `cmd/nestor-ia-tydom-tls` | Relais de chiffrement vers la box Tydom, lancé par le hub : seul programme à accepter sa clé de 512 bits, sans aucun secret (ADR-0007) |
 | `Dockerfile` | Images `hub` (production, publiée : `config/` en `/config`), `hub-tests` (la même plus `tests/config/` en `/config-tests`, pour la pile e2e, jamais publiée) et `sim` (distroless, non root, multi-architecture) ; contexte = racine du dépôt |
 | `internal/modele` | Capacités communes, types d'équipement, UUID |
 | `internal/config` | Chargement et validation de [`config/`](../../config) (YAML strict, fichier et ligne en cas d'erreur) ; registre des protocoles (nom, clé d'adresse, validation), alimenté par `cmd/` |
@@ -27,6 +30,7 @@ Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API lo
 | `internal/z2m` | Adaptateur Zigbee2MQTT (état, disponibilité, niveau mémorisé, commande `/set`, accusé) |
 | `internal/deconz` | Adaptateur deCONZ, **transitoire et isolé** (AD-10) : client REST (GET et `PUT /lights/<id>/state` seulement, clé masquée), flux WebSocket, accusé, reconnexion, rattachement par `uniqueid` |
 | `internal/deconz/faux` | Faux deCONZ (REST + WebSocket, données fixes, journal des requêtes, canal de contrôle) pour les tests |
+| `internal/tydom` | Adaptateur de la box Tydom, isolé (E02 AD-1) : relais, authentification Digest, messages dans le WebSocket, mouvement, position mémorisée, accès chiffré ; `faux` pour les tests |
 | `internal/freebox` | Client de l'API Freebox v16 (lecture seule, HTTPS vérifié contre les autorités de Free, jeton chiffré) ; `faux` pour les tests |
 | `internal/machine` | Santé du Raspberry Pi (mémoire, processeur, température, disque) lue sans privilège, et ses alertes |
 | `internal/supervision` | Santé des équipements : alertes, carte par pièce, maillage, équipements connectés (indépendant de la passerelle) |
@@ -39,7 +43,7 @@ Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API lo
 | `internal/jeton` | Clé Ed25519 du hub, émission et vérification JWT (`alg: EdDSA` seul, `kid`) |
 | `internal/journal` | Journal JSON Lines des commandes et refus d'identité ; contrôlé avant chaque commande (AD-14), textes bornés, ligne coupée réparée |
 | `internal/api` | API `/api/v1` et contrat [`openapi.yaml`](internal/api/openapi.yaml) embarqué |
-| `internal/integration` | Tests de chaque route contre hub + simulateur + broker + faux deCONZ (configuration [`tests/config/`](../../tests/config)), validés contre l'OpenAPI |
+| `internal/integration` | Tests de chaque route contre hub + simulateur + broker + faux deCONZ + fausse box Tydom (configuration [`tests/config/`](../../tests/config)), validés contre l'OpenAPI |
 
 ## Lancer en local
 
@@ -56,7 +60,7 @@ curl -H "Authorization: Bearer $NESTOR_IA_JETON" -d '{"capacite":"marche","valeu
   localhost:8080/api/v1/equipements/01a28e1d-9f6a-7b74-b2cd-02d7616c5602/commandes
 ```
 
-Chaque option a sa variable `NESTOR_IA_*` (`NESTOR_IA_CONFIG`, `NESTOR_IA_DONNEES`, `NESTOR_IA_ECOUTE`, `NESTOR_IA_BROKER`, `NESTOR_IA_HUB_ID`, `NESTOR_IA_DELAI_ACCUSE`, `NESTOR_IA_MQTT_UTILISATEUR`, `NESTOR_IA_MQTT_MOT_DE_PASSE`, `NESTOR_IA_DECONZ_URL`, `NESTOR_IA_FREEBOX_URL`). La clé de chiffrement (`NESTOR_IA_CHIFFREMENT_CLE`), les téléphones (`NESTOR_IA_TELEPHONES`) et la position (`NESTOR_IA_POS_LONG_LAT`) et l'accès distant (`NESTOR_IA_DISTANT_URL`, `NESTOR_IA_DISTANT_CERTIFICAT` ; `NESTOR_IA_DISTANT_AUTORITE` pour les tests seulement) ne se lisent que dans l'environnement. La clé deCONZ ne se lit que dans `NESTOR_IA_DECONZ_CLE`, jamais en option de ligne de commande. `NESTOR_IA_FREEBOX_PERIODE` (de 1 s à 10 s, 10 s par défaut) ne sert qu'à accélérer la pile de tests : ne la mettez pas sur le Pi. `NESTOR_IA_DELAI_ACCUSE` : plus de 0 s et moins de 15 s ; à l'arrêt, le hub termine les commandes en cours pendant ce délai plus 3 s (`stop_grace_period` de la pile : 20 s). Le hub ne démarre un adaptateur que si un équipement déclaré utilise son protocole (AD-1) : avec [`config/`](../../config), deCONZ seul, sans broker MQTT.
+Chaque option a sa variable `NESTOR_IA_*` (`NESTOR_IA_CONFIG`, `NESTOR_IA_DONNEES`, `NESTOR_IA_ECOUTE`, `NESTOR_IA_BROKER`, `NESTOR_IA_HUB_ID`, `NESTOR_IA_DELAI_ACCUSE`, `NESTOR_IA_MQTT_UTILISATEUR`, `NESTOR_IA_MQTT_MOT_DE_PASSE`, `NESTOR_IA_DECONZ_URL`, `NESTOR_IA_FREEBOX_URL`, `NESTOR_IA_TYDOM_HOTE`). La clé de chiffrement (`NESTOR_IA_CHIFFREMENT_CLE`), les téléphones (`NESTOR_IA_TELEPHONES`) et la position (`NESTOR_IA_POS_LONG_LAT`) et l'accès distant (`NESTOR_IA_DISTANT_URL`, `NESTOR_IA_DISTANT_CERTIFICAT` ; `NESTOR_IA_DISTANT_AUTORITE` pour les tests seulement) ne se lisent que dans l'environnement. La clé deCONZ ne se lit que dans `NESTOR_IA_DECONZ_CLE`, jamais en option de ligne de commande. `NESTOR_IA_FREEBOX_PERIODE` (de 1 s à 10 s, 10 s par défaut) ne sert qu'à accélérer la pile de tests : ne la mettez pas sur le Pi. `NESTOR_IA_DELAI_ACCUSE` : plus de 0 s et moins de 15 s ; à l'arrêt, le hub termine les commandes en cours pendant ce délai plus 3 s (`stop_grace_period` de la pile : 20 s). Le hub ne démarre un adaptateur que si un équipement déclaré utilise son protocole (AD-1) : avec [`config/`](../../config), deCONZ seul, sans broker MQTT.
 
 Retirer deCONZ (après son arrêt, OQ-9) : supprimer `internal/deconz/`, `internal/integration/deconz_test.go`, `tests/bruno/deconz/`, `tests/playwright/tests/deconz/`, les lignes `deconz` de `cmd/nestor-ia-hub` et `cmd/nestor-ia-sim`, le service `deconz` de la pile e2e et de l'étape de journaux de `.github/workflows/hub.yml`, la valeur `deconz` des `enum` `protocole` et les mentions de deCONZ dans `internal/api/openapi.yaml`, et les entrées `deconz` des YAML, membres de groupes compris. `internal/deconz/isolation_test.go` vérifie, tests compris, qu'aucun autre paquet ni aucun autre fichier de `internal/integration` n'en dépend.
 

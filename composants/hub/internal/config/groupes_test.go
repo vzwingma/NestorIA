@@ -64,7 +64,7 @@ func TestGroupesInvalides(t *testing.T) {
 		"autre famille":    {ok + groupe(idGroupeB, "B", "prises", idGroupeA), "de la famille lumieres", 3},
 		"doublon":          {groupe(idGroupeA, "A", "lumieres", idLampe+", "+idLampe), "en double", 2},
 		"sans membre":      {groupe(idGroupeA, "A", "lumieres", ""), "au moins un membre", 2},
-		"famille volets":   {groupe(idGroupeA, "A", "volets", idLampe), "non prise en charge", 2},
+		"famille inconnue": {groupe(idGroupeA, "A", "chauffages", idLampe), "non prise en charge", 2},
 		"homonymes":        {ok + groupe(idGroupeB, "A", "lumieres", idLampe), "déjà utilisé", 3},
 		"id d'équipement":  {groupe(idLampe, "A", "lumieres", idAutre), "déjà utilisé", 2},
 		"pièce inconnue":   {"  - { id: " + idGroupeA + ", nom: A, famille: lumieres, pieceId: " + idGroupeB + ", membres: [" + idLampe + "] }\n", "aucune pièce", 2},

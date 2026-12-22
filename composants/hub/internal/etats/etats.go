@@ -28,6 +28,8 @@ type Valeur struct {
 type Equipement struct {
 	Etat     modele.Etat `json:"etat"`
 	MisAJour time.Time   `json:"misAJour"`
+	// PositionMemorisee d'un volet (E02 AD-7) ; son mouvement n'est jamais écrit.
+	PositionMemorisee *int `json:"positionMemorisee,omitempty"`
 }
 
 // Contenu du fichier.

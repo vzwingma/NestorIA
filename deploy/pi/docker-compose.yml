@@ -30,7 +30,7 @@ services:
       # Clé API deCONZ du hub : variable de la pile dans Portainer, jamais
       # dans le dépôt (AD-6). Sans elle, le hub refuse de démarrer.
       NESTOR_IA_DECONZ_CLE: ${NESTOR_IA_DECONZ_CLE:-}
-      # Clé de chiffrement du hub (jeton de la Freebox), produite par
+      # Clé de chiffrement du hub (jeton de la Freebox, accès Tydom), produite par
       # « nestor-ia-hub chiffrement generer » : variable de la pile dans
       # Portainer, jamais dans le dépôt. Sans elle, pas de présence.
       NESTOR_IA_CHIFFREMENT_CLE: ${NESTOR_IA_CHIFFREMENT_CLE:-}
@@ -42,6 +42,10 @@ services:
       # de degré, ex. 48.9,2.3), pour l'heure du coucher du soleil : donnée
       # privée, Portainer seul. Sans elle, centre de la France.
       NESTOR_IA_POS_LONG_LAT: ${NESTOR_IA_POS_LONG_LAT:-}
+      # Adresse IP de la box Tydom, fixée dans la Freebox (ex. 192.168.1.20) ;
+      # l'accès s'enregistre ensuite avec « nestor-ia-hub tydom autoriser ».
+      # Vide : volets injoignables et alerte tydom_non_autorisee.
+      NESTOR_IA_TYDOM_HOTE: ${NESTOR_IA_TYDOM_HOTE:-}
       # Accès distant par AWS (E05) : adresse IoT Core du compte
       # (« ssl://….iot.eu-west-3.amazonaws.com:8883 ») et certificat du hub en
       # base64 (il n'est pas secret). Adresse vide : accès distant coupé.
@@ -52,7 +56,7 @@ services:
     # config/ du dépôt est dans l'image : aucun montage depuis le dépôt,
     # Portainer Community suffit.
     volumes:
-      - nestor-ia-donnees:/donnees # clé des jetons, journal, jeton Freebox chiffré, états
+      - nestor-ia-donnees:/donnees # clé des jetons, journal, jeton Freebox et accès Tydom chiffrés, états
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

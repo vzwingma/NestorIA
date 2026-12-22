@@ -17,10 +17,11 @@ type vueGroupe struct {
 }
 
 type vueResultat struct {
-	EquipementID string   `json:"equipementId"`
-	Resultat     string   `json:"resultat"`
-	Motif        string   `json:"motif,omitempty"`
-	DelaiMs      *float64 `json:"delaiMs,omitempty"`
+	EquipementID string            `json:"equipementId"`
+	Resultat     string            `json:"resultat"`
+	Motif        string            `json:"motif,omitempty"`
+	DelaiMs      *float64          `json:"delaiMs,omitempty"`
+	Mouvement    *modele.Mouvement `json:"mouvement,omitempty"`
 }
 
 func (s *Serveur) vueGroupe(g modele.Groupe) vueGroupe {
@@ -84,8 +85,11 @@ func (s *Serveur) commanderGroupe(w http.ResponseWriter, r *http.Request, rev *j
 		return
 	}
 	statut := http.StatusOK
-	if res.EnEchec {
+	switch {
+	case res.EnEchec:
 		statut = http.StatusMultiStatus
+	case res.EnMouvement:
+		statut = http.StatusAccepted
 	}
 	vues := make([]vueResultat, 0, len(res.Membres))
 	for _, m := range res.Membres {

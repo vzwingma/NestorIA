@@ -1,0 +1,24 @@
+meta {
+  name: Ouvrir un groupe de volets
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/groupes/{{groupeVolets}}/commandes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  { "capacite": "ouvert", "valeur": true }
+}
+
+assert {
+  res.status: in 200, 202
+  res.body.groupe.famille: eq volets
+}

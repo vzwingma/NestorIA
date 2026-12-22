@@ -50,9 +50,9 @@ test('la mesure du salon vient du capteur climat deCONZ, sans pression (E01-REQ-
 
 test('les équipements deCONZ non déclarés sont hors inventaire (E01-REQ-39)', async ({ request }) => {
   const { elements } = await (await request.get('/api/v1/equipements/hors-inventaire')).json();
-  expect(elements.map((e: { uniqueid: string }) => e.uniqueid)).toEqual([
+  const deconz = elements.filter((e: { protocole: string }) => e.protocole === 'deconz');
+  expect(deconz.map((e: { uniqueid: string }) => e.uniqueid)).toEqual([
     '00:15:8d:00:00:00:00:05-01',
     '00:17:88:01:00:00:00:06-0b',
   ]);
-  for (const e of elements) expect(e.protocole).toBe('deconz');
 });

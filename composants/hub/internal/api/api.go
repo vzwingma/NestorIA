@@ -209,6 +209,7 @@ type vueEquipement struct {
 	Disponibilite modele.Disponibilite `json:"disponibilite"`
 	Etat          modele.Etat          `json:"etat"`
 	MisAJour      *time.Time           `json:"misAJour,omitempty"`
+	Mouvement     *modele.Mouvement    `json:"mouvement,omitempty"` // volet en route (E02 AD-5)
 }
 
 func (s *Serveur) vue(e modele.Equipement) vueEquipement {
@@ -216,7 +217,7 @@ func (s *Serveur) vue(e modele.Equipement) vueEquipement {
 	if inst.Etat == nil {
 		inst.Etat = modele.Etat{}
 	}
-	v := vueEquipement{e.ID, e.Alias, e.Nom, e.PieceID, e.Type, e.Protocole, e.Capacites, inst.Disponibilite, inst.Etat, nil}
+	v := vueEquipement{e.ID, e.Alias, e.Nom, e.PieceID, e.Type, e.Protocole, e.Capacites, inst.Disponibilite, inst.Etat, nil, inst.Mouvement}
 	if !inst.MisAJour.IsZero() {
 		t := inst.MisAJour.UTC()
 		v.MisAJour = &t
@@ -368,14 +369,17 @@ func (s *Serveur) commander(w http.ResponseWriter, r *http.Request, rev *jeton.R
 	if !ok {
 		return
 	}
-	etat, _, delai, refus := s.commandes().Executer(r.Context(), &entree, e, d.Capacite, v, recu)
+	etat, issue, delai, refus := s.commandes().Executer(r.Context(), &entree, e, d.Capacite, v, recu)
 	if refus != nil {
 		repondreRefus(w, refus)
 		return
 	}
 	vue := s.vue(e)
-	vue.Etat = etat
-	ecrireJSON(w, http.StatusOK, map[string]any{"equipement": vue, "delaiMs": delai})
+	statut := http.StatusAccepted
+	if issue == commandes.Confirmee {
+		statut, vue.Etat = http.StatusOK, etat
+	}
+	ecrireJSON(w, statut, map[string]any{"equipement": vue, "delaiMs": delai})
 }
 
 // commandes est le chemin de commande commun aux deux canaux (E05 AD-4).

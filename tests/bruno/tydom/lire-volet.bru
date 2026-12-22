@@ -1,0 +1,23 @@
+meta {
+  name: Lire un volet
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/equipements/{{volet}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.type: eq volet
+  res.body.protocole: eq tydom
+  res.body.disponibilite: eq disponible
+  res.body.etat.position: isNumber
+}

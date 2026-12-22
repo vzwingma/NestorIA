@@ -257,3 +257,82 @@ func TestBouton(t *testing.T) {
 	b.controler(t, 7*24*time.Hour+20*time.Minute, "bouton:equipement_muet")
 	b.controler(t, 7*24*time.Hour+30*time.Minute, "bouton:equipement_injoignable")
 }
+
+// boxTydom : passerelle sans maillage, donc hors de la carte Zigbee.
+type boxTydom struct {
+	erreur error
+	sante  map[string]modele.Sante
+}
+
+func (b *boxTydom) Repond(context.Context) error { return b.erreur }
+func (b *boxTydom) Sante(context.Context) (map[string]modele.Sante, error) {
+	return b.sante, b.erreur
+}
+
+func bancTydom(t *testing.T) (banc, *boxTydom) {
+	t.Helper()
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	volet := modele.Equipement{ID: "volet", Nom: "Volet", PieceID: "salon", Type: modele.Volet, Protocole: "tydom"}
+	p := &faussePasserelle{sante: map[string]modele.Sante{"lampe": {Joignable: true, DerniereEmission: depart}}}
+	box := &boxTydom{sante: map[string]modele.Sante{"volet": {Joignable: true}}}
+	a := alertes.Nouveau(nil)
+	return banc{Nouveau(Options{
+		Pieces: []modele.Piece{{ID: "salon"}}, Equipements: []modele.Equipement{lampe, volet}, Seuils: seuils,
+		Passerelles: map[string]Passerelle{"deconz": p, "tydom": box}, Pilote: pilote{}, Alertes: a, Depot: etats.Ouvrir("", log), Log: log,
+	}), p, a}, box
+}
+
+func (b banc) mesure(t *testing.T, cle, etat string) {
+	t.Helper()
+	for _, m := range b.s.Mesures() {
+		if m.Cle == cle && m.Etat == etat {
+			return
+		}
+	}
+	t.Fatalf("mesure %s %s attendue : %+v", cle, etat, b.s.Mesures())
+}
+
+// E02-REQ-15, 17, 18 : box coupée 6 min puis rétablie, une seule alerte ;
+// aucune alerte par volet.
+func TestBoxTydomMuette(t *testing.T) {
+	b, box := bancTydom(t)
+	b.controler(t, 0)
+	b.mesure(t, "tydom", "normale")
+	box.erreur = errors.New("coupée")
+	b.controler(t, time.Minute)
+	b.mesure(t, "tydom", "normale")
+	b.controler(t, 7*time.Minute, "tydom:passerelle_muette")
+	b.mesure(t, "tydom", "injoignable")
+	b.mesure(t, "deconz", "normale")
+	box.erreur = nil
+	b.controler(t, 8*time.Minute)
+	b.mesure(t, "tydom", "normale")
+}
+
+// E02-REQ-14 : un accès refusé s'ouvre tout de suite et remplace
+// passerelle_muette.
+func TestBoxTydomNonAutorisee(t *testing.T) {
+	b, box := bancTydom(t)
+	box.erreur = errors.New("coupée")
+	b.controler(t, 0)
+	b.controler(t, 6*time.Minute, "tydom:passerelle_muette")
+	box.erreur = modele.ErrNonAutorisee
+	b.controler(t, 7*time.Minute, "tydom:tydom_non_autorisee")
+	b.mesure(t, "tydom", "injoignable")
+	box.erreur = nil
+	b.controler(t, 8*time.Minute)
+}
+
+// Un volet que la box ne joint plus alerte après deux contrôles ; il n'est
+// jamais sur la carte Zigbee.
+func TestVoletInjoignable(t *testing.T) {
+	b, box := bancTydom(t)
+	box.sante["volet"] = modele.Sante{}
+	b.controler(t, 0)
+	b.controler(t, 10*time.Minute, "volet:equipement_injoignable")
+	box.sante["volet"] = modele.Sante{Joignable: true}
+	b.controler(t, 20*time.Minute)
+	if e := b.s.Carte().Pieces[0].Equipements; len(e) != 1 || e[0].EquipementID != "lampe" {
+		t.Fatalf("carte : %+v", e)
+	}
+}

@@ -8,10 +8,10 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 - Chaque requête porte `Authorization: Bearer <jeton>` : jeton d'appareil JWT signé EdDSA par le hub ([ADR-0005](../architecture/adr/0005-jetons-identite-emis-par-le-hub.md)). Sans jeton valide : 401, aucune action, refus journalisé.
 - Ressources et champs en français, en camelCase (`pieceId`, `delaiMs`), identifiants UUID.
 - Une route existante appelée avec une méthode non prévue répond 405 avec l'en-tête `Allow` (401 sans jeton).
-- Une commande est synchrone : la réponse arrive quand l'équipement a confirmé le nouvel état, au plus tard après 2 s.
+- Une commande de lumière est synchrone : la réponse 200 arrive quand l'équipement a confirmé le nouvel état, au plus tard après 2 s. Un volet met plusieurs secondes à arriver : la réponse 202 arrive quand la box Tydom accepte la commande, au plus tard après 5 s (E02 AD-5).
 - Erreurs au format RFC 9457 (`application/problem+json`) avec un champ `motif` stable.
 - Chaque route a sa requête Bruno ([`tests/bruno`](../../tests/bruno)), son test d'intégration et un parcours Playwright ([`tests/playwright`](../../tests/playwright)) ; la CI échoue sinon.
-- Les requêtes Bruno visent le hub de l'environnement choisi : `local` (pile de tests, maison simulée) ou `pi` (vrai hub du Pi, `http://192.168.1.83:8080`). Les pièces et équipements sont des variables d'environnement (`lumiere`, `pieceSalon`, `lumiereDeconz`, `climatDeconz`), jamais écrits dans les requêtes : la même collection sert aux tests (faux deCONZ et simulateur) et à la recette sur les vrais équipements. Avec `pi`, `lumiere` est la Lumière TV G., `lumiereDeconz` la Lumière Salon et `climatDeconz` le capteur du salon (`bru run --env pi --env-var jeton=<jeton>`). Un nouvel équipement visé par une requête = une variable dans les deux environnements.
+- Les requêtes Bruno visent le hub de l'environnement choisi : `local` (pile de tests, maison simulée) ou `pi` (vrai hub du Pi, `http://192.168.1.83:8080`). Les pièces et équipements sont des variables d'environnement (`lumiere`, `pieceSalon`, `lumiereDeconz`, `climatDeconz`, `volet`, `groupeVolets`), jamais écrits dans les requêtes : la même collection sert aux tests (faux deCONZ et simulateur) et à la recette sur les vrais équipements. Avec `pi`, `lumiere` est la Lumière TV G., `lumiereDeconz` la Lumière Salon `climatDeconz` le capteur du salon, `volet` le Volet Salon G et `groupeVolets` Volets Salon : le dossier `tydom` déplace de vrais volets (`bru run --env pi --env-var jeton=<jeton>`). Un nouvel équipement visé par une requête = une variable dans les deux environnements.
 - Aucune route n'écrit la configuration : les YAML restent la source de vérité.
 
 ## Routes
@@ -22,13 +22,13 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 | GET | `/api/v1/equipements` | Équipements avec état et disponibilité ; filtre `?pieceId=` | 200, 400, 401 | 1.1 |
 | GET | `/api/v1/equipements/hors-inventaire` | Équipements vus par une passerelle sans entrée dans la configuration ; aucune commande possible | 200, 401 | 1.5 |
 | GET | `/api/v1/equipements/{id}` | Un équipement | 200, 401, 404 | 1.1 |
-| POST | `/api/v1/equipements/{id}/commandes` | Commander une capacité ; réponse = état confirmé | 200, 400, 401, 404, 409, 413, 422, 503, 504 | 1.1 |
+| POST | `/api/v1/equipements/{id}/commandes` | Commander une capacité ; réponse = état confirmé, ou mouvement d'un volet (2.1) | 200, 202, 400, 401, 404, 409, 413, 422, 503, 504 | 1.1 |
 | GET | `/api/v1/configuration` | Fichiers YAML chargés et leur empreinte, pour l'écran technique | 200, 401 | 1.1 |
 | GET | `/api/v1/journal` | Dernières entrées, la plus récente d'abord ; `?limite=` 1 à 500, 50 par défaut | 200, 400, 401 | 1.1 |
 | GET | `/api/v1/openapi.yaml` | Le contrat de cette version | 200, 401 | 1.1 |
 | GET | `/api/v1/groupes` | Groupes, membres et état (commun ou mixte) | 200, 401 | 1.2 |
 | GET | `/api/v1/groupes/{id}` | Un groupe | 200, 401, 404 | 1.2 |
-| POST | `/api/v1/groupes/{id}/commandes` | Commander les équipements finals ; résultat par membre | 200, 207, 400, 401, 404, 413, 422, 503 | 1.2 |
+| POST | `/api/v1/groupes/{id}/commandes` | Commander les équipements finals ; résultat par membre | 200, 202, 207, 400, 401, 404, 413, 422, 503 | 1.2 |
 | GET | `/api/v1/statuts` | Présence, mode, réglage Été et phase de la journée | 200, 401 | 1.3, 3.1 |
 | PUT | `/api/v1/statuts/mode` | Choisir le mode (rôle `admin`) | 200, 400, 401, 403, 413, 422, 503 | 3.1 |
 | PUT | `/api/v1/statuts/ete` | Activer ou désactiver l'Été (rôle `admin`) | 200, 400, 401, 403, 413, 422, 503 | 3.1 |
@@ -53,7 +53,7 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 }
 ```
 
-`etat` ne contient que les capacités dont une valeur a été reçue ; `niveau` reste en mémoire quand la lumière est éteinte. `misAJour` est l'heure du dernier message de l'équipement. `protocole` vaut `zigbee2mqtt` ou `deconz` (transitoire, ADR-0006) : il ne change rien d'autre à l'API.
+`etat` ne contient que les capacités dont une valeur a été reçue ; `niveau` reste en mémoire quand la lumière est éteinte. `misAJour` est l'heure du dernier message de l'équipement. `protocole` vaut `zigbee2mqtt`, `deconz` (transitoire, ADR-0006) ou `tydom` (volets, ADR-0007) : il ne change rien d'autre à l'API.
 
 ## Pièce et mesure
 
@@ -71,7 +71,7 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 
 ## Hors inventaire
 
-`GET /api/v1/equipements/hors-inventaire` → `{ "elements": [{ "protocole": "deconz", "uniqueid": "00:15:8d:00:07:b7:f6:fc-01", "nomPasserelle": "Interrupteur Veilleuse Bébé", "modele": "…", "fabricant": "…", "vuLe": "2026-12-21T08:00:00Z" }] }` : un élément par adresse, à déclarer dans `equipements.yaml` pour le piloter (E01-REQ-39). Détail : [modele-donnees.md](modele-donnees.md#hors-inventaire).
+`GET /api/v1/equipements/hors-inventaire` → `{ "elements": [{ "protocole": "deconz", "uniqueid": "00:15:8d:00:07:b7:f6:fc-01", "nomPasserelle": "Interrupteur Veilleuse Bébé", "modele": "…", "fabricant": "…", "vuLe": "2026-12-21T08:00:00Z" }] }` : un élément par adresse, à déclarer dans `equipements.yaml` pour le piloter (E01-REQ-39). Pour Tydom, `uniqueid` vaut `<appareil>/<endpoint>`. Détail : [modele-donnees.md](modele-donnees.md#hors-inventaire).
 
 ## Commander
 
@@ -88,9 +88,20 @@ deCONZ n'émet rien quand l'état ne change pas. Le succès du `PUT` suffit si l
 
 Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `position`, nombre 5 à 30 par pas de 0,5 pour `consigne`. Règle de la mémoire : [modele-donnees.md](modele-donnees.md#état-binaire-et-niveau-mémorisé).
 
+### Volets
+
+`{ "capacite": "position", "valeur": 40 }` ou `{ "capacite": "ouvert", "valeur": false }`. Réponse 202 quand le volet part :
+
+```json
+{ "equipement": { "nom": "Volet Bébé", "type": "volet", "etat": { "ouvert": true, "position": 100 },
+  "mouvement": { "cible": 40, "depuis": "2026-12-22T07:30:00Z" } }, "delaiMs": 180.5 }
+```
+
+`etat` garde la dernière position reçue de la box, `mouvement.cible` dit où va le volet. `mouvement` est présent sur chaque lecture jusqu'à l'arrivée (à 1 % près), 90 s au plus. Un volet déjà en place répond 200, sans mouvement. Le journal note le succès à l'acceptation, pas à l'arrivée : la box ne garantit pas que le moteur bouge.
+
 ## Groupes
 
-`Groupe` : `id`, `alias`, `nom`, `famille`, `pieceId`, `membres` (tels que déclarés), `equipementIds` (finals, sans doublon), `capacites`, `etat` et `indisponibles`. Exemple d'`etat` : `{ "marche": { "valeur": true, "mixte": true }, "niveau": { "mixte": true, "min": 20, "max": 80 } }`.
+`Groupe` : `id`, `alias`, `nom`, `famille`, `pieceId`, `membres` (tels que déclarés), `equipementIds` (finals, sans doublon), `capacites`, `etat` et `indisponibles`. Exemple d'`etat` : `{ "marche": { "valeur": true, "mixte": true }, "niveau": { "mixte": true, "min": 20, "max": 80 } }` ; `ouvert` et `position`, de même forme, pour les volets.
 
 `POST /api/v1/groupes/{id}/commandes`, même corps que pour un équipement. Réponse :
 
@@ -98,7 +109,7 @@ Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `
 { "commandeId": "…", "groupe": { … }, "resultats": [ { "equipementId": "…", "resultat": "succes", "delaiMs": 41.2 }, { "equipementId": "…", "resultat": "refus", "motif": "coupee_au_mur" } ], "delaiMs": 63.4 }
 ```
 
-200 : chaque équipement a confirmé, ou est une lumière murale coupée au mur. 207 : au moins un en échec (`injoignable`, `sans_accuse`, `remplacee`). Règles : [modele-donnees.md](modele-donnees.md#groupes-groupesyaml).
+200 : chaque équipement a confirmé, ou est une lumière murale coupée au mur. 202 : tous les volets ont accepté et au moins un part ; chaque résultat porte son `mouvement`. 207 : au moins un en échec (`injoignable`, `sans_accuse`, `remplacee`). Règles : [modele-donnees.md](modele-donnees.md#groupes-groupesyaml).
 
 ## Erreurs
 
@@ -114,10 +125,10 @@ Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `
 | 413 | `corps_trop_grand` | corps de commande ou de réglage de plus de 4 096 octets |
 | 422 | `capacite_absente` | l'équipement n'a pas cette capacité, ou elle est en lecture seule |
 | 422 | `valeur_invalide` | valeur hors de ses valeurs possibles |
-| 503 | `injoignable` | équipement hors ligne, broker MQTT ou flux deCONZ perdus, erreur renvoyée par deCONZ |
+| 503 | `injoignable` | équipement hors ligne, broker MQTT ou flux deCONZ perdus, erreur renvoyée par deCONZ, box Tydom perdue ou qui refuse la commande |
 | 503 | `journal_indisponible` | le journal ne peut pas être écrit (fichier, moins de 1 Mio libre, entrée précédente en échec) ; rien n'est envoyé à l'équipement, et ce refus n'est que dans les logs du conteneur (AD-14) |
 | 503 | `annulee` | le client a abandonné la requête avant l'accusé |
-| 504 | `sans_accuse` | aucune confirmation de l'équipement en 2 s |
+| 504 | `sans_accuse` | aucune confirmation de l'équipement en 2 s, ou aucune réponse de la box Tydom en 5 s |
 
 ## Configuration (écran technique)
 
@@ -144,7 +155,7 @@ Lecture seule ; les valeurs possibles sont dans [modele-donnees.md](modele-donne
 - `GET /api/v1/mesures-techniques` → `{ "mesures": [{ "cle": "freebox", "nom": "Freebox", "etat": "normale", "connexion": "up", "versionApi": "16.1", "depuis": "…", "misAJour": "…" }, …] }` ; `etat` et `misAJour` absents si jamais lue.
 - `GET /api/v1/alertes?etat=ouverte|resolue&limite=1..200` (50 par défaut) → `{ "alertes": [{ "id", "type", "cible": { "genre": "mesure", "id": "freebox" }, "etat", "message", "ouverteLe", "resolueLe" }] }`, la plus récente d'abord ; `cible` absente si l'alerte concerne le hub ; `genre` vaut `mesure` ou `equipement` (l'`id` est alors l'UUID de l'équipement).
 - `statuts` porte aussi `{ "cle": "equipements_connectes", "valeur": "14", "equipements": { "declares": 17, "connectes": 14, "coupesAuMur": 3 } }`.
-- `mesures-techniques` rend dans l'ordre `freebox`, les appareils de `mesures.yaml` (`player`, `nas`), `deconz` (`normale`, `injoignable`, si un équipement l'utilise) puis `raspberry_pi` (`normale`, `degradee`), avec `"pi": { "memoirePct": 50, "memoireDisponibleMo": 461, "memoireDisponibleMinMo": 440, "processeurPct": 12, "temperatureC": 48.3, "disquePct": 42 }`. `acces_distant` (`normale`, `injoignable`) vient en dernier, si l'accès distant est réglé.
+- `mesures-techniques` rend dans l'ordre `freebox`, les appareils de `mesures.yaml` (`player`, `nas`), `deconz` (`normale`, `injoignable`, si un équipement l'utilise), `tydom` (mêmes valeurs, même condition) puis `raspberry_pi` (`normale`, `degradee`), avec `"pi": { "memoirePct": 50, "memoireDisponibleMo": 461, "memoireDisponibleMinMo": 440, "processeurPct": 12, "temperatureC": 48.3, "disquePct": 42 }`. `acces_distant` (`normale`, `injoignable`) vient en dernier, si l'accès distant est réglé.
 
 ## Supervision Zigbee
 

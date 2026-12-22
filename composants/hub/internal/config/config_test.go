@@ -18,6 +18,7 @@ import (
 func TestMain(m *testing.M) {
 	EnregistrerProtocole(Protocole{Nom: z2m.Protocole, CleAdresse: z2m.CleAdresse, Valider: z2m.ValiderAdresse})
 	EnregistrerProtocole(Protocole{Nom: "deconz", CleAdresse: "uniqueid"})
+	EnregistrerProtocole(Protocole{Nom: "tydom", CleAdresse: "endpoint", Types: []modele.Type{modele.Volet}})
 	os.Exit(m.Run())
 }
 
@@ -77,8 +78,8 @@ func TestConfigurationsDuDepot(t *testing.T) {
 		groupes             int
 		protocoles          map[string]int
 	}{
-		{"../../../../config", 6, 17, 3, map[string]int{"deconz": 17}},
-		{"../../../../tests/config", 2, 9, 2, map[string]int{"zigbee2mqtt": 5, "deconz": 4}},
+		{"../../../../config", 6, 21, 6, map[string]int{"deconz": 17, "tydom": 4}},
+		{"../../../../tests/config", 2, 11, 4, map[string]int{"zigbee2mqtt": 5, "deconz": 4, "tydom": 2}},
 	} {
 		cfg, err := Charger(c.dossier)
 		if err != nil {
@@ -135,7 +136,7 @@ func TestRegistreDesProtocoles(t *testing.T) {
 		"valeur refusée":  {strings.Replace(eq, "code: e-1", "code: x", 1), "adresse.code \"x\" invalide : préfixe e- attendu"},
 		"mauvaise clé":    {strings.Replace(eq, "code: e-1", "nom: e-1", 1), "adresse.code absente"},
 		"deux clés":       {strings.Replace(eq, "code: e-1", "code: e-1, nom: e-2", 1), "seule la clé \"code\""},
-		"protocole liste": {strings.Replace(eq, "protocole: essai", "protocole: zwave", 1), "deconz, essai, zigbee2mqtt"},
+		"protocole liste": {strings.Replace(eq, "protocole: essai", "protocole: zwave", 1), "deconz, essai, tydom, zigbee2mqtt"},
 	} {
 		_, err := Charger(ecrire(t, piecesOK, c.eq))
 		if err == nil || !strings.Contains(err.Error(), c.message) {
@@ -176,7 +177,7 @@ func TestConfigurationInvalide(t *testing.T) {
 	}{
 		{"pièce inconnue", piecesOK, eq(strings.Replace(base, idSalon, idAutre, 1)), FichierEquipements, "ne renvoie à aucune pièce", 2},
 		{"champ inconnu", piecesOK, eq(base + "\ncouleur: rouge"), FichierEquipements, "couleur", 0},
-		{"type inconnu", piecesOK, eq(strings.Replace(base, "type: lumiere", "type: volet", 1)), FichierEquipements, "type d'équipement inconnu", 2},
+		{"type inconnu", piecesOK, eq(strings.Replace(base, "type: lumiere", "type: thermostat", 1)), FichierEquipements, "type d'équipement inconnu", 2},
 		{"protocole inconnu", piecesOK, eq(strings.Replace(base, "zigbee2mqtt", "zwave", 1)), FichierEquipements, "protocole", 2},
 		{"adresse joker", piecesOK, eq(strings.Replace(base, "nom: lampe", "nom: lampe/#", 1)), FichierEquipements, "adresse.nom", 2},
 		{"adresse absente", piecesOK, eq(strings.Replace(base, "\nadresse: { nom: lampe }", "", 1)), FichierEquipements, "adresse.nom", 2},

@@ -12,6 +12,9 @@ var (
 	ErrInjoignable = errors.New("équipement injoignable")
 	ErrSansAccuse  = errors.New("aucun accusé de l'équipement dans le délai")
 	ErrRemplacee   = errors.New("commande remplacée par une commande plus récente")
+	// ErrNonAutorisee : la passerelle refuse le hub, ou son accès manque
+	// (E02 AD-4). Vaut pour la passerelle entière, pas pour une commande.
+	ErrNonAutorisee = errors.New("accès à la passerelle absent ou refusé")
 )
 
 // Inconnu est un équipement présenté par une passerelle mais absent de

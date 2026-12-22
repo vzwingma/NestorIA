@@ -1,0 +1,25 @@
+meta {
+  name: Régler la position d'un volet
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/equipements/{{volet}}/commandes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  { "capacite": "position", "valeur": 40 }
+}
+
+assert {
+  res.status: in 200, 202
+  res.body.equipement.id: eq {{volet}}
+  res.body.delaiMs: isNumber
+}

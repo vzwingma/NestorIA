@@ -208,7 +208,7 @@ jobs:
       - name: Binaires de test
         working-directory: composants/hub
         run: |
-          CGO_ENABLED=0 go build -o "$RUNNER_TEMP/bin/" ./cmd/nestor-ia-hub
+          CGO_ENABLED=0 go build -o "$RUNNER_TEMP/bin/" ./cmd/nestor-ia-hub ./cmd/nestor-ia-tydom-tls
           CGO_ENABLED=0 go test -c -o "$RUNNER_TEMP/bin/integration.test" ./internal/integration
       # Autorité et clés de test du faux AWS, neuves à chaque lancement.
       - name: Clés du faux AWS
@@ -259,7 +259,7 @@ jobs:
         if: failure()
         env:
           NESTOR_IA_BIN_TESTS: ${{ runner.temp }}/bin
-        run: docker compose -f deploy/pi/docker-compose.yml -f deploy/pi/docker-compose.e2e.yml logs hub sim deconz freebox mosquitto aws
+        run: docker compose -f deploy/pi/docker-compose.yml -f deploy/pi/docker-compose.e2e.yml logs hub sim deconz freebox mosquitto aws tydom
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
