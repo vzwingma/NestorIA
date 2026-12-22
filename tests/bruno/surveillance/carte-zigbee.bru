@@ -1,0 +1,20 @@
+meta {
+  name: Lire la carte Zigbee
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/supervision/zigbee
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.pieces: isDefined
+}
