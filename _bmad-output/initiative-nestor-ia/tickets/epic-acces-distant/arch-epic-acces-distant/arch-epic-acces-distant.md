@@ -1,0 +1,405 @@
+---
+title: "Conception technique de l'epic E05 : accès distant (story 1 d'abord)"
+template: arch-epic
+status: draft
+created: "2026-12-22"
+updated: "2026-12-22"
+sources:
+  - _bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/epic-acces-distant.md
+  - _bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/tickets/story-commander-une-lumiere-a-distance.md
+  - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/arch-epic-socle-du-hub/arch-epic-socle-du-hub.md
+  - _bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md
+  - docs/architecture/architecture.md
+  - docs/architecture/adr/0004-hub-local-et-plan-de-controle-aws.md
+  - docs/architecture/adr/0005-jetons-identite-emis-par-le-hub.md
+  - docs/hub/api.md
+  - docs/hub/modele-donnees.md
+  - docs/exploitation/deploiement.md
+  - composants/hub/internal/api/api.go
+  - composants/hub/internal/api/groupes.go
+  - composants/hub/cmd/nestor-ia-hub/main.go
+  - https://docs.aws.amazon.com/iot/latest/developerguide/direct-messaging.html
+  - https://aws.amazon.com/blogs/iot/mechanisms-for-iot-commands-control-and-configuration/
+  - https://aws.amazon.com/iot-core/pricing/
+  - https://aws.amazon.com/cognito/pricing/
+---
+
+# Conception technique de l'epic E05 : accès distant
+
+> **Proposition à valider par VinZ & Caro.** Aucun code écrit, aucune ressource AWS créée.
+
+## Table of Contents
+
+- [Context and inherited spine](#context-and-inherited-spine) : epic, story, règles reprises
+- [Codebase grounding](#codebase-grounding) : ce que le hub a déjà, ce qui manque
+- [Vue d'ensemble](#vue-densemble) : les composants de la story 1
+- [Story seam contracts](#story-seam-contracts) : API distante, messages entre AWS et le hub, refus
+- [Data schema and migrations](#data-schema-and-migrations) : journal, mesure, alerte, fichier
+- [Component and state flows](#component-and-state-flows) : commande, hub absent, réponse perdue
+- [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-11
+- [Coût](#coût) : prix relevés à Paris
+- [Déploiement](#déploiement) : dossiers, étapes humaines, retour arrière
+- [Tests et recette](#tests-et-recette)
+- [Stack](#stack)
+- [Vérification de conception](#vérification-de-conception) : modules et diagrammes à venir
+- [Spine impact and deferred](#spine-impact-and-deferred) : documents touchés, suite de l'epic
+- [Assumptions](#assumptions)
+- [Open questions](#open-questions)
+
+## Context and inherited spine
+
+- Epic : [Les administrateurs pilotent la maison de l'extérieur](../epic-acces-distant.md) (E05, CAP-6). Story détaillée ici : [Commander une lumière à distance](../tickets/story-commander-une-lumiere-a-distance.md), exigences E05-REQ-01 à 19. Les stories 2 à 6 auront leur section avant leur build.
+- OKR-3 à distance, au 95e centile : Passable < 2 s, Bien < 1 s. Coût AWS et IA de toute l'initiative : 5 € par mois au plus.
+- Invariants : local d'abord (INV-1), aucun port entrant (INV-2), identité obligatoire (INV-3), journal complet (INV-6), déploiement industrialisé (INV-7).
+- Pas d'`arch-spine` parent. Déjà décidé : IoT Core, connexion sortante, Cognito ([ADR-0004](../../../../../docs/architecture/adr/0004-hub-local-et-plan-de-controle-aws.md)) ; auteur transmis par le cloud, aucun jeton du hub vers AWS ([ADR-0005](../../../../../docs/architecture/adr/0005-jetons-identite-emis-par-le-hub.md)).
+- Les décisions de ce document se numérotent à partir d'AD-1 et se citent « E05 AD-1 ». Celles du hub se citent « E01 AD-n ».
+
+## Codebase grounding
+
+| Constat dans le code (commit `7224336`) | Conséquence |
+| --- | --- |
+| Contrôles, journal et envoi d'une commande sont écrits dans le gestionnaire HTTP `api.commander`, et repris dans `api.commanderGroupe` | Une commande venue d'AWS n'est pas une requête HTTP locale : cette logique passe dans un paquet commun (AD-4) |
+| Le journal prévoit déjà l'origine `distante` et le champ `commandeId` | Aucun champ à ajouter |
+| `secrets` chiffre un fichier avec `NESTOR_IA_CHIFFREMENT_CLE` (E01 AD-26) | Réutilisé pour la clé privée de la liaison (AD-7) |
+| Mesures et alertes ont une forme commune à plusieurs producteurs (E01 AD-39, proposé dans la PR 61) | Une clé et un type d'alerte s'ajoutent (AD-11) |
+| Le client MQTT Paho et le broker de test Mochi sont déjà des dépendances du hub | Aucune dépendance ajoutée au hub |
+| `TestContratUnique` refuse un second fichier nommé `openapi.yaml` dans le dépôt | Le contrat distant s'appelle `contrat-distant.yaml` ; le test ne change pas |
+
+## Vue d'ensemble
+
+```mermaid
+flowchart LR
+  C[Bruno, puis l'application en E06]
+  subgraph AWS["AWS, région Paris"]
+    COG[Cognito<br/>comptes]
+    GW[API Gateway<br/>vérifie le jeton, limite le débit]
+    L[API distante<br/>fonction Lambda en Go]
+    IOT[IoT Core]
+  end
+  subgraph Maison
+    H[Hub<br/>paquet distant]
+    Z[deCONZ, lumières]
+  end
+  C -->|1. se connecte| COG
+  C -->|2. commande + jeton| GW --> L
+  L -->|3. message direct| IOT
+  H ==>|connexion sortante, toujours ouverte| IOT
+  H --> Z
+```
+
+La flèche épaisse est la seule connexion entre la maison et AWS. Le hub l'ouvre ; la commande et sa réponse passent dedans. Il n'y a ni base de données, ni serveur permanent, ni nom de domaine.
+
+## Story seam contracts
+
+### API distante
+
+Contrat complet : [contract.yaml](contract.yaml). Une seule route en story 1, avec le chemin et le corps de l'API locale : l'application changera seulement d'adresse.
+
+```http
+POST https://<api>.execute-api.eu-west-3.amazonaws.com/api/v1/equipements/{id}/commandes
+Authorization: Bearer <jeton d'accès Cognito>
+{ "capacite": "marche", "valeur": true }
+```
+
+```json
+{ "commandeId": "01a29b10-…",
+  "equipement": { "id": "01a28e1d-…", "disponibilite": "disponible",
+                  "etat": { "marche": true, "niveau": 40 }, "misAJour": "2026-12-22T08:00:00Z" },
+  "delaiMs": 412.5, "delaiHubMs": 18.2 }
+```
+
+`delaiMs` va de l'arrivée dans l'API distante à la réponse du hub ; `delaiHubMs` est la part de la maison. Ni `nom`, ni `alias`, ni `pieceId` : voir AD-5.
+
+### Messages entre AWS et le hub
+
+| Sujet MQTT | Sens | Contenu |
+| --- | --- | --- |
+| `nestor-ia/{hubId}/commandes` | AWS vers hub, message direct | Commande |
+| `nestor-ia/{hubId}/reponses/{commandeId}` | Hub vers AWS | Réponse |
+
+```json
+{ "version": 1, "commandeId": "01a29b10-…",
+  "emiseLe": "2026-12-22T08:00:00.120Z", "expireLe": "2026-12-22T08:00:04.120Z",
+  "auteur": { "sujet": "<sub Cognito>", "role": "admin" }, "nature": "humain",
+  "equipementId": "01a28e1d-…", "capacite": "marche", "valeur": true }
+```
+
+```json
+{ "version": 1, "commandeId": "01a29b10-…", "resultat": "succes",
+  "equipement": { "id": "01a28e1d-…", "disponibilite": "disponible", "etat": { "marche": true, "niveau": 40 }, "misAJour": "…" },
+  "delaiHubMs": 18.2 }
+```
+
+En cas de refus ou d'échec, `resultat` vaut `refus` ou `echec`, avec `motif` et `detail`, sans `equipement`.
+
+| Champ | Valeurs possibles |
+| --- | --- |
+| `version` | `1` ; toute autre valeur est refusée (`requete_invalide`) |
+| `auteur.role` | `admin` |
+| `nature` | `humain` ; `ia` viendra avec E09 |
+| `equipementId`, `capacite`, `valeur` | Comme l'API locale, contrôlés par le hub |
+| `resultat` | `succes`, `refus`, `echec`, comme au journal |
+
+### Refus et échecs
+
+Les motifs du hub gardent leur statut HTTP local ([docs/hub/api.md](../../../../../docs/hub/api.md#erreurs)). S'y ajoutent :
+
+| Statut | `motif` | Cas | La lumière a pu changer ? |
+| --- | --- | --- | --- |
+| 401 | — (corps d'API Gateway) | Jeton absent, expiré ou d'un autre type | Non |
+| 403 | `role_insuffisant` | Compte hors du groupe `administrateurs` ; même motif que la story 3.1 (PR 62, proposé) | Non |
+| 403 | `hors_perimetre_distant` | Équipement non commandable à distance | Non |
+| 429 | — (corps d'API Gateway) | Débit dépassé | Non |
+| 503 | `hub_injoignable` | Hub non connecté à AWS | Non |
+| 504 | `expiree` | Commande arrivée après son échéance | Non |
+| 504 | `sans_reponse` | Commande partie, aucune réponse en 7 s | **Oui, état inconnu** |
+
+## Data schema and migrations
+
+| Objet | Changement |
+| --- | --- |
+| Journal | Aucun champ. Une commande distante porte `origine.canal: distante`, l'`auteur` transmis et son `commandeId`. Ce champ, réservé jusqu'ici aux groupes, relie la ligne du hub à celle d'AWS |
+| Mesure technique `acces_distant` | `normale` : liaison ouverte ; `injoignable` : liaison fermée. Absente si l'accès distant n'est pas réglé |
+| Alerte `acces_distant_coupe` | `cible` : `{ genre: mesure, id: acces_distant }` |
+| `/donnees/distant.cle` | Clé privée de la liaison, chiffrée (AD-7), droits 0600 |
+| `config/*.yaml` | Aucun changement |
+| AWS | Seuls les comptes Cognito et 30 jours de logs sont conservés |
+
+Retour arrière : une version antérieure du hub ignore ce fichier, cette mesure et cette alerte.
+
+## Component and state flows
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant G as API Gateway
+  participant L as API distante
+  participant I as IoT Core
+  participant H as Hub
+  C->>G: POST commande + jeton
+  G->>G: jeton et débit
+  G->>L: commande, auteur
+  L->>L: groupe administrateurs
+  L->>I: s'abonne à reponses/{commandeId}
+  L->>I: message direct vers le hub
+  alt hub non connecté
+    I-->>L: 404 immédiat
+    L-->>C: 503 hub_injoignable, rien n'est gardé
+  else hub connecté
+    I->>H: commande
+    H->>H: échéance, périmètre, journal prêt
+    H->>H: commande l'équipement, attend l'accusé
+    H->>I: réponse
+    I-->>L: réponse
+    L-->>C: 200, ou le refus du hub
+  end
+  Note over L,C: 7 s sans réponse : 504 sans_reponse
+```
+
+Liaison du hub : à la coupure, le hub se reconnecte après 1 s, puis 2 s, 4 s, jusqu'à 60 s. AWS coupe parfois une connexion pour sa maintenance ; c'est un cas normal, sans alerte.
+
+## Invariants and decisions
+
+### AD-1 — Message direct, jamais mis en attente
+- **Binds:** E05-REQ-01, 07, 08, INV-2
+- **Prevents:** une lumière qui s'allume à 3 h du matin parce que la box revient.
+- **Rule:** L'API distante envoie la commande par `SendDirectMessage`, sans confirmation de réception (au plus une fois). Le hub se connecte sans session persistante.
+- **Rule:** Personne ne renvoie une commande automatiquement.
+- **Why:** AWS répond aussitôt 404 si le hub est absent, et ne garde pas le message.
+- **Limite:** après une coupure brutale (prise débranchée), AWS croit le hub présent jusqu'à 45 s, avec un signe de vie toutes les 30 s. Pendant ce temps, la réponse est `sans_reponse` au lieu de `hub_injoignable`.
+
+| Critère | **A. Message direct + réponse MQTT** | B. IoT Commands | C. Device Shadow |
+| --- | --- | --- | --- |
+| Hub absent | Refus immédiat | Connu à l'expiration du délai | Commande gardée |
+| Commande exécutée en retard | Impossible | Évitable par réglage | Oui, par principe |
+| Réponse à l'appelant | Reçue dans la même requête | À relire en boucle | À déduire de l'état |
+| Suivi intégré par AWS | Non : journal du hub et logs | Oui | Partiel |
+| Code à écrire | Moyen | Moyen | Faible |
+
+B est le meilleur repli si l'attente de la réponse (AD-2) déçoit. Détail : [ADR-0009](../../../../../docs/architecture/adr/0009-canal-distant-iot-core.md), proposé.
+
+### AD-2 — La fonction attend la réponse elle-même
+- **Binds:** E05-REQ-02, 13, OKR-3
+- **Prevents:** une base de données et une seconde requête du client pour un résultat qui arrive en moins d'une seconde.
+- **Rule:** Avant l'envoi, la fonction ouvre une connexion MQTT par WebSocket, signée par son rôle AWS, et s'abonne à la seule réponse attendue. Elle ferme la connexion après la réponse ou après 7 s.
+- **Rule:** Sans réponse, elle répond `sans_reponse` et n'affirme jamais que la commande a échoué.
+- **Limite:** ouvrir cette connexion à chaque commande a un coût en délai, non mesuré. C'est, avec le démarrage à froid de la fonction, le principal risque sur OKR-3.
+
+### AD-3 — Une commande vit 4 secondes
+- **Binds:** E05-REQ-08
+- **Prevents:** une commande retenue par un réseau lent, exécutée après que l'écran a affiché une erreur.
+- **Rule:** L'API distante fixe `expireLe` à l'émission plus 4 s. Le hub refuse une commande dont l'échéance est passée, ou plus lointaine que 30 s.
+- **Rule:** 4 s d'échéance et 2 s d'accusé de l'équipement tiennent dans les 7 s d'attente d'AD-2. Les trois valeurs changent ensemble.
+- **Limite:** si l'horloge du Pi avance de plus de 4 s, ou retarde de plus de 26 s, les commandes distantes sont refusées. L'alerte `horloge_non_synchronisee` existe déjà. Les commandes locales ne sont pas touchées.
+
+### AD-4 — Un seul chemin de commande dans le hub
+- **Binds:** E05-REQ-01, 10, INV-6, E01 AD-14
+- **Prevents:** deux copies des contrôles, dont une oublie le journal.
+- **Rule:** Un paquet `commandes` porte le contrôle de la demande, le contrôle du journal, l'envoi à `pilotage`, l'écriture au journal et le choix du motif. `api` et `distant` l'appellent ; aucun des deux n'appelle `pilotage` pour commander.
+- **Rule:** `commandes` ignore HTTP et MQTT. `api` garde la traduction des motifs en statuts. Les réponses et le journal de l'API locale ne changent pas : les tests existants passent sans être modifiés.
+- **Rule:** Les commandes de groupe passent aussi dans ce paquet, pour ne pas laisser deux chemins. Elles restent refusées à distance jusqu'à la story 3.
+- **Rule:** Une commande distante reçue va jusqu'au bout, même si la liaison tombe. À l'arrêt du hub, la liaison se ferme après la dernière commande et avant les passerelles (E01 AD-11).
+
+### AD-5 — Le hub décide de ce qui est permis à distance
+- **Binds:** E05-REQ-09, 12, INV-3, OQ-16
+- **Prevents:** une erreur ou une intrusion côté AWS qui ouvrirait les volets.
+- **Rule:** Le hub n'accepte à distance que `marche` et `niveau` des équipements `lumiere` et `lumiere_switch`. La liste est dans le code du hub ; l'élargir demande une story.
+- **Rule:** Le canal ne transporte que des commandes d'équipement. Aucune autre route de l'API locale n'y passe, dont `PUT /api/v1/statuts/mode` de la story 3.1 : changer le mode de loin viendra au plus tôt avec la story 3.
+- **Rule:** Le hub refuse aussi un `auteur.role` autre que `admin` (`role_insuffisant`).
+- **Rule:** Le hub écrit lui-même l'origine `distante`. Il ne la lit jamais dans le message.
+- **Rule:** Un message porte seulement les champs des tableaux ci-dessus : aucun nom, jeton, adresse MAC ou adresse IP.
+- **Limite:** le hub ne vérifie pas lui-même l'identité Cognito ; il se fie aux droits AWS (ADR-0005). Qui contrôle le compte AWS peut donc allumer une lumière. D'où ce périmètre étroit, et l'interrupteur d'AD-8.
+
+### AD-6 — Comptes Cognito, Google ensuite, même identité
+- **Binds:** E05-REQ-05, 06, 20 à 22, ADR-0005
+- **Prevents:** un compte Google quelconque admis, ou deux auteurs différents pour une même personne.
+- **Rule:** L'inscription libre est désactivée. Story 1 : un compte administrateur, avec mot de passe et code temporaire d'une application d'authentification, obligatoire.
+- **Rule:** L'accès dépend du groupe Cognito `administrateurs`, contrôlé par la fonction, jamais de la seule existence d'un compte.
+- **Rule:** La route exige l'autorisation OAuth `nestor-ia/commander`, que seul un jeton d'accès porte. Le client public utilise le code d'autorisation avec PKCE ; aucun secret dans Bruno ni dans l'application. Jeton d'accès : 1 h.
+- **Rule:** En story 2, chaque compte Google est rattaché à un compte Cognito existant avant sa première connexion (`AdminLinkProviderForUser`). Le `sujet` du journal reste le même.
+- **Why:** offre Essentials, gratuite jusqu'à 10 000 utilisateurs actifs par mois, Google compris. Elle permet aussi les clés d'accès (passkeys) de l'architecture.
+- **Limite:** avec Google, la double authentification est celle du compte Google : Cognito n'en demande pas d'autre.
+- **Limite:** un compte désactivé garde un jeton utilisable 1 h au plus. À revoir en story 5.
+
+### AD-7 — La clé privée naît et reste sur le hub
+- **Binds:** E05-REQ-03, INV-2
+- **Prevents:** une clé copiée dans GitHub, dans un courriel ou sur un PC.
+- **Rule:** `nestor-ia-hub distant preparer` crée une clé P-256, l'écrit chiffrée dans `/donnees/distant.cle` et affiche une demande de certificat, qui n'est pas secrète. AWS signe cette demande.
+- **Rule:** Le hub se connecte sur le port 8883 et vérifie AWS avec l'autorité racine Amazon embarquée dans le binaire, comme pour la Freebox (E01 AD-29).
+- **Rule:** Le certificat permet seulement de se connecter sous le nom du hub, de recevoir `commandes` et de publier dans `reponses/`. La fonction peut seulement écrire au hub et lire `reponses/`.
+- **Rule:** Clé perdue ou carte SD volée : le certificat est révoqué dans AWS et l'étape est refaite. La clé suit la règle de sauvegarde de la clé des jetons (E01 AD-38, proposé) : elle n'est pas sauvegardée.
+
+### AD-8 — Accès distant facultatif, coupé en un geste
+- **Binds:** E05-REQ-04, 11, INV-1
+- **Prevents:** une maison muette à cause d'AWS.
+- **Rule:** Sans `NESTOR_IA_DISTANT_URL`, le hub ne tente aucune connexion à AWS. Vider cette variable dans Portainer coupe l'accès distant.
+- **Rule:** Le hub démarre sans attendre la liaison. Aucune erreur de la liaison n'arrête le hub. Seule une valeur présente mais illisible fait refuser le démarrage, comme les autres variables.
+
+### AD-9 — AWS décrit dans le dépôt, déployé par la CI après accord
+- **Binds:** E05-REQ-16, 17, INV-7
+- **Prevents:** des réglages faits à la main que personne ne sait refaire, ou une clé AWS volée dans GitHub.
+- **Rule:** `deploy/aws/` contient deux modèles CloudFormation : `amorce.yaml` (droits de la CI, à créer une fois à la main) et `distant.yaml` (tout le reste).
+- **Rule:** Le workflow `cloud.yml` teste `composants/cloud`, puis déploie depuis `main` après l'accord d'un administrateur dans l'environnement GitHub `aws`. Il obtient un accès temporaire par OIDC, réservé à ce dépôt, cet environnement et `main`.
+- **Rule:** Les droits de la CI se limitent aux ressources `nestor-ia-*`.
+- **Why:** CloudFormation est fourni par AWS, sans outil ni fichier d'état à gérer. Terraform impose de stocker cet état ; le CDK ajoute un langage ou une chaîne Node.
+
+### AD-10 — Dépense bornée
+- **Binds:** E05-REQ-14, 15, contre-mesure ≤ 5 € par mois
+- **Prevents:** une facture surprise après un abus ou une boucle.
+- **Rule:** L'API accepte 5 requêtes par seconde, avec des pointes de 10. La fonction a 10 s au plus par appel.
+- **Rule:** Un budget AWS de 1 $ par mois prévient par courriel sur la dépense réelle et prévue. Son filtre est l'étiquette `projet: nestor-ia`.
+- **Rule:** Ni pare-feu applicatif (WAF), ni nom de domaine, ni Secrets Manager en story 1 : ils ajoutent un prix fixe sans besoin aujourd'hui.
+- **Limite:** le budget prévient, avec retard ; il ne coupe rien. Il ne voit que les services qui portent l'étiquette [ASSUMPTION : l'usage d'IoT Core peut y manquer, pour moins d'un centime].
+
+### AD-11 — Liaison suivie comme une mesure
+- **Binds:** E05-REQ-18, 19, E01 AD-28, E01 AD-39
+- **Prevents:** découvrir la panne le jour où l'on est dehors.
+- **Rule:** `distant` produit la mesure `acces_distant`. Elle suit la forme commune, sans champ propre.
+- **Rule:** L'alerte `acces_distant_coupe` s'ouvre après 5 minutes de coupure, sauf si `internet_coupe` est ouverte. Elle se résout quand la liaison revient.
+- **Limite:** jusqu'aux notifications (E06), l'alerte se lit seulement par l'API locale.
+
+Vérification contre les seuils : aucun AD n'ouvre de port entrant (INV-2) ni ne met AWS sur le chemin d'une commande locale (INV-1). La part de la maison est connue, 18 ms au p95. La part d'AWS n'est pas mesurée : la cible Bien (< 1 s) est une hypothèse, à vérifier à la recette.
+
+## Coût
+
+Prix de la région Paris, hors taxes, lus dans les [tarifs publiés par AWS](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSIoT/current/eu-west-3/index.json) le 22/12/2026, pour 1 000 commandes par mois et sans compter d'offre gratuite, sauf Cognito :
+
+| Poste | Prix unitaire | Par mois |
+| --- | --- | --- |
+| Hub connecté en permanence | 0,096 $ par million de minutes | 0,004 $ |
+| Messages directs | 2,16 $ par million | 0,002 $ |
+| Réponses (publiées et reçues) | 1,20 $ par million | 0,002 $ |
+| API Gateway | 1,17 $ par million | 0,001 $ |
+| Lambda, 256 Mo ARM, 1 s par commande | 0,0000133 $ par Go-seconde | 0,004 $ |
+| Logs | 0,60 $ par Go | moins de 0,01 $ |
+| Cognito, 2 comptes | gratuit jusqu'à 10 000 | 0 $ |
+| Budget | gratuit | 0 $ |
+| **Total** | | **environ 0,02 $** |
+
+La limite de 5 € couvre AWS **et** l'IA de toute l'initiative. L'accès distant n'y pèse presque rien. Le point à surveiller est plus loin : Signal (3 à 4 $) et l'IA (1 à 2 $), estimés dans l'architecture, peuvent à eux deux atteindre ce plafond.
+
+## Déploiement
+
+| Emplacement | Contenu |
+| --- | --- |
+| `composants/cloud/` | Module Go de l'API distante, avec son `contrat-distant.yaml` |
+| `composants/hub/internal/distant/`, `internal/commandes/` | Liaison AWS du hub ; chemin de commande commun |
+| `deploy/aws/` | `amorce.yaml`, `distant.yaml` |
+| `.github/workflows/cloud.yml` | Tests, accord, déploiement |
+
+Les règles du projet disent aujourd'hui que le déploiement passe « uniquement » par Docker Hub et Portainer (`AGENTS.md`). Cela reste vrai pour le hub ; la règle sera complétée pour AWS au build.
+
+| Variable Portainer | Valeur | Si elle manque |
+| --- | --- | --- |
+| `NESTOR_IA_DISTANT_URL` | Adresse IoT Core du compte, `ssl://….iot.eu-west-3.amazonaws.com:8883` | Accès distant inactif |
+| `NESTOR_IA_DISTANT_CERTIFICAT` | Certificat du hub en base64 ; il n'est pas secret | Refus de démarrer si l'adresse est réglée |
+
+`NESTOR_IA_CHIFFREMENT_CLE`, déjà prévue pour la Freebox, est nécessaire. Aucun nouveau conteneur ni port.
+
+**Étapes humaines**, une fois, à écrire dans le wiki au build :
+
+1. Sur le compte AWS : vérifier la double authentification du compte racine, puis créer la pile `amorce.yaml` dans la console.
+2. Sur le Pi : `docker exec nestor-ia-hub /nestor-ia-hub distant preparer`, et copier la demande de certificat affichée.
+3. Dans GitHub : créer l'environnement `aws` avec vous comme approbateur ; y mettre le rôle AWS, la demande de certificat et l'adresse de courriel des alertes.
+4. Lancer le workflow Cloud et approuver le déploiement.
+5. Dans la console AWS : activer l'étiquette de coût `projet`, créer le compte administrateur, copier l'adresse et le certificat.
+6. Dans Portainer : régler les deux variables, redéployer.
+
+Retour arrière : vider `NESTOR_IA_DISTANT_URL` coupe tout de suite l'accès. Supprimer la pile `distant` retire toutes les ressources, comptes compris.
+
+## Tests et recette
+
+- **Sans internet, dans la CI :** `nestor-ia-sim aws` joue IoT Core avec le broker Mochi : TLS, certificat client, commandes, coupures. Une variable réservée aux tests remplace l'autorité racine Amazon par celle du faux AWS ; la pile du Pi ne la définit pas. La pile de bout en bout reste coupée d'internet.
+- **API distante :** tests Go des contrôles et de chaque refus, avec le même faux AWS ; réponses vérifiées contre `contrat-distant.yaml`.
+- **Bruno :** un dossier `distant/` avec un environnement `aws`, hors de la CI, car il vise le vrai compte. Playwright n'a rien à y vérifier avant l'application : exception à la règle « une route, un parcours », à valider ici.
+- **Recette :** les cas de la [fiche](../tickets/story-commander-une-lumiere-a-distance.md#verification), dont 100 commandes depuis le réseau mobile. Première commande après une pause relevée à part : c'est l'usage réel d'une famille.
+
+## Stack
+
+| Nom | Version (proxy.golang.org, 22/12/2026) | Où |
+| --- | --- | --- |
+| `github.com/aws/aws-lambda-go` | v1.55.1 | `composants/cloud` |
+| `github.com/aws/aws-sdk-go-v2/service/iotdataplane` | v1.44.2 | `composants/cloud` |
+| `github.com/aws/aws-sdk-go-v2/config` | v1.34.2 | `composants/cloud` |
+| `github.com/eclipse/paho.mqtt.golang` | v1.5.2 | hub (déjà présent) et cloud |
+
+Go 1.27 comme le hub. Dependabot, `govulncheck` et Sonar s'étendent à `composants/cloud`.
+
+## Vérification de conception
+
+- Graphify : `validerDemande` et `journalPret` ne sont appelés que par `commander` et `commanderGroupe` ; `Diffuser` seulement par `commanderGroupe`. L'extraction d'AD-4 reste donc dans `api`.
+- Archify, à modifier après validation : modules `commandes` et `distant`, plus l'acteur externe AWS IoT Core dans `architecture-hub`. Liens : `api` et `distant` vers `commandes` ; `commandes` vers `pilotage`, `journal` et `modele` ; `distant` vers `secrets` et `alertes`. Le lien de commande `api` vers `pilotage` est remplacé ; la lecture d'état le garde.
+- `architecture-globale` : seul le détail du canal change. `erd-modele` : une valeur de mesure et une d'alerte.
+- Contrôle d'écart non lancé : aucun code n'est modifié.
+
+## Spine impact and deferred
+
+Mis à jour au build, pas dans cette PR : `docs/hub/api.md`, `docs/hub/modele-donnees.md`, `docs/exploitation/deploiement.md`, `openapi.yaml` (nouvelles valeurs de mesure et d'alerte), `AGENTS.md`, l'index des ADR, `tickets.toml` de l'initiative si besoin, les diagrammes et le wiki.
+
+Points partagés avec les autres stories en conception :
+
+- Le paquet `commandes` (AD-4) servira aux scénarios d'E03 et aux volets d'E02. La première story qui en a besoin le crée ; les autres le réutilisent.
+- La story 1.7 (PR 52) touche la confirmation deCONZ. La 5.1 se construit après sa fusion.
+
+Suite de l'epic, à concevoir le moment venu : Google (2), état et groupes à distance (3), appairage et HTTPS local (4), révocation (5), historique (6).
+
+Laissé à `bmad-build` : noms des fichiers et des types, découpage des commits, format exact des logs.
+
+## Assumptions
+
+- Délai total sous 1 s au p95, démarrage à froid compris ; à mesurer.
+- `SendDirectMessage` fonctionne à Paris : AWS l'annonce dans toutes les régions d'IoT Core et y publie un prix, mais l'outil de disponibilité régionale ne le connaît pas. À vérifier au premier déploiement.
+- Le client Paho reçoit un message direct sans abonnement, par son gestionnaire par défaut ; à prouver par un test au début du build.
+- 1 000 commandes par mois.
+
+## Open questions
+
+Pour VinZ & Caro, avec la validation. La proposition s'applique sans autre avis :
+
+| Question | Proposition |
+| --- | --- |
+| Avez-vous déjà un compte AWS à utiliser, avec d'autres projets dedans ? | Oui, région Paris ; le budget ne suit que NestorIA |
+| Google dès la story 1, ou en story 2 ? | Story 2 : la 1 prouve d'abord la liaison et le délai |
+| Quoi commander à distance pour commencer ? | Les lumières seulement ; les volets par une story, après E02 |
+| Approuver chaque déploiement AWS à la main ? | Oui, un clic dans GitHub |
+| Les noms d'équipements et de pièces peuvent-ils passer par AWS ? | Aucun en story 1 ; à trancher avant la story 3 |
