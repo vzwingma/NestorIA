@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/commandes"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
@@ -350,48 +351,51 @@ func (s *Serveur) commander(w http.ResponseWriter, r *http.Request, rev *jeton.R
 		Heure: recu, Type: "commande", Auteur: &journal.Auteur{Sujet: rev.Subject, Role: rev.Role},
 		Origine: origine(r, rev), Nature: journal.NatureHumain, Action: "commande", EquipementID: id,
 	}
-	refuser := s.refus(w, &entree)
-
 	e, ok := s.trouver(id)
 	if !ok {
-		refuser(http.StatusNotFound, "introuvable", "Équipement inconnu.")
+		repondreRefus(w, s.commandes().Refuser(&entree, commandes.Introuvable, "Équipement inconnu."))
 		return
 	}
-	d, v, ok := validerDemande(w, r, &entree, refuser, e.Commandable, "L'équipement n'a pas cette capacité commandable.")
-	if !ok || !s.journalPret(w, "equipement", e.ID, d.Capacite) {
+	d, v, ok := s.validerDemande(w, r, &entree, e.Commandable, "L'équipement n'a pas cette capacité commandable.")
+	if !ok {
 		return
 	}
-	etat, err := s.Pilote.Commander(r.Context(), e.ID, d.Capacite, v)
-	switch {
-	case errors.Is(err, modele.ErrInjoignable):
-		refuser(http.StatusServiceUnavailable, "injoignable", "L'équipement est injoignable.")
-		return
-	case errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded):
-		// Le client est parti : ce n'est pas l'équipement qui est en cause.
-		refuser(http.StatusServiceUnavailable, "annulee", "Requête annulée par le client avant l'accusé.")
-		return
-	case errors.Is(err, modele.ErrRemplacee):
-		refuser(http.StatusConflict, "remplacee", "Une commande plus récente a remplacé celle-ci.")
-		return
-	case errors.Is(err, modele.ErrSansAccuse):
-		refuser(http.StatusGatewayTimeout, "sans_accuse", "L'équipement n'a pas confirmé la commande.")
-		return
-	case err != nil:
-		refuser(http.StatusServiceUnavailable, "injoignable", "Commande impossible.")
-		s.Log.Error("commande en échec", "equipement", e.ID, "erreur", err)
+	etat, _, delai, refus := s.commandes().Executer(r.Context(), &entree, e, d.Capacite, v, recu)
+	if refus != nil {
+		repondreRefus(w, refus)
 		return
 	}
-	delai := millisecondes(time.Since(recu))
-	entree.Resultat, entree.DelaiMs = journal.ResultatSucces, &delai
-	s.journaliser(entree)
 	vue := s.vue(e)
 	vue.Etat = etat
 	ecrireJSON(w, http.StatusOK, map[string]any{"equipement": vue, "delaiMs": delai})
 }
 
-func millisecondes(d time.Duration) float64 { return float64(d.Microseconds()) / 1000 }
+// commandes est le chemin de commande commun aux deux canaux (E05 AD-4).
+func (s *Serveur) commandes() *commandes.Service {
+	return &commandes.Service{Pilote: s.Pilote, Journal: s.Journal, Log: s.Log}
+}
 
-// refus répond à une commande refusée ou en échec et la journalise.
+// statuts HTTP des motifs de commande.
+var statuts = map[string]int{
+	commandes.Introuvable:         http.StatusNotFound,
+	commandes.RequeteInvalide:     http.StatusBadRequest,
+	"corps_trop_grand":            http.StatusRequestEntityTooLarge,
+	commandes.CapaciteAbsente:     http.StatusUnprocessableEntity,
+	commandes.ValeurInvalide:      http.StatusUnprocessableEntity,
+	commandes.Injoignable:         http.StatusServiceUnavailable,
+	commandes.Annulee:             http.StatusServiceUnavailable,
+	commandes.JournalIndisponible: http.StatusServiceUnavailable,
+	commandes.Remplacee:           http.StatusConflict,
+	commandes.SansAccuse:          http.StatusGatewayTimeout,
+	commandes.ErreurInterne:       http.StatusInternalServerError,
+}
+
+func repondreRefus(w http.ResponseWriter, r *commandes.Refus) {
+	probleme(w, statuts[r.Motif], r.Motif, r.Detail)
+}
+
+// refus répond à une action refusée ou en échec et la journalise (mode, Été,
+// maillage ; les commandes d'équipement passent par « commandes »).
 func (s *Serveur) refus(w http.ResponseWriter, entree *journal.Entree) func(int, string, string) {
 	return func(statut int, motif, detail string) {
 		entree.Resultat, entree.Motif = journal.ResultatRefus, motif
@@ -405,44 +409,24 @@ func (s *Serveur) refus(w http.ResponseWriter, entree *journal.Entree) func(int,
 
 // validerDemande lit et contrôle le corps d'une commande, d'équipement comme de
 // groupe ; ok est faux quand le refus est déjà répondu.
-func validerDemande(w http.ResponseWriter, r *http.Request, entree *journal.Entree, refuser func(int, string, string),
+func (s *Serveur) validerDemande(w http.ResponseWriter, r *http.Request, entree *journal.Entree,
 	commandable func(modele.Capacite) bool, refusCapacite string) (d demandeCommande, v any, ok bool) {
 	d, err := lireDemande(w, r)
 	var tropGrand *http.MaxBytesError
-	if errors.As(err, &tropGrand) {
-		refuser(http.StatusRequestEntityTooLarge, "corps_trop_grand", "Corps de "+strconv.Itoa(corpsMax)+" octets au plus.")
+	var refus *commandes.Refus
+	switch {
+	case errors.As(err, &tropGrand):
+		refus = s.commandes().Refuser(entree, "corps_trop_grand", "Corps de "+strconv.Itoa(corpsMax)+" octets au plus.")
+	case err != nil:
+		refus = s.commandes().Refuser(entree, commandes.RequeteInvalide, "Corps attendu : {\"capacite\": ..., \"valeur\": ...}.")
+	default:
+		v, refus = s.commandes().Controler(entree, d.Capacite, d.Valeur, commandable, refusCapacite)
+	}
+	if refus != nil {
+		repondreRefus(w, refus)
 		return d, nil, false
 	}
-	if err != nil {
-		refuser(http.StatusBadRequest, "requete_invalide", "Corps attendu : {\"capacite\": ..., \"valeur\": ...}.")
-		return d, nil, false
-	}
-	entree.Capacite, entree.Valeur = string(d.Capacite), d.Valeur
-	if !d.Capacite.Connue() {
-		refuser(http.StatusBadRequest, "requete_invalide", "Capacité inconnue.")
-		return d, nil, false
-	}
-	if !commandable(d.Capacite) {
-		refuser(http.StatusUnprocessableEntity, "capacite_absente", refusCapacite)
-		return d, nil, false
-	}
-	if v, err = modele.NormaliserValeur(d.Capacite, d.Valeur); err != nil {
-		refuser(http.StatusUnprocessableEntity, "valeur_invalide", err.Error())
-		return d, nil, false
-	}
-	entree.Valeur = v
 	return d, v, true
-}
-
-// journalPret : rien n'est envoyé si la commande ne peut pas être journalisée
-// (AD-14).
-func (s *Serveur) journalPret(w http.ResponseWriter, cible, id string, c modele.Capacite) bool {
-	if err := s.Journal.Pret(); err != nil {
-		s.Log.Error("journal indisponible : commande refusée", cible, id, "capacite", c, "erreur", err)
-		probleme(w, http.StatusServiceUnavailable, "journal_indisponible", "Le journal ne peut pas être écrit ; commande non envoyée.")
-		return false
-	}
-	return true
 }
 
 func (s *Serveur) lireConfiguration(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
