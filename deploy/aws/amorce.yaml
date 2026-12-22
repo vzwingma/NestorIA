@@ -100,6 +100,11 @@ Resources:
 
   Deploiement:
     Type: AWS::IAM::Role
+    # cfn-lint ne connaît pas encore apigateway:TagResource (W3037).
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks: [W3037]
     Properties:
       RoleName: nestor-ia-deploiement
       MaxSessionDuration: 3600
@@ -167,6 +172,8 @@ Resources:
                   - iam:TagRole
                   - iam:UntagRole
                   - iam:UpdateAssumeRolePolicy
+                  - iam:UpdateRole
+                  - iam:UpdateRoleDescription
                 Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/nestor-ia-api-*
               - Sid: ConfierLeRoleALaFonction
                 Effect: Allow
@@ -184,7 +191,10 @@ Resources:
                   - iot:ListPolicyVersions
                   - iot:DeletePolicyVersion
                   - iot:DeletePolicy
+                  - iot:SetDefaultPolicyVersion
                   - iot:TagResource
+                  - iot:UntagResource
+                  - iot:ListTagsForResource
                 Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:policy/nestor-ia-*
               # Les certificats n'ont pas de nom choisi : la région les borne.
               - Sid: CertificatDuHub
@@ -217,6 +227,9 @@ Resources:
                   - apigateway:PUT
                   - apigateway:PATCH
                   - apigateway:DELETE
+                  # Exigés pour créer le « stage » de l'API avec ses étiquettes.
+                  - apigateway:TagResource
+                  - apigateway:UntagResource
                 Resource: !Sub arn:aws:apigateway:${AWS::Region}::/*
               - Sid: CreerLesComptes
                 Effect: Allow
@@ -230,9 +243,11 @@ Resources:
                 Action:
                   - cognito-idp:DescribeUserPool
                   - cognito-idp:UpdateUserPool
+                  - cognito-idp:DeleteUserPool
                   - cognito-idp:SetUserPoolMfaConfig
                   - cognito-idp:GetUserPoolMfaConfig
                   - cognito-idp:CreateUserPoolDomain
+                  - cognito-idp:UpdateUserPoolDomain
                   - cognito-idp:DeleteUserPoolDomain
                   - cognito-idp:CreateResourceServer
                   - cognito-idp:DescribeResourceServer
@@ -247,6 +262,7 @@ Resources:
                   - cognito-idp:UpdateGroup
                   - cognito-idp:DeleteGroup
                   - cognito-idp:TagResource
+                  - cognito-idp:UntagResource
                   - cognito-idp:ListTagsForResource
                 Resource: !Sub arn:aws:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*
               - Sid: Budget
