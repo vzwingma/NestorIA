@@ -43,6 +43,8 @@ type Mesure struct {
 	Depuis     *time.Time `json:"depuis,omitempty"`
 	MisAJour   *time.Time `json:"misAJour,omitempty"`
 	Pi         *MesuresPi `json:"pi,omitempty"`
+	// SauvegardeLe : « nas » seule, dernière sauvegarde réussie.
+	SauvegardeLe *time.Time `json:"sauvegardeLe,omitempty"`
 }
 
 // MesuresPi : dernier relevé du Raspberry Pi ; une mesure illisible est

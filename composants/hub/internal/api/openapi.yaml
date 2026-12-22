@@ -960,6 +960,7 @@ components:
         versionApi: { type: string, description: "freebox seule : version d'API annoncée" }
         depuis: { type: string, format: date-time }
         misAJour: { type: string, format: date-time }
+        sauvegardeLe: { type: string, format: date-time, description: "nas seule : dernière sauvegarde réussie" }
         pi:
           type: object
           description: "raspberry_pi seule : dernier relevé ; une mesure illisible est absente"
@@ -977,7 +978,7 @@ components:
       additionalProperties: false
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
-        type: { type: string, enum: [internet_coupe, freebox_muette, freebox_non_autorisee, horloge_non_synchronisee, equipement_muet, equipement_injoignable, pile_faible, lien_faible, passerelle_muette, pi_memoire, pi_processeur, pi_temperature, pi_disque, nas_injoignable, acces_distant_coupe, tydom_non_autorisee] }
+        type: { type: string, enum: [internet_coupe, freebox_muette, freebox_non_autorisee, horloge_non_synchronisee, equipement_muet, equipement_injoignable, pile_faible, lien_faible, passerelle_muette, pi_memoire, pi_processeur, pi_temperature, pi_disque, nas_injoignable, acces_distant_coupe, sauvegarde_en_echec, tydom_non_autorisee] }
         cible:
           type: object
           description: Objet concerné ; absent si l'alerte concerne le hub

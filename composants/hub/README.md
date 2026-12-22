@@ -20,8 +20,8 @@ Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API lo
 
 | Chemin | Rôle |
 |---|---|
-| `cmd/nestor-ia-hub` | Binaire du hub : `serve`, `config verifier`, `cle generer`, `jeton emettre`, `chiffrement generer`, `freebox autoriser`, `freebox appareils`, `tydom autoriser`, `distant preparer`, `id`, `version` |
-| `cmd/nestor-ia-sim` | Simulateur Zigbee2MQTT des équipements dont l'adresse commence par `sim_` ; `nestor-ia-sim deconz` : faux deCONZ ; `nestor-ia-sim freebox` : fausse Freebox ; `nestor-ia-sim tydom` : fausse box Tydom |
+| `cmd/nestor-ia-hub` | Binaire du hub : `serve`, `config verifier`, `cle generer`, `jeton emettre`, `chiffrement generer`, `freebox autoriser`, `freebox appareils`, `tydom autoriser`, `distant preparer`, `sauvegarde tester`, `sauvegarde restaurer`, `id`, `version` |
+| `cmd/nestor-ia-sim` | Simulateur Zigbee2MQTT des équipements dont l'adresse commence par `sim_` ; `nestor-ia-sim deconz` : faux deCONZ ; `nestor-ia-sim freebox` : fausse Freebox ; `nestor-ia-sim tydom` : fausse box Tydom ; `nestor-ia-sim nas` : faux NAS (WebDAV en HTTPS) |
 | `cmd/nestor-ia-tydom-tls` | Relais de chiffrement vers la box Tydom, lancé par le hub : seul programme à accepter sa clé de 512 bits, sans aucun secret (ADR-0007) |
 | `Dockerfile` | Images `hub` (production, publiée : `config/` en `/config`), `hub-tests` (la même plus `tests/config/` en `/config-tests`, pour la pile e2e, jamais publiée) et `sim` (distroless, non root, multi-architecture) ; contexte = racine du dépôt |
 | `internal/modele` | Capacités communes, types d'équipement, UUID |
@@ -32,6 +32,7 @@ Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API lo
 | `internal/deconz/faux` | Faux deCONZ (REST + WebSocket, données fixes, journal des requêtes, canal de contrôle) pour les tests |
 | `internal/tydom` | Adaptateur de la box Tydom, isolé (E02 AD-1) : relais, authentification Digest, messages dans le WebSocket, mouvement, position mémorisée, accès chiffré ; `faux` pour les tests |
 | `internal/freebox` | Client de l'API Freebox v16 (lecture seule, HTTPS vérifié contre les autorités de Free, jeton chiffré) ; `faux` pour les tests |
+| `internal/sauvegarde` | Archive chiffrée envoyée au NAS par WebDAV, rotation, restauration et alerte à 48 h ; `faux` pour les tests |
 | `internal/machine` | Santé du Raspberry Pi (mémoire, processeur, température, disque) lue sans privilège, et ses alertes |
 | `internal/supervision` | Santé des équipements : alertes, carte par pièce, maillage, équipements connectés (indépendant de la passerelle) |
 | `internal/commandes` | Chemin unique d'une commande (contrôle, journal, envoi, motif), appelé par `api` et `distant` (E05 AD-4) |

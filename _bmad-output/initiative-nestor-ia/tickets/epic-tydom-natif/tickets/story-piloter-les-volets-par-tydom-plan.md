@@ -64,7 +64,7 @@ context:
 - Demander la position où le volet est déjà la mémorise, comme une cible atteinte (AD-7).
 - La mesure `tydom` passe à `injoignable` après 5 min, comme `deconz` ; les volets le sont dès la coupure.
 - Les volets ne sont pas sur la carte Zigbee, mais comptent dans `equipements_connectes`.
-- `tydom.acces` : la sauvegarde (story 1.4, lot 3) n'existe pas encore ; elle devra l'inclure (AD-10).
+- `tydom.acces` est dans l'archive de sauvegarde sur le NAS (story 1.4, lot 3, fusionnée pendant ce build ; AD-10).
 - `golang.org/x/term` v0.49.0 ajouté pour la saisie masquée.
 
 Non prouvé avant la recette : authentification et messages de la vraie box depuis le hub, télécommande, bridge et hub connectés ensemble une journée, durée de course.
@@ -74,7 +74,6 @@ Non prouvé avant la recette : authentification et messages de la vraie box depu
 - Graphify (`graphify update .`) : `internal/tydom` n'est importé que par `cmd/nestor-ia-hub`, `cmd/nestor-ia-sim` et `internal/integration/tydom_test.go` (vérifié aussi par `TestIsolation`). `commandes.Executer` est appelé par `api` et `distant` ; ce dernier refuse les volets par son périmètre, sans changement.
 - Archify, comparé à `3e4f9da` : 0 erreur ; 12 arêtes non déclarées avant et après, les mêmes. Un seul module non cartographié de plus, `internal/tydom/faux`, comme les autres faux.
 - Diagrammes mis à jour selon le delta validé avec la conception : module `tydom`, programme `nestor-ia-tydom-tls`, box, liens ; valeurs des volets dans l'ERD.
-- Mise en page automatique du diagramme `architecture-hub` : Archify refuse le rendu HTML (3 traits qui croisent une boîte). C'était déjà le cas sur `main` (4). Le fichier reste valable pour le contrôle ; la mise en page est à reprendre avant de republier le HTML.
 
 ## Verification
 

@@ -46,6 +46,13 @@ services:
       # l'accès s'enregistre ensuite avec « nestor-ia-hub tydom autoriser ».
       # Vide : volets injoignables et alerte tydom_non_autorisee.
       NESTOR_IA_TYDOM_HOTE: ${NESTOR_IA_TYDOM_HOTE:-}
+      # Sauvegarde quotidienne sur le NAS (WebDAV en HTTPS) : dossier, compte
+      # réservé au hub et, si le certificat est auto-signé, son empreinte
+      # SHA-256. Variables de la pile dans Portainer, jamais dans le dépôt.
+      NESTOR_IA_SAUVEGARDE_URL: ${NESTOR_IA_SAUVEGARDE_URL:-}
+      NESTOR_IA_SAUVEGARDE_UTILISATEUR: ${NESTOR_IA_SAUVEGARDE_UTILISATEUR:-}
+      NESTOR_IA_SAUVEGARDE_MOT_DE_PASSE: ${NESTOR_IA_SAUVEGARDE_MOT_DE_PASSE:-}
+      NESTOR_IA_SAUVEGARDE_EMPREINTE: ${NESTOR_IA_SAUVEGARDE_EMPREINTE:-}
       # Accès distant par AWS (E05) : adresse IoT Core du compte
       # (« ssl://….iot.eu-west-3.amazonaws.com:8883 ») et certificat du hub en
       # base64 (il n'est pas secret). Adresse vide : accès distant coupé.

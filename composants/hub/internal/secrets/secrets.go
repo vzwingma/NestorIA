@@ -52,26 +52,22 @@ func (c Cle) aead() (cipher.AEAD, error) {
 	return cipher.NewGCM(bloc)
 }
 
-// Ecrire chiffre clair et l'écrit dans chemin (0600), de façon atomique.
-func (c Cle) Ecrire(chemin string, clair []byte) error {
-	g, err := c.aead()
-	if err != nil {
-		return err
-	}
-	nonce := make([]byte, g.NonceSize())
-	if _, err := rand.Read(nonce); err != nil {
-		return err
-	}
-	return EcrireAtomique(chemin, g.Seal(nonce, nonce, clair, nil))
-}
-
-// Dechiffrer lit et déchiffre chemin.
-func (c Cle) Dechiffrer(chemin string) ([]byte, error) {
+// Chiffrer renvoie clair chiffré : nonce puis message authentifié.
+func (c Cle) Chiffrer(clair []byte) ([]byte, error) {
 	g, err := c.aead()
 	if err != nil {
 		return nil, err
 	}
-	data, err := os.ReadFile(chemin)
+	nonce := make([]byte, g.NonceSize())
+	if _, err := rand.Read(nonce); err != nil {
+		return nil, err
+	}
+	return g.Seal(nonce, nonce, clair, nil), nil
+}
+
+// Ouvrir déchiffre ce que Chiffrer a produit.
+func (c Cle) Ouvrir(data []byte) ([]byte, error) {
+	g, err := c.aead()
 	if err != nil {
 		return nil, err
 	}
@@ -83,6 +79,27 @@ func (c Cle) Dechiffrer(chemin string) ([]byte, error) {
 		return nil, errors.New("fichier chiffré illisible avec cette clé")
 	}
 	return clair, nil
+}
+
+// Ecrire chiffre clair et l'écrit dans chemin (0600), de façon atomique.
+func (c Cle) Ecrire(chemin string, clair []byte) error {
+	data, err := c.Chiffrer(clair)
+	if err != nil {
+		return err
+	}
+	return EcrireAtomique(chemin, data)
+}
+
+// Dechiffrer lit et déchiffre chemin.
+func (c Cle) Dechiffrer(chemin string) ([]byte, error) {
+	if _, err := c.aead(); err != nil {
+		return nil, err
+	}
+	data, err := os.ReadFile(chemin)
+	if err != nil {
+		return nil, err
+	}
+	return c.Ouvrir(data)
 }
 
 // EcrireAtomique écrit data dans un fichier temporaire (0600) du même dossier,

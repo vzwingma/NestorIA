@@ -192,7 +192,7 @@ La mesure `freebox` est toujours suivie, sans déclaration.
 | Mesure `tydom` | `normale`, `injoignable` (box muette depuis 5 min, ou accès refusé) ; absente si aucun équipement `tydom` |
 | Mesure `raspberry_pi` | `normale`, `degradee` (une alerte `pi_*` ouverte) ; détail dans `pi` |
 | Mesure `acces_distant` | `normale` (liaison AWS ouverte), `injoignable` (fermée) ; absente sans `NESTOR_IA_DISTANT_URL` |
-| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee`, `equipement_muet`, `equipement_injoignable`, `pile_faible`, `lien_faible`, `passerelle_muette`, `nas_injoignable`, `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque`, `acces_distant_coupe` (liaison AWS fermée 5 min, sauf si `internet_coupe`), `tydom_non_autorisee` (accès à la box absent, illisible ou refusé, ou certificat changé ; ouverte aussitôt, remplace `passerelle_muette`) |
+| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee`, `equipement_muet`, `equipement_injoignable`, `pile_faible`, `lien_faible`, `passerelle_muette`, `nas_injoignable`, `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque`, `acces_distant_coupe` (liaison AWS fermée 5 min, sauf si `internet_coupe`), `sauvegarde_en_echec` (sans cible : aucune réussite depuis 48 h), `tydom_non_autorisee` (accès à la box absent, illisible ou refusé, ou certificat changé ; ouverte aussitôt, remplace `passerelle_muette`) |
 | Alerte `etat` | `ouverte`, `resolue` ; une seule alerte ouverte par type et cible, 200 résolues gardées |
 
 Relevé toutes les 10 s (AD-24 ; 1 s dans la pile de tests, par `NESTOR_IA_FREEBOX_PERIODE`). Les adresses des téléphones viennent de `NESTOR_IA_TELEPHONES` seulement : jamais dans un fichier, l'API, le journal ou les logs.
@@ -231,7 +231,7 @@ Fichier obligatoire. Tous les champs sont requis, aucun autre n'est admis.
 | `zigbee.lumiereHorsReseauHeures` | 1 à 8760 | lumière ou prise non murale hors réseau |
 | `raspberryPi.memoirePct`, `processeurPct`, `disquePct` | 1 à 99 | seuil du Pi : atteint sur 5 relevés d'une minute, résolu après 5 relevés à 5 points dessous |
 | `raspberryPi.temperatureC` | 40 à 85 | même règle, à 5 °C dessous |
-| `sauvegarde.heureUtc` | `"HH:MM"` | lot 3 de la story 1.4 |
+| `sauvegarde.heureUtc` | `"HH:MM"` | heure UTC de la sauvegarde quotidienne sur le NAS |
 
 Santé vérifiée toutes les 10 min (deCONZ lui-même chaque minute, `passerelle_muette` après 5 min, sans autre alerte pendant ce temps). Un capteur injoignable est signalé après deux contrôles de suite ; une lumière murale hors réseau n'ouvre aucune alerte. Un volet injoignable suit la règle des capteurs ; box muette ou non autorisée, aucune alerte par volet. Le maillage est relevé au démarrage, à 3 h UTC et à la demande.
 
@@ -247,6 +247,17 @@ Relevé chaque minute, sans privilège. Une mesure illisible est absente et ne c
 | `temperatureC` | `/sys/class/thermal/thermal_zone0/temp` | |
 | `disquePct` | volume `/donnees` | comme `df` |
 
+## Sauvegarde sur le NAS
+
+Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée, puis toutes les heures après un échec), le hub envoie une archive `tar.gz` chiffrée (AES-256-GCM) : `config/*.yaml`, `etats.json`, `journal.jsonl`, `freebox.jeton`, `tydom.acces`. Elle est déposée sous `nestor-ia-en-cours.tmp`, relue, comparée puis renommée.
+
+| Fichier sur le NAS | Conservation |
+| --- | --- |
+| `nestor-ia-<jour>.sauvegarde` (`lundi` à `dimanche`) | une semaine |
+| `nestor-ia-mois-<01 à 12>.sauvegarde` (première réussite du mois) | un an |
+
+`sauvegarde restaurer` écrit dans le volume les fichiers de l'archive la plus récente, jamais les YAML : la configuration en service reste celle de l'image, les écarts sont signalés.
+
 ## Fichiers du volume de données
 
 | Fichier | Contenu |
@@ -255,7 +266,7 @@ Relevé chaque minute, sans privilège. Une mesure illisible est absente et ne c
 | `freebox.jeton` | Jeton de la Freebox, chiffré (AES-256-GCM) avec `NESTOR_IA_CHIFFREMENT_CLE` |
 | `tydom.acces` | Identifiant, mot de passe et empreinte du certificat de la box Tydom, chiffrés avec la même clé ; créé par `tydom autoriser` |
 | `distant.cle` | Clé privée de la liaison AWS (P-256), créée par `distant preparer`, chiffrée avec la même clé ; non sauvegardée |
-| `etats.json` | Présence, mesures, alertes, phase, mode et Été (à chaque changement) et états des équipements (au plus une fois par minute et à l'arrêt) ; illisible, il est renommé `etats.json.illisible` |
+| `etats.json` | Présence, mesures, alertes, phase, mode, Été et dernière sauvegarde (à chaque changement) et états des équipements (au plus une fois par minute et à l'arrêt) ; illisible, il est renommé `etats.json.illisible` |
 
 Au redémarrage, un équipement reprend son dernier état (niveau mémorisé compris) sans qu'aucune commande soit envoyée.
 
