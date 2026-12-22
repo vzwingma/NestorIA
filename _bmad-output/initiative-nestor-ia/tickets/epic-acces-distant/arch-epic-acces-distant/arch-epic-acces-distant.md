@@ -230,6 +230,7 @@ B est le meilleur repli si l'attente de la réponse (AD-2) déçoit. Détail : [
 - **Prevents:** une commande retenue par un réseau lent, exécutée après que l'écran a affiché une erreur.
 - **Rule:** L'API distante fixe `expireLe` à l'émission plus 4 s. Le hub refuse une commande dont l'échéance est passée, ou plus lointaine que 30 s.
 - **Rule:** 4 s d'échéance et 2 s d'accusé de l'équipement tiennent dans les 7 s d'attente d'AD-2. Les trois valeurs changent ensemble.
+- **Limite:** ces délais sont réglés pour les lumières. La box Tydom peut mettre 5 s à répondre (E02 AD-5) : ils seront revus avant d'ouvrir les volets à distance.
 - **Limite:** si l'horloge du Pi avance de plus de 4 s, ou retarde de plus de 26 s, les commandes distantes sont refusées. L'alerte `horloge_non_synchronisee` existe déjà. Les commandes locales ne sont pas touchées.
 
 ### AD-4 — Un seul chemin de commande dans le hub
@@ -237,6 +238,7 @@ B est le meilleur repli si l'attente de la réponse (AD-2) déçoit. Détail : [
 - **Prevents:** deux copies des contrôles, dont une oublie le journal.
 - **Rule:** Un paquet `commandes` porte le contrôle de la demande, le contrôle du journal, l'envoi à `pilotage`, l'écriture au journal et le choix du motif. `api` et `distant` l'appellent ; aucun des deux n'appelle `pilotage` pour commander.
 - **Rule:** `commandes` ignore HTTP et MQTT. `api` garde la traduction des motifs en statuts. Les réponses et le journal de l'API locale ne changent pas : les tests existants passent sans être modifiés.
+- **Rule:** `commandes` rend un résultat « confirmée » ou « acceptée ». Une lumière est toujours confirmée. « Acceptée » servira aux volets, qui répondent 202 avant la fin du mouvement (E02 AD-5, proposé dans la PR 64).
 - **Rule:** Les commandes de groupe passent aussi dans ce paquet, pour ne pas laisser deux chemins. Elles restent refusées à distance jusqu'à la story 3.
 - **Rule:** Une commande distante reçue va jusqu'au bout, même si la liaison tombe. À l'arrêt du hub, la liaison se ferme après la dernière commande et avant les passerelles (E01 AD-11).
 
@@ -266,6 +268,7 @@ B est le meilleur repli si l'attente de la réponse (AD-2) déçoit. Détail : [
 - **Prevents:** une clé copiée dans GitHub, dans un courriel ou sur un PC.
 - **Rule:** `nestor-ia-hub distant preparer` crée une clé P-256, l'écrit chiffrée dans `/donnees/distant.cle` et affiche une demande de certificat, qui n'est pas secrète. AWS signe cette demande.
 - **Rule:** Le hub se connecte sur le port 8883 et vérifie AWS avec l'autorité racine Amazon embarquée dans le binaire, comme pour la Freebox (E01 AD-29).
+- **Rule:** Le client TLS de la liaison refuse lui-même tout certificat dont la clé RSA fait moins de 1024 bits, avec un test. Go ne le fera plus : la box Tydom oblige à lever cette limite pour tout le programme (E02 AD-2 et ADR-0007, proposés dans la PR 64).
 - **Rule:** Le certificat permet seulement de se connecter sous le nom du hub, de recevoir `commandes` et de publier dans `reponses/`. La fonction peut seulement écrire au hub et lire `reponses/`.
 - **Rule:** Clé perdue ou carte SD volée : le certificat est révoqué dans AWS et l'étape est refaite. La clé suit la règle de sauvegarde de la clé des jetons (E01 AD-38, proposé) : elle n'est pas sauvegardée.
 
