@@ -49,7 +49,7 @@ sources:
 - [Story 6 : fiabiliser le pilotage local](#story-6--fiabiliser-le-pilotage-local) : arrêt, broker, journal, jetons, API, AD-11 à AD-17
 - [Story 2 : piloter des groupes](#story-2--piloter-des-groupes) : modèle, API, journal, AD-18 à AD-22
 - [Story 3 : présence, Freebox et alertes](#story-3--présence-freebox-et-alertes) : relevé, modèle, API, déploiement, AD-23 à AD-31
-- [Story 4 : supervision, cartes Zigbee, Raspberry Pi et NAS](#story-4--supervision-cartes-zigbee-raspberry-pi-et-nas) : règles d'alerte, API, sauvegarde, AD-32 à AD-41 (à valider)
+- [Story 4 : supervision, cartes Zigbee, Raspberry Pi et NAS](#story-4--supervision-cartes-zigbee-raspberry-pi-et-nas) : règles d'alerte, API, sauvegarde, AD-32 à AD-42 (à valider)
 - [Stack](#stack) : dépendance WebSocket
 - [Spine impact and deferred](#spine-impact-and-deferred) : ce qui reste aux autres stories
 - [Assumptions](#assumptions)
@@ -1057,6 +1057,30 @@ flowchart TD
 - **Prevents:** des seuils cachés dans le code ou dispersés dans Portainer.
 - **Rule:** Tous les seuils de supervision et l'heure de sauvegarde viennent de `config/supervision.yaml`. Aucune variable d'environnement ne les remplace.
 - **Why:** demande de VinZ & Caro, 22/12/2026. Comme pour les équipements, changer un seuil passe par une PR et une nouvelle image.
+
+#### AD-42 — Deux synoptiques, alimentés par les mêmes données
+- **Binds:** E01-REQ-41, 49, 50, stories des epics E02, E04, E05, E06, E09
+- **Prevents:** un composant de NestorIA en service mais absent de la supervision, ou un écran qui invente ses propres états.
+- **Rule:** Le hub publie de quoi dessiner deux vues ; l'application les affiche (E06).
+
+| Synoptique | Contenu | Source |
+| --- | --- | --- |
+| Maison | Lumières, prises, capteurs (Zigbee), volets et thermostats (Tydom), par pièce, et le Player pour la TV (AD-30) | `equipements`, `pieces`, mesure `player` |
+| Technique | Composants de NestorIA, NAS et Freebox | `mesures-techniques`, `supervision/zigbee`, `alertes` |
+
+- **Rule:** Un epic qui met en service un composant technique livre dans la même story sa mesure et son alerte, à la forme d'AD-39.
+
+| Composant | Mesure | Livrée par |
+| --- | --- | --- |
+| Freebox, Player | `freebox`, `player` | Story 1.3, faite |
+| Raspberry Pi, deCONZ, NAS | `raspberry_pi`, `deconz`, `nas` | Cette story |
+| Box Tydom | `tydom` | Story 2.1, proposée |
+| Liaison avec AWS | `acces_distant` | Story 5.1, proposée |
+| Mosquitto et Zigbee2MQTT | à définir | E04, à leur arrivée sur le Pi |
+| Services AWS au-delà de la liaison | à définir | E05 |
+| Agent IA | à définir | E09 |
+
+- **Why:** demande de VinZ & Caro, 22/12/2026.
 
 ### Recette sur le Pi
 
