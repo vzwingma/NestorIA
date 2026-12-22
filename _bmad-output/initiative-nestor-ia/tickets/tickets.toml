@@ -25,7 +25,7 @@ title = "Scénarios, mode et présence"
 description = "Les phases de la journée, le mode du domicile et la présence reproduisent les scripts dzVents, avec tests."
 covers = ["E03", "CAP-3", "CAP-4"]
 okrs = ["OKR-1", "OKR-2"]
-after = [{ epic = 1, needs = "la présence Freebox et les groupes natifs" }]
+after = [{ epic = 1, needs = "la présence Freebox et les groupes natifs" }, { epic = 2, needs = "volets et chauffage par Tydom" }]
 
 [[epic]]
 id = 4

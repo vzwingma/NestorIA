@@ -23,6 +23,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/freebox"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/horloge"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/phases"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/pilotage"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/presence"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/secrets"
@@ -143,9 +144,24 @@ func enregistrerEtats(depot *etats.Depot, equipements []modele.Equipement, pilot
 	})
 }
 
-// demarrerSurveillance lance la Freebox, la présence, l'horloge et
+// lirePosition : position privée, lue dans l'environnement seul (E03 AD-4) ;
+// ni les logs ni l'erreur ne la citent.
+func lirePosition(log *slog.Logger) (phases.Position, error) {
+	s := os.Getenv("NESTOR_IA_POSITION")
+	if s == "" {
+		log.Warn("NESTOR_IA_POSITION absente : centre de la France, l'heure de la Soirée peut se décaler d'une demi-heure environ")
+		return phases.PositionDefaut, nil
+	}
+	p, err := phases.LirePosition(s)
+	if err != nil {
+		return p, fmt.Errorf("NESTOR_IA_POSITION : %w", err)
+	}
+	return p, nil
+}
+
+// demarrerSurveillance lance la Freebox, la présence, l'horloge, les phases et
 // l'enregistrement des états ; arreter les attend et écrit les derniers états.
-func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, fbx reglagesFreebox, depot *etats.Depot, pilote *pilotage.Multi, log *slog.Logger) (*presence.Moniteur, *supervision.Superviseur, *alertes.Registre, func()) {
+func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, fbx reglagesFreebox, depot *etats.Depot, pilote *pilotage.Multi, log *slog.Logger) (*presence.Moniteur, *supervision.Superviseur, *phases.Moteur, *alertes.Registre, func()) {
 	var conservees []alertes.Alerte
 	depot.Lire(func(c *etats.Contenu) { conservees = slices.Clone(c.Alertes) })
 	registre := alertes.Nouveau(conservees)
@@ -173,6 +189,11 @@ func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, f
 		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Seuils: cfg.Supervision.Zigbee,
 		Passerelles: passerelles, Pilote: pilote, Alertes: registre, Depot: depot, Log: log,
 	})
+	calendrier := phases.Nouveau(phases.Options{
+		Calendrier: cfg.Calendrier, Position: o.position, Depot: depot, Log: log,
+		Synchronisee: horloge.Synchronisee,
+	})
+	calendrier.Actualiser() // la phase en cours dès la première requête
 	ctx, annuler := context.WithCancel(ctx)
 	var wg sync.WaitGroup
 	lancer := func(f func()) {
@@ -183,6 +204,7 @@ func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, f
 		}()
 	}
 	lancer(func() { maison.Surveiller(ctx) })
+	lancer(func() { calendrier.Surveiller(ctx) })
 	lancer(func() { superviseur.Surveiller(ctx) })
 	lancer(func() {
 		horloge.Surveiller(ctx, registre, horloge.Synchronisee, horloge.Attente, horloge.Periode, log)
@@ -199,7 +221,7 @@ func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, f
 			}
 		}
 	})
-	return maison, superviseur, registre, func() {
+	return maison, superviseur, calendrier, registre, func() {
 		annuler()
 		wg.Wait()
 		enregistrerEtats(depot, cfg.Equipements, pilote)

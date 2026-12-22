@@ -73,7 +73,19 @@
       "attributes": [
         { "name": "cle", "type": "enum", "key": "pk" },
         { "name": "valeur", "type": "enum" },
-        { "name": "depuis", "type": "date?" }
+        { "name": "depuis", "type": "date?" },
+        { "name": "prochaine", "type": "objet?" }
+      ]
+    },
+    {
+      "id": "phase", "label": "phase", "tag": "phases.yaml", "row": 3, "col": 1,
+      "attributes": [
+        { "name": "cle", "type": "enum", "key": "pk" },
+        { "name": "ouvre", "type": "HH:MM?" },
+        { "name": "repos", "type": "HH:MM?" },
+        { "name": "vacances", "type": "HH:MM?" },
+        { "name": "ete", "type": "HH:MM?" },
+        { "name": "coucher", "type": "objet?" }
       ]
     }
   ],
