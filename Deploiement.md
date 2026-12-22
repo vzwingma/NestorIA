@@ -116,6 +116,41 @@ cosign verify docker.io/vzwingmann/nestor-ia-hub@sha256:<empreinte> \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
+### 6. Accès distant par AWS (étape humaine, une fois)
+
+Pour commander une lumière de l'extérieur sans ouvrir de port sur la box. Tant que ces étapes ne sont pas faites, la CI saute AWS et le hub fonctionne comme avant. Tout se passe dans la région `eu-west-3` (Paris).
+
+1. Compte AWS :
+   - Facultatif, compte dédié (le compte sert déjà à d'autres projets) : depuis le compte principal, AWS Organizations → *Add an AWS account* → *Create an AWS account*, nom `nestor-ia`, avec une adresse courriel jamais utilisée par un compte AWS. Puis, connecté en utilisateur IAM ou Identity Center du compte principal (pas en racine), *Switch role* vers le nouveau compte avec le rôle `OrganizationAccountAccessRole`. Les étapes 2 et 6 se font alors dans ce compte, avec la région `eu-west-3`.
+   - Compte racine AWS : activer la double authentification.
+2. CloudFormation → *Create stack* : pile `nestor-ia-amorce`, avec le modèle [`deploy/aws/amorce.yaml`](https://github.com/vzwingma/NestorIA/blob/main/deploy/aws/amorce.yaml).
+   - Paramètre `CreerFournisseur` : `non` si IAM → *Identity providers* liste déjà `token.actions.githubusercontent.com`, sinon `oui`. Dans un compte dédié neuf : `CreerFournisseur` = `oui`.
+   - Cocher l'autorisation de créer des rôles IAM.
+   - Noter la sortie `RoleDeDeploiement`.
+3. Demande de certificat du hub, sur le Pi (`NESTOR_IA_CHIFFREMENT_CLE` doit être réglée, étape 4 « Freebox ») :
+
+   ```bash
+   docker exec nestor-ia-hub /nestor-ia-hub distant preparer
+   ```
+
+   Copier toute la demande affichée, lignes `BEGIN` et `END` comprises. Elle n'est pas secrète.
+4. GitHub → dépôt → Settings → Environments → créer `aws`, limité à la branche `main` :
+   - secrets : `AWS_ROLE_DEPLOIEMENT` (la sortie `RoleDeDeploiement`) et `NESTOR_IA_COURRIEL_ALERTES` (adresse qui reçoit l'alerte de coût) ;
+   - variable : `NESTOR_IA_DISTANT_DEMANDE` (la demande de certificat).
+5. GitHub → Actions → Hub → *Run workflow* sur `main`, en cochant « forcer » (« Publier et déployer AWS même si rien n'a changé »). Si le premier essai échoue, supprimer dans CloudFormation la pile `nestor-ia-distant` restée en `ROLLBACK_COMPLETE` avant de relancer.
+6. Console AWS :
+   - CloudFormation → pile `nestor-ia-distant` → *Outputs* : noter `AdresseApi`, `AdresseHub`, `PageDeConnexion`, `Client`, `Comptes` et `Certificat`.
+   - IoT Core → *Security* → *Certificates* : télécharger le certificat dont l'identifiant est `Certificat`, puis l'écrire en base64 sur une seule ligne (`base64 -w0 <fichier>`).
+   - Cognito → groupe d'utilisateurs `nestor-ia` : créer son compte et l'ajouter au groupe `administrateurs`. La première connexion demande un nouveau mot de passe et un code d'authentification.
+   - Billing → *Cost allocation tags* : activer `projet` (visible après un jour au plus). Avec un compte dédié, cela se fait dans le **compte principal**, seul autorisé à activer les étiquettes ; sans cela, le budget reste à 0 et n'alerte jamais.
+7. Portainer → *Stacks* → `nestor-ia` → *Environment variables* : `NESTOR_IA_DISTANT_URL` (valeur de `AdresseHub`) et `NESTOR_IA_DISTANT_CERTIFICAT` (le certificat en base64), puis *Update the stack*.
+
+Vérifier : `docker logs nestor-ia-hub` montre « accès distant : liaison ouverte », et `GET /api/v1/mesures-techniques` donne `acces_distant` à `normale`. Recette : la collection [`tests/bruno-distant`](https://github.com/vzwingma/NestorIA/tree/main/tests/bruno-distant), lancée depuis le réseau mobile.
+
+Couper l'accès : vider `NESTOR_IA_DISTANT_URL` dans Portainer, puis *Update the stack*.
+
+Carte SD ou clé perdue : désactiver le certificat dans IoT Core, puis refaire les étapes 3, 4 (variable), 5, 6 (certificat) et 7.
+
 ## Tests de bout en bout
 
 Avant chaque publication, la CI démarre la même pile sur un réseau Docker sans sortie vers internet et y lance les parcours (intégration Go, Bruno, Playwright). Pour les lancer en local : [docs/exploitation/deploiement.md](https://github.com/vzwingma/NestorIA/blob/main/docs/exploitation/deploiement.md#tests-de-bout-en-bout).
