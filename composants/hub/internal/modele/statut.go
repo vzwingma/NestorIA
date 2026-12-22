@@ -4,13 +4,14 @@ import "time"
 
 // Statut publié (E01-REQ-49) ; le détail propre à une clé est facultatif (AD-39).
 type Statut struct {
-	Cle        string      `json:"cle"`
-	Nom        string      `json:"nom"`
-	Valeur     string      `json:"valeur"`
-	Depuis     *time.Time  `json:"depuis,omitempty"`
-	MisAJour   *time.Time  `json:"misAJour,omitempty"`
-	Telephones *Telephones `json:"telephones,omitempty"`
-	Prochaine  *Prochaine  `json:"prochaine,omitempty"`
+	Cle         string               `json:"cle"`
+	Nom         string               `json:"nom"`
+	Valeur      string               `json:"valeur"`
+	Depuis      *time.Time           `json:"depuis,omitempty"`
+	MisAJour    *time.Time           `json:"misAJour,omitempty"`
+	Telephones  *Telephones          `json:"telephones,omitempty"`
+	Equipements *ComptageEquipements `json:"equipements,omitempty"`
+	Prochaine   *Prochaine           `json:"prochaine,omitempty"`
 }
 
 // Telephones : nombres seulement, jamais lesquels.
@@ -23,6 +24,13 @@ type Telephones struct {
 type Prochaine struct {
 	Valeur   string    `json:"valeur"`
 	PrevueLe time.Time `json:"prevueLe"`
+}
+
+// ComptageEquipements du statut equipements_connectes (E01-REQ-50).
+type ComptageEquipements struct {
+	Declares    int `json:"declares"`
+	Connectes   int `json:"connectes"`
+	CoupesAuMur int `json:"coupesAuMur"`
 }
 
 // Mesure technique publiée (E01-REQ-49).

@@ -219,7 +219,9 @@ func demarrer() (func(), error) {
 			Calendrier: cfg.Calendrier, Position: phases.PositionDefaut, Depot: etats.Ouvrir("", log), Log: log,
 			Synchronisee: func() (bool, error) { return true, nil },
 		})
-		srv := &api.Serveur{Phases: calendrier, Maison: maison, Alertes: registre, Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
+		superviseur, arretSup := demarrerSupervision(cfg, pilote, registre, log)
+		arrets = append(arrets, arretSup)
+		srv := &api.Serveur{Phases: calendrier, Supervision: superviseur, Maison: maison, Alertes: registre, Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
 		ts := httptest.NewServer(srv.Handler())
 		arrets = append(arrets, ts.Close)
 		baseURL = ts.URL

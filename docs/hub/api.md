@@ -33,6 +33,8 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 | PUT | `/api/v1/statuts/mode` | Choisir le mode (rôle `admin`) | 200, 400, 401, 403, 413, 422, 503 | 3.1 |
 | PUT | `/api/v1/statuts/ete` | Activer ou désactiver l'Été (rôle `admin`) | 200, 400, 401, 403, 413, 422, 503 | 3.1 |
 | GET | `/api/v1/configuration/jours-feries` | Jours fériés de métropole ; `?annee=` 2000 à 2099, l'année en cours sans lui | 200, 401, 422 | 3.1 |
+| GET | `/api/v1/supervision/zigbee` | Carte par pièce, et maillage s'il est connu | 200, 401 | 1.4 |
+| POST | `/api/v1/supervision/zigbee/maillage` | Demander un relevé du maillage, sans corps et sans attendre | 202, 401, 409, 503 | 1.4 |
 
 ## Équipement renvoyé
 
@@ -107,6 +109,7 @@ Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `
 | 403 | `role_insuffisant` | jeton valide, rôle autre que `admin`, sur le mode ou l'Été ; journalisé |
 | 404 | `introuvable` | équipement ou route inconnus |
 | 405 | `methode_non_prevue` | route existante, méthode non prévue ; non journalisé |
+| 409 | `releve_en_cours` | un relevé du maillage est déjà en cours |
 | 409 | `remplacee` | une commande plus récente sur le même équipement a remplacé celle-ci |
 | 413 | `corps_trop_grand` | corps de commande ou de réglage de plus de 4 096 octets |
 | 422 | `capacite_absente` | l'équipement n'a pas cette capacité, ou elle est en lecture seule |
@@ -118,7 +121,7 @@ Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `
 
 ## Configuration (écran technique)
 
-`GET /api/v1/configuration` → `{ "empreinte": "<sha256>", "fichiers": [{ "nom": "pieces.yaml", "contenu": "…" }, { "nom": "equipements.yaml", "contenu": "…" }, { "nom": "groupes.yaml", "contenu": "…" }, { "nom": "mesures.yaml", "contenu": "…" }, { "nom": "phases.yaml", "contenu": "…" }] }`, en lecture seule.
+`GET /api/v1/configuration` → `{ "empreinte": "<sha256>", "fichiers": [{ "nom": "pieces.yaml", "contenu": "…" }, { "nom": "equipements.yaml", "contenu": "…" }, { "nom": "groupes.yaml", "contenu": "…" }, { "nom": "mesures.yaml", "contenu": "…" }, { "nom": "phases.yaml", "contenu": "…" }, { "nom": "supervision.yaml", "contenu": "…" }] }`, en lecture seule.
 
 `GET /api/v1/configuration/jours-feries?annee=2027` → `{ "annee": 2027, "joursFeries": [{ "date": "2027-01-01", "nom": "Jour de l'an" }, …] }` : les 11 fériés calculés par le hub, sans internet.
 
@@ -139,7 +142,23 @@ Lecture seule ; les valeurs possibles sont dans [modele-donnees.md](modele-donne
 
 - `GET /api/v1/statuts` → `{ "statuts": [{ "cle": "presence", "nom": "Présence", "valeur": "presents", "depuis": "…", "misAJour": "…", "telephones": { "declares": 2, "connectes": 1 } }, { "cle": "mode", "nom": "Mode", "valeur": "normal" }, { "cle": "ete", "nom": "Été", "valeur": "inactif" }, { "cle": "phase", "nom": "Phase", "valeur": "soiree", "depuis": "…", "misAJour": "…", "prochaine": { "valeur": "nuit", "prevueLe": "…" } }] }`. Jamais quels téléphones. `depuis` est absent pour un mode ou un Été jamais choisi ; `prochaine` est absente quand la phase vaut `inconnue`.
 - `GET /api/v1/mesures-techniques` → `{ "mesures": [{ "cle": "freebox", "nom": "Freebox", "etat": "normale", "connexion": "up", "versionApi": "16.1", "depuis": "…", "misAJour": "…" }, …] }` ; `etat` et `misAJour` absents si jamais lue.
-- `GET /api/v1/alertes?etat=ouverte|resolue&limite=1..200` (50 par défaut) → `{ "alertes": [{ "id", "type", "cible": { "genre": "mesure", "id": "freebox" }, "etat", "message", "ouverteLe", "resolueLe" }] }`, la plus récente d'abord ; `cible` absente si l'alerte concerne le hub.
+- `GET /api/v1/alertes?etat=ouverte|resolue&limite=1..200` (50 par défaut) → `{ "alertes": [{ "id", "type", "cible": { "genre": "mesure", "id": "freebox" }, "etat", "message", "ouverteLe", "resolueLe" }] }`, la plus récente d'abord ; `cible` absente si l'alerte concerne le hub ; `genre` vaut `mesure` ou `equipement` (l'`id` est alors l'UUID de l'équipement).
+- `statuts` porte aussi `{ "cle": "equipements_connectes", "valeur": "13", "equipements": { "declares": 16, "connectes": 13, "coupesAuMur": 3 } }`.
+- `mesures-techniques` porte aussi `deconz` (`normale`, `injoignable`), si un équipement l'utilise.
+
+## Supervision Zigbee
+
+```json
+{ "releveLe": "2026-12-22T08:10:00Z",
+  "pieces": [ { "pieceId": "…", "equipements": [
+    { "equipementId": "…", "disponibilite": "injoignable", "coupeAuMur": false, "pile": 38,
+      "derniereEmission": "2026-11-15T12:46:00Z", "meilleurLien": 142, "anomalies": ["injoignable"] } ] } ],
+  "maillage": { "releveLe": "2026-12-22T03:00:00Z",
+    "noeuds": [ { "id": "00:21:2e:ff:ff:06:4c:fd", "genre": "coordinateur" } ],
+    "liens": [ { "source": "…", "cible": "…", "lqi": 187 } ] } }
+```
+
+`anomalies` reprend les alertes ouvertes : `muet`, `injoignable`, `pile_faible`, `lien_faible`. `pile`, `derniereEmission` et `meilleurLien` sont absents si la passerelle ne les donne pas. `genre` : `coordinateur`, `equipement`, `inconnu`. `maillage` est absent si deCONZ ne fournit pas la topologie.
 
 ## Entrée du journal
 
@@ -152,7 +171,7 @@ Les textes venus d'un client (`action`, `motif`, `equipementId`, `capacite`, `va
 | `auteur` | `{ sujet, role }`, absent pour un refus d'identité |
 | `origine` | `canal` : `locale`, `distante`, `ia`, `signal`, `regle` ; plus `appareil` et `adresse` en local |
 | `nature` | `humain`, `ia`, `regle` |
-| `action` | `commande`, `commande_groupe`, `mode`, `ete`, ou `requete_refusee <méthode> <chemin>` |
+| `action` | `commande`, `commande_groupe`, `releve_maillage`, `mode`, `ete`, ou `requete_refusee <méthode> <chemin>` |
 | `equipementId`, `capacite`, `valeur` | la commande demandée ; pour un membre d'un groupe, celle réellement envoyée |
 | `groupeId` | ligne d'un groupe (`action` `commande_groupe`) |
 | `commandeId` | commande de groupe exécutée : le même sur ses lignes de membres et de groupe |

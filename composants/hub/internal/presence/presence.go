@@ -46,7 +46,7 @@ type Source interface {
 	Version(context.Context) (string, error)
 }
 
-// Types publiés, communs à tous les producteurs de statuts (E03 AD-8).
+// Formes publiées, communes à tous les producteurs (AD-39).
 type (
 	Statut     = modele.Statut
 	Telephones = modele.Telephones
@@ -94,8 +94,15 @@ func Nouveau(o Options) *Moniteur {
 	m := &Moniteur{o: o, mesures: map[string]etats.Valeur{}, complet: time.Now(), introuvable: map[string]bool{}}
 	o.Depot.Lire(func(c *etats.Contenu) {
 		m.presence = c.Presence
-		for k, v := range c.Mesures {
-			m.mesures[k] = v
+		// Seulement ses propres clés (AD-39).
+		cles := []string{modele.MesureFreebox}
+		for _, d := range o.Mesures {
+			cles = append(cles, d.Cle)
+		}
+		for _, k := range cles {
+			if v, ok := c.Mesures[k]; ok {
+				m.mesures[k] = v
+			}
 		}
 	})
 	if m.presence.Valeur == "" || len(o.Telephones) == 0 {
@@ -229,7 +236,12 @@ func (m *Moniteur) Appliquer(r freebox.Releve, err error, maintenant time.Time) 
 		a()
 	}
 	if change {
-		m.o.Depot.Modifier(func(c *etats.Contenu) { c.Presence, c.Mesures = presence, mesures })
+		m.o.Depot.Modifier(func(c *etats.Contenu) {
+			c.Presence = presence
+			for k, v := range mesures {
+				c.Mesures[k] = v
+			}
+		})
 	}
 }
 

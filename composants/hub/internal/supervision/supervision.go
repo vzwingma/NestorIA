@@ -1,0 +1,487 @@
+// Package supervision applique les règles de santé des équipements (AD-32 à
+// AD-34) : alertes, carte par pièce, maillage et nombre d'équipements
+// connectés. Il ne connaît aucune passerelle et n'envoie aucune commande.
+package supervision
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"strconv"
+	"sync"
+	"time"
+
+	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/etats"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
+)
+
+// Cadences.
+const (
+	Periode         = time.Minute      // passerelles
+	periodeSante    = 10 * time.Minute // équipements
+	silenceMax      = 5 * time.Minute  // passerelle muette
+	heureMaillage   = 3 * time.Hour    // UTC
+	margePile       = 5                // points au-dessus du seuil pour résoudre
+	controlesAbsent = 2                // contrôles avant d'alerter pour un capteur
+)
+
+// Valeurs publiées.
+const (
+	CleConnectes = "equipements_connectes"
+	normale      = "normale"
+	injoignable  = "injoignable"
+)
+
+// Passerelle qui sait décrire la santé de ses équipements (deconz).
+type Passerelle interface {
+	Repond(context.Context) error
+	Sante(context.Context) (map[string]modele.Sante, error)
+	Maillage(context.Context) (*modele.Maillage, error)
+}
+
+// Pilote donne la disponibilité courante d'un équipement.
+type Pilote interface {
+	Etat(id string) modele.Instantane
+}
+
+// Erreurs d'une demande de relevé.
+var (
+	ErrReleveEnCours = errors.New("un relevé du maillage est déjà en cours")
+	ErrInjoignable   = errors.New("aucune passerelle ne répond")
+)
+
+// Options du superviseur.
+type Options struct {
+	Pieces      []modele.Piece
+	Equipements []modele.Equipement
+	Seuils      modele.SeuilsZigbee
+	Passerelles map[string]Passerelle // par protocole
+	Pilote      Pilote
+	Alertes     *alertes.Registre
+	Depot       *etats.Depot
+	Log         *slog.Logger
+	Periode     time.Duration
+}
+
+type passerelle struct {
+	muetteDepuis time.Time // zéro : elle répond
+	relueLe      time.Time // dernière santé lue
+}
+
+// Superviseur tient l'état publié.
+type Superviseur struct {
+	o       Options
+	demande chan struct{}
+
+	mu          sync.Mutex
+	passerelles map[string]*passerelle
+	sante       map[string]modele.Sante
+	releveLe    time.Time
+	absences    map[string]int       // contrôles injoignables de suite
+	horsDepuis  map[string]time.Time // repli sans date d'émission
+	maillages   map[string]*modele.Maillage
+	maillageLu  time.Time // zéro : à relever
+	enCours     bool
+	deconz      etats.Valeur
+	aDeconz     bool
+}
+
+// Protocole suivi par la mesure technique « deconz ».
+const mesureDeconz = "deconz"
+
+// Nouveau reprend la mesure conservée et résout les alertes des équipements
+// qui ne sont plus déclarés (AD-33).
+func Nouveau(o Options) *Superviseur {
+	if o.Periode <= 0 {
+		o.Periode = Periode
+	}
+	s := &Superviseur{
+		o: o, demande: make(chan struct{}, 1), passerelles: map[string]*passerelle{},
+		sante: map[string]modele.Sante{}, absences: map[string]int{}, horsDepuis: map[string]time.Time{},
+		maillages: map[string]*modele.Maillage{},
+	}
+	for p := range o.Passerelles {
+		s.passerelles[p] = &passerelle{}
+	}
+	_, s.aDeconz = o.Passerelles[mesureDeconz]
+	o.Depot.Lire(func(c *etats.Contenu) { s.deconz = c.Mesures[mesureDeconz] })
+	declares := map[string]bool{}
+	for _, e := range o.Equipements {
+		declares[e.ID] = true
+	}
+	for _, a := range o.Alertes.Toutes() {
+		if a.Etat == alertes.Ouverte && a.Cible != nil && a.Cible.Genre == alertes.GenreEquipement && !declares[a.Cible.ID] {
+			o.Alertes.Resoudre(a.Type, a.Cible)
+		}
+	}
+	return s
+}
+
+// Surveiller contrôle à chaque période, et relève le maillage à la demande.
+func (s *Superviseur) Surveiller(ctx context.Context) {
+	t := time.NewTicker(s.o.Periode)
+	defer t.Stop()
+	for {
+		s.Controler(ctx, time.Now().UTC())
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		case <-s.demande:
+			s.releverMaillages(ctx, time.Now().UTC())
+		}
+	}
+}
+
+// Controler vérifie les passerelles, puis la santé des équipements et le
+// maillage quand ils sont dus.
+func (s *Superviseur) Controler(ctx context.Context, maintenant time.Time) {
+	for protocole, p := range s.o.Passerelles {
+		s.controlerPasserelle(ctx, protocole, p, maintenant)
+	}
+	s.mu.Lock()
+	du := !s.enCours && (s.maillageLu.IsZero() || maintenant.After(prochain(s.maillageLu)))
+	s.mu.Unlock()
+	if du {
+		s.releverMaillages(ctx, maintenant)
+	}
+}
+
+// prochain relevé quotidien après t.
+func prochain(t time.Time) time.Time {
+	p := t.UTC().Truncate(24 * time.Hour).Add(heureMaillage)
+	if !p.After(t) {
+		p = p.Add(24 * time.Hour)
+	}
+	return p
+}
+
+func (s *Superviseur) controlerPasserelle(ctx context.Context, protocole string, p Passerelle, maintenant time.Time) {
+	s.mu.Lock()
+	etat := *s.passerelles[protocole]
+	s.mu.Unlock()
+	err := p.Repond(ctx)
+	var sante map[string]modele.Sante
+	// Au retour d'une passerelle muette, son état est relu tout de suite.
+	due := etat.relueLe.IsZero() || !etat.muetteDepuis.IsZero() || maintenant.Sub(etat.relueLe) >= periodeSante
+	if err == nil && due {
+		sante, err = p.Sante(ctx)
+	}
+	if ctx.Err() != nil {
+		return
+	}
+	cible := &alertes.Cible{Genre: alertes.GenreMesure, ID: protocole}
+	if err != nil {
+		s.mu.Lock()
+		st := s.passerelles[protocole]
+		if st.muetteDepuis.IsZero() {
+			st.muetteDepuis = maintenant
+			s.o.Log.Warn("passerelle muette", "protocole", protocole, "erreur", err)
+		}
+		muette := maintenant.Sub(st.muetteDepuis) >= silenceMax
+		s.mu.Unlock()
+		if muette {
+			s.poser(protocole, injoignable, maintenant)
+			s.o.Alertes.Ouvrir(alertes.PasserelleMuette, cible, "La passerelle "+protocole+" ne répond plus.")
+		}
+		return
+	}
+	s.mu.Lock()
+	st := s.passerelles[protocole]
+	st.muetteDepuis = time.Time{}
+	if due {
+		st.relueLe, s.releveLe = maintenant, maintenant
+	}
+	s.mu.Unlock()
+	s.poser(protocole, normale, maintenant)
+	s.o.Alertes.Resoudre(alertes.PasserelleMuette, cible)
+	if due {
+		s.appliquer(protocole, sante, maintenant)
+	}
+}
+
+// poser met à jour la mesure technique de la passerelle deconz.
+func (s *Superviseur) poser(protocole, valeur string, maintenant time.Time) {
+	if protocole != mesureDeconz {
+		return
+	}
+	s.mu.Lock()
+	change := s.deconz.Valeur != valeur
+	if change {
+		s.deconz.Valeur, s.deconz.Depuis = valeur, maintenant
+		s.o.Log.Info("mesure technique", "cle", mesureDeconz, "etat", valeur)
+	}
+	s.deconz.MisAJour = maintenant
+	v := s.deconz
+	s.mu.Unlock()
+	if change {
+		s.o.Depot.Modifier(func(c *etats.Contenu) { c.Mesures[mesureDeconz] = v })
+	}
+}
+
+func capteur(t modele.Type) bool {
+	return t == modele.CapteurClimat || t == modele.CapteurOuverture
+}
+
+// appliquer ouvre et résout les alertes d'un contrôle (AD-33).
+func (s *Superviseur) appliquer(protocole string, sante map[string]modele.Sante, maintenant time.Time) {
+	for _, e := range s.o.Equipements {
+		etat, ok := sante[e.ID]
+		if e.Protocole != protocole || !ok {
+			continue
+		}
+		cible := &alertes.Cible{Genre: alertes.GenreEquipement, ID: e.ID}
+		s.mu.Lock()
+		s.sante[e.ID] = etat
+		if etat.Joignable {
+			delete(s.absences, e.ID)
+			delete(s.horsDepuis, e.ID)
+		} else {
+			s.absences[e.ID]++
+			if _, deja := s.horsDepuis[e.ID]; !deja {
+				s.horsDepuis[e.ID] = maintenant
+			}
+		}
+		absences, vu := s.absences[e.ID], etat.DerniereEmission
+		if vu.IsZero() {
+			vu = s.horsDepuis[e.ID]
+		}
+		s.mu.Unlock()
+
+		ouvrir := func(typ, message string) { s.o.Alertes.Ouvrir(typ, cible, e.Nom+" : "+message) }
+		resoudre := func(typ string) { s.o.Alertes.Resoudre(typ, cible) }
+		switch {
+		case capteur(e.Type) && !etat.Joignable:
+			if absences >= controlesAbsent {
+				resoudre(alertes.EquipementMuet)
+				ouvrir(alertes.EquipementInjoignable, "injoignable.")
+			}
+		case capteur(e.Type):
+			resoudre(alertes.EquipementInjoignable)
+			silence := s.o.Seuils.SilenceClimat
+			if e.Type == modele.CapteurOuverture {
+				silence = s.o.Seuils.SilenceOuverture
+			}
+			if !etat.DerniereEmission.IsZero() && maintenant.Sub(etat.DerniereEmission) > silence {
+				ouvrir(alertes.EquipementMuet, "plus d'émission depuis trop longtemps.")
+			} else {
+				resoudre(alertes.EquipementMuet)
+			}
+		case etat.Joignable || e.Murale: // coupée au mur : aucune alerte (E01-REQ-43)
+			resoudre(alertes.EquipementInjoignable)
+		case maintenant.Sub(vu) > s.o.Seuils.LumiereHorsReseauDelais:
+			ouvrir(alertes.EquipementInjoignable, "hors réseau depuis trop longtemps.")
+		}
+		if etat.Pile != nil {
+			switch {
+			case *etat.Pile < s.o.Seuils.PileFaiblePct:
+				ouvrir(alertes.PileFaible, "pile à "+strconv.Itoa(*etat.Pile)+" %.")
+			case *etat.Pile >= s.o.Seuils.PileFaiblePct+margePile:
+				resoudre(alertes.PileFaible)
+			}
+		}
+	}
+}
+
+// Demander un relevé du maillage, sans l'attendre (AD-34).
+func (s *Superviseur) Demander() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.enCours {
+		return ErrReleveEnCours
+	}
+	for _, p := range s.passerelles {
+		if p.muetteDepuis.IsZero() {
+			s.enCours = true
+			select {
+			case s.demande <- struct{}{}:
+			default:
+			}
+			return nil
+		}
+	}
+	return ErrInjoignable
+}
+
+func (s *Superviseur) releverMaillages(ctx context.Context, maintenant time.Time) {
+	s.mu.Lock()
+	s.enCours = true
+	s.mu.Unlock()
+	complet := true
+	for protocole, p := range s.o.Passerelles {
+		m, err := p.Maillage(ctx)
+		switch {
+		case err != nil:
+			complet = false
+			s.o.Log.Warn("relevé du maillage impossible", "protocole", protocole, "erreur", err)
+		case m == nil: // topologie non fournie (E01-REQ-42)
+			s.mu.Lock()
+			delete(s.maillages, protocole)
+			s.mu.Unlock()
+		case len(m.Liens) > 0: // liste vide : le précédent est gardé
+			m.ReleveLe = maintenant
+			s.mu.Lock()
+			s.maillages[protocole] = m
+			s.mu.Unlock()
+			s.appliquerLiens(m)
+		}
+	}
+	s.mu.Lock()
+	s.enCours = false
+	// Sans aucune réussite depuis le démarrage, nouvel essai à la période suivante.
+	if complet || !s.maillageLu.IsZero() {
+		s.maillageLu = maintenant
+	}
+	s.mu.Unlock()
+}
+
+// meilleursLiens : meilleur LQI de chaque équipement, dans les deux sens.
+func meilleursLiens(m *modele.Maillage) map[string]int {
+	equipement := map[string]string{}
+	for _, n := range m.Noeuds {
+		if n.EquipementID != "" {
+			equipement[n.ID] = n.EquipementID
+		}
+	}
+	out := map[string]int{}
+	for _, l := range m.Liens {
+		for _, noeud := range []string{l.Source, l.Cible} {
+			if id := equipement[noeud]; id != "" {
+				out[id] = max(out[id], l.Lqi)
+			}
+		}
+	}
+	return out
+}
+
+func (s *Superviseur) appliquerLiens(m *modele.Maillage) {
+	liens := meilleursLiens(m)
+	for _, e := range s.o.Equipements {
+		lqi, ok := liens[e.ID]
+		if !ok {
+			continue
+		}
+		cible := &alertes.Cible{Genre: alertes.GenreEquipement, ID: e.ID}
+		if lqi < s.o.Seuils.LienFaibleLqi {
+			s.o.Alertes.Ouvrir(alertes.LienFaible, cible, e.Nom+" : lien faible (LQI "+strconv.Itoa(lqi)+").")
+		} else {
+			s.o.Alertes.Resoudre(alertes.LienFaible, cible)
+		}
+	}
+}
+
+// Carte par pièce et maillage (E01-REQ-40 à 42).
+type Carte struct {
+	ReleveLe *time.Time       `json:"releveLe,omitempty"`
+	Pieces   []CartePiece     `json:"pieces"`
+	Maillage *modele.Maillage `json:"maillage,omitempty"`
+}
+
+// CartePiece : les équipements d'une pièce.
+type CartePiece struct {
+	PieceID     string            `json:"pieceId"`
+	Equipements []CarteEquipement `json:"equipements"`
+}
+
+// CarteEquipement : santé d'un équipement ; ce que la passerelle ne donne pas
+// est absent.
+type CarteEquipement struct {
+	EquipementID     string               `json:"equipementId"`
+	Disponibilite    modele.Disponibilite `json:"disponibilite"`
+	CoupeAuMur       bool                 `json:"coupeAuMur"`
+	Pile             *int                 `json:"pile,omitempty"`
+	DerniereEmission *time.Time           `json:"derniereEmission,omitempty"`
+	MeilleurLien     *int                 `json:"meilleurLien,omitempty"`
+	Anomalies        []string             `json:"anomalies"`
+}
+
+// anomalies de la carte, par type d'alerte, dans un ordre fixe.
+var anomalies = []struct{ alerte, nom string }{
+	{alertes.EquipementMuet, "muet"},
+	{alertes.EquipementInjoignable, "injoignable"},
+	{alertes.PileFaible, "pile_faible"},
+	{alertes.LienFaible, "lien_faible"},
+}
+
+// Carte publiée.
+func (s *Superviseur) Carte() Carte {
+	ouvertes := map[[2]string]bool{}
+	for _, a := range s.o.Alertes.Toutes() {
+		if a.Etat == alertes.Ouverte && a.Cible != nil {
+			ouvertes[[2]string{a.Cible.ID, a.Type}] = true
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c := Carte{Pieces: []CartePiece{}}
+	if !s.releveLe.IsZero() {
+		t := s.releveLe
+		c.ReleveLe = &t
+	}
+	liens := map[string]int{}
+	for _, m := range s.maillages { // une seule passerelle fournit un maillage
+		c.Maillage = m
+		liens = meilleursLiens(m)
+	}
+	for _, p := range s.o.Pieces {
+		piece := CartePiece{PieceID: p.ID, Equipements: []CarteEquipement{}}
+		for _, e := range s.o.Equipements {
+			if e.PieceID != p.ID {
+				continue
+			}
+			v := CarteEquipement{EquipementID: e.ID, Disponibilite: s.o.Pilote.Etat(e.ID).Disponibilite, Anomalies: []string{}}
+			v.CoupeAuMur = e.Murale && v.Disponibilite == modele.Injoignable
+			if st, ok := s.sante[e.ID]; ok {
+				v.Pile = st.Pile
+				if !st.DerniereEmission.IsZero() {
+					t := st.DerniereEmission
+					v.DerniereEmission = &t
+				}
+			}
+			if lqi, ok := liens[e.ID]; ok {
+				v.MeilleurLien = &lqi
+			}
+			for _, a := range anomalies {
+				if ouvertes[[2]string{e.ID, a.alerte}] {
+					v.Anomalies = append(v.Anomalies, a.nom)
+				}
+			}
+			piece.Equipements = append(piece.Equipements, v)
+		}
+		if len(piece.Equipements) > 0 {
+			c.Pieces = append(c.Pieces, piece)
+		}
+	}
+	return c
+}
+
+// Statuts : le nombre d'équipements connectés (E01-REQ-50).
+func (s *Superviseur) Statuts() []modele.Statut {
+	n := modele.ComptageEquipements{Declares: len(s.o.Equipements)}
+	for _, e := range s.o.Equipements {
+		switch d := s.o.Pilote.Etat(e.ID).Disponibilite; {
+		case d == modele.Disponible:
+			n.Connectes++
+		case d == modele.Injoignable && e.Murale:
+			n.CoupesAuMur++
+		}
+	}
+	t := time.Now().UTC()
+	return []modele.Statut{{Cle: CleConnectes, Nom: "Équipements connectés", Valeur: strconv.Itoa(n.Connectes), MisAJour: &t, Equipements: &n}}
+}
+
+// Mesures : deCONZ, si un équipement l'utilise.
+func (s *Superviseur) Mesures() []modele.Mesure {
+	if !s.aDeconz {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	m := modele.Mesure{Cle: mesureDeconz, Nom: "deCONZ", Etat: s.deconz.Valeur}
+	if !s.deconz.Depuis.IsZero() {
+		d, maj := s.deconz.Depuis, s.deconz.MisAJour
+		m.Depuis, m.MisAJour = &d, &maj
+	}
+	return []modele.Mesure{m}
+}

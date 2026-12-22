@@ -25,6 +25,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/phases"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/presence"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/supervision"
 )
 
 // enTeteContentType est l'en-tête HTTP du type de contenu des réponses.
@@ -49,6 +50,14 @@ type Surveillance interface {
 	Mesures() []presence.Mesure
 }
 
+// Supervision des équipements (supervision.Superviseur).
+type Supervision interface {
+	Statuts() []modele.Statut
+	Mesures() []modele.Mesure
+	Carte() supervision.Carte
+	Demander() error
+}
+
 // Serveur de l'API locale.
 type Serveur struct {
 	Config      *config.Config
@@ -63,6 +72,7 @@ type Serveur struct {
 	Maison      Surveillance
 	Alertes     *alertes.Registre
 	Phases      *phases.Moteur
+	Supervision Supervision
 }
 
 // Route de l'API : méthode, chemin au format OpenAPI et ServeMux.
@@ -90,6 +100,8 @@ func (s *Serveur) Routes() []Route {
 		{"PUT", "/api/v1/statuts/ete", s.choisirEte},
 		{"GET", "/api/v1/mesures-techniques", s.listerMesuresTechniques},
 		{"GET", "/api/v1/alertes", s.listerAlertes},
+		{"GET", "/api/v1/supervision/zigbee", s.lireCarte},
+		{"POST", "/api/v1/supervision/zigbee/maillage", s.demanderMaillage},
 		{"GET", "/api/v1/configuration", s.lireConfiguration},
 		{"GET", "/api/v1/configuration/jours-feries", s.listerJoursFeries},
 		{"GET", "/api/v1/journal", s.lireJournal},

@@ -292,7 +292,7 @@ paths:
                       required: [nom, contenu]
                       additionalProperties: false
                       properties:
-                        nom: { type: string, enum: [pieces.yaml, equipements.yaml, groupes.yaml, mesures.yaml, phases.yaml] }
+                        nom: { type: string, enum: [pieces.yaml, equipements.yaml, groupes.yaml, mesures.yaml, supervision.yaml, phases.yaml] }
                         contenu: { type: string, description: "Contenu YAML brut" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
   /api/v1/configuration/jours-feries:
@@ -491,6 +491,37 @@ paths:
                     items: { $ref: "#/components/schemas/Alerte" }
         "400": { $ref: "#/components/responses/Probleme" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+  /api/v1/supervision/zigbee:
+    get:
+      tags: [surveillance]
+      operationId: lireCarteZigbee
+      summary: Carte par pièce, et maillage s'il est connu (E01-REQ-40 à 42)
+      responses:
+        "200":
+          description: Carte
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CarteZigbee" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+  /api/v1/supervision/zigbee/maillage:
+    post:
+      tags: [surveillance]
+      operationId: demanderMaillage
+      summary: Demander un relevé du maillage ; sans corps, sans attendre le résultat
+      responses:
+        "202":
+          description: Relevé demandé ; son résultat se lit dans maillage.releveLe de la carte
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "409":
+          description: Un relevé est déjà en cours (motif releve_en_cours)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Aucune passerelle ne répond (injoignable) ou journal impossible à écrire (journal_indisponible)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
   /api/v1/journal:
     get:
       tags: [journal]
@@ -760,26 +791,27 @@ components:
         status: { type: integer }
         motif:
           type: string
-          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible, role_insuffisant]
+          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible, releve_en_cours, role_insuffisant]
         detail: { type: string }
     Statut:
       type: object
       description: |
-        Statut de la maison. « presence » porte « telephones » ; « phase » porte
+        Statut de la maison. « presence » porte « telephones » ;
+        « equipements_connectes » porte « equipements » ; « phase » porte
         « prochaine », sauf quand elle vaut « inconnue ».
       required: [cle, nom, valeur]
       additionalProperties: false
       properties:
-        cle: { type: string, enum: [presence, mode, ete, phase] }
+        cle: { type: string, enum: [presence, equipements_connectes, mode, ete, phase] }
         nom: { type: string }
         valeur:
           type: string
-          enum: [presents, absents, inconnue, normal, vacances, actif, inactif, petit_matin, reveil, journee, soiree, nuit]
           description: |
             presence : presents, absents, inconnue (avant le premier relevé ou
             sans téléphone déclaré). mode : normal, vacances. ete : actif,
             inactif. phase : petit_matin, reveil, journee, soiree, nuit,
             inconnue (horloge jamais synchronisée depuis le démarrage).
+            equipements_connectes : un nombre.
         depuis: { type: string, format: date-time, description: "Dernier changement de valeur ; absent pour un mode ou un Été jamais choisi" }
         misAJour: { type: string, format: date-time, description: "presence : dernier relevé complet ; phase : dernier calcul" }
         prochaine:
@@ -798,13 +830,79 @@ components:
           properties:
             declares: { type: integer, minimum: 0 }
             connectes: { type: integer, minimum: 0 }
+        equipements:
+          type: object
+          required: [declares, connectes, coupesAuMur]
+          additionalProperties: false
+          properties:
+            declares: { type: integer, minimum: 0 }
+            connectes: { type: integer, minimum: 0 }
+            coupesAuMur: { type: integer, minimum: 0 }
+    CarteZigbee:
+      type: object
+      required: [pieces]
+      additionalProperties: false
+      properties:
+        releveLe: { type: string, format: date-time, description: "Dernier contrôle réussi ; absent avant le premier" }
+        pieces:
+          type: array
+          items:
+            type: object
+            required: [pieceId, equipements]
+            additionalProperties: false
+            properties:
+              pieceId: { $ref: "#/components/schemas/Uuid" }
+              equipements:
+                type: array
+                items: { $ref: "#/components/schemas/CarteEquipement" }
+        maillage:
+          type: object
+          description: Absent tant que la topologie n'est pas fournie
+          required: [releveLe, noeuds, liens]
+          additionalProperties: false
+          properties:
+            releveLe: { type: string, format: date-time }
+            noeuds:
+              type: array
+              items:
+                type: object
+                required: [id, genre]
+                additionalProperties: false
+                properties:
+                  id: { type: string, description: "Adresse MAC" }
+                  genre: { type: string, enum: [coordinateur, equipement, inconnu] }
+                  equipementId: { $ref: "#/components/schemas/Uuid" }
+            liens:
+              type: array
+              items:
+                type: object
+                required: [source, cible, lqi]
+                additionalProperties: false
+                properties:
+                  source: { type: string }
+                  cible: { type: string }
+                  lqi: { type: integer, minimum: 0, maximum: 255 }
+    CarteEquipement:
+      type: object
+      required: [equipementId, disponibilite, coupeAuMur, anomalies]
+      additionalProperties: false
+      properties:
+        equipementId: { $ref: "#/components/schemas/Uuid" }
+        disponibilite: { type: string, enum: [disponible, injoignable, inconnue] }
+        coupeAuMur: { type: boolean }
+        pile: { type: integer }
+        derniereEmission: { type: string, format: date-time }
+        meilleurLien: { type: integer, minimum: 0, maximum: 255 }
+        anomalies:
+          type: array
+          items: { type: string, enum: [muet, injoignable, pile_faible, lien_faible] }
     MesureTechnique:
       type: object
       description: État d'un appareil du réseau ; etat et misAJour absents s'il n'a jamais été lu
       required: [cle, nom]
       additionalProperties: false
       properties:
-        cle: { type: string, enum: [freebox, player] }
+        cle: { type: string, enum: [freebox, player, deconz] }
         nom: { type: string }
         etat: { type: string, enum: [normale, degradee, injoignable] }
         connexion: { type: string, description: "freebox seule : up, going_up, going_down ou down" }
@@ -817,15 +915,15 @@ components:
       additionalProperties: false
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
-        type: { type: string, enum: [internet_coupe, freebox_muette, freebox_non_autorisee, horloge_non_synchronisee] }
+        type: { type: string, enum: [internet_coupe, freebox_muette, freebox_non_autorisee, horloge_non_synchronisee, equipement_muet, equipement_injoignable, pile_faible, lien_faible, passerelle_muette] }
         cible:
           type: object
           description: Objet concerné ; absent si l'alerte concerne le hub
           required: [genre, id]
           additionalProperties: false
           properties:
-            genre: { type: string, enum: [mesure] }
-            id: { type: string, description: "Clé de la mesure technique" }
+            genre: { type: string, enum: [mesure, equipement] }
+            id: { type: string, description: "Clé de la mesure technique, ou UUID de l'équipement" }
         etat: { type: string, enum: [ouverte, resolue] }
         message: { type: string }
         ouverteLe: { type: string, format: date-time }

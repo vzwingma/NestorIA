@@ -28,6 +28,7 @@ Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API lo
 | `internal/deconz` | Adaptateur deCONZ, **transitoire et isolé** (AD-10) : client REST (GET et `PUT /lights/<id>/state` seulement, clé masquée), flux WebSocket, accusé, reconnexion, rattachement par `uniqueid` |
 | `internal/deconz/faux` | Faux deCONZ (REST + WebSocket, données fixes, journal des requêtes, canal de contrôle) pour les tests |
 | `internal/freebox` | Client de l'API Freebox v16 (lecture seule, HTTPS vérifié contre les autorités de Free, jeton chiffré) ; `faux` pour les tests |
+| `internal/supervision` | Santé des équipements : alertes, carte par pièce, maillage, équipements connectés (indépendant de la passerelle) |
 | `internal/presence` | Règles de présence, mesures techniques et alertes de la Freebox |
 | `internal/phases` | Jours fériés, coucher du soleil, calcul de la phase, mode et Été ; aucun lien vers le pilotage |
 | `internal/alertes`, `internal/horloge` | Registre des alertes (une par condition) ; surveillance de l'horloge |
@@ -75,4 +76,4 @@ go test -race ./...          # unitaires + intégration en processus (broker MQT
 
 ## Hors périmètre de la story 1.1
 
-Registre des appareils, appairage, renouvellement, rejeu, révocation et TLS local (E05, ADR-0005) : en attendant, l'API locale est en HTTP sur le réseau de la maison et un jeton reste valable jusqu'à son expiration. Freebox et alertes (1.3), supervision, `/topology`, pile et LQI (1.4).
+Registre des appareils, appairage, renouvellement, rejeu, révocation et TLS local (E05, ADR-0005) : en attendant, l'API locale est en HTTP sur le réseau de la maison et un jeton reste valable jusqu'à son expiration. Freebox et alertes (1.3), Raspberry Pi, NAS et sauvegarde (lots 2 et 3 de la 1.4).
