@@ -23,11 +23,13 @@ const (
 	LienFaible            = "lien_faible"
 	PasserelleMuette      = "passerelle_muette"
 	// Story 4, lot 2 (AD-35, AD-36).
-	PiMemoire         = "pi_memoire"
-	PiProcesseur      = "pi_processeur"
-	PiTemperature     = "pi_temperature"
-	PiDisque          = "pi_disque"
-	NasInjoignable    = "nas_injoignable"
+	PiMemoire      = "pi_memoire"
+	PiProcesseur   = "pi_processeur"
+	PiTemperature  = "pi_temperature"
+	PiDisque       = "pi_disque"
+	NasInjoignable = "nas_injoignable"
+	// E05 (AD-11).
+	AccesDistantCoupe = "acces_distant_coupe"
 	SauvegardeEnEchec = "sauvegarde_en_echec" // story 4, lot 3 (AD-37)
 	GenreEquipement   = "equipement"
 	GenreMesure       = "mesure"
@@ -75,6 +77,18 @@ func meme(a Alerte, typ string, c *Cible) bool {
 		return false
 	}
 	return c == nil || *a.Cible == *c
+}
+
+// EstOuverte dit si la condition a une alerte ouverte.
+func (r *Registre) EstOuverte(typ string, c *Cible) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, a := range r.alertes {
+		if a.Etat == Ouverte && meme(a, typ, c) {
+			return true
+		}
+	}
+	return false
 }
 
 // Ouvrir signale une condition ; sans effet si son alerte est déjà ouverte.

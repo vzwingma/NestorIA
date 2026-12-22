@@ -23,7 +23,11 @@ func (s *Serveur) listerMesuresTechniques(w http.ResponseWriter, _ *http.Request
 			}
 		}
 	}
-	ecrireJSON(w, http.StatusOK, map[string]any{"mesures": append(mesures, s.Machine.Mesures()...)})
+	mesures = append(mesures, s.Machine.Mesures()...)
+	if s.Distant != nil {
+		mesures = append(mesures, s.Distant.Mesures()...)
+	}
+	ecrireJSON(w, http.StatusOK, map[string]any{"mesures": mesures})
 }
 
 func (s *Serveur) listerAlertes(w http.ResponseWriter, r *http.Request, _ *jeton.Revendications) {

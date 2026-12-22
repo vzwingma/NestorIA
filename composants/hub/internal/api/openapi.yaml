@@ -902,7 +902,7 @@ components:
       required: [cle, nom]
       additionalProperties: false
       properties:
-        cle: { type: string, enum: [freebox, player, nas, deconz, raspberry_pi] }
+        cle: { type: string, enum: [freebox, player, nas, deconz, raspberry_pi, acces_distant] }
         nom: { type: string }
         etat: { type: string, enum: [normale, degradee, injoignable] }
         connexion: { type: string, description: "freebox seule : up, going_up, going_down ou down" }
@@ -927,7 +927,7 @@ components:
       additionalProperties: false
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
-        type: { type: string, enum: [internet_coupe, freebox_muette, freebox_non_autorisee, horloge_non_synchronisee, equipement_muet, equipement_injoignable, pile_faible, lien_faible, passerelle_muette, pi_memoire, pi_processeur, pi_temperature, pi_disque, nas_injoignable, sauvegarde_en_echec] }
+        type: { type: string, enum: [internet_coupe, freebox_muette, freebox_non_autorisee, horloge_non_synchronisee, equipement_muet, equipement_injoignable, pile_faible, lien_faible, passerelle_muette, pi_memoire, pi_processeur, pi_temperature, pi_disque, nas_injoignable, acces_distant_coupe, sauvegarde_en_echec] }
         cible:
           type: object
           description: Objet concerné ; absent si l'alerte concerne le hub

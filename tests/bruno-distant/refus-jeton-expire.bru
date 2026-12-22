@@ -1,0 +1,23 @@
+meta {
+  name: Jeton expiré (E05-REQ-05)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{apiUrl}}/api/v1/equipements/{{lumiere}}/commandes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jetonExpire}}
+}
+
+body:json {
+  { "capacite": "marche", "valeur": true }
+}
+
+assert {
+  res.status: eq 401
+}

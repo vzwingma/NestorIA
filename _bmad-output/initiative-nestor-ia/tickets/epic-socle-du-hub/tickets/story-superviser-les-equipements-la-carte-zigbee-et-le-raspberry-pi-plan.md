@@ -81,13 +81,13 @@ context:
 
 ## Vérification de conception
 
-- Lot 1 (22/12/2026) : contrôle Archify, 0 erreur avant et après ; les mêmes 7 arêtes non déclarées et 4 modules non cartographiés qu'à la base, aucun nouveau.
+- Lot 1 (22/12/2026) : contrôle Archify, 0 erreur avant et après ; aucune arête non déclarée ni module non cartographié dû au lot 3 (ceux qui restent viennent de la base et de la story 5.1).
 - `supervision` et ses liens ajoutés au diagramme `architecture-hub` (prévus par la conception ; l'écriture de la mesure deCONZ dans `etats` découle d'AD-39). `supervision` lit `pilotage` par une interface, sans dépendance de code.
 - Modèle : `Sante`, `Maillage`, `Reglages`, et `Statut` et `Mesure` déplacés dans `modele`, documentés dans `docs/hub/modele-donnees.md` ; aucun objet conservé nouveau (`erd-modele` inchangé).
 
-- Lot 2 (22/12/2026) : contrôle Archify, 0 erreur ; `machine` et ses trois liens ajoutés au diagramme `architecture-hub` (prévus par la conception) ; les mêmes 7 arêtes non déclarées et 4 modules non cartographiés qu'à la base, aucun nouveau. Aucun objet conservé nouveau.
+- Lot 2 (22/12/2026) : contrôle Archify, 0 erreur ; `machine` et ses trois liens ajoutés au diagramme `architecture-hub` (prévus par la conception) ; aucune arête non déclarée ni module non cartographié dû au lot 3 (ceux qui restent viennent de la base et de la story 5.1). Aucun objet conservé nouveau.
 
-- Lot 3 (22/12/2026) : contrôle Archify, 0 erreur ; `sauvegarde` et ses liens ajoutés au diagramme `architecture-hub` (prévus par la conception) ; les mêmes 7 arêtes non déclarées et 4 modules non cartographiés qu'à la base, aucun nouveau.
+- Lot 3 (22/12/2026) : contrôle Archify, 0 erreur ; `sauvegarde` et ses liens ajoutés au diagramme `architecture-hub` (prévus par la conception) ; aucune arête non déclarée ni module non cartographié dû au lot 3 (ceux qui restent viennent de la base et de la story 5.1).
 
 ## Implementation Notes
 

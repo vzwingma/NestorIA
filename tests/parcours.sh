@@ -28,6 +28,11 @@ export NESTOR_IA_JETON_ENFANT
 "$NESTOR_IA_BIN/nestor-ia-hub" freebox autoriser --donnees "$NESTOR_IA_DONNEES" --hub-id "$NESTOR_IA_HUB_ID"
 chown 65532:65532 "$NESTOR_IA_DONNEES/freebox.jeton"
 
+# Clé de la liaison avec le faux AWS : le hub la relit à chaque essai.
+cp /aws/distant.cle "$NESTOR_IA_DONNEES/distant.cle"
+chown 65532:65532 "$NESTOR_IA_DONNEES/distant.cle"
+chmod 600 "$NESTOR_IA_DONNEES/distant.cle"
+
 echo "== Sauvegarde et restauration (faux NAS) =="
 # Comme sur le Pi : le premier essai affiche l'empreinte du certificat.
 for _ in $(seq 1 50); do

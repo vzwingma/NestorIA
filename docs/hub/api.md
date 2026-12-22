@@ -144,7 +144,7 @@ Lecture seule ; les valeurs possibles sont dans [modele-donnees.md](modele-donne
 - `GET /api/v1/mesures-techniques` → `{ "mesures": [{ "cle": "freebox", "nom": "Freebox", "etat": "normale", "connexion": "up", "versionApi": "16.1", "depuis": "…", "misAJour": "…" }, …] }` ; `etat` et `misAJour` absents si jamais lue.
 - `GET /api/v1/alertes?etat=ouverte|resolue&limite=1..200` (50 par défaut) → `{ "alertes": [{ "id", "type", "cible": { "genre": "mesure", "id": "freebox" }, "etat", "message", "ouverteLe", "resolueLe" }] }`, la plus récente d'abord ; `cible` absente si l'alerte concerne le hub ; `genre` vaut `mesure` ou `equipement` (l'`id` est alors l'UUID de l'équipement).
 - `statuts` porte aussi `{ "cle": "equipements_connectes", "valeur": "14", "equipements": { "declares": 17, "connectes": 14, "coupesAuMur": 3 } }`.
-- `mesures-techniques` rend dans l'ordre `freebox`, les appareils de `mesures.yaml` (`player`, `nas`), `deconz` (`normale`, `injoignable`, si un équipement l'utilise) puis `raspberry_pi` (`normale`, `degradee`), avec `"pi": { "memoirePct": 50, "memoireDisponibleMo": 461, "memoireDisponibleMinMo": 440, "processeurPct": 12, "temperatureC": 48.3, "disquePct": 42 }`. La mesure `nas` porte `sauvegardeLe`, la dernière sauvegarde réussie, dès qu'il y en a une.
+- `mesures-techniques` rend dans l'ordre `freebox`, les appareils de `mesures.yaml` (`player`, `nas`), `deconz` (`normale`, `injoignable`, si un équipement l'utilise) puis `raspberry_pi` (`normale`, `degradee`), avec `"pi": { "memoirePct": 50, "memoireDisponibleMo": 461, "memoireDisponibleMinMo": 440, "processeurPct": 12, "temperatureC": 48.3, "disquePct": 42 }`. `acces_distant` (`normale`, `injoignable`) vient en dernier, si l'accès distant est réglé. La mesure `nas` porte `sauvegardeLe`, la dernière sauvegarde réussie, dès qu'il y en a une.
 
 ## Supervision Zigbee
 
@@ -160,6 +160,21 @@ Lecture seule ; les valeurs possibles sont dans [modele-donnees.md](modele-donne
 
 `anomalies` reprend les alertes ouvertes : `muet`, `injoignable`, `pile_faible`, `lien_faible`. `pile`, `derniereEmission` et `meilleurLien` sont absents si la passerelle ne les donne pas. `genre` : `coordinateur`, `equipement`, `inconnu`. `maillage` est absent si deCONZ ne fournit pas la topologie.
 
+## API distante (AWS)
+
+Commander une lumière de l'extérieur (E05 story 5.1). La fonction [`composants/cloud`](../../composants/cloud) sert la même route et le même corps que l'API locale, derrière API Gateway ; contrat : [`contrat-distant.yaml`](../../composants/cloud/contrat-distant.yaml). Le jeton est un jeton d'accès Cognito (scope `nestor-ia/commander`, groupe `administrateurs`). Recette avec Bruno : [`tests/bruno-distant`](../../tests/bruno-distant), sur le vrai compte, hors CI.
+
+Seuls `marche` et `niveau` des équipements `lumiere` et `lumiere_switch` sont permis. La réponse ajoute `commandeId` et `delaiHubMs`, et ne porte ni nom ni pièce. Motifs propres au canal distant :
+
+| Statut | `motif` | Cas | La lumière a pu changer ? |
+|---|---|---|---|
+| 403 | `hors_perimetre_distant` | équipement non commandable à distance | non |
+| 503 | `hub_injoignable` | hub non connecté à AWS | non |
+| 504 | `expiree` | commande arrivée après son échéance de 4 s | non |
+| 504 | `sans_reponse` | aucune réponse en 7 s | oui, état inconnu |
+
+Le hub et la fonction échangent par IoT Core : `nestor-ia/{hubId}/commandes` (message direct, jamais mis en attente) et `nestor-ia/{hubId}/reponses/{commandeId}`. Exemples de messages : [`composants/cloud/testdata/messages`](../../composants/cloud/testdata/messages), lus par les tests des deux côtés.
+
 ## Entrée du journal
 
 Les textes venus d'un client (`action`, `motif`, `equipementId`, `capacite`, `valeur` textuelle) sont coupés à 200 caractères. Une entrée dont l'écriture échoue est gardée en mémoire et réécrite avant les suivantes ; pendant une panne, au-delà de 1 000 entrées gardées, les refus ne le sont plus, les commandes envoyées toujours.
@@ -174,7 +189,7 @@ Les textes venus d'un client (`action`, `motif`, `equipementId`, `capacite`, `va
 | `action` | `commande`, `commande_groupe`, `releve_maillage`, `mode`, `ete`, ou `requete_refusee <méthode> <chemin>` |
 | `equipementId`, `capacite`, `valeur` | la commande demandée ; pour un membre d'un groupe, celle réellement envoyée |
 | `groupeId` | ligne d'un groupe (`action` `commande_groupe`) |
-| `commandeId` | commande de groupe exécutée : le même sur ses lignes de membres et de groupe |
+| `commandeId` | commande de groupe exécutée : le même sur ses lignes de membres et de groupe ; commande distante : celui reçu d'AWS |
 | `resultat` | `succes`, `refus`, `echec` |
 | `motif` | un motif d'erreur ci-dessus, `coupee_au_mur` ou `membres_en_echec` |
 | `delaiMs` | délai jusqu'à l'accusé, pour un succès |

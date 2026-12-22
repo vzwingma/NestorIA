@@ -1,0 +1,255 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >-
+  NestorIA, accès distant (E05) : certificat du hub, comptes, API et fonction.
+  Déployé par le workflow Hub, pile « nestor-ia-distant ».
+
+Parameters:
+  HubId:
+    Type: String
+    Default: hub-maison
+    AllowedPattern: "[A-Za-z0-9-]{1,64}"
+  EndpointIoT:
+    Type: String
+    Description: Adresse des données IoT Core du compte (iot:Data-ATS), sans « https:// ».
+  DemandeCertificat:
+    Type: String
+    Description: Demande de certificat affichée par « nestor-ia-hub distant preparer ».
+  CourrielAlertes:
+    Type: String
+    NoEcho: true
+    Description: Adresse prévenue par le budget.
+  RetourConnexion:
+    Type: String
+    Default: http://localhost:8888/callback
+    Description: Adresse de retour après connexion (Bruno ; l'application en E06).
+  Empreinte:
+    Type: String
+    Description: Empreinte des sources déployées, comparée à chaque fusion.
+  Limite:
+    Type: String
+    Default: nestor-ia-limite
+    Description: Plafond des droits du rôle de la fonction (pile d'amorçage).
+
+Resources:
+  CertificatHub:
+    Type: AWS::IoT::Certificate
+    Properties:
+      CertificateSigningRequest: !Ref DemandeCertificat
+      Status: ACTIVE
+
+  # Le hub se connecte sous son seul nom, reçoit les commandes, publie les
+  # réponses, et rien d'autre (AD-7).
+  ReglesHub:
+    Type: AWS::IoT::Policy
+    Properties:
+      PolicyName: nestor-ia-hub
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: iot:Connect
+            Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:client/${HubId}
+          - Effect: Allow
+            Action: iot:Receive
+            Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topic/nestor-ia/${HubId}/commandes
+          - Effect: Allow
+            Action: iot:Publish
+            Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topic/nestor-ia/${HubId}/reponses/*
+
+  AttacheHub:
+    Type: AWS::IoT::PolicyPrincipalAttachment
+    Properties:
+      PolicyName: !Ref ReglesHub
+      Principal: !GetAtt CertificatHub.Arn
+
+  # Comptes : aucune inscription libre, code temporaire obligatoire (AD-6).
+  Comptes:
+    Type: AWS::Cognito::UserPool
+    DeletionPolicy: Delete
+    Properties:
+      UserPoolName: nestor-ia
+      UserPoolTier: ESSENTIALS
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+      MfaConfiguration: "ON"
+      EnabledMfas: [SOFTWARE_TOKEN_MFA]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 14
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+      UserPoolTags:
+        projet: nestor-ia
+
+  Domaine:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      UserPoolId: !Ref Comptes
+      Domain: !Sub nestor-ia-${AWS::AccountId}
+
+  Administrateurs:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      UserPoolId: !Ref Comptes
+      GroupName: administrateurs
+
+  Droits:
+    Type: AWS::Cognito::UserPoolResourceServer
+    Properties:
+      UserPoolId: !Ref Comptes
+      Identifier: nestor-ia
+      Name: NestorIA
+      Scopes:
+        - {ScopeName: commander, ScopeDescription: Commander la maison}
+
+  # Client public : code d'autorisation avec PKCE, aucun secret.
+  Client:
+    Type: AWS::Cognito::UserPoolClient
+    DependsOn: Droits
+    Properties:
+      UserPoolId: !Ref Comptes
+      ClientName: nestor-ia-client
+      GenerateSecret: false
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, nestor-ia/commander]
+      SupportedIdentityProviders: [COGNITO]
+      CallbackURLs: [!Ref RetourConnexion]
+      ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      AccessTokenValidity: 1
+      IdTokenValidity: 1
+      RefreshTokenValidity: 30
+      TokenValidityUnits: {AccessToken: hours, IdToken: hours, RefreshToken: days}
+
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      Name: nestor-ia-api
+      Auth:
+        Authorizers:
+          Cognito:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${Comptes}
+              audience: [!Ref Client]
+      # Débit borné (AD-10).
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 5
+        ThrottlingBurstLimit: 10
+      Tags:
+        projet: nestor-ia
+
+  Journaux:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/nestor-ia-api-distante
+      RetentionInDays: 30
+
+  RoleFonction:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: nestor-ia-api-distante
+      PermissionsBoundary: !Sub arn:aws:iam::${AWS::AccountId}:policy/${Limite}
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: commander
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ["logs:CreateLogStream", "logs:PutLogEvents"]
+                Resource: !GetAtt Journaux.Arn
+              - Effect: Allow
+                Action: iot:Connect
+                Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:client/nestor-ia-api-*
+              # La fonction écrit au hub et lit ses réponses, rien d'autre.
+              - Effect: Allow
+                Action: iot:Subscribe
+                Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topicfilter/nestor-ia/${HubId}/reponses/*
+              - Effect: Allow
+                Action: iot:Receive
+                Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topic/nestor-ia/${HubId}/reponses/*
+              - Effect: Allow
+                Action: iot:SendDirectMessage
+                Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:client/${HubId}
+                Condition:
+                  StringEquals:
+                    iot:Topic: !Sub nestor-ia/${HubId}/commandes
+
+  Fonction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: nestor-ia-api-distante
+      Runtime: provided.al2023
+      Architectures: [arm64]
+      Handler: bootstrap
+      # Construit par le workflow Hub avant l'empaquetage.
+      CodeUri: ../../composants/cloud/build/
+      Role: !GetAtt RoleFonction.Arn
+      MemorySize: 256
+      Timeout: 10
+      LoggingConfig:
+        LogGroup: !Ref Journaux
+      Environment:
+        Variables:
+          HUB_ID: !Ref HubId
+          IOT_ENDPOINT: !Ref EndpointIoT
+          GROUPE: !Ref Administrateurs
+      Tags:
+        projet: nestor-ia
+      Events:
+        Commander:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Method: POST
+            Path: /api/v1/equipements/{id}/commandes
+            Auth:
+              Authorizer: Cognito
+              AuthorizationScopes: [nestor-ia/commander]
+
+  # Le budget prévient par courriel, il ne coupe rien (AD-10).
+  Budget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: nestor-ia-mensuel
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: {Amount: 1, Unit: USD}
+        CostFilters:
+          TagKeyValue: ["user:projet$nestor-ia"]
+      NotificationsWithSubscribers:
+        - Notification: {NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 100}
+          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref CourrielAlertes}]
+        - Notification: {NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 100}
+          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref CourrielAlertes}]
+
+Outputs:
+  Empreinte:
+    Value: !Ref Empreinte
+  AdresseApi:
+    Value: !Sub https://${Api}.execute-api.${AWS::Region}.amazonaws.com
+  Comptes:
+    Value: !Ref Comptes
+  Client:
+    Value: !Ref Client
+  PageDeConnexion:
+    Value: !Sub https://nestor-ia-${AWS::AccountId}.auth.${AWS::Region}.amazoncognito.com
+  AdresseHub:
+    Description: Valeur de NESTOR_IA_DISTANT_URL dans Portainer.
+    Value: !Sub ssl://${EndpointIoT}:8883
+  Certificat:
+    Description: Identifiant du certificat du hub, à télécharger dans la console IoT Core.
+    Value: !Ref CertificatHub

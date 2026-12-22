@@ -15,7 +15,7 @@
 services:
   hub:
     image: ${NESTOR_IA_IMAGE_HUB:-nestor-ia-hub-tests:e2e}
-    depends_on: [mosquitto, deconz, freebox]
+    depends_on: [mosquitto, deconz, freebox, aws]
     environment:
       NESTOR_IA_HUB_ID: hub-e2e
       NESTOR_IA_CONFIG: /config-tests
@@ -29,6 +29,11 @@ services:
       NESTOR_IA_CHIFFREMENT_CLE: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       NESTOR_IA_TELEPHONES: aa:bb:cc:00:00:01
       NESTOR_IA_POS_LONG_LAT: "2.3,48.9"
+      # Faux AWS ; certificat et autorité de test, créés à chaque lancement par
+      # « nestor-ia-sim aws preparer ».
+      NESTOR_IA_DISTANT_URL: ssl://aws:8883
+      NESTOR_IA_DISTANT_CERTIFICAT: ${NESTOR_IA_E2E_CERTIFICAT:?voir docs/exploitation/deploiement.md}
+      NESTOR_IA_DISTANT_AUTORITE: ${NESTOR_IA_E2E_AUTORITE:?voir docs/exploitation/deploiement.md}
     ports: !reset []
 
   mosquitto:
@@ -71,6 +76,12 @@ services:
   nas:
     image: ${NESTOR_IA_IMAGE_SIM:-nestor-ia-sim:e2e}
     command: ["nas", "--ecoute", ":9104"]
+  # Faux AWS IoT Core : MQTT en TLS sur 8883, contrôle sur 9104.
+  aws:
+    image: ${NESTOR_IA_IMAGE_SIM:-nestor-ia-sim:e2e}
+    command: ["aws", "--dossier", "/aws", "--ecoute", ":8883", "--controle", ":9104"]
+    volumes:
+      - ${NESTOR_IA_E2E_AWS:?dossier rempli par « nestor-ia-sim aws preparer »}:/aws:ro
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -78,7 +89,7 @@ services:
 
   tests:
     image: mcr.microsoft.com/playwright:v1.66.1-noble
-    depends_on: [hub, sim, deconz, freebox, nas]
+    depends_on: [hub, sim, deconz, freebox, nas, aws]
     working_dir: /depot
     environment:
       CI: "true"
@@ -94,12 +105,14 @@ services:
       NESTOR_IA_SAUVEGARDE_URL: https://nas:9104/nestor-ia
       NESTOR_IA_SAUVEGARDE_UTILISATEUR: nestor-ia
       NESTOR_IA_SAUVEGARDE_MOT_DE_PASSE: essai
+      NESTOR_IA_SIM_AWS_URL: http://aws:9104
       NESTOR_IA_CHIFFREMENT_CLE: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
     volumes:
       - ../..:/depot
       - ${NESTOR_IA_BIN_TESTS:?dossier de nestor-ia-hub et integration.test (linux/amd64)}:/bin-tests:ro
       # En écriture pour déposer le jeton de la fausse Freebox (parcours.sh).
       - nestor-ia-donnees:/donnees
+      - ${NESTOR_IA_E2E_AWS:?}:/aws:ro
     command: ["bash", "tests/parcours.sh"]
     networks: [nestor-ia]
 
