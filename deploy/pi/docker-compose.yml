@@ -16,7 +16,7 @@ name: nestor-ia
 services:
   hub:
     # nestor-ia-hub (empreinte écrite par la CI sur la branche deploy)
-    image: docker.io/vzwingmann/nestor-ia-hub:0.1.0-20261222-f87f3967@sha256:24ceac932bf728b8d70a59b5f720d12c07bfb0cbf8fd7fe90a02e1cf255885a7
+    image: docker.io/vzwingmann/nestor-ia-hub:0.1.0-20261222-1076ad67@sha256:25b91bdae2f3140d143b33a3a3cabbd7b3f52292347f87f5d3d7a82b9ab43bca
     container_name: nestor-ia-hub
     restart: unless-stopped
     # Laisse finir une commande en cours : délai d'accusé (moins de 15 s) plus
