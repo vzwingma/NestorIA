@@ -25,7 +25,7 @@ Application domotique familiale qui remplace Domoticz : un hub local en Go (`com
 
 ## Running and verifying
 
-- Lancez les commandes Go depuis `composants/hub/` (le module est `composants/hub/go.mod`, pas la racine), avec Go 1.26.x.
+- Lancez les commandes Go depuis `composants/hub/` (le module est `composants/hub/go.mod`, pas la racine), avec Go 1.27.x : la CI prend la version de l'image `golang` du `Dockerfile`.
 - Après une modification de `config/`, lancez `go run ./cmd/nestor-ia-hub config verifier --config ../../config` depuis `composants/hub/` ; la CI le fait aussi.
 - Les parcours de bout en bout ne tournent que dans la pile Docker sans internet : suivez `docs/exploitation/deploiement.md#tests-de-bout-en-bout` ; `tests/parcours.sh` échoue volontairement si internet est joignable.
 - BMAD : recréez `_bmad/custom/config.user.toml` (ignoré par git) avec `[core]` puis `active_initiative = "initiative-nestor-ia"` au début de chaque session.
@@ -46,7 +46,7 @@ Application domotique familiale qui remplace Domoticz : un hub local en Go (`com
 
 ## Diagrammes et analyse de code
 
-- Pour les agents : `docs/.archify/architecture-hub/candidate.json` (architecture du hub), `docs/.archify/erd-modele/candidate.json` (modèle de données) et `docs/.archify/analyse-code/analysis/{module-graph,findings,overview}.json` (dépendances, observations). Chemins fixes, sans date : les HTML sont pour l'humain.
+- Pour les agents : `docs/.archify/architecture-globale/candidate.json` (vue d'ensemble cible, à garder alignée sur le §4 de `docs/architecture/architecture.md`), `docs/.archify/architecture-hub/candidate.json` (architecture du hub), `docs/.archify/erd-modele/candidate.json` (modèle de données) et `docs/.archify/analyse-code/analysis/{module-graph,findings,overview}.json` (dépendances, observations). Chemins fixes, sans date : les HTML sont pour l'humain.
 - Régénérez dans ces mêmes dossiers, sans créer de dossier daté : `finalize … --out-dir docs/.archify/<dossier>/review` (preuves ignorées par git), et `code-analysis prepare composants/hub --language go --out docs/.archify/analyse-code` (Go dans le PATH ; `GOTMPDIR` et `GOCACHE` hors du profil si Defender bloque). Mettez à jour `meta.repository.revision` du diagramme d'architecture quand le code change.
 - Publication : après chaque modification d'un HTML Archify ou Graphify (`docs/.archify/**/*.html`, `docs/graphify/graph.html`), lancez `powershell -NoProfile -ExecutionPolicy Bypass -File outils/publier-pages.ps1` pour publier sur GitHub Pages (branche `gh-pages`) et mettre à jour la page Diagrammes du wiki (`../NestorIA.wiki`). Si votre environnement n'autorise pas le push ou l'accès au wiki, ne contournez pas : demandez à VinZ de le lancer. `-SansPush` prépare les commits sans rien pousser. Dans la réponse, dites si la publication a été faite ou reste à faire.
 

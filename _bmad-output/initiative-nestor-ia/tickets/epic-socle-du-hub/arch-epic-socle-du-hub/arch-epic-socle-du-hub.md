@@ -742,7 +742,7 @@ sequenceDiagram
 - **Prevents:** une maison déclarée vide à cause d'une lecture ratée.
 - **Rule:** Un relevé complet a lieu toutes les 10 s, avec 5 s au plus de réponse. La présence passe à `absents` après deux relevés complets consécutifs sans téléphone déclaré, à `presents` au premier relevé qui en voit un.
 - **Rule:** Un relevé incomplet ne compte ni comme une absence, ni comme une présence. Présence et Player gardent leur dernière valeur.
-- **Rule:** Aucun changement de présence n'envoie de commande. Chaque changement est écrit dans les logs, sans nom ni adresse.
+- **Rule:** Aucun changement de présence n'envoie de commande. Les logs ont une ligne à chaque changement de présence ou de téléphones connectés : valeur, nombre connecté et déclaré, noms annoncés par la Freebox, jamais les adresses (demande de VinZ & Caro, 22/12/2026).
 - **Why:** 10 s d'attente, 10 s de confirmation et 5 s de réponse donnent 25 s au pire. Les logs diront, avant l'arrivée des scénarios (E03), si la veille d'un téléphone provoque de faux départs.
 
 #### AD-25 — Adresses des téléphones hors du dépôt

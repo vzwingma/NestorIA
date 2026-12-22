@@ -46,8 +46,8 @@ updates:
       docker-mineures:
         update-types: [minor, patch]
 
-  # Images tierces de la pile (Mosquitto). Les images du hub et du simulateur
-  # sont écrites par la CI à chaque publication : Dependabot ne les touche pas.
+  # Images tierces de la pile (Mosquitto). L'image du hub est écrite par la CI
+  # à chaque publication : Dependabot n'y touche pas.
   - package-ecosystem: docker-compose
     directory: /deploy/pi
     schedule:

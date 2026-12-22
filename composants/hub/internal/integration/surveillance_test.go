@@ -90,7 +90,8 @@ func simulerFreebox(t *testing.T, champs map[string]any) map[string]any {
 }
 
 // attendre interroge un chemin jusqu'à ce que la condition soit vraie ; au
-// rythme du hub réel, un changement prend jusqu'à 30 s.
+// rythme du hub réel (10 s, 1 s dans la pile de tests), un changement prend
+// jusqu'à 30 s.
 func attendre(t *testing.T, chemin string, condition func(map[string]any) bool) map[string]any {
 	t.Helper()
 	var dernier map[string]any

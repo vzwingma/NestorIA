@@ -1,13 +1,15 @@
 // Package presence déduit des relevés de la Freebox la présence à la maison et
 // les mesures techniques, et tient les alertes associées (AD-23, AD-24, AD-28).
 // Il n'envoie aucune commande. Les adresses des téléphones ne sortent jamais
-// du processus (AD-25).
+// du processus (AD-25) ; seuls les noms des téléphones connectés vont dans les
+// logs.
 package presence
 
 import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -91,6 +93,7 @@ type Moniteur struct {
 	presence    etats.Valeur
 	mesures     map[string]etats.Valeur
 	connectes   int
+	noms        []string // téléphones connectés, pour les logs
 	connexion   string
 	version     string
 	absences    int
@@ -255,16 +258,22 @@ func (m *Moniteur) presenter(r freebox.Releve, maintenant time.Time) bool {
 	if len(m.o.Telephones) == 0 {
 		return false
 	}
-	associes := map[string]bool{}
+	associes := map[string]string{} // adresse → nom annoncé
 	for _, s := range r.Stations {
-		associes[strings.ToLower(s.MAC)] = true
+		associes[strings.ToLower(s.MAC)] = s.Nom
 	}
 	m.connectes = 0
+	noms := []string{}
 	for _, t := range m.o.Telephones {
-		if associes[strings.ToLower(t)] {
+		if nom, ok := associes[strings.ToLower(t)]; ok {
 			m.connectes++
+			if nom == "" {
+				nom = "(sans nom)"
+			}
+			noms = append(noms, nom)
 		}
 	}
+	slices.Sort(noms)
 	valeur := m.presence.Valeur
 	if m.connectes > 0 {
 		m.absences, valeur = 0, Presents
@@ -274,7 +283,12 @@ func (m *Moniteur) presenter(r freebox.Releve, maintenant time.Time) bool {
 	change := valeur != m.presence.Valeur
 	if change {
 		m.presence.Valeur, m.presence.Depuis = valeur, maintenant
-		m.o.Log.Info("présence", "valeur", valeur)
+	}
+	// Une ligne à chaque changement de valeur ou de téléphones connectés.
+	if change || !slices.Equal(noms, m.noms) {
+		m.noms = noms
+		m.o.Log.Info("présence", "valeur", valeur, "connectes", m.connectes,
+			"declares", len(m.o.Telephones), "telephones", strings.Join(noms, ", "))
 	}
 	if valeur != Inconnue {
 		m.presence.MisAJour = maintenant

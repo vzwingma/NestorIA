@@ -84,6 +84,24 @@ func TestVariablesIllisibles(t *testing.T) {
 	}
 }
 
+// AD-24 : 10 s sans réglage ; plus court seulement, pour les tests.
+func TestPeriodeFreebox(t *testing.T) {
+	r, err := configurerFreebox(&options{freeboxURL: freebox.URLDefaut})
+	if err != nil || r.periode != 10*time.Second {
+		t.Fatal(r.periode, err)
+	}
+	for _, v := range []string{"1", "0s", "-1s", "999ms", "11s"} {
+		t.Setenv("NESTOR_IA_FREEBOX_PERIODE", v)
+		if _, err := configurerFreebox(&options{freeboxURL: freebox.URLDefaut}); err == nil || !strings.Contains(err.Error(), "NESTOR_IA_FREEBOX_PERIODE") {
+			t.Errorf("%q : %v", v, err)
+		}
+	}
+	t.Setenv("NESTOR_IA_FREEBOX_PERIODE", "1s")
+	if r, err := configurerFreebox(&options{freeboxURL: freebox.URLDefaut}); err != nil || r.periode != time.Second {
+		t.Fatal(r.periode, err)
+	}
+}
+
 // E01-REQ-23 : seuls les états des capacités encore déclarées sont repris.
 func TestEtatsConserves(t *testing.T) {
 	depot := etats.Ouvrir("", slog.New(slog.NewTextHandler(io.Discard, nil)))
