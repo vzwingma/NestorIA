@@ -27,3 +27,26 @@ groupes:
       - 01a29a8d-317c-7e5c-aeff-548f0d79282c # groupe Lumières Salon
       - 01a29a95-cd9b-736c-855c-e0f5ab36bfa5 # groupe Lumières Bébé
       - 01a29939-21c3-7bda-bcb8-d6098f2eb3f4 # Lumière Nous
+  # Repris de Groupes_Volets.lua (E02).
+  - id: 01a29b0c-8aa7-7764-86f8-3018f0d44320
+    alias: volets-salon
+    nom: Volets Salon
+    famille: volets
+    pieceId: 01a29939-1dc5-79bf-8293-3be1eb23d8b9
+    membres:
+      - 01a29b0c-8a94-7efc-aa91-7878b2c369da # Volet Salon G
+      - 01a29b0c-8a99-785c-b740-14546345a3bd # Volet Salon D
+  - id: 01a29b0c-8aab-7019-9df6-c777206a00ab
+    alias: volets-chambres
+    nom: Volets Chambres
+    famille: volets
+    membres:
+      - 01a29b0c-8a9e-7325-b547-1c3a9e966b65 # Volet Bébé
+      - 01a29b0c-8aa2-7e56-8a0f-7cd807a31be9 # Volet Nous
+  - id: 01a29b0c-8aae-79c5-8eee-acca855c4ca9
+    alias: tous-volets
+    nom: Tous Volets
+    famille: volets
+    membres:
+      - 01a29b0c-8aa7-7764-86f8-3018f0d44320 # groupe Volets Salon
+      - 01a29b0c-8aab-7019-9df6-c777206a00ab # groupe Volets Chambres

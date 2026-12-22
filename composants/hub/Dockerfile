@@ -11,7 +11,7 @@
 #   hub        image de production (publiée) : la maison seule, config/ en /config ;
 #   hub-tests  image de test (jamais publiée) : la même image hub, plus la
 #              maison simulée tests/config/ en /config-tests, choisie par défaut ;
-#   sim        simulateurs des tests (Zigbee2MQTT et faux deCONZ, fausse Freebox).
+#   sim        simulateurs des tests (Zigbee2MQTT et faux deCONZ, fausse Freebox, fausse box Tydom).
 #
 # Construction croisée : le compilateur tourne sur l'architecture de la machine
 # de construction et produit un binaire statique pour la cible (arm64 pour le
@@ -37,6 +37,9 @@ LABEL org.opencontainers.image.title="nestor-ia-hub" \
       org.opencontainers.image.description="Hub local NestorIA : API locale et pilotage des équipements" \
       org.opencontainers.image.source="https://github.com/vzwingma/NestorIA"
 COPY --from=construction /sortie/nestor-ia-hub /nestor-ia-hub
+# Relais de chiffrement vers la box Tydom, lancé par le hub (ADR-0007) : seul
+# programme de l'image à accepter la clé courte de la box.
+COPY --from=construction /sortie/nestor-ia-tydom-tls /nestor-ia-tydom-tls
 COPY --from=construction /sortie/config /config
 # Volume de données (clé des jetons, journal), propriété de l'utilisateur non root.
 COPY --from=construction --chown=65532:65532 /sortie/donnees /donnees

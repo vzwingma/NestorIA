@@ -98,14 +98,19 @@ func TestEtatDeGroupe(t *testing.T) {
 		t.Fatalf("%d %s", r.statut, r.corps)
 	}
 	groupes := appeler(t, "GET", "/api/v1/groupes", nil, jetonOK).json(t)["groupes"].([]any)
-	if len(groupes) != 2 {
-		t.Fatalf("2 groupes attendus : %v", groupes)
-	}
+	lumieres := 0
 	for _, v := range groupes {
+		if v.(map[string]any)["famille"] != "lumieres" {
+			continue
+		}
+		lumieres++
 		etat := v.(map[string]any)["etat"].(map[string]any)["marche"].(map[string]any)
 		if etat["valeur"] != true || etat["mixte"] != true {
 			t.Fatalf("état %v", v)
 		}
+	}
+	if lumieres != 2 {
+		t.Fatalf("2 groupes de lumières attendus : %v", groupes)
 	}
 	if p := publiees(); len(p) != 1 {
 		t.Fatalf("une seule commande attendue : %v", p)

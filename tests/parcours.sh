@@ -28,6 +28,12 @@ export NESTOR_IA_JETON_ENFANT
 "$NESTOR_IA_BIN/nestor-ia-hub" freebox autoriser --donnees "$NESTOR_IA_DONNEES" --hub-id "$NESTOR_IA_HUB_ID"
 chown 65532:65532 "$NESTOR_IA_DONNEES/freebox.jeton"
 
+# Accès à la fausse box Tydom par la vraie commande : empreinte confirmée, puis
+# identifiant et mot de passe de internal/tydom/faux.
+printf 'oui\n001A25FFFFFF\nmot-de-passe-simule\n' \
+  | "$NESTOR_IA_BIN/nestor-ia-hub" tydom autoriser --donnees "$NESTOR_IA_DONNEES"
+chown 65532:65532 "$NESTOR_IA_DONNEES/tydom.acces"
+
 # Clé de la liaison avec le faux AWS : le hub la relit à chaque essai.
 cp /aws/distant.cle "$NESTOR_IA_DONNEES/distant.cle"
 chown 65532:65532 "$NESTOR_IA_DONNEES/distant.cle"
@@ -52,6 +58,7 @@ export NESTOR_IA_SAUVEGARDE_EMPREINTE
 restauration="$(mktemp -d)"
 "$NESTOR_IA_BIN/nestor-ia-hub" sauvegarde restaurer --config tests/config --donnees "$restauration"
 cmp "$restauration/freebox.jeton" "$NESTOR_IA_DONNEES/freebox.jeton"
+cmp "$restauration/tydom.acces" "$NESTOR_IA_DONNEES/tydom.acces"
 if [[ -e "$restauration/cle-jetons.pem" ]]; then
   echo "clé des jetons sauvegardée" >&2
   exit 1

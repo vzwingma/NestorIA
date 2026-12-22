@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -40,6 +41,15 @@ type Protocole struct {
 	Nom        string             // valeur de « protocole » (ex. zigbee2mqtt)
 	CleAdresse string             // seule clé de « adresse » (ex. nom)
 	Valider    func(string) error // contrôle de la valeur de l'adresse
+	// Types admis ; vide pour une passerelle Zigbee : tous, sauf ceux de Tydom.
+	Types []modele.Type
+}
+
+func (p Protocole) admet(t modele.Type) bool {
+	if len(p.Types) == 0 {
+		return t != modele.Volet
+	}
+	return slices.Contains(p.Types, t)
 }
 
 var (
@@ -193,6 +203,9 @@ func Charger(dir string) (*Config, error) {
 		proto, ok := protocole(e.Protocole)
 		if !ok {
 			return nil, ko("protocole %q non pris en charge (attendu : %s)", e.Protocole, nomsProtocoles())
+		}
+		if !proto.admet(modele.Type(e.Type)) {
+			return nil, ko("le type %s n'est pas admis avec le protocole %s", e.Type, proto.Nom)
 		}
 		adr, err := lireAdresse(proto, e.Adresse)
 		if err != nil {

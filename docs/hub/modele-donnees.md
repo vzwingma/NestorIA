@@ -2,7 +2,7 @@
 
 Validé par VinZ & Caro le 19/12/2026 (document de revue « NestorIA : API locale, modèle de données et déploiement »). Le hub connaît des **pièces**, des **équipements** et des **groupes**, déclarés dans des fichiers YAML versionnés dans [`config/`](../../config). Ces fichiers sont la **seule source de vérité** : l'application les affiche en lecture seule dans un écran technique (`GET /api/v1/configuration`) et ne peut pas les modifier.
 
-Deux configurations vivent dans le dépôt et dans l'image du hub (AD-7) : [`config/`](../../config), la maison réelle (6 pièces, 17 équipements Zigbee pilotés par deCONZ, 3 groupes, repris de `ZIGBEE_DEVICES` de `global_data.lua`), utilisée sur le Pi ; [`tests/config/`](../../tests/config), la maison simulée (équipements `sim_` et équipements deCONZ fictifs du faux deCONZ), utilisée par les tests et la pile e2e. `NESTOR_IA_CONFIG` choisit le dossier.
+Deux configurations vivent dans le dépôt et dans l'image du hub (AD-7) : [`config/`](../../config), la maison réelle (6 pièces, 17 équipements Zigbee pilotés par deCONZ, 4 volets pilotés par la box Tydom, 6 groupes, repris de `ZIGBEE_DEVICES` et `TYDOM_DEVICES` de `global_data.lua`), utilisée sur le Pi ; [`tests/config/`](../../tests/config), la maison simulée (équipements `sim_`, équipements fictifs du faux deCONZ et de la fausse box Tydom), utilisée par les tests et la pile e2e. `NESTOR_IA_CONFIG` choisit le dossier.
 
 ## Identifiants
 
@@ -30,7 +30,7 @@ Deux configurations vivent dans le dépôt et dans l'image du hub (AD-7) : [`con
 | `nom` | texte | oui | 1 à 64 caractères, unique parmi les équipements de la maison |
 | `pieceId` | UUID | oui | `id` d'une pièce déclarée |
 | `type` | énumération | oui | voir Types |
-| `protocole` | énumération | oui | `zigbee2mqtt` (story 1.1), `deconz` (story 1.5, transitoire jusqu'à la bascule E04, puis repli, ADR-0006) ; `tydom` (E02) à venir |
+| `protocole` | énumération | oui | `zigbee2mqtt` (story 1.1), `deconz` (story 1.5, transitoire jusqu'à la bascule E04, puis repli, ADR-0006) ; `tydom` (story 2.1, volets seulement, ADR-0007) |
 | `adresse` | objet | oui | dépend du protocole, voir Adresses |
 | `murale` | booléen | non | `true` : lumière commandée aussi par un interrupteur mural, « coupée au mur » sans alerte (E01-REQ-43) ; `lumiere` et `lumiere_switch` seulement ; `false` par défaut |
 
@@ -60,15 +60,15 @@ equipements:
 | `volet` | `ouvert`, `position` | E02 |
 | `thermostat` | `consigne`, `temperature` | E02 |
 
-| Capacité | Valeur | Bornes et unité | Commandable | Zigbee2MQTT | deCONZ |
-|---|---|---|---|---|---|
-| `marche` | booléen | `true` allumé, `false` éteint | oui | `state` ON / OFF | `/lights` `state.on` |
-| `niveau` | entier | 1 à 100 %, mémorisé (commande : 0 à 100) | oui | `brightness` 0 à 254 | `/lights` `state.bri` 1 à 254 : % = arrondi(bri × 100 / 254), au moins 1 |
-| `ouvert` | booléen | `true` ouvert, `false` fermé | volet oui, capteur non | `contact` inversé (capteur) | ZHAOpenClose `state.open` |
-| `position` | entier | 0 à 100 %, mémorisée, 100 = ouvert en grand | oui | `position` | — |
-| `consigne` | décimal | 5 à 30 °C, pas de 0,5 | oui | `current_heating_setpoint` | — |
-| `temperature` | décimal | °C | non | `temperature` | ZHATemperature `state.temperature` ÷ 100 |
-| `humidite` | décimal | 0 à 100 % | non | `humidity` | ZHAHumidity `state.humidity` ÷ 100 |
+| Capacité | Valeur | Bornes et unité | Commandable | Zigbee2MQTT | deCONZ | Tydom |
+|---|---|---|---|---|---|---|
+| `marche` | booléen | `true` allumé, `false` éteint | oui | `state` ON / OFF | `/lights` `state.on` | — |
+| `niveau` | entier | 1 à 100 %, mémorisé (commande : 0 à 100) | oui | `brightness` 0 à 254 | `/lights` `state.bri` 1 à 254 : % = arrondi(bri × 100 / 254), au moins 1 | — |
+| `ouvert` | booléen | `true` ouvert, `false` fermé | volet oui, capteur non | `contact` inversé (capteur) | ZHAOpenClose `state.open` | `position` > 0 |
+| `position` | entier | 0 à 100 %, mémorisée, 100 = ouvert en grand | oui | `position` | — | `position` |
+| `consigne` | décimal | 5 à 30 °C, pas de 0,5 | oui | `current_heating_setpoint` | — | story 2.2 |
+| `temperature` | décimal | °C | non | `temperature` | ZHATemperature `state.temperature` ÷ 100 | story 2.2 |
+| `humidite` | décimal | 0 à 100 % | non | `humidity` | ZHAHumidity `state.humidity` ÷ 100 | — |
 
 La pression publiée par certains capteurs est ignorée (E01-REQ-52) : ni dans l'état, ni hors inventaire.
 
@@ -87,6 +87,10 @@ Une lumière variable (`marche` + `niveau`) et un volet (`ouvert` + `position`) 
 
 Exemple : volet ouvert à 50 %. « Fermer » : position réelle 0 %, `ouvert: false`, position mémorisée 50. « Ouvrir » : retour à 50 %. « Position 80 » : 80 %, mémorisée.
 
+Volet (E02 AD-7) : `etat.position` est la dernière position reçue, 0 quand il est fermé ; la position mémorisée est gardée à part. Une position au-dessus de 1 % est mémorisée quand elle est la cible atteinte, ou n'a pas changé depuis 10 s (télécommande). Une position de passage n'est donc jamais mémorisée.
+
+Mouvement (E02 AD-6) : après l'accord de la box, `mouvement` porte la `cible` et l'heure `depuis` ; il disparaît à l'arrivée, à 1 % près, ou au bout de 90 s.
+
 Une nouvelle commande sur un équipement remplace celle qui attend encore son accusé (comme Tydom) : la première reçoit `409 remplacee`.
 
 Story 1.1 : la mémoire est celle de l'état courant tenu par le hub ; sa persistance au redémarrage arrive avec les états persistants (E01-REQ-23).
@@ -96,7 +100,7 @@ Story 1.1 : la mémoire est celle de l'état courant tenu par le hub ; sa persis
 | Valeur | Sens |
 |---|---|
 | `disponible` | l'équipement répond (dernier message de disponibilité « en ligne » ou un état reçu) |
-| `injoignable` | la passerelle le signale hors ligne (deCONZ : `reachable: false`), le hub n'a pas de connexion confirmée au broker MQTT, ou a perdu le flux d'événements de deCONZ, ou deCONZ ne présente aucune ressource à cette adresse ; toute commande est refusée |
+| `injoignable` | la passerelle le signale hors ligne (deCONZ : `reachable: false`), le hub n'a pas de connexion confirmée au broker MQTT, ou a perdu le flux d'événements de deCONZ, ou deCONZ ne présente aucune ressource à cette adresse, ou la box Tydom est perdue ou signale le volet en erreur ; toute commande est refusée |
 | `inconnue` | aucun message reçu depuis la connexion au broker (deCONZ : jamais joint depuis le démarrage) |
 
 ## Adresses
@@ -105,13 +109,13 @@ Story 1.1 : la mémoire est celle de l'état courant tenu par le hub ; sa persis
 |---|---|---|
 | `zigbee2mqtt` | `nom` : friendly_name Zigbee2MQTT, sans `#`, `+` ni `/`, unique | `{ nom: sim_lumiere_salon }` |
 | `deconz` | `uniqueid` : MAC et endpoint deCONZ, **sans cluster**, en minuscules (`^([0-9a-f]{2}:){7}[0-9a-f]{2}-[0-9a-f]{2}$`), unique | `{ uniqueid: "00:15:8d:00:07:05:03:ec-01" }` |
-| `tydom` | à définir | E02 |
+| `tydom` | `endpoint` : `<appareil>/<endpoint>` de la box, listé par `nestor-ia-hub tydom autoriser`, unique ; type `volet` seulement | `{ endpoint: "1001/1001" }` |
 
 `adresse` porte une seule clé, celle du protocole. Chaque protocole est enregistré par sa commande (`cmd/`) avec sa clé et sa validation : `config` ne connaît pas leurs formats (AD-10).
 
 deCONZ : l'équipement d'adresse `A` rassemble chaque ressource `/lights` ou `/sensors` dont le `uniqueid` vaut `A` ou commence par `A-` (AD-2). Une lumière ou une prise se commande par sa ressource `/lights` ; un capteur climat rassemble ses ressources température et humidité.
 
-Les adresses `zigbee2mqtt` commençant par `sim_` sont jouées par le simulateur `nestor-ia-sim` ; les adresses `deconz` de `tests/config/` par le faux deCONZ (`nestor-ia-sim deconz`).
+Les adresses `zigbee2mqtt` commençant par `sim_` sont jouées par le simulateur `nestor-ia-sim` ; les adresses `deconz` de `tests/config/` par le faux deCONZ (`nestor-ia-sim deconz`) ; les adresses `tydom` par la fausse box (`nestor-ia-sim tydom`).
 
 ## Hors inventaire
 
@@ -119,8 +123,8 @@ Un équipement présenté par une passerelle sans entrée dans `equipements.yaml
 
 | Champ | Valeurs possibles |
 |---|---|
-| `protocole` | `zigbee2mqtt`, `deconz` |
-| `uniqueid` | adresse à déclarer (deCONZ : MAC et endpoint) |
+| `protocole` | `zigbee2mqtt`, `deconz`, `tydom` |
+| `uniqueid` | adresse à déclarer (deCONZ : MAC et endpoint ; Tydom : `<appareil>/<endpoint>`) |
 | `nomPasserelle` | nom donné dans la passerelle (Phoscon) |
 | `modele`, `fabricant` | `modelid`, `manufacturername` deCONZ, s'ils sont connus |
 | `vuLe` | première vue par le hub depuis son démarrage (UTC) |
@@ -136,7 +140,7 @@ Un groupe rassemble des équipements admis par sa famille, ou d'autres groupes d
 | `id` | UUID | oui | unique parmi tous les objets, immuable |
 | `alias` | texte | non | voir Identifiants |
 | `nom` | texte | oui | 1 à 64 caractères, unique parmi les groupes |
-| `famille` | énumération | oui | `lumieres`, `prises` (`volets` arrive en E02) |
+| `famille` | énumération | oui | `lumieres`, `prises`, `volets` |
 | `pieceId` | UUID | non | pièce du groupe ; absent pour un groupe de plusieurs pièces |
 | `membres` | liste d'UUID | oui | au moins 1, sans doublon |
 
@@ -144,11 +148,13 @@ Un groupe rassemble des équipements admis par sa famille, ou d'autres groupes d
 |---|---|---|
 | `lumieres` | `lumiere`, `lumiere_switch` | `marche` ; `niveau` si au moins un équipement final l'a |
 | `prises` | `prise` | `marche` |
+| `volets` | `volet` | `ouvert`, `position` |
 
 - Une commande s'applique une fois à chaque équipement final, même atteint par deux sous-groupes, tous en même temps ; elle va à son terme même si le client abandonne.
 - « Allumer » rend à chaque lumière son niveau mémorisé ; un niveau va à toutes les lumières variables, et allume (au-dessus de 0) ou éteint (0) les autres.
 - Un membre qui ne répond pas est signalé (réponse 207), les autres sont commandés. Une lumière `murale` injoignable est seulement signalée « coupée au mur ».
-- État, calculé à la lecture sur les équipements disponibles : `marche.valeur` vrai si au moins un est allumé, `mixte` s'ils diffèrent ; `niveau` commun, sinon `min` et `max`. Les autres sont listés dans `indisponibles` (E01-REQ-14 : aucun recalcul ne commande quoi que ce soit).
+- État, calculé à la lecture sur les équipements disponibles : `marche.valeur` vrai si au moins un est allumé, `mixte` s'ils diffèrent ; `niveau` commun, sinon `min` et `max`. Les autres sont listés dans `indisponibles` (E01-REQ-14 : aucun recalcul ne commande quoi que ce soit). Volets : `ouvert.valeur` vrai si au moins un est ouvert, `position` commune ou `min` et `max`.
+- « Ouvrir » rend à chaque volet sa position mémorisée ; « fermer » ou une position vont à tous (E02 AD-9).
 - Refusés au démarrage : un groupe circulaire (le cycle est nommé), un membre inconnu, en double ou d'une autre famille.
 
 ```yaml
@@ -183,9 +189,10 @@ La mesure `freebox` est toujours suivie, sans déclaration.
 | Mesure `freebox` | `normale`, `degradee` (répond, connexion coupée), `injoignable` (aucun relevé complet depuis 30 s) |
 | Mesure `player` | `normale`, `injoignable` (jamais d'alerte) |
 | Mesure `nas` | `normale`, `injoignable` ; `nas_injoignable` après 5 min, rien ne change si la Freebox ne répond plus |
+| Mesure `tydom` | `normale`, `injoignable` (box muette depuis 5 min, ou accès refusé) ; absente si aucun équipement `tydom` |
 | Mesure `raspberry_pi` | `normale`, `degradee` (une alerte `pi_*` ouverte) ; détail dans `pi` |
 | Mesure `acces_distant` | `normale` (liaison AWS ouverte), `injoignable` (fermée) ; absente sans `NESTOR_IA_DISTANT_URL` |
-| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee`, `equipement_muet`, `equipement_injoignable`, `pile_faible`, `lien_faible`, `passerelle_muette`, `nas_injoignable`, `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque`, `acces_distant_coupe` (liaison AWS fermée 5 min, sauf si `internet_coupe`), `sauvegarde_en_echec` (sans cible : aucune réussite depuis 48 h) |
+| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee`, `equipement_muet`, `equipement_injoignable`, `pile_faible`, `lien_faible`, `passerelle_muette`, `nas_injoignable`, `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque`, `acces_distant_coupe` (liaison AWS fermée 5 min, sauf si `internet_coupe`), `sauvegarde_en_echec` (sans cible : aucune réussite depuis 48 h), `tydom_non_autorisee` (accès à la box absent, illisible ou refusé, ou certificat changé ; ouverte aussitôt, remplace `passerelle_muette`) |
 | Alerte `etat` | `ouverte`, `resolue` ; une seule alerte ouverte par type et cible, 200 résolues gardées |
 
 Relevé toutes les 10 s (AD-24 ; 1 s dans la pile de tests, par `NESTOR_IA_FREEBOX_PERIODE`). Les adresses des téléphones viennent de `NESTOR_IA_TELEPHONES` seulement : jamais dans un fichier, l'API, le journal ou les logs.
@@ -226,7 +233,7 @@ Fichier obligatoire. Tous les champs sont requis, aucun autre n'est admis.
 | `raspberryPi.temperatureC` | 40 à 85 | même règle, à 5 °C dessous |
 | `sauvegarde.heureUtc` | `"HH:MM"` | heure UTC de la sauvegarde quotidienne sur le NAS |
 
-Santé vérifiée toutes les 10 min (deCONZ lui-même chaque minute, `passerelle_muette` après 5 min, sans autre alerte pendant ce temps). Un capteur injoignable est signalé après deux contrôles de suite ; une lumière murale hors réseau n'ouvre aucune alerte. Le maillage est relevé au démarrage, à 3 h UTC et à la demande.
+Santé vérifiée toutes les 10 min (deCONZ lui-même chaque minute, `passerelle_muette` après 5 min, sans autre alerte pendant ce temps). Un capteur injoignable est signalé après deux contrôles de suite ; une lumière murale hors réseau n'ouvre aucune alerte. Un volet injoignable suit la règle des capteurs ; box muette ou non autorisée, aucune alerte par volet. Le maillage est relevé au démarrage, à 3 h UTC et à la demande.
 
 ## Raspberry Pi (mesure `raspberry_pi`)
 
@@ -242,7 +249,7 @@ Relevé chaque minute, sans privilège. Une mesure illisible est absente et ne c
 
 ## Sauvegarde sur le NAS
 
-Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée, puis toutes les heures après un échec), le hub envoie une archive `tar.gz` chiffrée (AES-256-GCM) : `config/*.yaml`, `etats.json`, `journal.jsonl`, `freebox.jeton`. Elle est déposée sous `nestor-ia-en-cours.tmp`, relue, comparée puis renommée.
+Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée, puis toutes les heures après un échec), le hub envoie une archive `tar.gz` chiffrée (AES-256-GCM) : `config/*.yaml`, `etats.json`, `journal.jsonl`, `freebox.jeton`, `tydom.acces`. Elle est déposée sous `nestor-ia-en-cours.tmp`, relue, comparée puis renommée.
 
 | Fichier sur le NAS | Conservation |
 | --- | --- |
@@ -257,6 +264,7 @@ Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée,
 | --- | --- |
 | `cle-jetons.pem`, `journal.jsonl` | Clé des jetons, journal |
 | `freebox.jeton` | Jeton de la Freebox, chiffré (AES-256-GCM) avec `NESTOR_IA_CHIFFREMENT_CLE` |
+| `tydom.acces` | Identifiant, mot de passe et empreinte du certificat de la box Tydom, chiffrés avec la même clé ; créé par `tydom autoriser` |
 | `distant.cle` | Clé privée de la liaison AWS (P-256), créée par `distant preparer`, chiffrée avec la même clé ; non sauvegardée |
 | `etats.json` | Présence, mesures, alertes, phase, mode, Été et dernière sauvegarde (à chaque changement) et états des équipements (au plus une fois par minute et à l'arrêt) ; illisible, il est renommé `etats.json.illisible` |
 

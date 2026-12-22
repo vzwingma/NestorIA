@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 )
 
 const module = "github.com/vzwingma/NestorIA/composants/hub"
@@ -76,24 +77,29 @@ func TestIsolation(t *testing.T) {
 }
 
 // E01-REQ-39 : l'inventaire réel de config/ se charge avec le protocole
-// deconz : 6 pièces, 17 équipements, chacun avec pièce et libellé.
+// deconz : 6 pièces, 17 équipements deCONZ, chacun avec pièce et libellé.
 func TestInventaireReel(t *testing.T) {
 	config.EnregistrerProtocole(config.Protocole{Nom: Protocole, CleAdresse: CleAdresse, Valider: ValiderAdresse})
+	config.EnregistrerProtocole(config.Protocole{Nom: "tydom", CleAdresse: "endpoint", Types: []modele.Type{modele.Volet}})
 	cfg, err := config.Charger("../../../../config")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(cfg.Pieces) != 6 || len(cfg.Equipements) != 17 {
-		t.Fatalf("6 pièces et 17 équipements attendus : %d, %d", len(cfg.Pieces), len(cfg.Equipements))
+	if len(cfg.Pieces) != 6 {
+		t.Fatalf("6 pièces attendues : %d", len(cfg.Pieces))
 	}
-	parType := map[string]int{}
+	parType, n := map[string]int{}, 0
 	for _, e := range cfg.Equipements {
-		if e.Protocole != Protocole || e.Nom == "" || e.PieceID == "" {
+		if e.Protocole != Protocole {
+			continue
+		}
+		n++
+		if e.Nom == "" || e.PieceID == "" {
 			t.Errorf("équipement %+v", e)
 		}
 		parType[string(e.Type)]++
 	}
-	if parType["lumiere"] != 5 || parType["lumiere_switch"] != 2 || parType["capteur_climat"] != 5 || parType["capteur_ouverture"] != 4 || parType["bouton"] != 1 {
+	if n != 17 || parType["lumiere"] != 5 || parType["lumiere_switch"] != 2 || parType["capteur_climat"] != 5 || parType["capteur_ouverture"] != 4 || parType["bouton"] != 1 {
 		t.Fatalf("répartition %v", parType)
 	}
 }

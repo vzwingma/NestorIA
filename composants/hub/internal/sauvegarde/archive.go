@@ -26,7 +26,7 @@ const prefixeConfig = "config/"
 
 // fichiersDonnees : liste fermée des fichiers du volume sauvegardés (AD-38).
 // Un fichier nouveau n'y entre que par décision ; la clé des jetons jamais.
-var fichiersDonnees = []string{"etats.json", "journal.jsonl", "freebox.jeton"}
+var fichiersDonnees = []string{"etats.json", "journal.jsonl", "freebox.jeton", "tydom.acces"}
 
 // archiver assemble les fichiers de configuration et ceux du volume, puis
 // chiffre le tout.

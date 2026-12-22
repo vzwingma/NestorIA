@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -107,7 +108,7 @@ func TestReleveReel(t *testing.T) {
 	)
 	ts, flux := passerelleReelle(t)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	a, err := Nouveau(Options{URL: ts.URL, Cle: cleTest, DelaiAccuse: time.Second}, cfg.Equipements, log)
+	a, err := Nouveau(Options{URL: ts.URL, Cle: cleTest, DelaiAccuse: time.Second}, deconzSeuls(cfg.Equipements), log)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +120,7 @@ func TestReleveReel(t *testing.T) {
 		"01a29939-21c3-7bda-bcb8-d6098f2eb3f4": true,
 		"01a29939-22f3-7cd0-abe2-800593dbf1b7": true,
 	}
-	for _, e := range cfg.Equipements {
+	for _, e := range deconzSeuls(cfg.Equipements) {
 		attendu := modele.Disponible
 		if injoignables[e.ID] {
 			attendu = modele.Injoignable
@@ -236,4 +237,9 @@ func TestTopologieReelleComplete(t *testing.T) {
 	if len(m.Liens) != 57 || genres[modele.NoeudCoordinateur] != 1 || genres[modele.NoeudEquipement] != 12 || len(m.Noeuds) != 13 {
 		t.Fatalf("%d liens, %v", len(m.Liens), genres)
 	}
+}
+
+// deconzSeuls : comme cmd/nestor-ia-hub, l'adaptateur ne reçoit que les siens.
+func deconzSeuls(equipements []modele.Equipement) []modele.Equipement {
+	return slices.DeleteFunc(slices.Clone(equipements), func(e modele.Equipement) bool { return e.Protocole != Protocole })
 }

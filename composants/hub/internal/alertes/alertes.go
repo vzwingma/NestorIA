@@ -31,6 +31,8 @@ const (
 	// E05 (AD-11).
 	AccesDistantCoupe = "acces_distant_coupe"
 	SauvegardeEnEchec = "sauvegarde_en_echec" // story 4, lot 3 (AD-37)
+	// E02 (AD-10) : remplace passerelle_muette pour la box Tydom.
+	TydomNonAutorisee = "tydom_non_autorisee"
 	GenreEquipement   = "equipement"
 	GenreMesure       = "mesure"
 	Ouverte           = "ouverte"

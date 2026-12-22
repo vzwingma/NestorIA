@@ -36,7 +36,7 @@ const (
 )
 
 // Issue d'une commande réussie (E05 AD-4). Une lumière est toujours
-// confirmée ; « acceptée » servira aux volets (E02 AD-5).
+// confirmée ; un volet qui part est « accepté » (E02 AD-5).
 type Issue string
 
 // Issues possibles.
@@ -146,6 +146,9 @@ func (s *Service) Executer(ctx context.Context, entree *journal.Entree, e modele
 	delai := Millisecondes(time.Since(recu))
 	entree.Resultat, entree.DelaiMs = journal.ResultatSucces, &delai
 	s.Journaliser(*entree)
+	if s.Pilote.Etat(e.ID).Mouvement != nil {
+		return etat, Acceptee, delai, nil
+	}
 	return etat, Confirmee, delai, nil
 }
 
@@ -155,6 +158,7 @@ type Membre struct {
 	Resultat     string
 	Motif        string
 	DelaiMs      *float64
+	Mouvement    *modele.Mouvement // volet parti vers sa cible
 }
 
 // Groupe est le résultat d'une commande de groupe.
@@ -162,7 +166,9 @@ type Groupe struct {
 	Membres []Membre
 	// EnEchec : au moins un membre n'a pas suivi, hors lumière coupée au mur.
 	EnEchec bool
-	DelaiMs float64
+	// EnMouvement : au moins un volet est parti (E02 AD-5).
+	EnMouvement bool
+	DelaiMs     float64
 }
 
 // ExecuterGroupe commande chaque équipement et journalise une ligne par
@@ -180,6 +186,7 @@ func (s *Service) ExecuterGroupe(ctx context.Context, entree *journal.Entree, eq
 	for _, res := range resultats {
 		m := s.membre(res, recu)
 		g.Membres = append(g.Membres, m)
+		g.EnMouvement = g.EnMouvement || m.Mouvement != nil
 		if m.Resultat != journal.ResultatSucces && m.Motif != CoupeeAuMur {
 			g.EnEchec = true
 		}
@@ -207,6 +214,7 @@ func (s *Service) membre(res pilotage.Resultat, recu time.Time) Membre {
 	case res.Err == nil:
 		delai := Millisecondes(res.Fin.Sub(recu))
 		m.Resultat, m.DelaiMs = journal.ResultatSucces, &delai
+		m.Mouvement = s.Pilote.Etat(res.Equipement.ID).Mouvement
 	// Une passerelle qui refuse la commande d'une lumière qu'elle dit joignable
 	// reste un échec.
 	case errors.Is(res.Err, modele.ErrInjoignable) && res.Equipement.Murale &&

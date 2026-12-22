@@ -26,5 +26,5 @@ test('la liste des groupes donne leurs équipements', async ({ request }) => {
   const r = await request.get('/api/v1/groupes');
   expect(r.status()).toBe(200);
   const { groupes } = await r.json();
-  expect(groupes.map((g: { alias: string }) => g.alias)).toEqual(['lumieres-salon', 'toutes-lumieres']);
+  expect(groupes.map((g: { alias: string }) => g.alias)).toEqual(['lumieres-salon', 'toutes-lumieres', 'volets-chambre', 'tous-volets']);
 });

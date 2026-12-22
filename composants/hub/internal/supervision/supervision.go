@@ -33,11 +33,35 @@ const (
 	injoignable  = "injoignable"
 )
 
-// Passerelle qui sait décrire la santé de ses équipements (deconz).
+// Passerelle qui sait décrire la santé de ses équipements. Repond renvoie
+// modele.ErrNonAutorisee si l'accès manque ou est refusé.
 type Passerelle interface {
 	Repond(context.Context) error
 	Sante(context.Context) (map[string]modele.Sante, error)
+}
+
+// Maillee : passerelle Zigbee, qui peut relever son maillage. Les équipements
+// des autres passerelles ne sont pas sur la carte Zigbee.
+type Maillee interface {
 	Maillage(context.Context) (*modele.Maillage, error)
+}
+
+// suivie : mesure technique d'une passerelle, dans l'ordre de publication, et
+// alerte d'un accès refusé (E02 AD-10).
+type suivie struct{ cle, nom, refus string }
+
+var suivies = []suivie{
+	{"deconz", "deCONZ", ""},
+	{"tydom", "Box Tydom", alertes.TydomNonAutorisee},
+}
+
+func suivieDe(protocole string) (suivie, bool) {
+	for _, m := range suivies {
+		if m.cle == protocole {
+			return m, true
+		}
+	}
+	return suivie{}, false
 }
 
 // Pilote donne la disponibilité courante d'un équipement.
@@ -66,6 +90,7 @@ type Options struct {
 
 type passerelle struct {
 	muetteDepuis time.Time // zéro : elle répond
+	refusee      bool      // accès refusé, jusqu'à la prochaine réponse
 	relueLe      time.Time // dernière santé lue
 }
 
@@ -83,12 +108,8 @@ type Superviseur struct {
 	maillages   map[string]*modele.Maillage
 	maillageLu  time.Time // zéro : à relever
 	enCours     bool
-	deconz      etats.Valeur
-	aDeconz     bool
+	mesures     map[string]etats.Valeur // par protocole suivi
 }
-
-// Protocole suivi par la mesure technique « deconz ».
-const mesureDeconz = "deconz"
 
 // Nouveau reprend la mesure conservée et résout les alertes des équipements
 // qui ne sont plus déclarés (AD-33).
@@ -99,13 +120,18 @@ func Nouveau(o Options) *Superviseur {
 	s := &Superviseur{
 		o: o, demande: make(chan struct{}, 1), passerelles: map[string]*passerelle{},
 		sante: map[string]modele.Sante{}, absences: map[string]int{}, horsDepuis: map[string]time.Time{},
-		maillages: map[string]*modele.Maillage{},
+		maillages: map[string]*modele.Maillage{}, mesures: map[string]etats.Valeur{},
 	}
 	for p := range o.Passerelles {
 		s.passerelles[p] = &passerelle{}
 	}
-	_, s.aDeconz = o.Passerelles[mesureDeconz]
-	o.Depot.Lire(func(c *etats.Contenu) { s.deconz = c.Mesures[mesureDeconz] })
+	o.Depot.Lire(func(c *etats.Contenu) {
+		for _, m := range suivies {
+			if _, ok := o.Passerelles[m.cle]; ok {
+				s.mesures[m.cle] = c.Mesures[m.cle]
+			}
+		}
+	})
 	declares := map[string]bool{}
 	for _, e := range o.Equipements {
 		declares[e.ID] = true
@@ -172,14 +198,19 @@ func (s *Superviseur) controlerPasserelle(ctx context.Context, protocole string,
 		return
 	}
 	cible := &alertes.Cible{Genre: alertes.GenreMesure, ID: protocole}
+	mesure, _ := suivieDe(protocole)
 	if err != nil {
+		if mesure.refus != "" && errors.Is(err, modele.ErrNonAutorisee) {
+			s.refuser(protocole, mesure, cible, maintenant)
+			return
+		}
 		s.mu.Lock()
 		st := s.passerelles[protocole]
 		if st.muetteDepuis.IsZero() {
 			st.muetteDepuis = maintenant
 			s.o.Log.Warn("passerelle muette", "protocole", protocole, "erreur", err)
 		}
-		muette := maintenant.Sub(st.muetteDepuis) >= silenceMax
+		muette := !st.refusee && maintenant.Sub(st.muetteDepuis) >= silenceMax
 		s.mu.Unlock()
 		if muette {
 			s.poser(protocole, injoignable, maintenant)
@@ -189,34 +220,54 @@ func (s *Superviseur) controlerPasserelle(ctx context.Context, protocole string,
 	}
 	s.mu.Lock()
 	st := s.passerelles[protocole]
-	st.muetteDepuis = time.Time{}
+	st.muetteDepuis, st.refusee = time.Time{}, false
 	if due {
 		st.relueLe, s.releveLe = maintenant, maintenant
 	}
 	s.mu.Unlock()
 	s.poser(protocole, normale, maintenant)
 	s.o.Alertes.Resoudre(alertes.PasserelleMuette, cible)
+	if mesure.refus != "" {
+		s.o.Alertes.Resoudre(mesure.refus, cible)
+	}
 	if due {
 		s.appliquer(protocole, sante, maintenant)
 	}
 }
 
-// poser met à jour la mesure technique de la passerelle deconz.
+// refuser signale tout de suite un accès absent ou refusé ; cette alerte
+// remplace celle de la passerelle muette (E02 AD-10).
+func (s *Superviseur) refuser(protocole string, mesure suivie, cible *alertes.Cible, maintenant time.Time) {
+	s.mu.Lock()
+	st := s.passerelles[protocole]
+	st.refusee = true
+	if st.muetteDepuis.IsZero() { // santé relue dès la prochaine réponse
+		st.muetteDepuis = maintenant
+	}
+	s.mu.Unlock()
+	s.poser(protocole, injoignable, maintenant)
+	s.o.Alertes.Resoudre(alertes.PasserelleMuette, cible)
+	s.o.Alertes.Ouvrir(mesure.refus, cible, mesure.nom+" : accès absent ou refusé, ou certificat changé.")
+}
+
+// poser met à jour la mesure technique d'une passerelle suivie.
 func (s *Superviseur) poser(protocole, valeur string, maintenant time.Time) {
-	if protocole != mesureDeconz {
+	s.mu.Lock()
+	v, suivi := s.mesures[protocole]
+	if !suivi {
+		s.mu.Unlock()
 		return
 	}
-	s.mu.Lock()
-	change := s.deconz.Valeur != valeur
+	change := v.Valeur != valeur
 	if change {
-		s.deconz.Valeur, s.deconz.Depuis = valeur, maintenant
-		s.o.Log.Info("mesure technique", "cle", mesureDeconz, "etat", valeur)
+		v.Valeur, v.Depuis = valeur, maintenant
+		s.o.Log.Info("mesure technique", "cle", protocole, "etat", valeur)
 	}
-	s.deconz.MisAJour = maintenant
-	v := s.deconz
+	v.MisAJour = maintenant
+	s.mesures[protocole] = v
 	s.mu.Unlock()
 	if change {
-		s.o.Depot.Modifier(func(c *etats.Contenu) { c.Mesures[mesureDeconz] = v })
+		s.o.Depot.Modifier(func(c *etats.Contenu) { c.Mesures[protocole] = v })
 	}
 }
 
@@ -252,11 +303,13 @@ func (s *Superviseur) appliquer(protocole string, sante map[string]modele.Sante,
 		ouvrir := func(typ, message string) { s.o.Alertes.Ouvrir(typ, cible, e.Nom+" : "+message) }
 		resoudre := func(typ string) { s.o.Alertes.Resoudre(typ, cible) }
 		switch {
-		case capteur(e.Type) && !etat.Joignable:
+		case (capteur(e.Type) || e.Type == modele.Volet) && !etat.Joignable:
 			if absences >= controlesAbsent {
 				resoudre(alertes.EquipementMuet)
 				ouvrir(alertes.EquipementInjoignable, "injoignable.")
 			}
+		case e.Type == modele.Volet:
+			resoudre(alertes.EquipementInjoignable)
 		case capteur(e.Type):
 			resoudre(alertes.EquipementInjoignable)
 			silence := s.o.Seuils.SilenceClimat
@@ -291,8 +344,8 @@ func (s *Superviseur) Demander() error {
 	if s.enCours {
 		return ErrReleveEnCours
 	}
-	for _, p := range s.passerelles {
-		if p.muetteDepuis.IsZero() {
+	for protocole, p := range s.passerelles {
+		if _, ok := s.o.Passerelles[protocole].(Maillee); ok && p.muetteDepuis.IsZero() {
 			s.enCours = true
 			select {
 			case s.demande <- struct{}{}:
@@ -309,7 +362,11 @@ func (s *Superviseur) releverMaillages(ctx context.Context, maintenant time.Time
 	s.enCours = true
 	s.mu.Unlock()
 	complet := true
-	for protocole, p := range s.o.Passerelles {
+	for protocole, passerelle := range s.o.Passerelles {
+		p, ok := passerelle.(Maillee)
+		if !ok {
+			continue
+		}
 		m, err := p.Maillage(ctx)
 		switch {
 		case err != nil:
@@ -427,7 +484,7 @@ func (s *Superviseur) Carte() Carte {
 	for _, p := range s.o.Pieces {
 		piece := CartePiece{PieceID: p.ID, Equipements: []CarteEquipement{}}
 		for _, e := range s.o.Equipements {
-			if e.PieceID != p.ID {
+			if e.PieceID != p.ID || !s.zigbee(e.Protocole) {
 				continue
 			}
 			v := CarteEquipement{EquipementID: e.ID, Disponibilite: s.o.Pilote.Etat(e.ID).Disponibilite, Anomalies: []string{}}
@@ -456,6 +513,13 @@ func (s *Superviseur) Carte() Carte {
 	return c
 }
 
+// zigbee : faux pour l'équipement d'une passerelle sans maillage (Tydom).
+func (s *Superviseur) zigbee(protocole string) bool {
+	p, suivie := s.o.Passerelles[protocole]
+	_, maillee := p.(Maillee)
+	return !suivie || maillee
+}
+
 // Statuts : le nombre d'équipements connectés (E01-REQ-50).
 func (s *Superviseur) Statuts() []modele.Statut {
 	n := modele.ComptageEquipements{Declares: len(s.o.Equipements)}
@@ -471,17 +535,22 @@ func (s *Superviseur) Statuts() []modele.Statut {
 	return []modele.Statut{{Cle: CleConnectes, Nom: "Équipements connectés", Valeur: strconv.Itoa(n.Connectes), MisAJour: &t, Equipements: &n}}
 }
 
-// Mesures : deCONZ, si un équipement l'utilise.
+// Mesures des passerelles suivies, si un équipement les utilise.
 func (s *Superviseur) Mesures() []modele.Mesure {
-	if !s.aDeconz {
-		return nil
-	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	m := modele.Mesure{Cle: mesureDeconz, Nom: "deCONZ", Etat: s.deconz.Valeur}
-	if !s.deconz.Depuis.IsZero() {
-		d, maj := s.deconz.Depuis, s.deconz.MisAJour
-		m.Depuis, m.MisAJour = &d, &maj
+	var out []modele.Mesure
+	for _, m := range suivies {
+		v, ok := s.mesures[m.cle]
+		if !ok {
+			continue
+		}
+		mesure := modele.Mesure{Cle: m.cle, Nom: m.nom, Etat: v.Valeur}
+		if !v.Depuis.IsZero() {
+			d, maj := v.Depuis, v.MisAJour
+			mesure.Depuis, mesure.MisAJour = &d, &maj
+		}
+		out = append(out, mesure)
 	}
-	return []modele.Mesure{m}
+	return out
 }
