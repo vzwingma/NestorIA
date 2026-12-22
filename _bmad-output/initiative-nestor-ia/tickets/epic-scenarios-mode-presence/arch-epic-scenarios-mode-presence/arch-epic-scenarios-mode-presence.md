@@ -37,7 +37,7 @@ sources:
 
 ## Analyse critique et alternatives
 
-Demandée par VinZ & Caro le 22/12/2026. Le choix entre les options reste à faire ; les sections suivantes décrivent l'option A.
+Demandée par VinZ & Caro le 22/12/2026. **Option B choisie par VinZ & Caro le 22/12/2026** ; les sections suivantes la décrivent.
 
 **Ce qui tient.** Présence, mode et phase répondent à trois questions : qui est là, dans quelle période, à quel moment. Les garder séparés est le bon choix.
 
@@ -48,7 +48,7 @@ Demandée par VinZ & Caro le 22/12/2026. Le choix entre les options reste à fai
 | Home Assistant | Pour le crépuscule, [conseille la hauteur du soleil](https://www.home-assistant.io/docs/automation/trigger/) plutôt qu'un décalage fixe, car la durée du crépuscule varie | Un décalage unique toute l'année est à éviter (AD-4) |
 | Jeedom | Le [plugin Mode](https://doc.jeedom.com/en_US/plugins/organization/mode) exécute des actions à l'entrée et à la sortie d'un mode | Proche des scènes Domoticz ; un changement manqué laisse un état faux (AD-1) |
 
-**Ce qui est fragile.**
+**Ce qui était fragile dans l'option A.**
 
 1. **Été et Vacances s'excluent.** Vacances prime sur Été. En vacances à la maison pendant une canicule, la maison suit donc les réglages normaux : volets ouverts à 100 % le matin au lieu de 10 % ([paramètres actuels](../../../prd-nestor-ia/inventaire-parite.md#paramètres-actuels-des-scénarios)). « Il fait chaud » et « nous sommes en vacances » sont deux informations indépendantes.
 2. **« Préparation chauffage » n'est pas un moment de la journée.** C'est un horaire du chauffage. À 7 h, la maison est encore dans la nuit pour les volets et les lumières.
@@ -57,14 +57,14 @@ Demandée par VinZ & Caro le 22/12/2026. Le choix entre les options reste à fai
 | Option | Contenu | Pour | Contre |
 | --- | --- | --- | --- |
 | A — Comme Domoticz | 5 phases ; mode Normal, Été ou Vacances | Conception prête, parité directe | Garde les fragilités 1 et 2 |
-| **B — Trois informations, mieux découpées (recommandée)** | 4 phases : Réveil, Journée, Soirée, Nuit. Mode Normal ou Vacances. Réglage « Été » à part, activé ou non. La préparation devient un horaire du chauffage (story 4) | Vacances et canicule se cumulent ; phases claires | Revient sur « Vacances prime sur Été » ; un réglage de plus à changer ; niveaux « vacances + été » à définir (OQ-2) |
+| **B — Trois informations, mieux découpées (choisie)** | 4 phases : Réveil, Journée, Soirée, Nuit. Mode Normal ou Vacances. Réglage « Été » à part, activé ou non. La préparation devient un horaire du chauffage (story 4) | Vacances et canicule se cumulent ; phases claires | Revient sur « Vacances prime sur Été » ; un réglage de plus à changer ; niveaux « vacances + été » à définir (OQ-2) |
 | C — Sans phase | Un planning par équipement | Souplesse totale | Heures répétées partout ; plus de « phase en cours » à rejouer au retour |
 
-B coûte peu maintenant, car rien n'est codé. Après la mise en service, il faudrait changer l'API, le fichier d'horaires et les scénarios.
+B coûte peu, car rien n'est codé. Après la mise en service, il aurait fallu changer l'API, le fichier d'horaires et les scénarios.
 
 ## Context and inherited spine
 
-- Epic : [La maison suit la journée, le mode et la présence](../epic-scenarios-mode-presence.md) (E03). Exigences de la story : E03-REQ-01 à 18 et 47.
+- Epic : [La maison suit la journée, le mode et la présence](../epic-scenarios-mode-presence.md) (E03). Exigences de la story : E03-REQ-01 à 18 et 47 à 49.
 - OKR : parité avec Domoticz (OKR-1). La tolérance de ±30 s d'OKR-2 borne le retard d'un changement de phase.
 - Invariants : local d'abord (INV-1), identité obligatoire (INV-3), journal complet (INV-6), règles déterministes (INV-11).
 - Pas d'`arch-spine` parent. Les `AD-n` repartent à AD-1 et se citent « E03 AD-1 » hors de ce document. Ceux du [socle du hub](../../epic-socle-du-hub/arch-epic-socle-du-hub/arch-epic-socle-du-hub.md) se citent « E01 AD-n ».
@@ -77,8 +77,8 @@ B coûte peu maintenant, car rien n'est codé. Après la mise en service, il fau
 | Module | Aujourd'hui | Ce que la story en fait |
 | --- | --- | --- |
 | `presence` | Définit `Statut`, avec `telephones` obligatoire, et publie la présence | `Statut` passe dans `modele` ; `telephones` devient facultatif (AD-8) |
-| `api` | `GET /statuts` lit la présence seule | Réunit présence, phase et mode ; une route d'écriture pour le mode |
-| `etats` | Conserve présence, mesures, alertes et équipements | Deux valeurs de plus : phase et mode |
+| `api` | `GET /statuts` lit la présence seule | Réunit présence, phase, mode et Été ; une route d'écriture pour le mode, une pour l'Été |
+| `etats` | Conserve présence, mesures, alertes et équipements | Trois valeurs de plus : phase, mode et Été |
 | `horloge` | Lit la synchronisation, ouvre l'alerte | Inchangé ; la phase lit la même information |
 | `config` | Quatre fichiers YAML | Un cinquième : `phases.yaml` |
 | `jeton` | Rôles `admin` et `enfant`, sans différence d'effet | Premier contrôle de rôle du hub (AD-6) |
@@ -89,7 +89,7 @@ B coûte peu maintenant, car rien n'est codé. Après la mise en service, il fau
 | --- | --- | --- |
 | La phase est posée par chaque scène, au moment où elle s'exécute | `Scene_*.lua`, `Device_Label_Scene_Phase.lua` | Une scène manquée laisse une phase fausse. Le hub calcule la phase (AD-1) |
 | Les horaires sont dans le planificateur, pas dans les scripts | [ARCHITECTURE.md §2.4](https://github.com/vzwingma/domotique/blob/master/docs/ARCHITECTURE.md) | Horaires repris de la documentation, à confirmer |
-| « Journée » a trois variantes : normale, été, vacances | `Scene_2a`, `2b`, `2c` | Une seule phase `journee` ; le mode est un statut à part |
+| « Journée » a trois variantes : normale, été, vacances | `Scene_2a`, `2b`, `2c` | Une seule phase `journee` ; le mode et l'Été sont deux statuts à part |
 | Un jour ouvré, passer d'Été à Normal entre 8 h 05 et 10 h fait sauter la Journée | `Scene_2a` ignore le créneau de 10 h, `2b` s'arrête hors mode Été | Écart voulu : la Journée commence aussitôt (AD-2) |
 | Les fériés viennent d'une API internet. Liste vide : jour ouvré | `JoursFeries_API.lua`, `isJourFerie` | Calcul local (AD-3) |
 | La scène `Nuit 2` a été retirée le 7/12/2026, jugée inutile | Commit `d32126e` | Une seule phase `nuit` |
@@ -101,14 +101,15 @@ B coûte peu maintenant, car rien n'est codé. Après la mise en service, il fau
 
 | Phase | Jour ouvré | Jour de repos | Origine |
 | --- | --- | --- | --- |
-| Préparation chauffage | 7 h 00 | 8 h 00 | Domoticz |
 | Réveil | 7 h 45 | 9 h 50 | Domoticz |
-| Journée, mode Normal | 8 h 05 | 10 h 00 | Domoticz |
-| Journée, mode Été ou Vacances | 10 h 00 | 10 h 00 | Domoticz |
+| Journée | 8 h 05 | 10 h 00 | Domoticz |
+| Journée, en Vacances ou avec l'Été actif | 10 h 00 | 10 h 00 | Domoticz |
 | Soirée | Coucher du soleil + 0 min au cœur de l'hiver, + 45 min au cœur de l'été | Idem | **Décision** de VinZ & Caro, 22/12/2026, à ajuster à l'usage |
 | Nuit | 23 h 00 | 23 h 59 | **Décision** de VinZ & Caro, 22/12/2026 |
 
 Jour de repos : samedi, dimanche et jour férié. Il se juge à la date du jour : la Nuit commence à 23 h le vendredi, à 23 h 59 le samedi et le dimanche.
+
+La préparation du chauffage (7 h, ou 8 h les jours de repos) n'est plus une phase. C'est un horaire du chauffage, déclaré avec les scénarios de la story 4 (E03-REQ-35 et 36). La Nuit dure donc jusqu'au Réveil.
 
 La phase Nuit règle le chauffage. Les lumières ont leurs propres horaires, tous les jours : extinction à 1 h, puis vérification à 3 h. Ce ne sont pas des phases : ils seront déclarés avec les scénarios de la story 2 (E03-REQ-22 et 23).
 
@@ -116,9 +117,10 @@ La phase Nuit règle le chauffage. Les lumières ont leurs propres horaires, tou
 
 | Méthode | Route | Contrat | Réponses |
 | --- | --- | --- | --- |
-| GET | `/api/v1/statuts` | Existante : `mode` et `phase` s'ajoutent à la liste | 200, 401 |
+| GET | `/api/v1/statuts` | Existante : `mode`, `ete` et `phase` s'ajoutent à la liste | 200, 401 |
 | GET | `/api/v1/configuration/jours-feries?annee=2027` | **Nouvelle** : jours fériés calculés ; sans `annee`, l'année en cours. De 2000 à 2099, sinon 422 `valeur_invalide` | 200, 401, 422 |
-| PUT | `/api/v1/statuts/mode` | Corps `{ "valeur": "vacances" }` ; réponse : le statut `mode` | 200, 400, 401, 403, 413, 422, 503 |
+| PUT | `/api/v1/statuts/mode` | Corps `{ "valeur": "vacances" }` ; `normal` ou `vacances` ; réponse : le statut `mode` | 200, 400, 401, 403, 413, 422, 503 |
+| PUT | `/api/v1/statuts/ete` | Corps `{ "valeur": "actif" }`, `actif` ou `inactif` ; réponse : le statut `ete` | Les mêmes |
 
 ```json
 { "statuts": [
@@ -127,6 +129,8 @@ La phase Nuit règle le chauffage. Les lumières ont leurs propres horaires, tou
     "telephones": { "declares": 2, "connectes": 1 } },
   { "cle": "mode", "nom": "Mode", "valeur": "normal",
     "depuis": "2026-12-20T09:00:00Z" },
+  { "cle": "ete", "nom": "Été", "valeur": "inactif",
+    "depuis": "2026-09-20T09:00:00Z" },
   { "cle": "phase", "nom": "Phase", "valeur": "soiree",
     "depuis": "2026-12-22T16:42:00Z", "misAJour": "2026-12-22T17:40:00Z",
     "prochaine": { "valeur": "nuit", "prevueLe": "2026-12-22T22:00:00Z" } } ] }
@@ -138,18 +142,18 @@ La phase Nuit règle le chauffage. Les lumières ont leurs propres horaires, tou
   { "date": "2027-03-29", "nom": "Lundi de Pâques" } ] }
 ```
 
-Réponses de `PUT /api/v1/statuts/mode` :
+Réponses de `PUT /api/v1/statuts/mode` et de `PUT /api/v1/statuts/ete` :
 
 | Statut | `motif` | Cas | Journalisé |
 | --- | --- | --- | --- |
-| 200 | | Mode appliqué. Redemander le mode en cours répond aussi 200 et ne change pas `depuis` | Oui |
+| 200 | | Valeur appliquée. Redemander la valeur en cours répond aussi 200 et ne change pas `depuis` | Oui |
 | 400 | `requete_invalide` | Corps illisible ou suivi d'autres données | Oui, refus |
 | 403 | `role_insuffisant` (**nouveau**) | Jeton valide, rôle autre que `admin` | Oui, refus |
 | 413 | `corps_trop_grand` | Plus de 4 096 octets | Oui, refus |
-| 422 | `valeur_invalide` | Mode inconnu | Oui, refus |
-| 503 | `journal_indisponible` | Journal non inscriptible ; le mode ne change pas | Non, logs seulement |
+| 422 | `valeur_invalide` | Valeur inconnue | Oui, refus |
+| 503 | `journal_indisponible` | Journal non inscriptible ; la valeur ne change pas | Non, logs seulement |
 
-**Journal** : format inchangé. Une demande de mode donne une ligne `type: commande`, `action: mode`, `valeur: vacances`, sans `equipementId`. Un changement de phase n'est pas une commande : il va dans les logs du hub, avec l'heure prévue et l'heure réelle.
+**Journal** : format inchangé. Une demande de mode donne une ligne `type: commande`, `action: mode`, `valeur: vacances`, sans `equipementId` ; une demande d'Été, `action: ete`, `valeur: actif`. Un changement de phase n'est pas une commande : il va dans les logs du hub, avec l'heure prévue et l'heure réelle.
 
 ## Data schema and migrations
 
@@ -158,16 +162,14 @@ Réponses de `PUT /api/v1/statuts/mode` :
 ```yaml
 fuseau: Europe/Paris
 phases:
-  - cle: preparation_chauffage
-    ouvre: "07:00"
-    repos: "08:00"
   - cle: reveil
     ouvre: "07:45"
     repos: "09:50"
   - cle: journee
     ouvre: "08:05"
     repos: "10:00"
-    modes: { ete: "10:00", vacances: "10:00" }   # tous les jours dans ce mode
+    vacances: "10:00"                            # tous les jours, en mode Vacances
+    ete: "10:00"                                 # tous les jours, avec l'Été actif
   - cle: soiree
     coucher: { hiver: 0, ete: 45 }               # minutes après le coucher, aux deux solstices
   - cle: nuit
@@ -178,23 +180,24 @@ phases:
 | Champ | Valeurs possibles |
 | --- | --- |
 | `fuseau` | Nom de fuseau connu |
-| `cle` | Les cinq phases, toutes présentes, dans cet ordre |
+| `cle` | Les quatre phases, toutes présentes, dans cet ordre |
 | `ouvre`, `repos` | `HH:MM`, hors de 02:00 à 02:59 (heure absente ou double aux changements d'heure). Pour `nuit` : de 22:00 à 23:59 |
-| `modes` | `ete`, `vacances` ; phase `journee` seulement |
-| `coucher` | −120 à 120 minutes ; phase `soiree` seulement. `hiver` vaut au jour le plus court, `ete` au jour le plus long ; entre les deux, le décalage suit la durée du jour. Sans lien avec le mode Été |
+| `vacances`, `ete` | `HH:MM` ; phase `journee` seulement. Si les deux s'appliquent, l'horaire le plus tardif l'emporte |
+| `coucher` | −120 à 120 minutes ; phase `soiree` seulement. `hiver` vaut au jour le plus court, `ete` au jour le plus long ; entre les deux, le décalage suit la durée du jour. Sans lien avec le réglage Été |
 
-Refus au démarrage, avec fichier et ligne : phase absente, en double ou dans le désordre, horaires non croissants de `preparation_chauffage` à `journee`, valeur hors bornes.
+Refus au démarrage, avec fichier et ligne : phase absente, en double ou dans le désordre, horaires non croissants de `reveil` à `journee`, valeur hors bornes.
 
 **Statuts** :
 
 | `cle` | Valeurs possibles | Règle |
 | --- | --- | --- |
-| `phase` | `preparation_chauffage`, `reveil`, `journee`, `soiree`, `nuit`, `inconnue` | `inconnue` tant que l'horloge n'a pas été synchronisée depuis le démarrage ; `prochaine` est alors absente |
-| `mode` | `normal`, `ete`, `vacances` | `normal` au premier démarrage |
+| `phase` | `reveil`, `journee`, `soiree`, `nuit`, `inconnue` | `inconnue` tant que l'horloge n'a pas été synchronisée depuis le démarrage ; `prochaine` est alors absente |
+| `mode` | `normal`, `vacances` | `normal` au premier démarrage |
+| `ete` | `actif`, `inactif` | `inactif` au premier démarrage. Se cumule avec les deux modes |
 
-**`etats.json`** : deux champs, `phase` et `mode`, de la même forme que `presence`. Le paquet `phases` n'écrit que ces deux champs, et aucun autre producteur ne les écrit. La présence remplace aujourd'hui toute la table `mesures` à chaque changement ; `phase` et `mode` sont hors de cette table et ne risquent donc rien.
+**`etats.json`** : trois champs, `phase`, `mode` et `ete`, de la même forme que `presence`. Le paquet `phases` n'écrit que ces trois champs, et aucun autre producteur ne les écrit. La présence remplace aujourd'hui toute la table `mesures` à chaque changement ; ces trois champs sont hors de cette table et ne risquent donc rien.
 
-Aucune migration : un ancien fichier se lit tel quel. Retour arrière : l'ancienne version ignore ces champs et les perd à sa première écriture ; le mode repart alors à `normal`.
+Aucune migration : un ancien fichier se lit tel quel. Retour arrière : l'ancienne version ignore ces champs et les perd à sa première écriture ; le mode repart alors à `normal` et l'Été à `inactif`.
 
 **Déploiement** : une variable Portainer, sans nouveau port, image ni conteneur.
 
@@ -211,11 +214,10 @@ stateDiagram-v2
   [*] --> Inconnue: démarrage
   Inconnue --> PhaseEnCours: horloge synchronisée
   state PhaseEnCours {
-    Preparation --> Reveil: 7 h 45 ou 9 h 50
     Reveil --> Journee: 8 h 05, ou 10 h
     Journee --> Soiree: coucher + 0 à 45 min
     Soiree --> Nuit: 23 h ou 23 h 59
-    Nuit --> Preparation: 7 h ou 8 h
+    Nuit --> Reveil: 7 h 45 ou 9 h 50
   }
   note right of PhaseEnCours: au démarrage, le hub rejoint directement la phase en cours
 ```
@@ -236,20 +238,22 @@ sequenceDiagram
   Note over P: aucune commande vers un équipement
 ```
 
+`PUT /statuts/ete` suit le même chemin.
+
 ## Invariants and decisions
 
 ### AD-1 — La phase se calcule
 - **Binds:** E03-REQ-01, 02, 08, 09, 11, INV-1, INV-11
 - **Prevents:** une phase fausse après une coupure à l'heure d'un changement.
-- **Rule:** La phase est le résultat d'un calcul sur l'heure, les horaires, le mode et la position. Le hub la recalcule toutes les 10 s et après chaque changement de mode.
+- **Rule:** La phase est le résultat d'un calcul sur l'heure, les horaires, le mode, l'Été et la position. Le hub la recalcule toutes les 10 s et après chaque changement de mode ou d'Été.
 - **Rule:** Les horaires s'appliquent en heure locale du `fuseau`, dont les règles sont embarquées dans le binaire. Le fuseau du conteneur ne compte pas.
 - **Why:** 10 s tiennent dans la tolérance de ±30 s et suivent un recalage de l'horloge, ce qu'une minuterie longue ne fait pas.
 
 ### AD-2 — Un cycle avance, il ne recule pas
 - **Binds:** E03-REQ-05, 06, 07
-- **Prevents:** un Réveil rejoué à 9 h parce que quelqu'un passe en mode Été.
-- **Rule:** Un cycle va d'une Préparation chauffage à la suivante. La phase est la plus avancée du cycle dont l'heure est passée, ou celle déjà atteinte si elle est plus avancée.
-- **Rule:** `depuis` donne l'heure prévue du changement, ou l'heure du changement de mode si c'est lui qui fait avancer la phase.
+- **Prevents:** un Réveil rejoué à 9 h parce que quelqu'un active l'Été.
+- **Rule:** Un cycle va d'un Réveil au suivant. La phase est la plus avancée du cycle dont l'heure est passée, ou celle déjà atteinte si elle est plus avancée.
+- **Rule:** `depuis` donne l'heure prévue du changement, ou l'heure du changement de mode ou d'Été si c'est lui qui fait avancer la phase.
 - **Rule:** La Soirée commence au plus tard 15 minutes avant la Nuit, même si le coucher du soleil et son décalage donnent une heure plus tardive.
 - **Why:** avec une Nuit à 23 h, la Soirée de fin juin tomberait vers 22 h 43 à Paris et vers 23 h 08 à Brest. Sans cette limite, elle serait sautée, et les volets ne se fermeraient pas.
 - **Why:** la phase atteinte est conservée dans `etats.json` pour tenir cette règle après un redémarrage.
@@ -278,21 +282,22 @@ sequenceDiagram
 - **Rule:** La phase vaut `inconnue` jusqu'à la première synchronisation constatée depuis le démarrage du hub. Une désynchronisation plus tardive ne l'efface pas. L'alerte existante (E01 AD-28) prévient.
 - **Limite:** si le courant et internet tombent ensemble, la phase reste `inconnue` jusqu'au retour d'internet. Sans effet en story 3.1, mais les scénarios s'arrêteraient. Piste pour la story 2 : prendre aussi l'heure sur le NAS.
 
-### AD-6 — Le mode est une valeur remplacée par un administrateur
-- **Binds:** E03-REQ-13 à 17, INV-3, INV-6
-- **Prevents:** deux modes cumulés, ou un mode changé par un rôle qui n'en a pas le droit.
-- **Rule:** `PUT /api/v1/statuts/mode` remplace le mode. Une seule valeur existe, donc Vacances et Été ne se cumulent pas.
+### AD-6 — Le mode et l'Été sont deux valeurs indépendantes, changées par un administrateur
+- **Binds:** E03-REQ-13 à 17, 48, 49, INV-3, INV-6
+- **Prevents:** une canicule ignorée parce que la famille est en vacances, ou un réglage changé par un rôle qui n'en a pas le droit.
+- **Rule:** `PUT /api/v1/statuts/mode` remplace le mode, `PUT /api/v1/statuts/ete` active ou désactive l'Été. Changer l'un ne change jamais l'autre.
 - **Rule:** Seul le rôle `admin` peut écrire. Tout autre rôle reçoit 403 `role_insuffisant`. Les droits des routes existantes ne changent pas.
-- **Why:** `PUT` et non `POST …/commandes` : aucun équipement ne confirme, et répéter la demande ne change rien. L'IA (E10) passera par la confirmation d'INV-5 avant d'utiliser cette route.
+- **Why:** décision de VinZ & Caro du 22/12/2026, qui remplace « Vacances prime sur Été » (OQ-13).
+- **Why:** `PUT` et non `POST …/commandes` : aucun équipement ne confirme, et répéter la demande ne change rien. L'IA (E10) passera par la confirmation d'INV-5 avant d'utiliser ces routes.
 
 ### AD-7 — Un paquet `phases`, sans lien vers le pilotage
 - **Binds:** E03-REQ-09, limite « aucun équipement commandé »
 - **Prevents:** une commande envoyée par la story 3.1, ou un moteur de scénarios mêlé au calendrier.
-- **Rule:** Le paquet `phases` contient le calendrier, le soleil, le calcul et la valeur du mode. Il n'importe ni `pilotage`, ni `z2m`, ni `deconz`. Un test d'architecture le vérifie.
+- **Rule:** Le paquet `phases` contient le calendrier, le soleil, le calcul, la valeur du mode et celle de l'Été. Il n'importe ni `pilotage`, ni `z2m`, ni `deconz`. Un test d'architecture le vérifie.
 - **Rule:** Il reçoit l'heure et l'état de synchronisation par des fonctions, pour que les tests rejouent une année entière.
 
 ### AD-8 — Statuts : une forme commune, compatible avec la story 1.4
-- **Binds:** E01-REQ-50, E03-REQ-01, 13, 18
+- **Binds:** E01-REQ-50, E03-REQ-01, 13, 18, 48
 - **Prevents:** deux formes de statut selon la story construite en premier, ou un producteur qui écrase les valeurs d'un autre.
 - **Rule:** `cle`, `nom`, `valeur` (texte), `depuis` et `misAJour` sont communs. Le détail propre à une clé va dans un champ facultatif : `telephones` pour `presence`, `prochaine` pour `phase`.
 - **Rule:** La réponse pour `presence` reste identique. Dans `openapi.yaml`, `telephones` quitte la liste des champs obligatoires.
@@ -306,16 +311,16 @@ Vérification : le pire retard d'un changement de phase est de 10 s, sous les ±
 | Vérification | Attendu |
 | --- | --- |
 | Deux jours de suite, dont un jour de repos | Chaque phase à son heure, à 30 s près, dans les logs |
-| Heure de la Soirée comparée à celle de Domoticz | Moins de 3 minutes d'écart |
-| Passage en Vacances, puis redémarrage du hub | Mode conservé, une ligne au journal, aucun équipement commandé |
+| Heure de la Soirée comparée au coucher du soleil officiel | Coucher + décalage du jour, à 3 minutes près |
+| Passage en Vacances, Été activé, puis redémarrage du hub | Les deux conservés, deux lignes au journal, aucun équipement commandé |
 | Internet coupé une soirée, hub en marche | La phase change normalement |
 
-Pendant la cohabitation, le mode de Domoticz et celui de NestorIA sont indépendants : changer l'un ne change pas l'autre. Celui de NestorIA n'a pas d'effet sur la maison avant les stories suivantes.
+Pendant la cohabitation, le mode de Domoticz et celui de NestorIA sont indépendants : changer l'un ne change pas l'autre. Le mode et l'Été de NestorIA n'ont pas d'effet sur la maison avant les stories suivantes.
 
 ## Vérification de conception
 
-- Archify, `architecture-hub`, à mettre à jour au build : module `phases` ; liens `api` → `phases` (statuts, mode), `phases` → `etats` (conserve), `phases` → `modele` (types). `config` lit un fichier de plus, sans lien nouveau. La route des fériés passe par `api` → `phases`.
-- Archify, `erd-modele` : `statut` gagne `prochaine` ; entité `phase` (`cle`, `ouvre`, `repos`, `modes`, `coucher`).
+- Archify, `architecture-hub`, à mettre à jour au build : module `phases` ; liens `api` → `phases` (statuts, mode, Été), `phases` → `etats` (conserve), `phases` → `modele` (types). `config` lit un fichier de plus, sans lien nouveau. La route des fériés passe par `api` → `phases`.
+- Archify, `erd-modele` : `statut` gagne `prochaine` ; entité `phase` (`cle`, `ouvre`, `repos`, `vacances`, `ete`, `coucher`).
 - Le contrôle d'écart n'a pas été lancé : aucun code n'est modifié.
 
 ## Spine impact and deferred
@@ -326,14 +331,14 @@ Laissé à `bmad-build` : noms des fichiers et fonctions, valeurs de référence
 
 Laissé aux stories suivantes : actions sur les équipements, rejeu de la phase, lever du soleil + 30 min, paramètres des scénarios (OQ-2), notifications.
 
+Points à traiter en story 4 : les niveaux de volets quand Vacances et Été se cumulent, et le rejeu de la Nuit entre la préparation du chauffage et le Réveil, qui ne doit pas remettre la consigne de nuit.
+
 ## Assumptions
 
 - Les horaires de la documentation Domoticz sont ceux du planificateur en service.
-- Préparation et Réveil gardent leurs horaires habituels en modes Été et Vacances, comme dans Domoticz.
+- Le Réveil garde ses horaires habituels en Vacances et en Été, comme dans Domoticz.
 - Un férié suit les horaires de repos pour toutes les phases, Nuit comprise (PRD).
 
 ## Open questions
 
-À trancher par VinZ & Caro.
-
-1. **Option A ou B** de l'[analyse critique](#analyse-critique-et-alternatives) ? Contrairement aux horaires, ce choix change la conception.
+Aucune pour la story 3.1.

@@ -130,8 +130,9 @@ Les notions que plusieurs epics manipulent. Le **hub** détient l'état de réf�
 | **Pièce** | Lieu qui regroupe des équipements ; base du tableau de bord et de la carte | — | Hub |
 | **Groupe** | Ensemble d'équipements ou de groupes piloté d'un coup (« volets du salon ») | — | Hub |
 | **Présence** | La maison est-elle occupée (téléphones, invités) | Présents, Absents | Hub |
-| **Mode du domicile** | Contexte choisi par un administrateur | Normal, Été, Vacances | Hub |
-| **Phase de la journée** | Étape du cycle quotidien | Préparation chauffage, Réveil, Journée, Soirée, Nuit | Hub |
+| **Mode du domicile** | Contexte choisi par un administrateur | Normal, Vacances | Hub |
+| **Été** | Réglage de forte chaleur, choisi par un administrateur et cumulable avec le mode | Actif, inactif | Hub |
+| **Phase de la journée** | Étape du cycle quotidien | Réveil, Journée, Soirée, Nuit | Hub |
 | **Scénario** | Actions d'une phase selon présence, mode et saison | Actif, inactif | Hub (fichiers versionnés) |
 | **Règle** | Automatisme déclenché par un événement (ouverture, départ, heure) | Active, suspendue, proposée par l'IA | Hub |
 | **Paramètre** | Valeur réglable d'un scénario ou d'une règle (niveau de volet, consigne, horaire) | — | Hub |
@@ -158,13 +159,13 @@ Les notions que plusieurs epics manipulent. Le **hub** détient l'état de réf�
 | AWS (IoT Core, Cognito, S3) | État, commandes distantes, identités, historique | AWS |
 
 ## Parcours
-Tirés des scripts dzVents (lecture validée par VinZ & Caro le 19/12/2026) et de [docs/ARCHITECTURE.md](https://github.com/vzwingma/domotique/blob/master/docs/ARCHITECTURE.md#3-orchestration-des-scènes--cycle-journalier) du dépôt domotique, **à valider**. Deux états pilotent tout : la **présence** (Présents / Absents, d'après les téléphones sur la Freebox) et le **mode du domicile** (Normal / Été / Vacances, choisi par un administrateur). Les niveaux de volets et consignes sont des paramètres par combinaison (ex. consigne matin « présent » ou « absent »).
+Tirés des scripts dzVents (lecture validée par VinZ & Caro le 19/12/2026) et de [docs/ARCHITECTURE.md](https://github.com/vzwingma/domotique/blob/master/docs/ARCHITECTURE.md#3-orchestration-des-scènes--cycle-journalier) du dépôt domotique, **à valider**. Trois états pilotent tout : la **présence** (Présents / Absents, d'après les téléphones sur la Freebox) et le **mode du domicile** (Normal / Vacances) et le réglage **Été** (actif / inactif), choisis par un administrateur. Les niveaux de volets et consignes sont des paramètres par combinaison (ex. consigne matin « présent » ou « absent »).
 
 ```mermaid
 flowchart LR
   P0["Préparation chauffage<br/>7h00 / 8h00"] --> P1["Réveil<br/>7h45 / 9h50"] --> P2["Journée<br/>8h05 / 10h00<br/>(Été, Vacances : 10h00)"] --> P3["Soirée<br/>coucher du soleil + 45 min"] --> P4["Nuit<br/>1h00 / 3h00"]
 ```
-_Horaires actuels : semaine / week-end et jours fériés._
+_Horaires actuels : semaine / week-end et jours fériés._ Décisions du 22/12/2026 pour NestorIA : Nuit à 23h00 / 23h59 pour le chauffage, lumières éteintes à 1h puis vérifiées à 3h ; la préparation du chauffage est un horaire du chauffage, plus une phase ([epic E03](../tickets/epic-scenarios-mode-presence/epic-scenarios-mode-presence.md#notes)).
 
 **Ce qui doit évoluer** (mots de VinZ & Caro) : les horaires actuels sont liés aux limites de Domoticz ; « après le lever du soleil » n'est « pas toujours très adapté suivant si on est en été ou en hiver ». La préparation chauffage doit s'adapter : « en été c'est surtout pour être prêt pour le chauffe-eau de la douche (donc pas forcément besoin de toucher au thermostat) ; alors qu'en hiver c'est important de chauffer l'appartement pour le matin ». La « Nuit 2 » était une seconde passe : la fonctionnalité à garder est « être sûr que tout est éteint à partir de 1h ».
 
@@ -175,7 +176,7 @@ _Horaires actuels : semaine / week-end et jours fériés._
 4. 30 min après le lever du soleil : toutes les lumières s'éteignent.
 5. Soirée : volets fermés au plus au niveau soir, un par un, sans jamais en rouvrir un ; lampes du salon (TV) allumées.
 6. Nuit : consigne nuit, toutes les lumières éteintes ; à partir de 1h, tout est garanti éteint.
-Les jours fériés suivent les horaires du week-end (calendrier officiel chargé chaque mois).
+Les jours fériés suivent les horaires du week-end (calculés par le hub).
 
 **UJ-2 — Départ et retour** (E01, E03) :
 1. Le dernier téléphone quitte le Wi-Fi : la maison passe en Absents.
@@ -191,10 +192,10 @@ stateDiagram-v2
 ```
 
 **UJ-3 — Vacances et été** (E03, E06) :
-1. Un administrateur passe en mode Vacances ou Été ; notification. Plus tard, l'IA peut le proposer d'après le calendrier (Vacances) ou la météo (Été, en cas de canicule), avec confirmation : « Vacances scolaires » au calendrier ne veut pas dire vacances à la maison (une semaine peut rester normale, travail compris).
+1. Un administrateur passe en mode Vacances ou active l'Été ; notification. Plus tard, l'IA peut le proposer d'après le calendrier (Vacances) ou la météo (Été, en cas de canicule), avec confirmation : « Vacances scolaires » au calendrier ne veut pas dire vacances à la maison (une semaine peut rester normale, travail compris).
 2. Vacances, absents : volets du salon et de la chambre parentale ouverts à 10h au niveau vacances, chambre de l'enfant non pilotée. Présents : comme en mode Normal.
 3. Été : ouverture limitée (chaleur) ; la chambre de l'enfant n'est jamais plus ouverte qu'elle ne l'est ; fermeture du soir au niveau été.
-4. Vacances et Été ne se cumulent pas : **Vacances prime sur Été**. Retour en Normal : la phase en cours est rejouée, consigne journée.
+4. Vacances et Été se cumulent (décision du 22/12/2026, qui remplace « Vacances prime sur Été »). Retour en Normal ou fin de l'Été : la phase en cours est rejouée, consigne journée.
 
 **UJ-4 — Ouverture oubliée** (E03, E06, E11) : la porte, un balcon ou la fenêtre de la chambre de l'enfant reste ouvert plus de 30 s : alerte, puis rappels de plus en plus espacés jusqu'à la fermeture.
 
@@ -252,7 +253,7 @@ Découpage validé par VinZ & Caro le 19/12/2026. **Premier epic : E01, le socle
 | OQ-1 | **Numéro Signal** : numéro dédié au compte maison | VinZ & Caro | Avant E11 |
 | OQ-2 | **Paramètres des scénarios** : les valeurs relevées dans Domoticz le 19/12/2026 ([inventaire-parite.md](inventaire-parite.md#paramètres-actuels-des-scénarios)) ne sont que des **exemples** ; une passe dédiée doit définir les variables nécessaires à NestorIA et leurs valeurs applicables, cas par cas (y compris les variantes absentes de Domoticz) | VinZ & Caro, E03 | Avant E03 |
 | OQ-3 | **Autres usages de l'API Freebox** (au-delà de la présence, de la connexion et de la TV joignable) : **laissé ouvert à dessein** (19/12/2026), à reprendre après E06 | E12 ou après la bascule | Après E06 |
-| OQ-4 | **Règle de saisonnalité** : **tranché le 19/12/2026** : volets et lumières se calent sur le lever et le coucher du soleil calculés en local, avec un **décalage propre à l'été et à l'hiver** (la luminosité varie au-delà de l'heure officielle) ; **les décalages partent de 0 et s'ajustent à l'usage** ; préparation chauffage : chauffe-eau seul en mode Été, chauffage et chauffe-eau en mode Normal ; le mode Été reste choisi par un administrateur ou proposé par l'IA sur canicule, sans bascule automatique par date | VinZ & Caro | Fait |
+| OQ-4 | **Règle de saisonnalité** : **tranché le 19/12/2026** : volets et lumières se calent sur le lever et le coucher du soleil calculés en local, avec un **décalage propre à l'été et à l'hiver** (la luminosité varie au-delà de l'heure officielle) ; **les décalages partent de 0 et s'ajustent à l'usage** (précisé le 22/12/2026 : 0 min en hiver, 45 min en été, avec un passage progressif) ; préparation chauffage : chauffe-eau seul en mode Été, chauffage et chauffe-eau en mode Normal ; le mode Été reste choisi par un administrateur ou proposé par l'IA sur canicule, sans bascule automatique par date | VinZ & Caro | Fait |
 | OQ-5 | **Calendrier familial** : **tranché le 19/12/2026** : Google Calendar, calendrier « Famille » ; l'IA le lit et propose le mode Vacances, qu'un administrateur confirme | VinZ & Caro | Fait |
 | OQ-6 | **Non-objectifs définitifs** : **confirmé le 19/12/2026** : jamais multi-logement ni plateforme généraliste | VinZ & Caro | Fait |
 | OQ-7 | **Inventaire de parité** : **validé le 19/12/2026** (voir [inventaire-parite.md](inventaire-parite.md)) ; historique des 56 métriques conservé, avec graphes d'historique comme dans Domoticz (E05 pour le stockage, E06 pour l'affichage) | VinZ & Caro | Fait |
@@ -261,10 +262,10 @@ Découpage validé par VinZ & Caro le 19/12/2026. **Premier epic : E01, le socle
 | OQ-10 | **Identité hors ligne** : **tranché le 19/12/2026** : le hub émet et vérifie lui-même des jetons, chaque téléphone étant appairé une fois (QR code en local possible) ; la révocation passe par le cloud quand il est joignable. ADR rédigé : [ADR-0005](../../../docs/architecture/adr/0005-jetons-identite-emis-par-le-hub.md) (le format exact du jeton reste à confirmer) | ARCos, ADR-0005 | Fait |
 | OQ-11 | **Présence fiable** : **tranché le 19/12/2026** : présence = connexions Wi-Fi vues par la Freebox ; passage en Absents quasi immédiat, sur le statut de connexion Freebox (30 s) ; si la Freebox est injoignable, le hub garde l'état courant ; pas de bouton manuel, car l'enfant n'est jamais seul (invité présent, INV-10) ; à l'expiration d'un pass invité, le hub réévalue la présence et passe en Absents s'il ne reste aucun téléphone, avec notification | E03 | Avant E03 |
 | OQ-12 | **Actions IA** : **tranché le 19/12/2026** : une commande directe d'un administrateur vaut confirmation ; la confirmation ne vaut que pour ce que l'IA décide seule ; les lectures se font sans confirmation ; délais avant refus : 15 min pour une action en temps réel, 24 h pour une suggestion de règle ou de mode (puis elle expire sans effet) | VinZ & Caro, avec E09 | Fait |
-| OQ-13 | **Arbitrage des commandes** : **tranché le 19/12/2026** : une commande manuelle ou IA tient jusqu'à la phase planifiée suivante ; Vacances prime sur Été | E03 | Avant E03 |
+| OQ-13 | **Arbitrage des commandes** : **tranché le 19/12/2026** : une commande manuelle ou IA tient jusqu'à la phase planifiée suivante ; Vacances et Été se cumulent (22/12/2026, remplace « Vacances prime sur Été ») | E03 | Avant E03 |
 | OQ-17 | **Météo** : **tranché le 19/12/2026** : OpenWeatherMap ; l'IA propose le mode Été quand la température maximale prévue atteint 30 °C ou plus trois jours de suite, et le retour en Normal de la même façon ; hors ligne, pas de proposition | VinZ & Caro, avec E10 | Fait |
 | OQ-14 | **Obsolescence (INV-9)** : **tranché le 19/12/2026** : Renovate et un contrôle de vulnérabilités en CI pour le code du hub ; mises à jour de sécurité automatiques de l'OS ; suivi des versions de Zigbee2MQTT et de signal-cli ; un composant est « non maintenu » s'il est archivé, sans version depuis 12 mois ou en fin de vie sur endoflife.date | E12 | Fait |
-| OQ-15 | **Temps et alertes hors ligne** : **tranché le 19/12/2026** : le hub s'appuie sur l'horloge Linux synchronisée (pas de module RTC) ; si l'horloge n'est pas synchronisée au démarrage, il ne rejoue aucune phase et alerte ; horaires en heure locale, testés aux deux changements d'heure ; jours fériés : dernier jeu gardé, fériés fixes calculés en local, fériés mobiles chargés un an à l'avance ; sans internet, alerte par notification sur le Wi-Fi local, rattrapage à la reconnexion (Signal jamais seul) ; rappels d'ouverture : 3 rappels espacés (30 s, 5 min, 30 min), puis arrêt, avec bouton « laisser ouvert » | E01, E03, E06 | Avant E03 |
+| OQ-15 | **Temps et alertes hors ligne** : **tranché le 19/12/2026** : le hub s'appuie sur l'horloge Linux synchronisée (pas de module RTC) ; si l'horloge n'est pas synchronisée au démarrage, il ne rejoue aucune phase et alerte ; horaires en heure locale, testés aux deux changements d'heure ; jours fériés : fériés fixes calculés en local, fériés mobiles calculés aussi en local depuis le 22/12/2026, et consultables ; sans internet, alerte par notification sur le Wi-Fi local, rattrapage à la reconnexion (Signal jamais seul) ; rappels d'ouverture : 3 rappels espacés (30 s, 5 min, 30 min), puis arrêt, avec bouton « laisser ouvert » | E01, E03, E06 | Avant E03 |
 | OQ-16 | **Vie privée et budget** : **tranché le 19/12/2026** : seuls l'état des équipements et les alertes partent vers AWS ; l'IA ne reçoit que ce qu'une requête demande ; jamais de noms, de numéros de téléphone, d'adresses MAC, de mots de passe ni de jetons (les identifiants techniques, sujet Cognito et identifiant d'appareil, sans nom ni adresse MAC, peuvent être synchronisés pour la révocation) ; budget ≤ 5 €/mois avec plafond d'appels IA par jour, **hypothèse provisoire de 100 appels/jour**, à réévaluer sur le coût réel ; au plafond, l'IA se coupe et le hub continue | VinZ & Caro, ARCos | Hypothèse à revoir après E09 |
 
 **Risques pour l'ensemble** :

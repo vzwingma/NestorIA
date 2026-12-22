@@ -43,14 +43,14 @@ La famille retrouve les automatismes de Domoticz dans NestorIA, exécutés à l'
 
 Phase de la journée :
 
-- **E03-REQ-01 — Phase publiée :** Le hub shall publier la phase en cours : Préparation chauffage, Réveil, Journée, Soirée ou Nuit.
+- **E03-REQ-01 — Phase publiée :** Le hub shall publier la phase en cours : Réveil, Journée, Soirée ou Nuit.
 - **E03-REQ-02 — Passage à l'heure :** WHEN l'heure locale atteint l'horaire déclaré d'une phase, le hub shall passer à cette phase sous 30 s.
 - **E03-REQ-03 — Jours de repos :** WHILE le jour est un samedi, un dimanche ou un jour férié, le hub shall appliquer les horaires de repos.
 - **E03-REQ-04 — Jours fériés :** Le hub shall déterminer les jours fériés de métropole sans accès à internet.
 - **E03-REQ-47 — Fériés consultables :** Le hub shall publier la date et le nom des jours fériés de l'année demandée.
 - **E03-REQ-05 — Soirée :** WHEN le coucher du soleil plus son décalage est atteint, au plus tard 15 minutes avant la Nuit, le hub shall passer à la Soirée.
-- **E03-REQ-06 — Journée selon le mode :** WHILE le mode est Été ou Vacances, le hub shall commencer la Journée à l'horaire déclaré pour ce mode.
-- **E03-REQ-07 — Pas de retour en arrière :** WHEN le mode change, le hub shall ne pas revenir à une phase antérieure du même cycle.
+- **E03-REQ-06 — Journée plus tardive :** WHILE le mode est Vacances ou l'Été est actif, le hub shall commencer la Journée à l'horaire déclaré pour ce cas.
+- **E03-REQ-07 — Pas de retour en arrière :** WHEN le mode ou l'Été change, le hub shall ne pas revenir à une phase antérieure du même cycle.
 - **E03-REQ-08 — Phase suivante :** Le hub shall publier la phase suivante et son heure prévue.
 - **E03-REQ-09 — Redémarrage :** WHEN le hub redémarre, le hub shall publier la phase en cours sans envoyer de commande aux équipements.
 - **E03-REQ-10 — Horloge non synchronisée :** WHILE l'horloge n'a pas été synchronisée depuis le démarrage, le hub shall publier la phase « inconnue ».
@@ -59,12 +59,14 @@ Phase de la journée :
 
 Mode du domicile :
 
-- **E03-REQ-13 — Mode publié :** Le hub shall publier un seul mode à la fois : Normal, Été ou Vacances.
+- **E03-REQ-13 — Mode publié :** Le hub shall publier un seul mode à la fois : Normal ou Vacances.
+- **E03-REQ-48 — Été publié :** Le hub shall publier le réglage Été, actif ou inactif, indépendant du mode.
 - **E03-REQ-14 — Choix du mode :** WHEN un administrateur choisit un mode, le hub shall l'appliquer et le publier.
-- **E03-REQ-15 — Rôle insuffisant :** IF une personne qui n'est pas administrateur choisit un mode, THEN le hub shall refuser la demande.
-- **E03-REQ-16 — Mode inconnu :** IF le mode demandé n'existe pas, THEN le hub shall refuser la demande avec son motif.
-- **E03-REQ-17 — Journal du mode :** WHEN le hub traite une demande de mode, le hub shall journaliser l'heure, l'auteur, l'origine et le résultat.
-- **E03-REQ-18 — Mode conservé :** WHEN le hub redémarre, le hub shall restaurer le dernier mode choisi.
+- **E03-REQ-49 — Choix de l'Été :** WHEN un administrateur active ou désactive l'Été, le hub shall appliquer et publier ce réglage.
+- **E03-REQ-15 — Rôle insuffisant :** IF une personne qui n'est pas administrateur change le mode ou l'Été, THEN le hub shall refuser la demande.
+- **E03-REQ-16 — Valeur inconnue :** IF la valeur demandée pour le mode ou l'Été n'existe pas, THEN le hub shall refuser la demande avec son motif.
+- **E03-REQ-17 — Journal du mode :** WHEN le hub traite une demande de mode ou d'Été, le hub shall journaliser l'heure, l'auteur, l'origine et le résultat.
+- **E03-REQ-18 — Mode conservé :** WHEN le hub redémarre, le hub shall restaurer le dernier mode choisi et le réglage Été.
 
 Éclairage :
 
@@ -90,24 +92,24 @@ Ouvertures oubliées :
 
 Volets et chauffage :
 
-- **E03-REQ-35 — Préparation du chauffage :** WHEN la Préparation chauffage commence hors mode Été, le hub shall appliquer la consigne du matin propre à la présence.
-- **E03-REQ-36 — Préparation en été :** WHEN la Préparation chauffage commence en mode Été, le hub shall ne pas modifier la consigne du thermostat.
+- **E03-REQ-35 — Préparation du chauffage :** WHEN l'horaire de préparation du chauffage est atteint avec l'Été inactif, le hub shall appliquer la consigne du matin propre à la présence.
+- **E03-REQ-36 — Préparation en été :** WHEN l'horaire de préparation du chauffage est atteint avec l'Été actif, le hub shall ne pas modifier la consigne du thermostat.
 - **E03-REQ-37 — Réveil :** WHEN le Réveil commence avec Présents, hors mode Vacances, le hub shall ouvrir le volet parental au moins au niveau réveil.
-- **E03-REQ-38 — Journée :** WHEN la Journée commence, le hub shall placer les volets du salon et le volet parental au niveau du mode et de la présence.
-- **E03-REQ-39 — Volet enfant, mode Normal :** WHEN la Journée commence en mode Normal, le hub shall placer le volet de l'enfant au niveau réveil.
-- **E03-REQ-40 — Volet enfant, mode Été :** WHILE le mode est Été, le hub shall ne jamais ouvrir davantage le volet de l'enfant.
+- **E03-REQ-38 — Journée :** WHEN la Journée commence, le hub shall placer les volets du salon et parental au niveau du mode, de l'Été et de la présence.
+- **E03-REQ-39 — Volet enfant, mode Normal :** WHEN la Journée commence en mode Normal avec l'Été inactif, le hub shall placer le volet de l'enfant au niveau réveil.
+- **E03-REQ-40 — Volet enfant, Été :** WHILE l'Été est actif, le hub shall ne jamais ouvrir davantage le volet de l'enfant.
 - **E03-REQ-41 — Volet enfant, mode Vacances :** WHILE le mode est Vacances avec Absents, le hub shall ne pas piloter le volet de l'enfant.
 - **E03-REQ-42 — Fermeture du soir :** WHEN la Soirée commence, le hub shall fermer chaque volet au niveau du soir sans en rouvrir aucun.
 - **E03-REQ-43 — Consigne de nuit :** WHEN la Nuit commence, le hub shall appliquer la consigne du soir propre à la présence.
 - **E03-REQ-44 — Rejeu sur la présence :** WHEN la présence change, le hub shall rejouer la phase en cours avec les paramètres de la nouvelle présence.
-- **E03-REQ-45 — Rejeu au retour en Normal :** WHEN le mode revient à Normal, le hub shall rejouer la phase en cours.
-- **E03-REQ-46 — Variante absente :** IF un paramètre n'a pas de variante pour le mode ou la présence, THEN le hub shall utiliser sa valeur de base.
+- **E03-REQ-45 — Rejeu au changement de réglage :** WHEN le mode revient à Normal ou l'Été est désactivé, le hub shall rejouer la phase en cours.
+- **E03-REQ-46 — Variante absente :** IF un paramètre n'a pas de variante pour le mode, l'Été ou la présence, THEN le hub shall utiliser sa valeur de base.
 
 ## Story Coverage Matrix
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
-| **S1** | Connaître la phase de la journée et choisir le mode du domicile, sans commander d'équipement | E03-REQ-01 à 18, 47 | INV-1, INV-3, INV-6, INV-11 | OKR-1 |
+| **S1** | Connaître la phase de la journée et choisir le mode du domicile et l'Été, sans commander d'équipement | E03-REQ-01 à 18, 47 à 49 | INV-1, INV-3, INV-6, INV-11 | OKR-1 |
 | **S2** | Éclairer selon la phase et la présence, premier usage du moteur de scénarios | E03-REQ-19 à 30 | INV-1, INV-6, INV-11 | OKR-1, OKR-2 |
 | **S3** | Être alerté d'une ouverture oubliée | E03-REQ-31 à 34 | INV-1, INV-3, INV-6, INV-11 | OKR-1 |
 | **S4** | Piloter les volets et le chauffage selon la phase, le mode et la présence | E03-REQ-26, 29, 30, 35 à 46 | INV-1, INV-6, INV-11 | OKR-1, OKR-2 |
@@ -126,7 +128,7 @@ Volets et chauffage :
 - Non-goal : proposer un mode par l'IA (E10) ; envoyer les alertes par notification ou Signal (E06, E11).
 - Non-goal : exécuter une règle à la fois dans Domoticz et dans NestorIA ; chaque story qui commande des équipements dit quel script est coupé.
 - Touch point : volets et thermostat ; owner : epic-tydom-natif.
-- Touch point : écran des modes, des scénarios et des jours fériés ; owner : epic-application-v1.
+- Touch point : écran des modes, de l'Été, des scénarios et des jours fériés ; owner : epic-application-v1.
 
 ## References
 
@@ -139,13 +141,14 @@ Volets et chauffage :
 
 - Decision: 2026-12-22 — pas d'epic PRD séparé : usage familial, le PRD et ses parcours suffisent (Sofia, comme pour E01).
 - Assumption: découpage en 4 stories proposé par Sofia le 22/12/2026, à valider par VinZ & Caro. L'éclairage passe avant les volets, car il n'attend pas Tydom (E02) ; seule la story 4 l'attend.
-- Decision: 2026-12-19 (PRD, OQ-13) — une commande manuelle ou IA tient jusqu'à la phase planifiée suivante ; Vacances prime sur Été.
+- Decision: 2026-12-19 (PRD, OQ-13) — une commande manuelle ou IA tient jusqu'à la phase planifiée suivante. « Vacances prime sur Été » est remplacé le 2026-12-22.
 - Open question: OQ-2, valeurs des paramètres (niveaux, consignes) : à fixer par VinZ & Caro avant les stories 2 et 4. La story 1 n'en a pas besoin.
 - Decision: 2026-12-22 (VinZ & Caro) — « 23h et 23h59 le weekend pour le chauffage. et 1h pour les lumières. Et une vérification à 3h pour vérifier que tout est bien coupé ». La phase Nuit commence donc à 23 h, ou 23 h 59 les jours de repos, et règle le chauffage ; les lumières s'éteignent à 1 h et sont vérifiées à 3 h, tous les jours. Remplace les 1 h et 3 h du PRD pour la phase Nuit.
 - Assumption: la vérification de 3 h porte sur les lumières et l'emporte sur une commande manuelle, comme l'extinction de 1 h (exception à OQ-13).
 - Open question: story 2, un retour à la maison entre 23 h et 1 h tombe pendant la Nuit : E03-REQ-25 n'allume alors pas les lampes du salon. Est-ce voulu ?
-- Open question: chauffe-eau (story 4) : le PRD veut préparer « le chauffe-eau seul » en mode Été, mais aucun chauffe-eau ne figure dans l'inventaire des équipements. Est-il pilotable, et par quoi ?
+- Open question: chauffe-eau (story 4) : le PRD veut préparer « le chauffe-eau seul » en Été, mais aucun chauffe-eau ne figure dans l'inventaire des équipements. Est-il pilotable, et par quoi ?
 - Decision: 2026-12-22 (VinZ & Caro) — les jours fériés sont calculés par le hub depuis la date de Pâques, sans appel réseau, et consultables (arch-epic, AD-3). Remplace le chargement à l'avance prévu par OQ-15.
 - Decision: 2026-12-22 (VinZ & Caro) — Soirée dès le coucher du soleil en hiver, 45 min après en été, à ajuster à l'usage. Le décalage varie peu à peu entre les deux (arch-epic, AD-4). Précise OQ-4.
-- Open question: séparer « Été » du mode et retirer la « Préparation chauffage » des phases ? Voir l'analyse critique de l'arch-epic (options A et B). L'option B revient sur OQ-13, « Vacances prime sur Été ».
+- Decision: 2026-12-22 (VinZ & Caro) — « Séparer Été du mode ». Le mode vaut Normal ou Vacances ; l'Été est un réglage à part, qui se cumule. La préparation du chauffage n'est plus une phase, mais un horaire du chauffage (story 4). Remplace « Vacances prime sur Été » (OQ-13).
+- Open question: story 4, niveaux des volets quand Vacances et Été se cumulent (OQ-2).
 - Idée pour plus tard (VinZ & Caro, 2026-12-22) : caler la Soirée sur la luminosité réelle, avec un capteur Zigbee.
