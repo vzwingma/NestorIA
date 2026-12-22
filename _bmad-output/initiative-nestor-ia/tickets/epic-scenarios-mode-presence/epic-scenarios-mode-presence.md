@@ -47,7 +47,7 @@ Phase de la journée :
 - **E03-REQ-02 — Passage à l'heure :** WHEN l'heure locale atteint l'horaire déclaré d'une phase, le hub shall passer à cette phase sous 30 s.
 - **E03-REQ-03 — Jours de repos :** WHILE le jour est un samedi, un dimanche ou un jour férié, le hub shall appliquer les horaires de repos.
 - **E03-REQ-04 — Jours fériés :** Le hub shall déterminer les jours fériés de métropole sans accès à internet.
-- **E03-REQ-05 — Soirée :** WHEN l'heure du coucher du soleil, plus le décalage de la saison, est atteinte, le hub shall passer à la Soirée.
+- **E03-REQ-05 — Soirée :** WHEN le coucher du soleil plus son décalage est atteint, au plus tard 15 minutes avant la Nuit, le hub shall passer à la Soirée.
 - **E03-REQ-06 — Journée selon le mode :** WHILE le mode est Été ou Vacances, le hub shall commencer la Journée à l'horaire déclaré pour ce mode.
 - **E03-REQ-07 — Pas de retour en arrière :** WHEN le mode change, le hub shall ne pas revenir à une phase antérieure du même cycle.
 - **E03-REQ-08 — Phase suivante :** Le hub shall publier la phase suivante et son heure prévue.
@@ -70,8 +70,8 @@ Mode du domicile :
 - **E03-REQ-19 — Scénarios déclarés :** Le hub shall charger les scénarios, les règles et leurs paramètres depuis des fichiers de configuration versionnés.
 - **E03-REQ-20 — Lampes du soir :** WHEN la Soirée commence avec la présence Présents, le hub shall allumer les lampes du salon au niveau déclaré.
 - **E03-REQ-21 — Extinction du matin :** WHEN 30 minutes se sont écoulées depuis le lever du soleil, le hub shall éteindre toutes les lumières.
-- **E03-REQ-22 — Extinction de nuit :** WHEN la Nuit commence, le hub shall éteindre toutes les lumières.
-- **E03-REQ-23 — Tout éteint à 1 h :** WHEN il est 1 h du matin, le hub shall éteindre chaque lumière encore allumée.
+- **E03-REQ-22 — Extinction à 1 h :** WHEN il est 1 h du matin, le hub shall éteindre toutes les lumières.
+- **E03-REQ-23 — Vérification à 3 h :** WHEN il est 3 h du matin, le hub shall éteindre chaque lumière encore allumée et journaliser le résultat.
 - **E03-REQ-24 — Départ :** WHEN la présence passe à Absents, le hub shall éteindre toutes les lumières.
 - **E03-REQ-25 — Retour le soir :** WHEN la présence passe à Présents pendant la Soirée, le hub shall allumer les lampes du salon au niveau déclaré.
 - **E03-REQ-26 — Commande manuelle :** WHEN une personne commande un équipement, le hub shall conserver cet état jusqu'à la phase planifiée suivante.
@@ -140,7 +140,9 @@ Volets et chauffage :
 - Assumption: découpage en 4 stories proposé par Sofia le 22/12/2026, à valider par VinZ & Caro. L'éclairage passe avant les volets, car il n'attend pas Tydom (E02) ; seule la story 4 l'attend.
 - Decision: 2026-12-19 (PRD, OQ-13) — une commande manuelle ou IA tient jusqu'à la phase planifiée suivante ; Vacances prime sur Été.
 - Open question: OQ-2, valeurs des paramètres (niveaux, consignes) : à fixer par VinZ & Caro avant les stories 2 et 4. La story 1 n'en a pas besoin.
-- Open question: heure de la Nuit. Le PRD dit 1 h en semaine et 3 h le week-end, le schéma des scénarios de Domoticz dit 23 h et 23 h 59, et VinZ & Caro veulent « tout éteint à partir de 1 h ». Proposé : 1 h tous les jours.
+- Decision: 2026-12-22 (VinZ & Caro) — « 23h et 23h59 le weekend pour le chauffage. et 1h pour les lumières. Et une vérification à 3h pour vérifier que tout est bien coupé ». La phase Nuit commence donc à 23 h, ou 23 h 59 les jours de repos, et règle le chauffage ; les lumières s'éteignent à 1 h et sont vérifiées à 3 h, tous les jours. Remplace les 1 h et 3 h du PRD pour la phase Nuit.
+- Assumption: la vérification de 3 h porte sur les lumières et l'emporte sur une commande manuelle, comme l'extinction de 1 h (exception à OQ-13).
+- Open question: story 2, un retour à la maison entre 23 h et 1 h tombe pendant la Nuit : E03-REQ-25 n'allume alors pas les lampes du salon. Est-ce voulu ?
 - Open question: chauffe-eau (story 4) : le PRD veut préparer « le chauffe-eau seul » en mode Été, mais aucun chauffe-eau ne figure dans l'inventaire des équipements. Est-il pilotable, et par quoi ?
 - Source conflict: OQ-15 prévoit de charger les fériés mobiles un an à l'avance ; tous se calculent depuis la date de Pâques, sans appel réseau (arch-epic, AD-3). À valider par VinZ & Caro.
 - Source conflict: OQ-4 fait partir les décalages de 0, Domoticz commence la Soirée 45 min après le coucher. Proposé : garder 45 min en été comme en hiver, puis ajuster à l'usage.

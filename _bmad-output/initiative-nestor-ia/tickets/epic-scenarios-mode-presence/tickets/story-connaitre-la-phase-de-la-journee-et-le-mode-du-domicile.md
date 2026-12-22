@@ -25,7 +25,7 @@ Le hub publie la phase en cours, la suivante et le mode du domicile, qu'un admin
 - **E03-REQ-02 — Passage à l'heure :** WHEN l'heure locale atteint l'horaire déclaré d'une phase, le hub shall passer à cette phase sous 30 s.
 - **E03-REQ-03 — Jours de repos :** WHILE le jour est un samedi, un dimanche ou un jour férié, le hub shall appliquer les horaires de repos.
 - **E03-REQ-04 — Jours fériés :** Le hub shall déterminer les jours fériés de métropole sans accès à internet.
-- **E03-REQ-05 — Soirée :** WHEN l'heure du coucher du soleil, plus le décalage de la saison, est atteinte, le hub shall passer à la Soirée.
+- **E03-REQ-05 — Soirée :** WHEN le coucher du soleil plus son décalage est atteint, au plus tard 15 minutes avant la Nuit, le hub shall passer à la Soirée.
 - **E03-REQ-06 — Journée selon le mode :** WHILE le mode est Été ou Vacances, le hub shall commencer la Journée à l'horaire déclaré pour ce mode.
 - **E03-REQ-07 — Pas de retour en arrière :** WHEN le mode change, le hub shall ne pas revenir à une phase antérieure du même cycle.
 - **E03-REQ-08 — Phase suivante :** Le hub shall publier la phase suivante et son heure prévue.
@@ -55,6 +55,7 @@ Le hub publie la phase en cours, la suivante et le mode du domicile, qu'un admin
 | E03-REQ-03, 04 | Jeudi de l'Ascension 2027 (6 mai), samedi, dimanche | Horaires de repos | Test sur table |
 | E03-REQ-04 | Onze fériés des années 2026 à 2030 | Dates du calendrier officiel | Test sur table |
 | E03-REQ-05 | Chaque jour de 2027, trois villes | Coucher à 2 min près des valeurs de référence | Test sur table |
+| E03-REQ-05 | 21 juin 2027, position à la pointe de la Bretagne | Soirée à 22 h 45, puis Nuit à 23 h | Test |
 | E03-REQ-06, 07 | Mardi 9 h, mode Normal puis Été | La Journée reste en cours | Test |
 | E03-REQ-06 | Mardi 9 h, mode Été puis Normal | La Journée commence aussitôt | Test |
 | E03-REQ-08 | Lecture des statuts à 12 h | Soirée annoncée avec son heure | Test de contrat |
@@ -76,4 +77,5 @@ Verify: sur le Pi, la phase change aux horaires déclarés à 30 s près pendant
 ## Notes
 
 - Assumption: conception et horaires proposés le 22/12/2026, à valider par VinZ & Caro avant tout code.
-- Open question: heure de la Nuit et décalage de la Soirée, voir les Notes de l'epic. Ce sont des valeurs du fichier d'horaires : les changer ne modifie pas la conception.
+- Decision: 2026-12-22 (VinZ & Caro) — la Nuit commence à 23 h, ou 23 h 59 les jours de repos. L'extinction de 1 h et la vérification de 3 h concernent les lumières : story 2.
+- Open question: décalage de la Soirée, voir les Notes de l'epic. C'est une valeur du fichier d'horaires : la changer ne modifie pas la conception.
