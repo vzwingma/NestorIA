@@ -268,7 +268,6 @@ B est le meilleur repli si l'attente de la réponse (AD-2) déçoit. Détail : [
 - **Prevents:** une clé copiée dans GitHub, dans un courriel ou sur un PC.
 - **Rule:** `nestor-ia-hub distant preparer` crée une clé P-256, l'écrit chiffrée dans `/donnees/distant.cle` et affiche une demande de certificat, qui n'est pas secrète. AWS signe cette demande.
 - **Rule:** Le hub se connecte sur le port 8883 et vérifie AWS avec l'autorité racine Amazon embarquée dans le binaire, comme pour la Freebox (E01 AD-29).
-- **Rule:** Le client TLS de la liaison refuse lui-même tout certificat dont la clé RSA fait moins de 1024 bits, avec un test. Go ne le fera plus : la box Tydom oblige à lever cette limite pour tout le programme (E02 AD-2 et ADR-0007, proposés dans la PR 64).
 - **Rule:** Le certificat permet seulement de se connecter sous le nom du hub, de recevoir `commandes` et de publier dans `reponses/`. La fonction peut seulement écrire au hub et lire `reponses/`.
 - **Rule:** Clé perdue ou carte SD volée : le certificat est révoqué dans AWS et l'étape est refaite. La clé suit la règle de sauvegarde de la clé des jetons (E01 AD-38, proposé) : elle n'est pas sauvegardée.
 
