@@ -1,0 +1,224 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  NestorIA, amorçage d'AWS (E05 AD-9). À créer une fois à la main dans la
+  console, pile « nestor-ia-amorce » : droits donnés à la CI, sans clé AWS
+  permanente dans GitHub.
+
+Parameters:
+  DepotGitHub:
+    Type: String
+    # Dépôt créé après le 15/07/2026 : GitHub écrit les identifiants numériques
+    # dans le sujet du jeton, « propriétaire@id/dépôt@id ».
+    Default: vzwingma@10505762/NestorIA@1502614093
+    Description: Dépôt autorisé, tel que GitHub l'écrit dans le sujet de ses jetons.
+  CreerFournisseur:
+    Type: String
+    AllowedValues: ["oui", "non"]
+    Default: "oui"
+    Description: « non » si le compte a déjà le fournisseur OIDC de GitHub (un seul par compte).
+
+Conditions:
+  CreerFournisseur: !Equals [!Ref CreerFournisseur, "oui"]
+
+Resources:
+  Fournisseur:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CreerFournisseur
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  # Modèles empaquetés et code de la fonction, gardés 30 jours.
+  Artefacts:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub nestor-ia-artefacts-${AWS::AccountId}-${AWS::Region}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      LifecycleConfiguration:
+        Rules:
+          - {Id: purge, Status: Enabled, ExpirationInDays: 30}
+      Tags: [{Key: projet, Value: nestor-ia}]
+
+  # Plafond des rôles que la CI crée : quoi qu'elle écrive dans leurs droits,
+  # ils ne dépassent pas ceux-ci.
+  Limite:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: nestor-ia-limite
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: ["logs:CreateLogStream", "logs:PutLogEvents"]
+            Resource: !Sub arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/nestor-ia-*
+          - Effect: Allow
+            Action: ["iot:Connect", "iot:Subscribe", "iot:Receive", "iot:SendDirectMessage"]
+            Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:*
+
+  Deploiement:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: nestor-ia-deploiement
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRoleWithWebIdentity
+            Principal:
+              Federated: !Sub arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                # Seul l'environnement « aws », limité à la branche main.
+                token.actions.githubusercontent.com:sub: !Sub repo:${DepotGitHub}:environment:aws
+      Policies:
+        - PolicyName: deployer
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: Piles
+                Effect: Allow
+                Action: "cloudformation:*"
+                Resource:
+                  - !Sub arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/nestor-ia-distant/*
+                  - !Sub arn:aws:cloudformation:${AWS::Region}:aws:transform/Serverless-2016-10-31
+              - Sid: ValiderUnModele
+                Effect: Allow
+                Action: ["cloudformation:ValidateTemplate", "cloudformation:GetTemplateSummary"]
+                Resource: "*"
+              - Sid: Artefacts
+                Effect: Allow
+                Action: ["s3:GetObject", "s3:PutObject", "s3:ListBucket", "s3:GetBucketLocation"]
+                Resource:
+                  - !GetAtt Artefacts.Arn
+                  - !Sub ${Artefacts.Arn}/*
+              - Sid: Fonction
+                Effect: Allow
+                Action: "lambda:*"
+                Resource: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:nestor-ia-*
+              - Sid: Journaux
+                Effect: Allow
+                Action: "logs:*"
+                Resource: !Sub arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/nestor-ia-*
+              - Sid: ListerLesJournaux
+                Effect: Allow
+                Action: "logs:DescribeLogGroups"
+                Resource: "*"
+              - Sid: CreerLeRoleDeLaFonction
+                Effect: Allow
+                Action: ["iam:CreateRole", "iam:PutRolePolicy", "iam:PutRolePermissionsBoundary"]
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/nestor-ia-api-*
+                Condition:
+                  StringEquals:
+                    iam:PermissionsBoundary: !Ref Limite
+              - Sid: SuivreLeRoleDeLaFonction
+                Effect: Allow
+                Action:
+                  - iam:GetRole
+                  - iam:GetRolePolicy
+                  - iam:ListRolePolicies
+                  - iam:ListAttachedRolePolicies
+                  - iam:DeleteRolePolicy
+                  - iam:DeleteRole
+                  - iam:TagRole
+                  - iam:UntagRole
+                  - iam:UpdateAssumeRolePolicy
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/nestor-ia-api-*
+              - Sid: ConfierLeRoleALaFonction
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/nestor-ia-api-*
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: lambda.amazonaws.com
+              - Sid: ReglesIoT
+                Effect: Allow
+                Action:
+                  - iot:CreatePolicy
+                  - iot:GetPolicy
+                  - iot:CreatePolicyVersion
+                  - iot:ListPolicyVersions
+                  - iot:DeletePolicyVersion
+                  - iot:DeletePolicy
+                  - iot:TagResource
+                Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:policy/nestor-ia-*
+              # Les certificats n'ont pas de nom choisi : la région les borne.
+              - Sid: CertificatDuHub
+                Effect: Allow
+                Action:
+                  - iot:CreateCertificateFromCsr
+                  - iot:DescribeCertificate
+                  - iot:UpdateCertificate
+                  - iot:DeleteCertificate
+                  - iot:AttachPolicy
+                  - iot:DetachPolicy
+                  - iot:ListAttachedPolicies
+                  - iot:ListPrincipalPolicies
+                  - iot:AttachPrincipalPolicy
+                  - iot:DetachPrincipalPolicy
+                  - iot:DescribeEndpoint
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: !Ref AWS::Region
+              # Identifiants d'API et de comptes tirés au sort par AWS : la
+              # région les borne.
+              - Sid: ApiEtComptes
+                Effect: Allow
+                Action:
+                  - apigateway:GET
+                  - apigateway:POST
+                  - apigateway:PUT
+                  - apigateway:PATCH
+                  - apigateway:DELETE
+                Resource: !Sub arn:aws:apigateway:${AWS::Region}::/*
+              - Sid: Comptes
+                Effect: Allow
+                Action:
+                  - cognito-idp:CreateUserPool
+                  - cognito-idp:DescribeUserPool
+                  - cognito-idp:UpdateUserPool
+                  - cognito-idp:SetUserPoolMfaConfig
+                  - cognito-idp:GetUserPoolMfaConfig
+                  - cognito-idp:CreateUserPoolDomain
+                  - cognito-idp:DeleteUserPoolDomain
+                  - cognito-idp:DescribeUserPoolDomain
+                  - cognito-idp:CreateResourceServer
+                  - cognito-idp:DescribeResourceServer
+                  - cognito-idp:UpdateResourceServer
+                  - cognito-idp:DeleteResourceServer
+                  - cognito-idp:CreateUserPoolClient
+                  - cognito-idp:DescribeUserPoolClient
+                  - cognito-idp:UpdateUserPoolClient
+                  - cognito-idp:DeleteUserPoolClient
+                  - cognito-idp:CreateGroup
+                  - cognito-idp:GetGroup
+                  - cognito-idp:UpdateGroup
+                  - cognito-idp:DeleteGroup
+                  - cognito-idp:TagResource
+                  - cognito-idp:ListTagsForResource
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: !Ref AWS::Region
+              - Sid: Budget
+                Effect: Allow
+                Action: ["budgets:ModifyBudget", "budgets:ViewBudget", "budgets:TagResource", "budgets:ListTagsForResource"]
+                Resource: !Sub arn:aws:budgets::${AWS::AccountId}:budget/nestor-ia-*
+
+Outputs:
+  RoleDeDeploiement:
+    Description: À mettre dans la variable AWS_ROLE_DEPLOIEMENT de l'environnement GitHub « aws ».
+    Value: !GetAtt Deploiement.Arn
