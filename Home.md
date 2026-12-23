@@ -1,6 +1,6 @@
 # NestorIA, le gardien de votre nid
 
-![NestorIA](./img/nestor-ia.webp)
+![NestorIA](/img/nestor-ia.webp)
 
 NestorIA est l'application domotique familiale qui remplace Domoticz : un **hub local en Go** pilote la maison sans internet, **AWS** ajoute l'accès distant, l'application mobile, l'IA (Claude) et Signal. Projet personnel, open source par commodité, pas un produit.
 
