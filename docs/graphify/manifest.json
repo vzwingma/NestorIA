@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/main.go": {
-    "mtime": 1798055432.899072,
-    "seen": 1798055563.334232,
-    "ast_hash": "16ab3f4000c8e65db355a85110a19c14",
+    "mtime": 1798055777.2060845,
+    "seen": 1798055821.065613,
+    "ast_hash": "fdf822ef7957feb4e09bb7417562526c",
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/main_test.go": {
@@ -120,9 +120,9 @@
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/surveillance.go": {
-    "mtime": 1798055432.89511,
-    "seen": 1798055563.3342414,
-    "ast_hash": "e1c2191b7eebb8c3cf861bd7e6b2fca0",
+    "mtime": 1798055581.7015219,
+    "seen": 1798055821.0656204,
+    "ast_hash": "c37869884d464c64f1760adba8f63cf3",
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/surveillance_test.go": {
@@ -150,15 +150,15 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/alertes/alertes.go": {
-    "mtime": 1798055432.8919513,
-    "seen": 1798055563.3342557,
-    "ast_hash": "771e7ffbbdce547747f8d0a635fa858d",
+    "mtime": 1798055581.7090247,
+    "seen": 1798055821.0656316,
+    "ast_hash": "0428c2a818e13fbd9317fc9adbc393d6",
     "semantic_hash": ""
   },
   "composants/hub/internal/alertes/alertes_test.go": {
-    "mtime": 1798055509.884877,
-    "seen": 1798055563.3342566,
-    "ast_hash": "8d305946347e83f7f79cf52c8e050fd3",
+    "mtime": 1798055581.7090247,
+    "seen": 1798055821.065633,
+    "ast_hash": "2853bb6f91e3cee7263720c9d3087063",
     "semantic_hash": ""
   },
   "composants/hub/internal/api/api.go": {
@@ -198,9 +198,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/commandes/commandes.go": {
-    "mtime": 1798055432.8781555,
-    "seen": 1798055563.3342671,
-    "ast_hash": "8b2b6b629e216a450276f66b1ae05ee1",
+    "mtime": 1798055777.2011585,
+    "seen": 1798055821.0656435,
+    "ast_hash": "77316287d3a4b7afcfab3539eb63f166",
     "semantic_hash": ""
   },
   "composants/hub/internal/config/config.go": {
@@ -684,9 +684,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/phases/moteur.go": {
-    "mtime": 1798055432.8873742,
-    "seen": 1798055563.334358,
-    "ast_hash": "2c67713ac58ae36b2adb4fca85615a27",
+    "mtime": 1798055777.2058127,
+    "seen": 1798055821.0657308,
+    "ast_hash": "d3f54b678b10d5a0592b75ffd9e15bc8",
     "semantic_hash": ""
   },
   "composants/hub/internal/phases/moteur_test.go": {
@@ -894,9 +894,9 @@
     "semantic_hash": ""
   },
   "docs/.archify/architecture-hub/candidate.json": {
-    "mtime": 1798044097.1830902,
-    "seen": 1798055563.3344195,
-    "ast_hash": "be56884d434f00b0ac6f666024474c62",
+    "mtime": 1798055655.8510528,
+    "seen": 1798055821.06579,
+    "ast_hash": "ec6e11cf77aa9cefc8fc41864f182373",
     "semantic_hash": ""
   },
   "docs/.archify/erd-modele/candidate.json": {
@@ -1062,9 +1062,9 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/initiative-nestor-ia.md": {
-    "mtime": 1798055291.9570143,
-    "seen": 1798055563.334472,
-    "ast_hash": "67f35d9de9d9b3a0063d860a03577673",
+    "mtime": 1798055655.6570272,
+    "seen": 1798055821.0658205,
+    "ast_hash": "b6c0570993f9e8961e62611394023bcf",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/plan-1-5-corrections-revue.md": {
@@ -1152,15 +1152,15 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/arch-epic-socle-du-hub/arch-epic-socle-du-hub.md": {
-    "mtime": 1798055291.9570143,
-    "seen": 1798055563.3345006,
-    "ast_hash": "7efb881875566a2956e615e3cc2631fb",
+    "mtime": 1798055655.6570272,
+    "seen": 1798055821.0658383,
+    "ast_hash": "beb1435815228b6b7d44850c728c01a2",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md": {
-    "mtime": 1798055291.9610143,
-    "seen": 1798055563.3345017,
-    "ast_hash": "9965f3a4c5cfe6437914f18692a8da72",
+    "mtime": 1798055655.6570272,
+    "seen": 1798055821.0658393,
+    "ast_hash": "e49821175f9ddbc38a1a0e4c5b1219df",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-connaitre-la-presence-et-la-connexion-par-la-freebox-plan.md": {
@@ -1272,9 +1272,9 @@
     "semantic_hash": ""
   },
   "composants/hub/README.md": {
-    "mtime": 1798044097.1753464,
-    "seen": 1798055563.334562,
-    "ast_hash": "bd490baddaa44569eb66aa247193c553",
+    "mtime": 1798055641.6327639,
+    "seen": 1798055821.065863,
+    "ast_hash": "dec597cbf3bdb0a0238293b140fb999e",
     "semantic_hash": ""
   },
   "deploy/pi/README.md": {
@@ -1602,9 +1602,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/scenarios/scenarios.go": {
-    "mtime": 1798055432.8810928,
-    "seen": 1798055563.334377,
-    "ast_hash": "6491f7fc5a04f5747f6677bd5da83ae3",
+    "mtime": 1798055777.2056088,
+    "seen": 1798055821.0657496,
+    "ast_hash": "683adbb131f8920382400ddbf866d4cc",
     "semantic_hash": ""
   },
   "composants/hub/internal/scenarios/scenarios_test.go": {
@@ -1680,15 +1680,15 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/commandes/annonce.go": {
-    "mtime": 1798055388.0530176,
-    "seen": 1798055563.3342652,
-    "ast_hash": "f2ae78b92d410216ae5157937722a639",
+    "mtime": 1798055777.1991313,
+    "seen": 1798055821.0656414,
+    "ast_hash": "522552fd23a03034ffaf43a77d1896e0",
     "semantic_hash": ""
   },
   "composants/hub/internal/commandes/annonce_test.go": {
-    "mtime": 1798055509.8880866,
-    "seen": 1798055563.3342662,
-    "ast_hash": "2be6a7a2fb3893213f47204636feba99",
+    "mtime": 1798055777.2064974,
+    "seen": 1798055821.0656426,
+    "ast_hash": "d793cadbb91f8a95d496b982d29e0ac5",
     "semantic_hash": ""
   },
   "composants/hub/internal/logs/logs.go": {
@@ -1710,9 +1710,15 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-lire-les-logs-du-hub-a-l-oeil-plan.md": {
-    "mtime": 1798055339.1530159,
-    "seen": 1798055563.3345368,
-    "ast_hash": "29441d7d258e0c23083c81fbd8edf3f7",
+    "mtime": 1798055674.9230697,
+    "seen": 1798055821.0658457,
+    "ast_hash": "b8851d2c44551defecef870e66704623",
+    "semantic_hash": ""
+  },
+  "_bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-lire-les-logs-du-hub-a-l-oeil.md": {
+    "mtime": 1798055655.6570272,
+    "seen": 1798055821.0658472,
+    "ast_hash": "6bbe4810f84612694640d2194118a1dd",
     "semantic_hash": ""
   },
   "tests/playwright/package-lock.json": {

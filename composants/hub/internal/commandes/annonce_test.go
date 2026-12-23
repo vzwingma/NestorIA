@@ -84,3 +84,36 @@ func TestAnnonceEtJournalEnPanne(t *testing.T) {
 		t.Fatal(log)
 	}
 }
+
+// Les demandes sans capacité et les codes de refus sont écrits en clair ; une
+// lumière coupée au mur n'est pas une panne.
+func TestAnnonceEnClair(t *testing.T) {
+	s, sortie, _ := service(t)
+	s.Journaliser(journal.Entree{Type: "commande", Action: "ete", Valeur: "actif", Resultat: journal.ResultatSucces})
+	s.Journaliser(journal.Entree{Type: "commande", EquipementID: "a", Capacite: "marche", Valeur: true, Resultat: journal.ResultatRefus, Motif: "hors_perimetre_distant"})
+	s.Pilote = coupe{}
+	mur := modele.Equipement{ID: "a", Murale: true}
+	_, _, _, refus := s.Executer(context.Background(), &journal.Entree{Type: "commande", EquipementID: "a"}, mur, modele.Marche, true, time.Now())
+	if refus == nil || refus.Motif != Injoignable || s.Journal.Dernieres(1)[0].Motif != Injoignable {
+		t.Fatal(refus)
+	}
+	for _, attendu := range []string{
+		`level=INFO msg="Été = actif"`,
+		`refusée (hors du périmètre à distance)`,
+		`level=INFO msg="Lampe A : état, refusée (coupée au mur)"`,
+	} {
+		if !strings.Contains(sortie.String(), attendu) {
+			t.Errorf("ligne absente %s\n%s", attendu, sortie.String())
+		}
+	}
+}
+
+// coupe : une lumière dont le mur est coupé.
+type coupe struct{}
+
+func (coupe) Commander(context.Context, string, modele.Capacite, any) (modele.Etat, error) {
+	return nil, modele.ErrInjoignable
+}
+func (coupe) Etat(string) modele.Instantane {
+	return modele.Instantane{Disponibilite: modele.Injoignable}
+}

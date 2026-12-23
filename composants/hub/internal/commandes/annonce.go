@@ -20,7 +20,20 @@ var motifs = map[string]string{
 	ValeurInvalide: "valeur invalide", Injoignable: "injoignable", Annulee: "requête annulée",
 	Remplacee: "remplacée par une commande plus récente", SansAccuse: "sans confirmation",
 	ErreurInterne: "erreur interne", CoupeeAuMur: "coupée au mur", MembresEnEchec: "au moins un membre en échec",
-	"role_insuffisant": "rôle insuffisant",
+	"role_insuffisant": "rôle insuffisant", "expiree": "commande expirée", "hors_perimetre_distant": "hors du périmètre à distance",
+	"corps_trop_grand": "demande trop grande", "releve_en_cours": "relevé déjà en cours", "manque": "manqué",
+	"conditions_non_remplies": "conditions non remplies",
+}
+
+// actions : les demandes sans capacité, telles que les logs les nomment.
+var actions = map[string]string{"ete": "Été", "releve_maillage": "relevé du maillage", "etat_scenario": "état"}
+
+// Motif en clair d'un code de refus ou d'échec ; le code s'il est inconnu.
+func Motif(code string) string {
+	if m, ok := motifs[code]; ok {
+		return m
+	}
+	return code
 }
 
 // Annoncer écrit dans les logs la commande que le journal vient de recevoir
@@ -35,15 +48,11 @@ func Annoncer(log *slog.Logger, noms modele.Noms, e journal.Entree) {
 	}
 	niveau := slog.LevelInfo
 	if e.Resultat != journal.ResultatSucces {
-		motif, connu := motifs[e.Motif]
-		if !connu {
-			motif = e.Motif
-		}
 		issue := "échec"
 		if e.Resultat == journal.ResultatRefus {
 			issue = "refusée"
 		}
-		phrase += ", " + issue + " (" + motif + ")"
+		phrase += ", " + issue + " (" + Motif(e.Motif) + ")"
 		if e.Motif != Remplacee && e.Motif != CoupeeAuMur {
 			niveau = slog.LevelWarn
 		}
@@ -66,6 +75,9 @@ func sujet(noms modele.Noms, e journal.Entree) string {
 		quoi = "état"
 	default:
 		quoi = e.Action
+		if a, ok := actions[quoi]; ok {
+			quoi = a
+		}
 	}
 	if v := texte(e.Valeur); v != "" {
 		quoi += " = " + v

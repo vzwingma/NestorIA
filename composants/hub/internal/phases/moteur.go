@@ -177,11 +177,6 @@ func (m *Moteur) Choisir(cle, valeur string) (modele.Statut, error) {
 	if v.Valeur != valeur {
 		*v = etats.Valeur{Valeur: valeur, Depuis: maintenant.UTC(), MisAJour: maintenant.UTC()}
 		m.o.Depot.Modifier(func(c *etats.Contenu) { c.Mode, c.Ete = m.mode, m.ete })
-		reglage := "mode"
-		if cle == CleEte {
-			reglage = "Été"
-		}
-		m.o.Log.Info(reglage + " : " + valeur)
 		if m.actualiser(maintenant) {
 			// C'est le choix qui fait avancer la phase : elle date de lui.
 			m.phase.Depuis = maintenant.UTC()

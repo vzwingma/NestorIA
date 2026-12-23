@@ -332,6 +332,8 @@ func servir(o *options) error {
 	hs := &http.Server{
 		Addr: o.ecoute, Handler: srv.Handler(),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: lectureMax,
+		// Les erreurs du serveur, paniques comprises, sont des ERROR.
+		ErrorLog: slog.NewLogLogger(log.Handler(), slog.LevelError),
 		// Laisse répondre après une lecture lente et le plus long délai d'accusé.
 		WriteTimeout: lectureMax + delaiAccuseMax + margeArret,
 	}

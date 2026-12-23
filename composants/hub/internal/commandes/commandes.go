@@ -98,6 +98,17 @@ func (s *Service) Refuser(entree *journal.Entree, motif, detail string) *Refus {
 	return &Refus{motif, detail}
 }
 
+// refuserCoupeeAuMur : le journal et la réponse gardent « injoignable » ; les
+// logs disent que la lumière est coupée au mur, ce qui n'est pas une panne.
+func (s *Service) refuserCoupeeAuMur(entree *journal.Entree) *Refus {
+	entree.Resultat, entree.Motif = resultatJournal(Injoignable), Injoignable
+	s.ecrire(*entree)
+	ligne := *entree
+	ligne.Resultat, ligne.Motif = journal.ResultatRefus, CoupeeAuMur
+	Annoncer(s.Log, s.Noms, ligne)
+	return &Refus{Injoignable, "L'équipement est injoignable."}
+}
+
 // Controler vérifie une demande, d'équipement comme de groupe, puis que le
 // journal peut être écrit : rien n'est envoyé sinon (AD-14). La valeur rendue
 // est normalisée.
@@ -134,6 +145,8 @@ func (s *Service) Executer(ctx context.Context, entree *journal.Entree, e modele
 	var refus *Refus
 	switch {
 	case err == nil:
+	case errors.Is(err, modele.ErrInjoignable) && e.Murale && s.Pilote.Etat(e.ID).Disponibilite == modele.Injoignable:
+		refus = s.refuserCoupeeAuMur(entree)
 	case errors.Is(err, modele.ErrInjoignable):
 		refus = s.Refuser(entree, Injoignable, "L'équipement est injoignable.")
 	case errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded):
@@ -202,8 +215,8 @@ func (s *Service) ExecuterGroupe(ctx context.Context, entree *journal.Entree, eq
 		ligne.Capacite, ligne.Valeur = string(res.Capacite), res.Valeur
 		ligne.Resultat, ligne.Motif, ligne.DelaiMs = m.Resultat, m.Motif, m.DelaiMs
 		s.ecrire(ligne)
-		// Seuls les membres en échec ont leur ligne dans les logs (AD-47).
-		if m.Resultat == journal.ResultatEchec {
+		// Seuls les membres qui n'ont pas suivi ont leur ligne (AD-47).
+		if m.Resultat != journal.ResultatSucces && m.Motif != CoupeeAuMur {
 			Annoncer(s.Log, s.Noms, ligne)
 		}
 	}
