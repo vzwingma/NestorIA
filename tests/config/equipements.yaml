@@ -36,6 +36,21 @@ equipements:
     type: lumiere
     protocole: zigbee2mqtt
     adresse: { nom: sim_lampe_lecture }
+  # Bouton et lumière que seuls les scénarios du bouton visent.
+  - id: 01a2a300-0011-7000-8000-000000000011
+    alias: veilleuse-chambre
+    nom: Veilleuse de la chambre
+    pieceId: 01a28e1d-9f68-793a-8213-af5fbae01a7c
+    type: lumiere_switch
+    protocole: zigbee2mqtt
+    adresse: { nom: sim_veilleuse_chambre }
+  - id: 01a2a300-0012-7000-8000-000000000012
+    alias: bouton-chambre
+    nom: Bouton de la chambre
+    pieceId: 01a28e1d-9f68-793a-8213-af5fbae01a7c
+    type: bouton
+    protocole: zigbee2mqtt
+    adresse: { nom: sim_bouton_chambre }
   - id: 01a28e1d-9f6e-7649-a1cf-fb8613b9df11
     alias: climat-chambre
     nom: Température et humidité de la chambre

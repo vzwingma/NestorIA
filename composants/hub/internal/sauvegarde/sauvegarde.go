@@ -36,6 +36,9 @@ func nomJour(j time.Weekday) string { return "nestor-ia-" + jours[j] + ".sauvega
 // nomMois : une archive par mois, remplacée un an plus tard.
 func nomMois(m time.Month) string { return fmt.Sprintf("nestor-ia-mois-%02d.sauvegarde", int(m)) }
 
+// ErrSansZigbee : la sauvegarde est faite, sans l'archive de Zigbee2MQTT.
+var ErrSansZigbee = errors.New("sauvegarde faite sans le réseau Zigbee")
+
 // Options d'une sauvegarde.
 type Options struct {
 	NAS     *NAS        // nil : réglages du NAS absents
@@ -43,6 +46,8 @@ type Options struct {
 	Donnees string
 	Config  map[string]string // fichiers de configuration en service
 	Heure   time.Duration     // heure UTC quotidienne, depuis minuit
+	// Zigbee donne l'archive de Zigbee2MQTT ; nil : aucun équipement n'en dépend.
+	Zigbee  func(context.Context) ([]byte, error)
 	Alertes *alertes.Registre
 	Depot   *etats.Depot
 	Log     *slog.Logger
@@ -114,7 +119,10 @@ func (s *Sauvegarde) Controler(ctx context.Context, maintenant time.Time) {
 			if ctx.Err() != nil {
 				return
 			}
-			s.o.Log.Warn("sauvegarde impossible, nouvel essai dans une heure", "erreur", err)
+			s.o.Log.Warn("sauvegarde impossible ou incomplète, nouvel essai dans une heure", "erreur", err)
+			if errors.Is(err, ErrSansZigbee) {
+				s.o.Alertes.Ouvrir(alertes.SauvegardeEnEchec, nil, "Sauvegarde faite sans le réseau Zigbee : Zigbee2MQTT n'a pas donné son archive.")
+			}
 		} else {
 			reussi = true
 		}
@@ -135,14 +143,16 @@ func (s *Sauvegarde) Controler(ctx context.Context, maintenant time.Time) {
 	switch {
 	case maintenant.Sub(reference) >= delaiAlerte:
 		s.o.Alertes.Ouvrir(alertes.SauvegardeEnEchec, nil, "Aucune sauvegarde sur le NAS depuis 48 heures.")
-	case !derniere.IsZero():
+	case reussi: // seule une sauvegarde complète résout l'alerte
 		s.o.Alertes.Resoudre(alertes.SauvegardeEnEchec, nil)
 	}
 }
 
 // Envoyer écrit l'archive sous un nom provisoire, la relit, la compare puis la
 // renomme ; la première du mois est aussi gardée sous le nom du mois. Le hub
-// ne supprime rien.
+// ne supprime rien. Sans l'archive de Zigbee2MQTT, le reste est déposé pour le
+// jour seulement, celle du mois garde le réseau Zigbee, et l'erreur est
+// ErrSansZigbee (E04 AD-10).
 func (s *Sauvegarde) Envoyer(ctx context.Context, maintenant time.Time) error {
 	if s.o.NAS == nil {
 		return errors.New("réglages du NAS absents (NESTOR_IA_SAUVEGARDE_URL, _UTILISATEUR, _MOT_DE_PASSE)")
@@ -150,14 +160,24 @@ func (s *Sauvegarde) Envoyer(ctx context.Context, maintenant time.Time) error {
 	if s.o.Cle == nil {
 		return errors.New("NESTOR_IA_CHIFFREMENT_CLE absente : aucune sauvegarde sans chiffrement")
 	}
-	data, err := archiver(s.o.Cle, s.o.Donnees, s.o.Config, maintenant)
+	var zigbee []byte
+	var manque error
+	if s.o.Zigbee != nil {
+		var err error
+		if zigbee, err = s.o.Zigbee(ctx); err != nil {
+			zigbee, manque = nil, fmt.Errorf("%w : %w", ErrSansZigbee, err)
+		}
+	}
+	data, err := archiver(s.o.Cle, s.o.Donnees, s.o.Config, zigbee, maintenant)
 	if err != nil {
 		return fmt.Errorf("archive : %w", err)
 	}
 	jour := maintenant.UTC()
 	noms := []string{nomJour(jour.Weekday())}
 	derniere := s.Derniere().UTC()
-	if jour.Day() == 1 || derniere.IsZero() || derniere.Month() != jour.Month() || derniere.Year() != jour.Year() {
+	if manque != nil {
+		// L'archive du mois attend une sauvegarde complète.
+	} else if jour.Day() == 1 || derniere.IsZero() || derniere.Month() != jour.Month() || derniere.Year() != jour.Year() {
 		noms = append(noms, nomMois(jour.Month()))
 	}
 	for _, nom := range noms {
@@ -165,8 +185,8 @@ func (s *Sauvegarde) Envoyer(ctx context.Context, maintenant time.Time) error {
 			return err
 		}
 	}
-	s.o.Log.Info("sauvegarde envoyée sur le NAS", "archives", noms, "octets", len(data))
-	return nil
+	s.o.Log.Info("sauvegarde envoyée sur le NAS", "archives", noms, "octets", len(data), "zigbee", len(zigbee) > 0)
+	return manque
 }
 
 func (s *Sauvegarde) deposer(ctx context.Context, nom string, data []byte) error {
