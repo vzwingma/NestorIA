@@ -12,6 +12,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -241,6 +242,32 @@ type issue struct {
 	delaiMs         *float64
 }
 
+// declencheur en clair, d'après son libellé au journal.
+func declencheur(libelle string) string {
+	if valeur, ok := strings.CutPrefix(libelle, "presence:"); ok {
+		if valeur == "presents" {
+			return "retour à la maison"
+		}
+		return "départ de la maison"
+	}
+	return libelle
+}
+
+// annoncer écrit l'issue d'un déclenchement ; des conditions non remplies sont
+// un cas normal, seul un échec est à voir.
+func (m *Moteur) annoncer(nom string, i issue) {
+	switch {
+	case i.resultat == journal.ResultatSucces:
+		m.o.Log.Info(nom + " : succès")
+	case i.motif == ConditionsNonTenues:
+		m.o.Log.Info(nom + " : " + commandes.Motif(i.motif))
+	case i.motif == Manque:
+		m.o.Log.Warn(nom + " : manqué")
+	default:
+		m.o.Log.Warn(nom + " : échec (" + commandes.Motif(i.motif) + ")")
+	}
+}
+
 // noter écrit la ligne « scenario » et le dernier déclenchement (AD-15).
 func (m *Moteur) noter(d du, i issue) {
 	heure := m.o.Maintenant().UTC()
@@ -254,6 +281,7 @@ func (m *Moteur) noter(d du, i issue) {
 		e.Valeur = *i.commandes
 	}
 	m.o.Commandes.Journaliser(e)
+	m.annoncer(d.s.Nom, i)
 	m.modifier(d.s.ID, func(s *etats.Scenario) {
 		s.Derniere = &modele.Execution{Declencheur: d.libelle, PrevueLe: prevue, Heure: heure, Resultat: i.resultat, Motif: i.motif}
 	})
@@ -286,7 +314,7 @@ func (m *Moteur) declencher(ctx context.Context, d du) {
 		return
 	case !m.remplies(d.s.Si, debut):
 		if d.presence { // un retour en pleine journée n'est pas un déclenchement
-			m.o.Log.Info("scénario sans objet", "scenario", d.s.Nom, "declencheur", d.libelle)
+			m.o.Log.Info(d.s.Nom + " : sans objet, " + declencheur(d.libelle))
 			return
 		}
 		m.noter(d, issue{resultat: journal.ResultatRefus, motif: ConditionsNonTenues})
@@ -466,7 +494,6 @@ func (m *Moteur) Choisir(id, valeur string) (Vue, error) {
 			}
 			e.Etat = valeur
 		})
-		m.o.Log.Info("scénario", "scenario", m.o.Scenarios[i].Nom, "etat", valeur)
 	}
 	return m.vue(m.o.Scenarios[i], maintenant), nil
 }

@@ -232,3 +232,33 @@ func TestPerteSignaleeApresReconnexion(t *testing.T) {
 		t.Fatal("nouvelle liaison coupée par une perte signalée en retard")
 	}
 }
+
+// E01-REQ-58 : une reconnexion acceptée par un broker qui s'arrête, sans
+// réponse de sa part, n'empêche pas l'essai suivant.
+func TestReconnexionApresBrokerMuet(t *testing.T) {
+	adresse := adresseLibre(t)
+	b := demarrerBroker(t, adresse)
+	a, err := Nouveau(Options{Broker: "tcp://" + adresse, ClientID: "hub"}, []modele.Equipement{lampe}, muet)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Fermer()
+	attendreQue(t, "abonnement confirmé", func() bool { return a.Etat("l1").Disponibilite == modele.Inconnue })
+	_ = b.Close()
+
+	var silencieux net.Listener
+	attendreQue(t, "port libéré", func() bool {
+		silencieux, err = net.Listen("tcp", adresse)
+		return err == nil
+	})
+	enSuspens, err := silencieux.Accept()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer enSuspens.Close()
+	_ = silencieux.Close()
+
+	b2 := demarrerBroker(t, adresse)
+	defer b2.Close()
+	attendreQue(t, "reconnexion", func() bool { return a.Etat("l1").Disponibilite == modele.Inconnue })
+}

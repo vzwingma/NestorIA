@@ -7,7 +7,7 @@
     "output": "docs/.archify/architecture-hub/architecture-hub.html",
     "quality_profile": "showcase",
     "parentHref": "architecture-globale.html",
-    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "ab72e7aca386644e3fda21b0cfbea595f647004d" }
+    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "0a1acbcbbdf6784529d57a71e02a07d180c1e9d3" }
   },
   "layout": { "mode": "auto" },
   "components": [
@@ -45,6 +45,7 @@
     { "id": "secrets", "type": "security", "label": "Secrets", "sublabel": "jeton chiffré", "sources": [{ "path": "composants/hub/internal/secrets/secrets.go" }] },
     { "id": "deconz", "type": "backend", "label": "Adaptateur deCONZ", "sublabel": "REST + WebSocket", "sources": [{ "path": "composants/hub/internal/deconz/deconz.go" }] },
     { "id": "passerelle", "type": "external", "label": "Passerelle deCONZ", "sublabel": "équipements Zigbee" },
+    {"id": "logs", "type": "backend", "label": "Logs", "sublabel": "une ligne lisible, branché par cmd/", "sources": [{"path": "composants/hub/internal/logs/logs.go"}]},
     { "id": "alertes", "type": "backend", "label": "Alertes", "sublabel": "une par condition", "sources": [{ "path": "composants/hub/internal/alertes/alertes.go" }] },
     { "id": "etats", "type": "database", "label": "États", "sublabel": "etats.json", "sources": [{ "path": "composants/hub/internal/etats/etats.go" }] },
     { "id": "jeton", "type": "security", "label": "Jetons JWT", "sublabel": "authentifier chaque route", "sources": [{ "path": "composants/hub/internal/jeton/jeton.go" }] },

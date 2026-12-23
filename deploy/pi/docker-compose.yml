@@ -38,8 +38,8 @@ services:
       # Adresses Wi-Fi des téléphones, séparées par des virgules
       # (« nestor-ia-hub freebox appareils ») : données privées, Portainer seul.
       NESTOR_IA_TELEPHONES: ${NESTOR_IA_TELEPHONES:-}
-      # Position approximative de la maison (« latitude,longitude » au dixième
-      # de degré, ex. 48.9,2.3), pour l'heure du coucher du soleil : donnée
+      # Position approximative de la maison (« longitude,latitude » au dixième
+      # de degré, ex. 2.3,48.9), pour l'heure du coucher du soleil : donnée
       # privée, Portainer seul. Sans elle, centre de la France.
       NESTOR_IA_POS_LONG_LAT: ${NESTOR_IA_POS_LONG_LAT:-}
       # Adresse IP de la box Tydom, fixée dans la Freebox (ex. 192.168.1.20) ;
