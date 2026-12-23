@@ -37,6 +37,45 @@ tags:
   - name: scenarios
   - name: contrat
 paths:
+  /api/v1/hub:
+    get:
+      tags: [equipements]
+      operationId: lireHub
+      summary: Version du hub en service (E06 AD-13)
+      responses:
+        "200":
+          description: Version de l'image en service
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [version]
+                additionalProperties: false
+                properties:
+                  version: { type: string }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+  /api/v1/profil:
+    get:
+      tags: [equipements]
+      operationId: lireProfil
+      summary: Profil de l'appelant (E06 AD-10)
+      description: |
+        Profil retrouvé par le sujet du jeton, jamais celui d'un autre. Sans
+        profil pour ce sujet, la réponse est un objet vide. Un profil ne donne
+        aucun droit.
+      responses:
+        "200":
+          description: Profil, ou objet vide
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  id: { $ref: "#/components/schemas/Uuid" }
+                  alias: { $ref: "#/components/schemas/Alias" }
+                  couleur: { type: string, enum: [jaune, bleu] }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
   /api/v1/pieces:
     get:
       tags: [equipements]
@@ -319,7 +358,7 @@ paths:
                       required: [nom, contenu]
                       additionalProperties: false
                       properties:
-                        nom: { type: string, enum: [pieces.yaml, equipements.yaml, groupes.yaml, mesures.yaml, supervision.yaml, phases.yaml, scenarios.yaml] }
+                        nom: { type: string, enum: [pieces.yaml, equipements.yaml, groupes.yaml, mesures.yaml, supervision.yaml, phases.yaml, scenarios.yaml, profils.yaml] }
                         contenu: { type: string, description: "Contenu YAML brut" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
   /api/v1/configuration/jours-feries:
@@ -727,6 +766,16 @@ components:
         alias: { $ref: "#/components/schemas/Alias" }
         nom: { type: string, minLength: 1, maxLength: 64 }
         ordre: { type: integer, description: "Ordre d'affichage" }
+        plan:
+          type: object
+          description: Place sur le plan de l'appartement, en % du plan ; absente si la pièce n'en a pas
+          required: [x, y, largeur, hauteur]
+          additionalProperties: false
+          properties:
+            x: { type: integer, minimum: 0, maximum: 100 }
+            y: { type: integer, minimum: 0, maximum: 100 }
+            largeur: { type: integer, minimum: 1, maximum: 100 }
+            hauteur: { type: integer, minimum: 1, maximum: 100 }
         mesure: { $ref: "#/components/schemas/Mesure" }
     Mesure:
       type: object
@@ -1156,7 +1205,7 @@ components:
             disquePct: { type: integer, minimum: 0, maximum: 100 }
     Alerte:
       type: object
-      required: [id, type, etat, message, ouverteLe]
+      required: [id, type, etat, message, ouverteLe, gravite]
       additionalProperties: false
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
@@ -1170,6 +1219,7 @@ components:
             genre: { type: string, enum: [mesure, equipement] }
             id: { type: string, description: "Clé de la mesure technique, ou UUID de l'équipement" }
         etat: { type: string, enum: [ouverte, resolue] }
+        gravite: { type: string, enum: [erreur, alerte], description: "Déduite du type (E06 AD-12)" }
         message: { type: string }
         ouverteLe: { type: string, format: date-time }
         resolueLe: { type: string, format: date-time }

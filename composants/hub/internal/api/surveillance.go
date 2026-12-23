@@ -46,5 +46,16 @@ func (s *Serveur) listerAlertes(w http.ResponseWriter, r *http.Request, _ *jeton
 		}
 		n = v
 	}
-	ecrireJSON(w, http.StatusOK, map[string]any{"alertes": s.Alertes.Lister(etat, n)})
+	liste := s.Alertes.Lister(etat, n)
+	vues := make([]vueAlerte, len(liste))
+	for i, a := range liste {
+		vues[i] = vueAlerte{a, alertes.Gravite(a.Type)}
+	}
+	ecrireJSON(w, http.StatusOK, map[string]any{"alertes": vues})
+}
+
+// vueAlerte : l'alerte et sa gravité, déduite et jamais enregistrée (E06 AD-12).
+type vueAlerte struct {
+	alertes.Alerte
+	Gravite string `json:"gravite"`
 }

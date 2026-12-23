@@ -106,7 +106,7 @@ func TestConfigurationsDuDepot(t *testing.T) {
 				t.Errorf("%s : %d équipements %s, attendu %d", c.dossier, protos[p], p, n)
 			}
 		}
-		if len(cfg.Groupes) != c.groupes || len(cfg.Fichiers) != 7 || cfg.Fichiers[0].Nom != FichierPieces || len(cfg.Empreinte) != 64 {
+		if len(cfg.Groupes) != c.groupes || len(cfg.Fichiers) != 8 || cfg.Fichiers[0].Nom != FichierPieces || len(cfg.Empreinte) != 64 {
 			t.Errorf("fichiers %v, empreinte %q", cfg.Fichiers, cfg.Empreinte)
 		}
 	}

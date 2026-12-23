@@ -238,6 +238,7 @@ func emettreJeton(args []string, sortie, erreurs io.Writer) error {
 	fs.StringVar(&d.Role, "role", jeton.RoleAdmin, "rôle : admin ou enfant")
 	fs.StringVar(&d.Appareil, "appareil", "", "identifiant de l'appareil")
 	fs.DurationVar(&d.Validite, "validite", jeton.Validite, "durée de validité")
+	qrCode := fs.Bool("qr", false, "affiche le QR code d'accès de l'application, à la place du jeton")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -248,6 +249,9 @@ func emettreJeton(args []string, sortie, erreurs io.Writer) error {
 	j, err := (&jeton.Emetteur{HubID: o.hubID, Cle: cle}).Emettre(d)
 	if err != nil {
 		return err
+	}
+	if *qrCode {
+		return afficherQR(sortie, prefixeAcces+j)
 	}
 	fmt.Fprintln(sortie, j)
 	return nil

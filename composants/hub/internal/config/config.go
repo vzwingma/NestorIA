@@ -101,6 +101,7 @@ type Config struct {
 	Calendrier  modele.Calendrier
 	Scenarios   []modele.Scenario
 	Supervision modele.Reglages
+	Profils     []modele.Profil
 	Fichiers    []Fichier
 	Empreinte   string // SHA-256 des fichiers, dans l'ordre de lecture
 }
@@ -126,6 +127,12 @@ type fichierPieces struct {
 		Alias string `yaml:"alias"`
 		Nom   string `yaml:"nom"`
 		Ordre int    `yaml:"ordre"`
+		Plan  *struct {
+			X       *int `yaml:"x"`
+			Y       *int `yaml:"y"`
+			Largeur *int `yaml:"largeur"`
+			Hauteur *int `yaml:"hauteur"`
+		} `yaml:"plan"`
 	} `yaml:"pieces"`
 }
 
@@ -167,7 +174,13 @@ func Charger(dir string) (*Config, error) {
 			return nil, ko("nom %q déjà utilisé par une autre pièce", p.Nom)
 		}
 		noms[p.Nom], pieces[p.ID] = true, true
-		cfg.Pieces = append(cfg.Pieces, modele.Piece{ID: p.ID, Alias: p.Alias, Nom: p.Nom, Ordre: p.Ordre})
+		piece := modele.Piece{ID: p.ID, Alias: p.Alias, Nom: p.Nom, Ordre: p.Ordre}
+		if q := p.Plan; q != nil {
+			if piece.Plan, err = lirePlan(q.X, q.Y, q.Largeur, q.Hauteur); err != nil {
+				return nil, ko("%v", err)
+			}
+		}
+		cfg.Pieces = append(cfg.Pieces, piece)
 	}
 	if len(cfg.Pieces) == 0 {
 		return nil, &Erreur{cheminP, 0, errors.New("aucune pièce déclarée")}
@@ -232,6 +245,9 @@ func Charger(dir string) (*Config, error) {
 	if err := chargerMesures(dir, cfg, h); err != nil {
 		return nil, err
 	}
+	if err := chargerProfils(dir, cfg, h, ids, alias); err != nil {
+		return nil, err
+	}
 	if err := chargerPhases(dir, cfg, h); err != nil {
 		return nil, err
 	}
@@ -243,6 +259,19 @@ func Charger(dir string) (*Config, error) {
 	}
 	cfg.Empreinte = hex.EncodeToString(h.Sum(nil))
 	return cfg, nil
+}
+
+// lirePlan contrôle la place d'une pièce : les quatre valeurs, sans sortir du
+// plan (E06 AD-11).
+func lirePlan(x, y, largeur, hauteur *int) (*modele.Plan, error) {
+	if x == nil || y == nil || largeur == nil || hauteur == nil {
+		return nil, errors.New("plan : x, y, largeur et hauteur sont attendus ensemble")
+	}
+	p := &modele.Plan{X: *x, Y: *y, Largeur: *largeur, Hauteur: *hauteur}
+	if p.X < 0 || p.Y < 0 || p.Largeur < 1 || p.Hauteur < 1 || p.X+p.Largeur > 100 || p.Y+p.Hauteur > 100 {
+		return nil, errors.New("plan : x et y de 0 à 100, largeur et hauteur de 1 à 100, sans sortir du plan")
+	}
+	return p, nil
 }
 
 // lireAdresse contrôle que « adresse » porte la seule clé du protocole et

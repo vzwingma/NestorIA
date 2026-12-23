@@ -45,6 +45,27 @@ updates:
       npm-mineures:
         update-types: [minor, patch]
 
+  # Application : Expo, React et React Native montent ensemble, avec le SDK
+  # (« npx expo install --fix »), jamais un par un.
+  - package-ecosystem: npm
+    directory: /composants/app
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    commit-message:
+      prefix: "deps"
+    ignore:
+      - dependency-name: "expo*"
+      - dependency-name: "@expo/*"
+      - dependency-name: "react*"
+      - dependency-name: "@types/react"
+      - dependency-name: "typescript"
+    groups:
+      app-mineures:
+        update-types: [minor, patch]
+
   # Images de base du Dockerfile (Go, distroless).
   - package-ecosystem: docker
     directory: /composants/hub

@@ -5,6 +5,8 @@ import { defineConfig } from '@playwright/test';
 // suivre-les-phases.spec.ts demande aussi NESTOR_IA_JETON_ENFANT.
 export default defineConfig({
   testDir: './tests',
+  // Version web de l'application, servie avec un relais vers le hub (E06 AD-8).
+  webServer: { command: 'node relais.mjs', url: 'http://localhost:4173', reuseExistingServer: true },
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,
