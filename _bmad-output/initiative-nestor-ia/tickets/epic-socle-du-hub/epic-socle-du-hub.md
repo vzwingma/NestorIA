@@ -141,6 +141,15 @@ Fiabilité du pilotage local (revue de la story 1) :
 - **E01-REQ-75 — Arrêt répété du simulateur :** WHEN le simulateur reçoit un second ordre d'arrêt, le simulateur shall l'ignorer sans panique.
 - **E01-REQ-76 — Aide :** WHEN un administrateur demande l'aide d'une sous-commande, le hub shall l'afficher et terminer avec le code 0.
 
+Logs du hub :
+
+- **E01-REQ-79 — Ligne lisible :** Le hub shall écrire chaque log sur une seule ligne : date et heure de Paris à la milliseconde, niveau, rubrique, phrase en français.
+- **E01-REQ-80 — Niveau visible :** Le hub shall écrire le niveau (`INFO`, `WARN` ou `ERROR`) sur chaque ligne de log.
+- **E01-REQ-81 — Noms :** WHEN une ligne de log cite un équipement, un groupe, une mesure ou un scénario, le hub shall donner son nom déclaré, pas son identifiant.
+- **E01-REQ-82 — Alertes dans les logs :** WHEN une alerte s'ouvre ou se résout, le hub shall écrire une ligne de log : `WARN` à l'ouverture, `INFO` à la résolution.
+- **E01-REQ-83 — Commandes dans les logs :** WHEN le hub journalise une commande ou un scénario, le hub shall écrire une ligne de log : cible, valeur, canal et résultat.
+- **E01-REQ-84 — Texte étranger sûr :** IF un texte reçu d'un équipement ou d'un client contient un saut de ligne ou un caractère de contrôle, THEN le hub shall l'échapper dans les logs.
+
 Industrialisation :
 
 - **E01-REQ-32 — Version signée :** WHEN une modification arrive sur main, la CI shall construire, tester et signer les images Docker ARM64 du hub.
@@ -158,6 +167,7 @@ Industrialisation :
 | **S2** | Piloter des groupes natifs, groupes de groupes compris | E01-REQ-12 à 15 | INV-1, INV-6 | OKR-1 |
 | **S3** | Déduire la présence et l'état de la connexion depuis la Freebox, avec alertes et redémarrage | E01-REQ-16 à 24, 49, 50, 54 | INV-1, INV-2, INV-11 | OKR-1, OKR-5 |
 | **S4** | Superviser les équipements, la carte Zigbee et le Raspberry Pi, et mesurer sa mémoire sur 24 h | E01-REQ-25 à 31, 37, 40 à 43, 50, 53, 55, 56, 77, 78 | INV-1, INV-7 | OKR-5 |
+| **S8** | Lire les logs du hub à l'œil : pannes d'abord, puis vie de la maison | E01-REQ-79 à 84 | INV-1, INV-6 | OKR-5 |
 
 ## Done when
 
@@ -223,3 +233,4 @@ Industrialisation :
 - Decision: 2026-12-22 (VinZ & Caro ; REPLAN Sofia) — supervision (S4) : conception validée (AD-32 à AD-42) ; les scripts dzVents n'ayant aucun seuil pour le Pi, seuils fixés et placés dans `config/supervision.yaml` ; E01-REQ-77 et 78 ajoutées.
 - Decision: 2026-12-21 (VinZ & Caro) — groupes (S2) : lumière murale coupée signalée sans échec ; « Lumières Bébé » ajouté ; les prises qui alimentent une lumière sont des `lumiere_switch` ; conception arch-epic AD-18 à AD-22 validée.
 - Decision: 2026-12-21 (VinZ & Caro) — le Player Freebox remplace la TV comme mesure technique : la TV est éteinte la plupart du temps (E01-REQ-20, 49 ; AD-30). Le PRD parle encore de la TV.
+- Decision: 2026-12-23 (VinZ & Caro) — logs du hub à rendre lisibles : format façon Logback, pannes et alertes d'abord, puis vie de la maison ; story 8 ajoutée (E01-REQ-79 à 84). Le niveau à chaud, la collecte sur le NAS et l'harmonisation des logs AWS restent à E12. Conception proposée (AD-44 à AD-48), à valider.
