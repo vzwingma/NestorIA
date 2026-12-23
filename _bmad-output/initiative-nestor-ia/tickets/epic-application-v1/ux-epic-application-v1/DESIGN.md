@@ -1,6 +1,6 @@
 ---
 name: NestorIA
-description: Ambiance « fond nuit, accent jaune », proposée et reprise de l'application actuelle.
+description: Fond nuit, bandeau coloré par la phase de la journée, accent jaune ou bleu selon la personne.
 status: draft
 updated: 2026-12-23
 colors:
@@ -10,9 +10,21 @@ colors:
   surface-control: '#2D3449'
   ink: '#ECEDEE'
   ink-muted: '#AEB6C2'
-  light-on: '#F5C727'
-  light-on-ink: '#1A1503'
-  shutter-open: '#2F5F86'
+  accent-yellow: '#F5C727'
+  accent-yellow-ink: '#1A1503'
+  accent-blue: '#5CB8FF'
+  accent-blue-ink: '#04192B'
+  phase-petit-matin: '#26315C'
+  phase-petit-matin-ink: '#E6EAF8'
+  phase-reveil: '#F7B98B'
+  phase-reveil-ink: '#3A1C0C'
+  phase-journee: '#8CCBEA'
+  phase-journee-ink: '#0B2A3A'
+  phase-soiree: '#5C2A4E'
+  phase-soiree-ink: '#FFEFE2'
+  phase-nuit: '#0E1320'
+  phase-nuit-ink: '#C9CEDA'
+  shutter-open: '#56647F'
   shutter-open-ink: '#FFFFFF'
   fault: '#382132'
   fault-ink: '#FFD7D7'
@@ -36,8 +48,11 @@ components:
     rounded: '{rounded.DEFAULT}'
     minHeight: 92px
   tile-light-on:
-    background: '{colors.light-on}'
-    color: '{colors.light-on-ink}'
+    background: '{colors.accent-yellow}'
+    color: '{colors.accent-yellow-ink}'
+  tile-light-on-blue:
+    background: '{colors.accent-blue}'
+    color: '{colors.accent-blue-ink}'
   tile-shutter-open:
     background: '{colors.shutter-open}'
     color: '{colors.shutter-open-ink}'
@@ -51,16 +66,17 @@ components:
 
 # NestorIA — Design
 
-> Proposé. Ces valeurs suivent l'ambiance 1 ; elles changent si vous choisissez l'ambiance 2 ou 3.
+> Principe décidé par VinZ & Caro le 23/12/2026. Les teintes exactes restent proposées.
 
 ## Brand & Style
 
-Une maison le soir : fond sombre, et la lumière là où une lampe est allumée. L'écran est calme quand tout va bien.
+Une maison le soir : fond sombre, et la lumière là où une lampe est allumée. Le bandeau donne le moment de la journée ; le reste ne change pas.
 
 ## Colors
 
-- `{colors.light-on}` veut dire « lumière allumée ». Il sert aussi à l'action principale et à l'onglet actif.
-- `{colors.shutter-open}` veut dire « volet ouvert, même en partie ».
+- `{colors.accent-yellow}` ou `{colors.accent-blue}`, selon la personne, veut dire « lumière allumée ». Il sert aussi à l'action principale et à l'onglet actif.
+- Les couleurs `phase-…` ne servent qu'au bandeau. Ses boutons inversent le fond et le texte ; de nuit, ils restent sombres.
+- `{colors.shutter-open}` veut dire « volet ouvert, même en partie », pour les deux personnes.
 - `{colors.fault}` est réservé aux pannes et à la maison injoignable. Une lumière coupée au mur garde `{colors.surface}`.
 
 ## Typography
@@ -77,5 +93,5 @@ Trois tuiles par ligne à 390 px de large, séparées par `{spacing.tile-gap}` ;
 
 ## Do's and Don'ts
 
-- Mettre la couleur au service d'un état. Ne pas décorer avec le jaune.
-- Garder les mêmes couleurs d'état sur tous les écrans, synoptiques compris.
+- Mettre la couleur au service d'un état. Ne pas décorer avec l'accent.
+- Garder les mêmes couleurs d'état sur tous les écrans d'une personne, synoptiques compris.

@@ -11,13 +11,13 @@ sources:
 
 # Ergonomie de l'epic E06 : application v1
 
-> **Proposé, à valider par VinZ & Caro.** L'accueil et l'ambiance sont au choix ; ce document suit les options recommandées et changera si vous en prenez d'autres.
+> **Proposé, à valider par VinZ & Caro.** L'ambiance est décidée. L'accueil ne l'est pas : ce document suit la liste des pièces, à titre de proposition.
 
 ## Table of Contents
 
 - [Context and inherited system](#context-and-inherited-system)
 - [Accueil : trois options](#accueil--trois-options)
-- [Ambiance : trois options](#ambiance--trois-options)
+- [Ambiance retenue](#ambiance-retenue)
 - [Screens and IA](#screens-and-ia)
 - [Flows and journeys](#flows-and-journeys)
 - [States and edge cases](#states-and-edge-cases)
@@ -48,15 +48,22 @@ sources:
 
 A est recommandé car il montre et commande tout au même endroit. Le plan (C) garde de l'intérêt comme synoptique « maison » de la story 2.
 
-## Ambiance : trois options
+## Ambiance retenue
 
-| Critère | **1. Fond nuit, accent jaune (recommandé)** | 2. Fond blanc, bandeau jaune | 3. Couleurs selon la phase |
-| --- | --- | --- | --- |
-| Le soir | Confortable | Éblouit | Confortable |
-| En plein jour | Correct | Très lisible | Variable |
-| Travail | Une palette | Une palette, plus une sombre pour le soir | Cinq palettes |
-| Repère des états | Toujours les mêmes couleurs | Toujours les mêmes couleurs | Les couleurs changent dans la journée |
-| Image | [accueil-pieces](mockups/accueil-pieces.png) | [ambiance-claire](mockups/ambiance-claire.png) | [ambiance-phase](mockups/ambiance-phase.png) |
+Décision de VinZ & Caro, le 23/12/2026 : **seul le bandeau suit la phase de la journée ; le reste garde le fond nuit, avec un accent jaune ou bleu selon la personne**.
+
+| Partie | Règle |
+| --- | --- |
+| Bandeau | Cinq couleurs, une par phase, avec une frise qui situe la phase en cours |
+| Reste de l'écran | Fond nuit, identique toute la journée |
+| Accent | Jaune ou bleu : lumières allumées, action principale, onglet actif |
+| Volet ouvert | Gris-bleu pour tous, pour ne pas se confondre avec l'accent bleu |
+
+Images : [accent jaune, en soirée](mockups/bandeau-accent-jaune.png), [accent bleu, en journée](mockups/bandeau-accent-bleu.png).
+
+Options présentées et non retenues telles quelles : tout l'écran en [blanc et jaune](mockups/ambiance-claire.png), ou tout l'écran [selon la phase](mockups/ambiance-phase.png).
+
+Proposition à valider : chaque personne choisit sa couleur en reliant son téléphone, puis peut la changer dans Réglages. Un téléphone sert à une seule personne, donc l'accent suit la personne sans que l'application ait besoin de son nom.
 
 ## Screens and IA
 
@@ -69,7 +76,7 @@ Trois onglets : **Maison**, **Alertes**, **Réglages**. Détail dans [EXPERIENCE
 | Réglage d'une lumière | Appui long sur une tuile de lumière | Choisir l'intensité | E06-REQ-04 |
 | Réglage d'un volet | Appui long sur une tuile de volet | Choisir la position | E06-REQ-05 |
 | Alertes | Onglet, avec le nombre d'alertes ouvertes | Lire les alertes | E06-REQ-12 |
-| Réglages | Onglet | Mode, Été, accès du téléphone, version | E06-REQ-11, 13, 17 |
+| Réglages | Onglet | Mode, Été, couleur, accès du téléphone, version | E06-REQ-11, 13, 17, 35 |
 
 Sans écran : E06-REQ-15, 16 et 18, portées par la [conception technique](../arch-epic-application-v1/arch-epic-application-v1.md).
 
@@ -93,10 +100,10 @@ Textes : [EXPERIENCE.md](EXPERIENCE.md#voice-and-tone). Lisibilité : [EXPERIENC
 
 | Image | Montre |
 | --- | --- |
-| [accueil-pieces](mockups/accueil-pieces.png) | Accueil A dans l'ambiance 1, les deux options recommandées |
+| [accueil-pieces](mockups/accueil-pieces.png) | Accueil A, avant le choix du bandeau selon la phase |
 | [accueil-raccourcis](mockups/accueil-raccourcis.png) | Accueil B |
 | [accueil-plan](mockups/accueil-plan.png) | Accueil C, plan inventé |
-| [ambiance-claire](mockups/ambiance-claire.png), [ambiance-phase](mockups/ambiance-phase.png) | Ambiances 2 et 3 |
+| [bandeau-accent-jaune](mockups/bandeau-accent-jaune.png), [bandeau-accent-bleu](mockups/bandeau-accent-bleu.png) | Ambiance retenue, sur l'accueil A |
 
 Les autres écrans (relier, volet, alertes, maison injoignable) sont dans les maquettes cliquables. En cas d'écart avec une image, [EXPERIENCE.md](EXPERIENCE.md) et [DESIGN.md](DESIGN.md) font foi. Écart connu : les images ne montrent pas la section « Groupes ».
 
@@ -111,6 +118,5 @@ Les autres écrans (relier, volet, alertes, maison injoignable) sont dans les ma
 | Question | Retenu en attendant |
 | --- | --- |
 | Quel accueil ? | A, pièce par pièce |
-| Quelle ambiance ? | 1, fond nuit et accent jaune |
 | « Fermer les volets » doit-il demander confirmation ? Quelqu'un peut être sur le balcon. | Oui, une confirmation ; « Tout éteindre » part sans question |
 | Utilisez-vous encore la tablette pour la domotique ? | Pas d'écran dédié en story 1 |

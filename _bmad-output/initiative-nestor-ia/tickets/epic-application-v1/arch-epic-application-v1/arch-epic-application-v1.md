@@ -29,7 +29,7 @@ sources:
 - [Story seam contracts](#story-seam-contracts)
 - [Data schema and migrations](#data-schema-and-migrations)
 - [Component and state flows](#component-and-state-flows)
-- [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-9
+- [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-10
 - [Déploiement](#déploiement)
 - [Tests et recette](#tests-et-recette)
 - [Stack](#stack)
@@ -40,7 +40,7 @@ sources:
 
 ## Context and inherited spine
 
-- Epic : [La famille voit et pilote la maison](../epic-application-v1.md) (E06, CAP-5, CAP-7, CAP-8). Story détaillée : [Voir et piloter la maison sur le Wi-Fi](../tickets/story-voir-et-piloter-la-maison-sur-le-wifi.md), E06-REQ-01 à 18. Les stories 2 à 7 auront leur section avant leur build.
+- Epic : [La famille voit et pilote la maison](../epic-application-v1.md) (E06, CAP-5, CAP-7, CAP-8). Story détaillée : [Voir et piloter la maison sur le Wi-Fi](../tickets/story-voir-et-piloter-la-maison-sur-le-wifi.md), E06-REQ-01 à 18 et 35. Les stories 2 à 7 auront leur section avant leur build.
 - Ergonomie : [EXPERIENCE.md](../ux-epic-application-v1/EXPERIENCE.md) et [DESIGN.md](../ux-epic-application-v1/DESIGN.md).
 - Invariants : local d'abord (INV-1), identité obligatoire (INV-3), journal complet (INV-6).
 - Les décisions se citent « E06 AD-1 ». Celles du hub se citent « E01 AD-n ».
@@ -117,6 +117,7 @@ Un `motif` inconnu s'affiche avec une phrase générale. L'application accepte u
 | --- | --- | --- |
 | Jeton d'accès | Stockage chiffré par le Keystore Android (`expo-secure-store`) | Jusqu'à 90 jours, ou un 401 |
 | Dernier état connu et son heure | Fichier privé de l'application | Remplacé à chaque lecture |
+| Couleur d'accent, `jaune` ou `bleu` | Fichier privé de l'application | Jusqu'au prochain choix |
 | 100 derniers délais mesurés | Fichier privé de l'application | Glissant |
 
 Aucune donnée ne part vers un tiers : ni statistiques, ni rapport de plantage. La sauvegarde Android est désactivée pour l'application. Le hub, ses fichiers et son modèle ne changent pas.
@@ -216,6 +217,13 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 - **Rule:** Un workflow GitHub lancé à la main sur `main` demande l'APK à EAS. L'APK s'installe par son lien, comme aujourd'hui.
 - **Rule:** L'identifiant Android est `io.github.vzwingma.nestor.ia`, différent de l'application actuelle : les deux cohabitent. Il ne change plus ensuite.
 - **Alternative :** construire avec Gradle dans GitHub Actions. Sans service tiers, mais la clé de signature passe dans les secrets GitHub et la construction est à entretenir.
+
+### AD-10 — La couleur appartient au téléphone, pas au hub
+- **Binds:** E06-REQ-35
+- **Prevents:** un registre de profils dans le hub pour une préférence d'affichage.
+- **Rule:** Chaque téléphone garde la couleur de sa personne. Rien n'est envoyé au hub.
+- **Rule:** La couleur du bandeau vient de la phase lue dans `/api/v1/statuts`.
+- **Limite:** la couleur ne suit pas la personne sur un autre appareil. À revoir en story 3, quand le compte Google identifie la personne sur le web.
 
 ## Déploiement
 

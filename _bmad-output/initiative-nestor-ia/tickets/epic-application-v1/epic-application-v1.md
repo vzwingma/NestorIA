@@ -71,6 +71,7 @@ Voir et piloter la maison :
 - **E06-REQ-16 — Interface testée :** La CI shall vérifier chaque parcours de l'application avec Playwright contre la maison simulée.
 - **E06-REQ-17 — Application installable :** Le projet shall produire un APK signé, avec sa version visible dans l'application.
 - **E06-REQ-18 (OKR-3) — Délai ressenti :** L'application shall relever le délai entre l'appui et l'état confirmé affiché.
+- **E06-REQ-35 — Couleurs de l'écran :** L'application shall colorer son bandeau selon la phase de la journée et son accent, jaune ou bleu, selon la personne.
 
 Supervision :
 
@@ -107,7 +108,7 @@ Chauffage, scénarios et historique :
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
-| **S1** | Voir et piloter la maison depuis son téléphone, sur le Wi-Fi | E06-REQ-01 à 18 | INV-1, INV-3, INV-6 | OKR-3, OKR-4 |
+| **S1** | Voir et piloter la maison depuis son téléphone, sur le Wi-Fi | E06-REQ-01 à 18, 35 | INV-1, INV-3, INV-6 | OKR-3, OKR-4 |
 | **S2** | Voir ce qui ne va pas : synoptiques, cartes Zigbee, configuration | E06-REQ-19 à 22 | INV-3 | OKR-5 |
 | **S3** | Piloter la maison de l'extérieur, sur téléphone et sur le web | E06-REQ-23 à 25 | INV-2, INV-3, INV-6 | OKR-3 |
 | **S4** | Appairer son téléphone et révoquer un téléphone perdu | E06-REQ-26, 27 | INV-1, INV-3 | — |
@@ -145,6 +146,7 @@ Chauffage, scénarios et historique :
 ## Notes
 
 - Decision: 2026-12-22 (VinZ & Caro) — deux synoptiques, « maison » et « technique » (S2).
+- Decision: 2026-12-23 (VinZ & Caro) — bandeau coloré selon la phase, reste en fond nuit, accent jaune ou bleu selon la personne connectée.
 - Assumption: découpage en sept stories proposé par Sofia, à valider. S1 n'attend que des stories déjà construites. S2 vient ensuite car elle ne dépend de rien d'autre ; les autres suivent l'ordre où E02, E03 et E05 livrent.
 - Assumption: S2 à S7 restent des entrées courtes. Chacune reçoit sa fiche et sa conception avant d'être construite.
 - Assumption: S1 se connecte par un QR code provisoire si VinZ & Caro acceptent de ne pas attendre l'appairage (story 5.4). Sinon S1 attend 5.4 et absorbe E06-REQ-26.

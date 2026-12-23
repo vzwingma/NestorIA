@@ -3,7 +3,7 @@ id: 1
 type: story
 title: "Voir et piloter la maison depuis son téléphone, sur le Wi-Fi"
 parent: epic-application-v1
-covers: [E06-REQ-01, E06-REQ-02, E06-REQ-03, E06-REQ-04, E06-REQ-05, E06-REQ-06, E06-REQ-07, E06-REQ-08, E06-REQ-09, E06-REQ-10, E06-REQ-11, E06-REQ-12, E06-REQ-13, E06-REQ-14, E06-REQ-15, E06-REQ-16, E06-REQ-17, E06-REQ-18]
+covers: [E06-REQ-01, E06-REQ-02, E06-REQ-03, E06-REQ-04, E06-REQ-05, E06-REQ-06, E06-REQ-07, E06-REQ-08, E06-REQ-09, E06-REQ-10, E06-REQ-11, E06-REQ-12, E06-REQ-13, E06-REQ-14, E06-REQ-15, E06-REQ-16, E06-REQ-17, E06-REQ-18, E06-REQ-35]
 okrs: [OKR-3, OKR-4]
 invariants: [INV-1, INV-3, INV-6]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/EXPERIENCE.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/DESIGN.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md, docs/architecture/adr/0014-application-expo-react-native.md, docs/hub/api.md]
@@ -41,6 +41,7 @@ Les deux administrateurs voient chaque pièce et commandent lumières, volets et
 - **E06-REQ-16 — Interface testée :** La CI shall vérifier chaque parcours de l'application avec Playwright contre la maison simulée.
 - **E06-REQ-17 — Application installable :** Le projet shall produire un APK signé, avec sa version visible dans l'application.
 - **E06-REQ-18 (OKR-3) — Délai ressenti :** L'application shall relever le délai entre l'appui et l'état confirmé affiché.
+- **E06-REQ-35 — Couleurs de l'écran :** L'application shall colorer son bandeau selon la phase de la journée et son accent, jaune ou bleu, selon la personne.
 
 ## Invariants & Boundaries
 
@@ -70,6 +71,7 @@ Les deux administrateurs voient chaque pièce et commandent lumières, volets et
 | E06-REQ-16 | Parcours de l'interface cassé dans une PR | CI en échec | Contrôle CI |
 | E06-REQ-17 | APK installé sur les deux téléphones | Version affichée dans Réglages | Recette |
 | E06-REQ-18 (OKR-3) | 100 commandes d'une vraie lumière | p95 appui → état affiché < 500 ms | Mesure à la recette |
+| E06-REQ-35 | Chacune des cinq phases ; couleur bleue choisie, application relancée | Bandeau de la phase ; accent bleu conservé | Playwright |
 
 Verify: internet coupé, un téléphone sur le Wi-Fi allume une vraie lumière et ferme un vrai volet, et l'écran montre l'état confirmé ; Wi-Fi coupé, il montre le dernier état connu et refuse les commandes.
 
@@ -77,7 +79,7 @@ Verify: internet coupé, un téléphone sur le Wi-Fi allume une vraie lumière e
 
 - parent — _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md, section Requirements
 - ergonomie — ux-epic-application-v1/EXPERIENCE.md, sections Component Patterns, State Patterns, Key Flows
-- conception — arch-epic-application-v1/arch-epic-application-v1.md (AD-1 à AD-9)
+- conception — arch-epic-application-v1/arch-epic-application-v1.md (AD-1 à AD-10)
 - adr — docs/architecture/adr/0014-application-expo-react-native.md
 
 ## Notes

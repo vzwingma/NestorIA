@@ -17,11 +17,11 @@ Application Android en portrait, utilisée debout, d'une main, souvent le soir. 
 
 | Écran | Accès | Contenu, de haut en bas |
 | --- | --- | --- |
-| Maison | Onglet, ouverture | Phase et présence ; résumé ; « Tout éteindre », « Fermer les volets » ; pièces dans l'ordre de la configuration ; groupes sans pièce |
+| Maison | Onglet, ouverture | Bandeau de la phase : phase et présence, résumé, frise des cinq phases, « Tout éteindre », « Fermer les volets » ; pièces dans l'ordre de la configuration ; groupes sans pièce |
 | Réglage d'une lumière | Appui long | Nom, état, curseur 0 à 100 %, Allumer, Éteindre |
 | Réglage d'un volet | Appui long | Nom, position, curseur, Ouvrir, Mi-ouvert, Fermer |
 | Alertes | Onglet | Alertes ouvertes, puis résolues |
-| Réglages | Onglet | Mode, Été, accès de ce téléphone, version de l'application et du hub |
+| Réglages | Onglet | Mode, Été, votre couleur, accès de ce téléphone, version de l'application et du hub |
 | Relier ce téléphone | Premier lancement | Explication, Scanner le code, Coller le code à la main |
 
 Une pièce montre son nom, ses ouvertures, sa température et son humidité, puis ses tuiles : lumières, volets, groupes rattachés à la pièce. Les capteurs et les boutons n'ont pas de tuile. Une pièce sans rien à montrer n'apparaît pas.
@@ -49,6 +49,8 @@ Les noms des pièces, équipements et groupes viennent du hub, sans être modifi
 | Fermer les volets | Commande le groupe `tous-volets`. Demande confirmation. |
 | Curseur | La commande part quand le doigt se lève, pas pendant le geste. |
 | Curseur de volet | Paliers 0, 10, 50 et 100 %, à distance égale, comme dans l'application actuelle. |
+| Bandeau | Sa couleur suit la phase publiée par le hub, jamais l'heure du téléphone. La frise informe ; elle ne change pas la phase. |
+| Votre couleur | Jaune ou bleu, choisie en reliant le téléphone. Change l'accent tout de suite, sur ce téléphone seulement. |
 | Bouton absent | Si le groupe n'existe pas dans la configuration, le bouton n'apparaît pas. |
 
 ## State Patterns
@@ -68,13 +70,14 @@ Les noms des pièces, équipements et groupes viennent du hub, sans être modifi
 | Maison injoignable | Bandeau, dernier état connu grisé avec son heure, aucune commande, nouvel essai automatique |
 | Réseau local interdit à l'application | « Autorisez l'accès au réseau local », avec un bouton vers les réglages Android |
 | Accès refusé ou expiré | Écran « Relier ce téléphone », avec la raison |
+| Phase inconnue | Bandeau aux couleurs du fond nuit, sans frise |
 | Aucune alerte | « Rien à signaler. » |
 
 Commande d'une lumière, étape par étape :
 
 1. K0 : « Éteinte », tuile neutre.
 2. K1 : appui ; vibration courte, indicateur d'attente. La tuile reste neutre.
-3. K2 : le hub confirme ; « Allumée, 60 % », tuile jaune. Ou refus : retour à K0 et phrase au bas de l'écran.
+3. K2 : le hub confirme ; « Allumée, 60 % », tuile à la couleur d'accent. Ou refus : retour à K0 et phrase au bas de l'écran.
 
 ## Interaction Primitives
 
@@ -95,16 +98,17 @@ Commande d'une lumière, étape par étape :
 
 1. VinZ lance la commande d'accès sur le hub ; un QR code s'affiche à l'écran de l'ordinateur.
 2. Caro ouvre l'application, touche « Scanner le code » et vise l'écran.
-3. L'accueil s'affiche avec la vraie maison.
+3. Caro choisit sa couleur, jaune ou bleu.
+4. L'accueil s'affiche avec la vraie maison.
 
 Échecs : code étranger, « Ce code ne vient pas de NestorIA. » ; hub injoignable, l'accès n'est pas gardé et l'écran propose de réessayer.
 
 **2. VinZ éteint une lumière oubliée** (E06-REQ-01, 03, 07)
 
 1. L'accueil montre « 1 lumière allumée ».
-2. VinZ touche la tuile jaune. Elle passe à « Éteinte » dès la confirmation.
+2. VinZ touche la tuile colorée. Elle passe à « Éteinte » dès la confirmation.
 
-Échec : la lumière ne répond pas ; la tuile reste jaune et une phrase l'explique.
+Échec : la lumière ne répond pas ; la tuile reste colorée et une phrase l'explique.
 
 **3. Caro ferme la maison le soir** (E06-REQ-05, 06)
 
