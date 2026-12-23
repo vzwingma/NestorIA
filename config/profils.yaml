@@ -1,0 +1,12 @@
+# Profils des personnes : couleur d'accent de l'application (E06 AD-10).
+# sujet : valeur de « --sujet » au moment d'émettre le jeton de la personne.
+# Dépôt public : ni nom, ni courriel. Un profil ne donne aucun droit.
+profils:
+  - id: 01a2b5c0-0000-7000-8000-000000000001
+    alias: adulte-1
+    sujet: adulte-1
+    couleur: jaune
+  - id: 01a2b5c0-0000-7000-8000-000000000002
+    alias: adulte-2
+    sujet: adulte-2
+    couleur: bleu

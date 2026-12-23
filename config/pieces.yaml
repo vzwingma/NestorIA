@@ -6,23 +6,29 @@ pieces:
     alias: salon
     nom: Salon
     ordre: 1
+    plan: {x: 0, y: 0, largeur: 42, hauteur: 59}
   - id: 01a29939-1e11-7f20-a6b6-8903bf238a5a
     alias: cuisine
     nom: Cuisine
     ordre: 2
+    plan: {x: 0, y: 59, largeur: 34, hauteur: 41}
   - id: 01a29939-1e57-77ff-94b2-04d794e81c5f
     alias: chambre-nous
     nom: Chambre Nous
     ordre: 3
+    plan: {x: 70, y: 0, largeur: 30, hauteur: 59}
   - id: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57
     alias: chambre-bebe
     nom: Chambre Bébé
     ordre: 4
+    plan: {x: 42, y: 0, largeur: 28, hauteur: 59}
   - id: 01a29939-1ee1-7a2e-80d2-0be8bb12d910
     alias: salle-de-bain
     nom: Salle de bain
     ordre: 5
+    plan: {x: 65, y: 59, largeur: 35, hauteur: 41}
   - id: 01a29939-1f25-7211-95c1-1ad36116bfb5
     alias: entree
     nom: Entrée
     ordre: 6
+    plan: {x: 34, y: 59, largeur: 31, hauteur: 41}

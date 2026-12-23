@@ -21,6 +21,12 @@ Deux configurations vivent dans le dépôt et dans l'image du hub (AD-7) : [`con
 | `nom` | texte | oui | 1 à 64 caractères, unique parmi les pièces |
 | `ordre` | entier | non | tri d'affichage, 0 par défaut |
 
+La pièce peut porter `plan`, sa place sur le plan de l'appartement (application, E06), renvoyée par `GET /api/v1/pieces` : `x` et `y` (coin haut gauche, 0 à 100), `largeur` et `hauteur` (1 à 100), en % du plan. Les quatre valeurs vont ensemble et la pièce ne sort pas du plan. Sans `plan`, l'application liste la pièce sous le plan.
+
+## Profils (`profils.yaml`)
+
+Fichier facultatif : la couleur d'accent de l'application pour chaque personne. `id` (UUID), `alias` facultatif, `sujet` (le `--sujet` du jeton de la personne, unique), `couleur` (`jaune` ou `bleu`). Un profil ne donne aucun droit. Le dépôt est public : ni nom, ni courriel.
+
 ## Équipement (`equipements.yaml`)
 
 | Champ | Type | Obligatoire | Valeurs possibles |

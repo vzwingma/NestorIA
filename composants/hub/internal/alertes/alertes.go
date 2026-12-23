@@ -43,6 +43,21 @@ const (
 	resoluesGardees   = 200
 )
 
+// Gravités d'une alerte (E06 AD-12).
+const (
+	Erreur = "erreur" // quelque chose ne marche plus
+	Alarme = "alerte" // tout marche encore, à surveiller
+)
+
+// Gravite déduit la gravité du type ; un type inconnu est une erreur.
+func Gravite(typ string) string {
+	switch typ {
+	case PileFaible, LienFaible, HorlogeNonSynchronisee, PiMemoire, PiProcesseur, PiTemperature, PiDisque:
+		return Alarme
+	}
+	return Erreur
+}
+
 // Cible d'une alerte ; absente si l'alerte concerne le hub.
 type Cible struct {
 	Genre string `json:"genre"`

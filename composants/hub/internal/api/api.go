@@ -108,6 +108,8 @@ type Route struct {
 // dans les tests d'intégration).
 func (s *Serveur) Routes() []Route {
 	return []Route{
+		{"GET", "/api/v1/hub", s.lireHub},
+		{"GET", "/api/v1/profil", s.lireProfil},
 		{"GET", "/api/v1/pieces", s.listerPieces},
 		{"GET", "/api/v1/equipements", s.listerEquipements},
 		{"GET", "/api/v1/equipements/hors-inventaire", s.listerHorsInventaire},
@@ -251,6 +253,29 @@ func (s *Serveur) trouver(id string) (modele.Equipement, bool) {
 }
 
 // Gestionnaires.
+
+// lireHub donne la version en service (E06 AD-13).
+func (s *Serveur) lireHub(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
+	ecrireJSON(w, http.StatusOK, map[string]any{"version": s.Version})
+}
+
+// vueProfil ne porte jamais le sujet ; vide sans profil (E06 AD-10).
+type vueProfil struct {
+	ID      string         `json:"id,omitempty"`
+	Alias   string         `json:"alias,omitempty"`
+	Couleur modele.Couleur `json:"couleur,omitempty"`
+}
+
+// lireProfil donne le profil de l'appelant, jamais celui d'un autre.
+func (s *Serveur) lireProfil(w http.ResponseWriter, _ *http.Request, rev *jeton.Revendications) {
+	var v vueProfil
+	for _, p := range s.Config.Profils {
+		if p.Sujet == rev.Subject {
+			v = vueProfil{p.ID, p.Alias, p.Couleur}
+		}
+	}
+	ecrireJSON(w, http.StatusOK, v)
+}
 
 // vuePiece : la pièce et, si elle a un capteur climat, sa mesure (E01-REQ-51).
 type vuePiece struct {
