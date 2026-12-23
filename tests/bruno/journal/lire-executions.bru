@@ -1,0 +1,19 @@
+meta {
+  name: Lire les exécutions des scénarios
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/journal?type=scenario&limite=20
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 200
+}

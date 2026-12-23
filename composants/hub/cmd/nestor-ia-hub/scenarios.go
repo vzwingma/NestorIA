@@ -1,0 +1,44 @@
+package main
+
+import (
+	"context"
+
+	"github.com/vzwingma/NestorIA/composants/hub/internal/commandes"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/etats"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/phases"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/presence"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/scenarios"
+)
+
+// presenceDe lit la présence publiée par le moniteur.
+func presenceDe(maison *presence.Moniteur) func() string {
+	return func() string {
+		for _, s := range maison.Statuts() {
+			if s.Cle == presence.ClePresence {
+				return s.Valeur
+			}
+		}
+		return presence.Inconnue
+	}
+}
+
+// demarrerScenarios lance le moteur et renvoie de quoi l'arrêter.
+func demarrerScenarios(ctx context.Context, cfg *config.Config, maison *presence.Moniteur, calendrier *phases.Moteur,
+	depot *etats.Depot, service *commandes.Service) (*scenarios.Moteur, func()) {
+	moteur := scenarios.Nouveau(scenarios.Options{
+		Scenarios: cfg.Scenarios, Equipements: cfg.Equipements, Groupes: cfg.Groupes,
+		Commandes:  service,
+		Calendrier: calendrier, Presence: presenceDe(maison), Depot: depot, Log: service.Log,
+	})
+	ctx, annuler := context.WithCancel(ctx)
+	fini := make(chan struct{})
+	go func() {
+		defer close(fini)
+		moteur.Surveiller(ctx)
+	}()
+	return moteur, func() {
+		annuler()
+		<-fini
+	}
+}

@@ -45,7 +45,7 @@ type Origine struct {
 // Entree du journal.
 type Entree struct {
 	Heure        time.Time `json:"heure"`
-	Type         string    `json:"type"` // commande, securite
+	Type         string    `json:"type"` // commande, securite, scenario
 	Auteur       *Auteur   `json:"auteur,omitempty"`
 	Origine      Origine   `json:"origine"`
 	Nature       string    `json:"nature"`
@@ -53,12 +53,16 @@ type Entree struct {
 	EquipementID string    `json:"equipementId,omitempty"`
 	GroupeID     string    `json:"groupeId,omitempty"`
 	// CommandeID rattache les membres à la commande de leur groupe (AD-22).
-	CommandeID string   `json:"commandeId,omitempty"`
-	Capacite   string   `json:"capacite,omitempty"`
-	Valeur     any      `json:"valeur,omitempty"`
-	Resultat   string   `json:"resultat"`
-	Motif      string   `json:"motif,omitempty"`
-	DelaiMs    *float64 `json:"delaiMs,omitempty"`
+	CommandeID string `json:"commandeId,omitempty"`
+	// ScenarioID rattache une ligne au scénario qui l'a produite (E03 AD-15).
+	ScenarioID  string     `json:"scenarioId,omitempty"`
+	Declencheur string     `json:"declencheur,omitempty"`
+	PrevueLe    *time.Time `json:"prevueLe,omitempty"`
+	Capacite    string     `json:"capacite,omitempty"`
+	Valeur      any        `json:"valeur,omitempty"`
+	Resultat    string     `json:"resultat"`
+	Motif       string     `json:"motif,omitempty"`
+	DelaiMs     *float64   `json:"delaiMs,omitempty"`
 }
 
 // Bornes du journal (AD-14, AD-15).
@@ -207,7 +211,7 @@ func (j *Journal) Ecrire(e Entree) error {
 	e.Heure = e.Heure.UTC()
 	e.Action, e.Motif = tronquer(e.Action), tronquer(e.Motif)
 	e.EquipementID, e.Capacite = tronquer(e.EquipementID), tronquer(e.Capacite)
-	e.GroupeID = tronquer(e.GroupeID)
+	e.GroupeID, e.ScenarioID = tronquer(e.GroupeID), tronquer(e.ScenarioID)
 	if texte, ok := e.Valeur.(string); ok {
 		e.Valeur = tronquer(texte)
 	}
@@ -245,15 +249,17 @@ func tronquer(s string) string {
 }
 
 // Dernieres renvoie au plus n entrées, la plus récente en premier.
-func (j *Journal) Dernieres(n int) []Entree {
+func (j *Journal) Dernieres(n int) []Entree { return j.DernieresDeType("", n) }
+
+// DernieresDeType filtre sur le type avant de borner ; « » les garde tous.
+func (j *Journal) DernieresDeType(typ string, n int) []Entree {
 	j.mu.Lock()
 	defer j.mu.Unlock()
-	if n > len(j.recents) {
-		n = len(j.recents)
-	}
-	out := make([]Entree, 0, n)
-	for i := len(j.recents) - 1; i >= len(j.recents)-n; i-- {
-		out = append(out, j.recents[i])
+	out := make([]Entree, 0, min(n, len(j.recents)))
+	for i := len(j.recents) - 1; i >= 0 && len(out) < n; i-- {
+		if typ == "" || j.recents[i].Type == typ {
+			out = append(out, j.recents[i])
+		}
 	}
 	return out
 }

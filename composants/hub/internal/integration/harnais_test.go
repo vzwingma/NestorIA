@@ -45,6 +45,7 @@ import (
 	"github.com/mochi-mqtt/server/v2/listeners"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/api"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/commandes"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/etats"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
@@ -53,7 +54,9 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/phases"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/pilotage"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/presence"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/sauvegarde"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/scenarios"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/simulateur"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/z2m"
 )
@@ -229,7 +232,25 @@ func demarrer() (func(), error) {
 		})
 		releveur.Relever(time.Now().UTC())
 		quotidienne := sauvegarde.Creer(sauvegarde.Options{Alertes: registre, Depot: etats.Ouvrir("", log), Log: log})
-		srv := &api.Serveur{Sauvegarde: quotidienne, Machine: releveur, Phases: calendrier, Supervision: superviseur, Maison: maison, Alertes: registre, Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
+		moteur := scenarios.Nouveau(scenarios.Options{
+			Scenarios: cfg.Scenarios, Equipements: cfg.Equipements, Groupes: cfg.Groupes,
+			Commandes:  &commandes.Service{Pilote: pilote, Journal: jl, Log: log},
+			Calendrier: calendrier, Depot: etats.Ouvrir("", log), Log: log,
+			Presence: func() string {
+				for _, s := range maison.Statuts() {
+					if s.Cle == presence.ClePresence {
+						return s.Valeur
+					}
+				}
+				return presence.Inconnue
+			},
+			Periode: 100 * time.Millisecond,
+		})
+		ctxScenarios, arretScenarios := context.WithCancel(context.Background())
+		finiScenarios := make(chan struct{})
+		go func() { defer close(finiScenarios); moteur.Surveiller(ctxScenarios) }()
+		arrets = append(arrets, func() { arretScenarios(); <-finiScenarios })
+		srv := &api.Serveur{Scenarios: moteur, Sauvegarde: quotidienne, Machine: releveur, Phases: calendrier, Supervision: superviseur, Maison: maison, Alertes: registre, Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
 		ts := httptest.NewServer(srv.Handler())
 		arrets = append(arrets, ts.Close)
 		baseURL = ts.URL
