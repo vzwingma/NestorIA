@@ -293,7 +293,7 @@ flowchart TD
 
 Conception proposée le 23/12/2026, **à valider par VinZ & Caro**. Elle ajoute AD-12 à AD-16 et étend AD-3. Aucun code n'est écrit et la vraie box n'a reçu aucune commande. Le reste de ce document, validé le 22/12/2026, ne change pas.
 
-En bref : un équipement de type `thermostat`, par la connexion de la story 1. On règle sa consigne ou son régime (normal, hors gel) ; on lit sa température. Pas de variable, de port ni de secret en plus.
+En bref : un équipement de type `thermostat`, par la connexion de la story 1. On règle sa consigne, dont 5 °C pour le hors gel ; on lit sa température. Pas de variable, de port ni de secret en plus.
 
 ### Ce qui existe
 
@@ -301,10 +301,10 @@ En bref : un équipement de type `thermostat`, par la connexion de la story 1. O
 | --- | --- | --- |
 | Un seul thermostat, `1612171197/1612171197`, que la box nomme « Chauffage », type `boiler` | `TYDOM_DEVICES` ; `tydom autoriser` sur la vraie box, 22/12/2026 | Un équipement à déclarer |
 | Domoticz envoie `setpoint` et relit `temperature` et `setpoint` chaque heure | `Tydom_heat_setPoint`, `Tydom_heat_getTemp` | Mêmes données ; le hub suit les messages de la box et relit toutes les 12 min (AD-8) |
-| Le hors gel de Domoticz (consigne à 0) n'a sans doute jamais fonctionné : la consigne vide disparaît du message, le bridge emballe la liste dans une seconde liste, et `antifrostOn` est en lecture seule sur les installations relevées | `Tydom_heat_setPoint`, `app.js` du bridge, relevés publics ci-dessous | Rien à recopier : le hub écrit `hvacMode` (AD-13) |
-| Sur les 4 relevés publics d'autres maisons examinés, `hvacMode` se lit et s'écrit : `NORMAL`, `STOP`, `ANTI_FROST` | [hass-deltadore-tydom-component](https://github.com/CyrilP/hass-deltadore-tydom-component/tree/8896c9b6590175e9bb1855275f1a2921660d0bdb/tools), fichiers `traces*.txt` | À confirmer sur notre box avant toute commande (AD-12) |
+| Le hors gel de Domoticz (consigne à 0) n'a sans doute jamais fonctionné : la consigne vide disparaît du message, le bridge emballe la liste dans une seconde liste, et `antifrostOn` est en lecture seule sur les installations relevées | `Tydom_heat_setPoint`, `app.js` du bridge, relevés publics ci-dessous | Rien à recopier : le hors gel est une consigne de 5 °C (AD-13) |
+| Sur les 4 relevés publics d'autres maisons examinés, `hvacMode` se lit et s'écrit : `NORMAL`, `STOP`, `ANTI_FROST` | [hass-deltadore-tydom-component](https://github.com/CyrilP/hass-deltadore-tydom-component/tree/8896c9b6590175e9bb1855275f1a2921660d0bdb/tools), fichiers `traces*.txt` | Le hub lit ce champ, sans l'écrire (AD-13) |
 | Sur les 3 relevés qui ont une consigne : pas de 0,5 °C, minimum de 5, 7 ou 10 °C, maximum de 30 ou 32 °C | Mêmes relevés | Bornes du hub (5 à 30) à confirmer |
-| Notre thermostat publie `hvacMode` (`NORMAL`), `setpoint` (21), `temperature` (21,87) et `antifrostOn` (`false`), tous à jour | Lecture par le bridge, VinZ & Caro, 23/12/2026 | Les champs d'AD-13 existent. Restent à lire : droit d'écriture, valeurs admises, bornes (AD-12) |
+| Notre thermostat publie `hvacMode` (`NORMAL`), `setpoint` (21), `temperature` (21,87) et `antifrostOn` (`false`), tous à jour | Lecture par le bridge, VinZ & Caro, 23/12/2026 | Les champs utiles existent. Restent à lire : bornes et droit d'écriture de la consigne (AD-12) |
 | Aucun chauffe-eau dans la liste de la box : volets, « Chauffage », « General Ecl » (lumière) | `tydom autoriser`, 22/12/2026 | Pas de chauffe-eau dans E02 ; `boiler` est le nom Delta Dore du chauffage |
 
 ### API et modèle
@@ -316,7 +316,7 @@ Aucune route ajoutée. Changements d'`openapi.yaml` et de `docs/hub`, écrits au
 | Type `thermostat` | Protocole `tydom` seulement, sans famille de groupe | — |
 | `consigne` | 5 à 30 °C, pas de 0,5 (capacité déjà définie) | oui |
 | `temperature` | °C, dernière mesure à jour | non |
-| `regime` (nouveau) | `normal`, `hors_gel`, `arret` | `normal` et `hors_gel` ; `arret` est lu seulement |
+| `regime` (nouveau) | `normal`, `hors_gel`, `arret` : mode choisi hors du hub | non |
 | `demande` (nouveau champ, facultatif) | `{ capacite, valeur, depuis }` : valeur acceptée par la box, pas encore confirmée par le thermostat | — |
 
 `{ "capacite": "consigne", "valeur": 19.5 }` donne une réponse 202 (extrait) :
@@ -332,23 +332,21 @@ Aucune route ajoutée. Changements d'`openapi.yaml` et de `docs/hub`, écrits au
 }
 ```
 
-`{ "capacite": "regime", "valeur": "hors_gel" }` met en hors gel ; `"normal"` revient à la dernière consigne. `etat.consigne` garde cette dernière consigne, même en hors gel ou à l'arrêt : `regime` dit si elle s'applique.
+`{ "capacite": "consigne", "valeur": 5 }` met la maison hors gel. Pour en sortir, on envoie une autre consigne. `regime` signale un thermostat arrêté ou mis en hors gel depuis l'application Tydom : la consigne peut alors ne pas s'appliquer.
 
 | Réponse | Quand |
 | --- | --- |
 | 200 | Valeur déjà en place et aucune demande en attente ; rien n'est envoyé |
 | 202 | La box a accepté ; `demande` présente |
 | 409 `remplacee`, 503 `injoignable`, 504 `sans_accuse` | Mêmes règles que les volets |
-| 422 `valeur_invalide` | Consigne hors bornes ou hors pas, régime inconnu, ou `arret` |
+| 422 `valeur_invalide` | Consigne hors bornes ou hors pas ; commande de `regime` ou de `temperature` |
 
-Messages envoyés à la box, toujours par `PUT /devices/<appareil>/endpoints/<endpoint>/data` :
+Seul message de commande envoyé à la box, par `PUT /devices/<appareil>/endpoints/<endpoint>/data` :
 
 | Commande | Contenu |
 | --- | --- |
-| Consigne, régime normal | `[{"name":"setpoint","value":19.5}]` |
-| Consigne, hors gel ou arrêt | `[{"name":"hvacMode","value":"NORMAL"},{"name":"setpoint","value":19.5}]` |
-| Hors gel | `[{"name":"hvacMode","value":"ANTI_FROST"}]` |
-| Retour au régime normal | `NORMAL` et la dernière consigne connue ; `NORMAL` seul sans consigne connue |
+| Consigne | `[{"name":"setpoint","value":19.5}]` |
+| Hors gel | `[{"name":"setpoint","value":5}]` |
 
 Entrée proposée pour `config/equipements.yaml` :
 
@@ -391,22 +389,12 @@ sequenceDiagram
   end
 ```
 
-```mermaid
-stateDiagram-v2
-  Normal --> HorsGel: régime hors_gel
-  HorsGel --> Normal: régime normal, dernière consigne
-  HorsGel --> Normal: nouvelle consigne
-  Normal --> Arret: hors du hub seulement
-  Arret --> Normal: nouvelle consigne ou régime normal
-  Arret --> HorsGel: régime hors_gel
-```
-
 ### Construction en deux lots
 
 | Lot | Contenu | Pour passer au suivant |
 | --- | --- | --- |
-| 1. Lecture | Température, consigne et régime lus et supervisés ; commande `tydom decrire` | Relevé de la vraie box conforme à AD-13 |
-| 2. Commandes | Consigne et hors gel, avec `demande` | Recette ci-dessous |
+| 1. Lecture | Température, consigne et régime lus et supervisés ; commande `tydom decrire` | Relevé de la vraie box conforme à AD-12 |
+| 2. Commande | Consigne, avec `demande` | Recette ci-dessous |
 
 Le build attend la fin de la recette de la story 1.
 
@@ -414,18 +402,17 @@ Le build attend la fin de la recette de la story 1.
 
 | Essai sur le Pi | Attendu |
 | --- | --- |
-| `tydom decrire 1612171197/1612171197` (lot 1, lecture seule) | `setpoint` et `hvacMode` modifiables, bornes 5 à 30, `ANTI_FROST` présent |
+| `tydom decrire 1612171197/1612171197` (lot 1, lecture seule) | `setpoint` modifiable, bornes 5 à 30, pas de 0,5 |
 | Température du hub et du thermostat | Identiques à l'arrondi de l'écran près |
 | Consigne changée sur le thermostat | Visible dans le hub ; délai noté |
 | Internet coupé et bridge arrêté, consigne envoyée par le hub | Affichée sur le thermostat ; `demande` effacée en moins de 5 min |
-| Hors gel, puis retour au régime normal | Le thermostat affiche le hors gel, puis la consigne d'avant |
-| Hors gel, puis scène Domoticz suivante | Effet noté, pour la story 3.4 |
+| Consigne à 5 °C, puis à 19 °C | Le thermostat affiche 5, puis 19 |
 
 Tests automatiques : fausse box avec un thermostat (consigne, régime, valeur périmée, refus, silence) ; Bruno, intégration et Playwright ; un test citant `Tydom_heat_setPoint` et un citant `Tydom_heat_getTemp`.
 
 ### Ce qui reste hors de cette story
 
-- Consignes par phase, présence, Vacances et Été : story 3.4. Elle devra lire `regime` avant d'agir : une consigne envoyée fait quitter le hors gel et l'arrêt.
+- Consignes par phase, présence, Vacances et Été : story 3.4. Le hors gel à 5 °C en Vacances, maison vide, y sera automatisé ; d'ici là, il se commande à la main.
 - Tant que Domoticz tourne, ses scènes remplacent la consigne choisie dans le hub à la phase suivante.
 - Chauffage à distance : story 5.3. Écran : E06.
 - Pile et défauts du thermostat (`batteryCmdDefect`, `tempSensorDefect`) : non repris, comme dans Domoticz.
@@ -456,7 +443,7 @@ Tests automatiques : fausse box avec un thermostat (consigne, régime, valeur p�
 - **Binds:** E02-REQ-19
 - **Prevents:** une box dont les scénarios ou les associations changent à cause du hub.
 - **Rule:** Le client n'offre que les appels du tableau [Échanges avec la box](#échanges-avec-la-box). La seule donnée écrite est `position`.
-- **Rule (story 2, à valider):** Pour le thermostat déclaré, le client écrit aussi `setpoint` et `hvacMode`, et rien d'autre.
+- **Rule (story 2, à valider):** Pour le thermostat déclaré, le client écrit aussi `setpoint`, et rien d'autre.
 - **Rule:** La fausse box enregistre chaque appel ; un test échoue si un autre appel apparaît.
 
 ### AD-4 — Accès saisi une fois, chiffré
@@ -533,22 +520,20 @@ Tests automatiques : fausse box avec un thermostat (consigne, régime, valeur p�
 
 ### AD-12 — Lire la vraie box avant de la commander
 - **Binds:** E02-REQ-22, 25, E02 AD-1
-- **Prevents:** un hors gel construit sur des champs que notre thermostat n'a pas.
+- **Prevents:** une consigne que notre thermostat refuse, surtout les 5 °C du hors gel.
 - **Rule:** Le lot 1 ne fait que lire. Il ajoute `nestor-ia-hub tydom decrire <appareil>/<endpoint>`, qui affiche les champs d'un équipement : droits, bornes, valeurs admises et valeur actuelle.
 - **Rule:** Cette commande appelle `GET /devices/meta` et `GET /devices/data`. Le hub en marche n'appelle jamais `/devices/meta`.
 - **Rule:** IF `setpoint` manque, n'est pas modifiable ou a d'autres bornes, THEN le lot 2 attend un REPLAN validé par VinZ & Caro.
-- **Rule:** IF `hvacMode` n'offre pas `ANTI_FROST` modifiable, THEN le repli d'AD-13 s'applique.
-- **Why:** d'autres thermostats Delta Dore nomment ce champ `localMode`, ou refusent une consigne sous 7 ou 10 °C.
+- **Why:** d'autres thermostats Delta Dore refusent une consigne sous 7 ou 10 °C.
 
-### AD-13 — Le hors gel est un régime, pas une consigne
-- **Binds:** E02-REQ-25, 27, 31
-- **Prevents:** une consigne de 0 °C affichée ou recopiée comme une vraie température, et un chauffage arrêté présenté comme en marche.
-- **Rule:** La capacité `regime` traduit `hvacMode` : `NORMAL`, `ANTI_FROST` et `STOP` donnent `normal`, `hors_gel` et `arret`. Une autre valeur est ignorée, avec une ligne de log.
-- **Rule:** Le hub ne commande jamais `arret` : il ne protège pas du gel.
-- **Rule:** Quitter le hors gel renvoie la dernière consigne connue. Une nouvelle consigne le fait aussi quitter.
-- **Rule:** `antifrostOn` n'est ni écrit ni lu.
-- **Repli (demandé par VinZ & Caro le 23/12/2026):** si le thermostat ne permet pas le hors gel, une consigne de 0 vaut hors gel. Le hub envoie alors la plus basse consigne acceptée par le thermostat, qui refuserait sans doute 0. La capacité `regime` disparaît.
-- **Écarté en premier choix:** la consigne spéciale de Domoticz (0 = hors gel), qui oblige chaque client à connaître l'exception ; un simple oui/non, qui cacherait l'arrêt.
+### AD-13 — Le hors gel est une consigne de 5 °C
+- **Binds:** E02-REQ-25, 31
+- **Prevents:** un second réglage à construire et à afficher, pour le même résultat.
+- **Rule:** Le hors gel se commande par une consigne de 5 °C, la plus basse que le hub accepte. Le hub n'écrit ni `hvacMode` ni `antifrostOn`.
+- **Rule:** `regime` traduit `hvacMode`, en lecture seule : `NORMAL`, `ANTI_FROST` et `STOP` donnent `normal`, `hors_gel` et `arret`. Une autre valeur est ignorée, avec une ligne de log.
+- **Why:** choix de VinZ & Caro du 23/12/2026. Lire `regime` évite de présenter comme en marche un chauffage arrêté depuis l'application Tydom.
+- **Limite:** le hub ne rétablit pas la consigne d'avant ; on en envoie une nouvelle. Il ne remet pas en marche un thermostat arrêté hors du hub.
+- **Écarté:** le mode hors gel du thermostat, réglage de plus dont l'écriture reste à prouver ; la consigne à 0 de Domoticz, qui n'est pas une vraie température.
 
 ### AD-14 — Demande visible jusqu'à la confirmation
 - **Binds:** E02-REQ-22, 28, 29, E02 AD-5
@@ -563,7 +548,7 @@ Tests automatiques : fausse box avec un thermostat (consigne, régime, valeur p�
 - **Binds:** E02-REQ-23, 24, E02 AD-8, E02 AD-11
 - **Prevents:** une température fausse ou ancienne présentée comme actuelle.
 - **Rule:** Le hub garde une température de -20 à 60 °C et une consigne de 5 à 30 °C, marquées à jour par la box. Le reste est ignoré.
-- **Rule:** Une consigne vide, attendue en hors gel, n'efface pas la dernière consigne connue.
+- **Rule:** Une consigne vide n'efface pas la dernière consigne connue.
 
 ### AD-16 — Thermostat supervisé comme un capteur climat
 - **Binds:** E02-REQ-16, 30, E01 AD-28
@@ -620,12 +605,11 @@ Laissé à `bmad-build` : noms des fichiers et fonctions, découpage des commits
 
 Story 2, à vérifier au lot 1 ou à la recette :
 
-- `hvacMode`, présent sur notre thermostat (lu le 23/12/2026), est modifiable et admet `ANTI_FROST` ; la consigne va de 5 à 30 °C.
-- La box accepte `hvacMode` et `setpoint` dans un même message.
-- Elle publie la nouvelle consigne en moins de 5 min.
+- La consigne de notre thermostat est modifiable et va de 5 à 30 °C.
+- La box publie la nouvelle consigne en moins de 5 min.
 
 ## Open questions
 
 Story 1 : aucune. Validé par VinZ & Caro le 22/12/2026 : hub relié directement à la box, chiffrement ancien isolé dans un relais du même conteneur (AD-2, AD-11, ADR-0007) ; deux stories, volets puis chauffage ; réponse dès que la box accepte (AD-5) ; pas de bouton « stop ».
 
-Story 2 : la conception reste à valider par VinZ & Caro. Tranché le 23/12/2026 : hors gel du thermostat s'il le permet, sinon consigne à 0 (AD-13) ; thermostat dans le Salon ; chauffe-eau piloté plus tard, hors d'E02, par un moyen à trouver.
+Story 2 : la conception reste à valider par VinZ & Caro. Tranché le 23/12/2026 : hors gel par une consigne de 5 °C (AD-13) ; réponse dès que la box accepte, avec la demande visible 5 min au plus (AD-14) ; thermostat dans le Salon ; chauffe-eau piloté plus tard, hors d'E02, par un moyen à trouver.

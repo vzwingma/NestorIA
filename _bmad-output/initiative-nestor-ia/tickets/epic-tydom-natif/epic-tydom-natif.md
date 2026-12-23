@@ -76,8 +76,7 @@ Chauffage :
 - **E02-REQ-22 — Consigne :** WHEN un client commande une consigne, le hub shall transmettre cette température au thermostat par la box.
 - **E02-REQ-23 — Température :** WHEN la box publie la température mesurée par le thermostat, le hub shall mettre à jour cette mesure.
 - **E02-REQ-24 — Consigne extérieure :** WHEN la consigne change hors du hub, le hub shall publier la nouvelle consigne.
-- **E02-REQ-25 — Hors gel :** WHEN un client demande le hors gel, le hub shall activer le hors gel du thermostat.
-- **E02-REQ-27 — Retour au chauffage :** WHEN un client quitte le hors gel, le hub shall rétablir la dernière consigne connue.
+- **E02-REQ-25 — Hors gel :** WHEN un client demande le hors gel, le hub shall envoyer une consigne de 5 °C au thermostat.
 - **E02-REQ-28 — Demande en attente :** WHEN la box accepte une commande du thermostat, le hub shall répondre avec la valeur demandée.
 - **E02-REQ-29 — Demande sans suite :** IF le thermostat ne confirme pas une demande en 5 min, THEN le hub shall publier ses dernières valeurs reçues.
 - **E02-REQ-30 — Thermostat muet :** IF aucune température à jour n'arrive depuis 24 h, THEN le hub shall ouvrir une alerte.
@@ -88,7 +87,7 @@ Chauffage :
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
 | **S1** | Piloter les volets et leurs groupes par la box Tydom, box supervisée | E02-REQ-01 à 21, 26 | INV-1, INV-2, INV-3, INV-6, INV-7 | OKR-1 |
-| **S2** | Piloter le chauffage par la box Tydom | E02-REQ-21 à 25, 27 à 31 | INV-1, INV-3, INV-6 | OKR-1 |
+| **S2** | Piloter le chauffage par la box Tydom | E02-REQ-21 à 25, 28 à 31 | INV-1, INV-3, INV-6 | OKR-1 |
 
 ## Done when
 
@@ -123,5 +122,5 @@ Chauffage :
 - Decision: 2026-12-22 (VinZ & Caro) — découpage en 2 stories. Les groupes de volets sont dans la story 1 : le moteur de groupes existe déjà (story 1.2), il ne manque que la famille `volets`.
 - Assumption: volets d'abord, car 4 volets et 3 groupes sur 5 en dépendent, et la connexion à la box, partie la plus risquée, est ainsi prouvée en premier.
 - Decision: 2026-12-19 (VinZ & Caro) — ouvrir ramène à la position mémorisée, fermer la garde, une nouvelle commande remplace l'ancienne ; un groupe mixte ouvert ramène chaque volet à sa position.
-- Decision: 2026-12-23 (VinZ & Caro) — hors gel (S2) du thermostat s'il le permet, sinon consigne à 0 (arch-epic, AD-13). E02-REQ-27 à 31 restent à valider avec la conception.
+- Decision: 2026-12-23 (VinZ & Caro) — hors gel (S2) par une consigne de 5 °C, utilisée notamment en Vacances quand la maison est vide (automatisme : story 3.4) ; arch-epic, AD-13. E02-REQ-27, proposé puis retiré, n'est pas réutilisé. E02-REQ-25 et 28 à 31 restent à valider avec la conception.
 - Decision: 2026-12-23 (VinZ & Caro) — chauffe-eau piloté plus tard, hors d'E02. Le PRD (OQ-4) prévoit « chauffe-eau seul en mode Été », mais ni l'inventaire ni Domoticz ne connaissent de chauffe-eau. La box n'en expose aucun (liste de `tydom autoriser`, 22/12/2026).
