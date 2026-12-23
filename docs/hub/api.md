@@ -24,7 +24,7 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 | GET | `/api/v1/equipements/{id}` | Un équipement | 200, 401, 404 | 1.1 |
 | POST | `/api/v1/equipements/{id}/commandes` | Commander une capacité ; réponse = état confirmé, ou mouvement d'un volet (2.1) | 200, 202, 400, 401, 404, 409, 413, 422, 503, 504 | 1.1 |
 | GET | `/api/v1/configuration` | Fichiers YAML chargés et leur empreinte, pour l'écran technique | 200, 401 | 1.1 |
-| GET | `/api/v1/journal` | Dernières entrées, la plus récente d'abord ; `?limite=` 1 à 500, 50 par défaut | 200, 400, 401 | 1.1 |
+| GET | `/api/v1/journal` | Dernières entrées, la plus récente d'abord ; `?limite=` 1 à 500, 50 par défaut ; `?type=` `commande`, `securite` ou `scenario` (3.2) | 200, 400, 401 | 1.1 |
 | GET | `/api/v1/openapi.yaml` | Le contrat de cette version | 200, 401 | 1.1 |
 | GET | `/api/v1/groupes` | Groupes, membres et état (commun ou mixte) | 200, 401 | 1.2 |
 | GET | `/api/v1/groupes/{id}` | Un groupe | 200, 401, 404 | 1.2 |
@@ -33,6 +33,8 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 | PUT | `/api/v1/statuts/mode` | Choisir le mode (rôle `admin`) | 200, 400, 401, 403, 413, 422, 503 | 3.1 |
 | PUT | `/api/v1/statuts/ete` | Activer ou désactiver l'Été (rôle `admin`) | 200, 400, 401, 403, 413, 422, 503 | 3.1 |
 | GET | `/api/v1/configuration/jours-feries` | Jours fériés de métropole ; `?annee=` 2000 à 2099, l'année en cours sans lui | 200, 401, 422 | 3.1 |
+| GET | `/api/v1/scenarios` | Phases du cycle et scénarios, avec leur état et leurs déclenchements | 200, 401 | 3.2 |
+| PUT | `/api/v1/scenarios/{id}/etat` | Activer ou désactiver un scénario (rôle `admin`) | 200, 400, 401, 403, 404, 413, 422, 503 | 3.2 |
 | GET | `/api/v1/supervision/zigbee` | Carte par pièce, et maillage s'il est connu | 200, 401 | 1.4 |
 | POST | `/api/v1/supervision/zigbee/maillage` | Demander un relevé du maillage, sans corps et sans attendre | 202, 401, 409, 503 | 1.4 |
 
@@ -117,7 +119,7 @@ Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `
 |---|---|---|
 | 400 | `requete_invalide` | corps illisible ou suivi d'autres données, capacité inconnue, paramètre hors bornes |
 | 401 | `non_authentifie` | jeton absent, expiré, `kid` inconnu, algorithme autre qu'EdDSA |
-| 403 | `role_insuffisant` | jeton valide, rôle autre que `admin`, sur le mode ou l'Été ; journalisé |
+| 403 | `role_insuffisant` | jeton valide, rôle autre que `admin`, sur le mode, l'Été ou un scénario ; journalisé |
 | 404 | `introuvable` | équipement ou route inconnus |
 | 405 | `methode_non_prevue` | route existante, méthode non prévue ; non journalisé |
 | 409 | `releve_en_cours` | un relevé du maillage est déjà en cours |
@@ -132,7 +134,7 @@ Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `
 
 ## Configuration (écran technique)
 
-`GET /api/v1/configuration` → `{ "empreinte": "<sha256>", "fichiers": [{ "nom": "pieces.yaml", "contenu": "…" }, { "nom": "equipements.yaml", "contenu": "…" }, { "nom": "groupes.yaml", "contenu": "…" }, { "nom": "mesures.yaml", "contenu": "…" }, { "nom": "phases.yaml", "contenu": "…" }, { "nom": "supervision.yaml", "contenu": "…" }] }`, en lecture seule.
+`GET /api/v1/configuration` → `{ "empreinte": "<sha256>", "fichiers": [{ "nom": "pieces.yaml", "contenu": "…" }, { "nom": "equipements.yaml", "contenu": "…" }, { "nom": "groupes.yaml", "contenu": "…" }, { "nom": "mesures.yaml", "contenu": "…" }, { "nom": "phases.yaml", "contenu": "…" }, { "nom": "supervision.yaml", "contenu": "…" }, { "nom": "scenarios.yaml", "contenu": "…" }] }`, en lecture seule.
 
 `GET /api/v1/configuration/jours-feries?annee=2027` → `{ "annee": 2027, "joursFeries": [{ "date": "2027-01-01", "nom": "Jour de l'an" }, …] }` : les 11 fériés calculés par le hub, sans internet.
 
@@ -146,6 +148,17 @@ PUT /api/v1/statuts/mode
 ```
 
 Réponse 200 : le statut, `{ "cle": "mode", "nom": "Mode", "valeur": "vacances", "depuis": "…" }`. `PUT /api/v1/statuts/ete` suit la même forme avec `actif` ou `inactif`. Redemander la valeur en cours répond 200 sans changer `depuis`. Chaque demande est journalisée (`action` `mode` ou `ete`), refus compris ; journal non inscriptible : 503, rien ne change.
+
+## Scénarios
+
+Champs du fichier et règles : [modele-donnees.md](modele-donnees.md#scénarios-scenariosyaml).
+
+`GET /api/v1/scenarios` → `{ "phases": [{ "valeur": "petit_matin", "debut": "…" }, …], "scenarios": [ … ] }`. `phases` donne les cinq phases du cycle en cours ; elle est vide tant que la phase est `inconnue`. Chaque scénario porte `id`, `alias`, `nom`, `etat`, `quand`, `si`, `actions` (mêmes noms que le fichier), puis :
+
+- `prochaine` (`declencheur`, `prevueLe`) : prochain déclenchement horaire, sans présumer des conditions ; absente pour un scénario de présence seule, inactif, ou sans heure sûre ;
+- `derniere` (`declencheur`, `prevueLe`, `heure`, `resultat`, `motif`) : absente tant qu'il n'a jamais été déclenché. Un retour en pleine journée, conditions fausses, ne la modifie pas.
+
+`PUT /api/v1/scenarios/{id}/etat` avec `{ "valeur": "inactif" }` ou `actif` répond le scénario. La demande est journalisée (`action` `etat_scenario`), refus compris ; journal non inscriptible : 503, rien ne change. Réactiver ne rejoue rien.
 
 ## Présence, mesures techniques et alertes
 
@@ -193,14 +206,16 @@ Les textes venus d'un client (`action`, `motif`, `equipementId`, `capacite`, `va
 | Champ | Valeurs possibles |
 |---|---|
 | `heure` | date ISO 8601 UTC |
-| `type` | `commande`, `securite` |
+| `type` | `commande`, `securite`, `scenario` |
 | `auteur` | `{ sujet, role }`, absent pour un refus d'identité |
 | `origine` | `canal` : `locale`, `distante`, `ia`, `signal`, `regle` ; plus `appareil` et `adresse` en local |
 | `nature` | `humain`, `ia`, `regle` |
-| `action` | `commande`, `commande_groupe`, `releve_maillage`, `mode`, `ete`, ou `requete_refusee <méthode> <chemin>` |
+| `action` | `commande`, `commande_groupe`, `releve_maillage`, `mode`, `ete`, `etat_scenario`, `execution` (ligne `scenario`), ou `requete_refusee <méthode> <chemin>` |
 | `equipementId`, `capacite`, `valeur` | la commande demandée ; pour un membre d'un groupe, celle réellement envoyée |
 | `groupeId` | ligne d'un groupe (`action` `commande_groupe`) |
 | `commandeId` | commande de groupe exécutée : le même sur ses lignes de membres et de groupe ; commande distante : celui reçu d'AWS |
+| `scenarioId` | scénario qui a produit la ligne (ses commandes comprises), ou visé par la demande |
+| `declencheur`, `prevueLe` | ligne `scenario` : `phase:<cle>`, `heure:HH:MM`, `lever`, `presence:<valeur>`, et son heure prévue ; `heure` moins `prevueLe` donne le retard, `valeur` le nombre d'équipements commandés |
 | `resultat` | `succes`, `refus`, `echec` |
-| `motif` | un motif d'erreur ci-dessus, `coupee_au_mur` ou `membres_en_echec` |
+| `motif` | un motif d'erreur ci-dessus, `coupee_au_mur` ou `membres_en_echec` ; ligne `scenario` : `manque`, `conditions_non_remplies`, `membres_en_echec`, `journal_indisponible` |
 | `delaiMs` | délai jusqu'à l'accusé, pour un succès |

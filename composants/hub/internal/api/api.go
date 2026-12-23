@@ -14,6 +14,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -26,6 +27,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/phases"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/presence"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/scenarios"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/supervision"
 )
 
@@ -83,6 +85,7 @@ type Serveur struct {
 	Maison      Surveillance
 	Alertes     *alertes.Registre
 	Phases      *phases.Moteur
+	Scenarios   *scenarios.Moteur
 	Supervision Supervision
 	// Distant : mesure de la liaison avec AWS ; nil si elle n'est pas réglée.
 	Distant    interface{ Mesures() []modele.Mesure }
@@ -113,6 +116,8 @@ func (s *Serveur) Routes() []Route {
 		{"GET", "/api/v1/statuts", s.listerStatuts},
 		{"PUT", "/api/v1/statuts/mode", s.choisirMode},
 		{"PUT", "/api/v1/statuts/ete", s.choisirEte},
+		{"GET", "/api/v1/scenarios", s.listerScenarios},
+		{"PUT", "/api/v1/scenarios/{id}/etat", s.choisirEtatScenario},
 		{"GET", "/api/v1/mesures-techniques", s.listerMesuresTechniques},
 		{"GET", "/api/v1/alertes", s.listerAlertes},
 		{"GET", "/api/v1/supervision/zigbee", s.lireCarte},
@@ -451,6 +456,9 @@ func (s *Serveur) lireConfiguration(w http.ResponseWriter, _ *http.Request, _ *j
 	ecrireJSON(w, http.StatusOK, map[string]any{"empreinte": s.Config.Empreinte, "fichiers": s.Config.Fichiers})
 }
 
+// typesDeJournal que « ?type= » accepte.
+var typesDeJournal = []string{"commande", "securite", "scenario"}
+
 func (s *Serveur) lireJournal(w http.ResponseWriter, r *http.Request, _ *jeton.Revendications) {
 	n := 50
 	if q := r.URL.Query().Get("limite"); q != "" {
@@ -461,7 +469,12 @@ func (s *Serveur) lireJournal(w http.ResponseWriter, r *http.Request, _ *jeton.R
 		}
 		n = v
 	}
-	ecrireJSON(w, http.StatusOK, map[string]any{"entrees": s.Journal.Dernieres(n)})
+	typ := r.URL.Query().Get("type")
+	if r.URL.Query().Has("type") && !slices.Contains(typesDeJournal, typ) {
+		probleme(w, http.StatusBadRequest, "requete_invalide", "« type » attend commande, securite ou scenario.")
+		return
+	}
+	ecrireJSON(w, http.StatusOK, map[string]any{"entrees": s.Journal.DernieresDeType(typ, n)})
 }
 
 func (s *Serveur) lireOpenAPI(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
