@@ -3,7 +3,7 @@ title: 'Commander une lumière à distance'
 type: feature
 ticket: '1'
 created: '2026-12-22'
-status: built
+status: done
 baseline_revision: '76023289e2fe2ac495435f8b56f49bcad42d954d'
 route: full
 route_source: auto
@@ -103,7 +103,7 @@ La table « Verification » de la fiche fait foi (E05-REQ-01 à 19). Les refus e
 ## Design Notes
 
 Le module cloud ne peut pas importer `internal/` du hub : les types des messages sont écrits des deux côtés et vérifiés par un même jeu d'exemples JSON.
-La recette réelle (REQ-05, 07, 13 à 17) attend les étapes humaines sur AWS.
+Recette réelle du 2026-12-23 (VinZ & Caro, en 4G) : lumière allumée et éteinte à distance (459 ms, limite 2000 ms), hub arrêté → 503 `hub_injoignable`, demande sans jeton → 401. Non essayés en réel : refus d'un jeton expiré, d'un jeton d'identité et d'un compte hors du groupe `administrateurs`.
 
 ## Verification
 

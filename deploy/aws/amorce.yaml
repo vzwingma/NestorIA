@@ -230,7 +230,12 @@ Resources:
                   # Exigés pour créer le « stage » de l'API avec ses étiquettes.
                   - apigateway:TagResource
                   - apigateway:UntagResource
-                Resource: !Sub arn:aws:apigateway:${AWS::Region}::/*
+                # API HTTP seulement : les API REST (/restapis) d'autres projets
+                # du même compte restent hors de portée.
+                Resource:
+                  - !Sub arn:aws:apigateway:${AWS::Region}::/apis
+                  - !Sub arn:aws:apigateway:${AWS::Region}::/apis/*
+                  - !Sub arn:aws:apigateway:${AWS::Region}::/tags/*
               - Sid: CreerLesComptes
                 Effect: Allow
                 Action: ["cognito-idp:CreateUserPool", "cognito-idp:DescribeUserPoolDomain"]
