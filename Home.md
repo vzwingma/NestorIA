@@ -22,6 +22,7 @@ NestorIA est l'application domotique familiale appelée à remplacer Domoticz : 
 | Phase de la journée, mode, Été | Calcule la phase en cours ; mode et Été se choisissent | [Phase, mode et Été](Exploitation#phase-mode-et-été) |
 | Éclairage automatique | 6 scénarios, repris de Domoticz | [Scénarios d'éclairage](Exploitation#scénarios-déclairage) |
 | Supervision | Surveille les équipements, le Raspberry Pi et le NAS | [Supervision](Exploitation#supervision) |
+| Logs | Une phrase en français par événement, à lire dans Portainer | [Lire les logs du hub](Exploitation#lire-les-logs-du-hub) |
 | Sauvegarde | Envoie chaque jour une archive chiffrée sur le NAS | [Sauvegarde sur le NAS](Exploitation#sauvegarde-sur-le-nas) |
 | Accès distant | Reçoit d'AWS les commandes de lumières, avec un compte Google (un seul compte rattaché pour l'instant) | [Accès distant](Deploiement#6-accès-distant-par-aws-étape-humaine-une-fois) |
 
@@ -33,7 +34,6 @@ Il n'y a pas encore d'application : le hub se pilote par son [API](API-locale), 
 |---|---|
 | Application Android et web | Conception validée le 23/12/2026, pas commencée |
 | Passage à Zigbee2MQTT, sans deCONZ | Conception à valider |
-| Logs du hub plus lisibles | Conception à valider |
 | Ouvertures oubliées, volets et chauffage automatiques | Prévu ; d'ici là, Domoticz s'en charge |
 | Appairage d'un téléphone par QR code, second compte Google | Prévu |
 | Pass invité, énergie Linky, assistant IA, suggestions, Signal | Prévu |
