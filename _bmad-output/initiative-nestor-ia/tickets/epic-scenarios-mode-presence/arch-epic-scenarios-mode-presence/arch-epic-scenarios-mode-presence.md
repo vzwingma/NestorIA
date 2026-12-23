@@ -1,5 +1,5 @@
 ---
-title: "Conception technique de l'epic E03 : scénarios, mode et présence (stories 3.1 et 3.2)"
+title: "Conception technique de l'epic E03 : scénarios, mode et présence (stories 3.1, 3.2 et 3.4)"
 template: arch-epic
 status: accepted
 created: "2026-12-22"
@@ -20,7 +20,8 @@ sources:
 
 - **[Story 3.1](../tickets/story-connaitre-la-phase-de-la-journee-et-le-mode-du-domicile.md), phase et mode : validée par VinZ & Caro le 22/12/2026**, livrée. Elle ne commande aucun équipement. Les sections jusqu'à « Recette sur le Pi » la décrivent.
 - **[Story 3.2](../tickets/story-eclairer-la-maison-selon-la-phase-et-la-presence.md), éclairage et moteur de scénarios : relue par VinZ & Caro le 23/12/2026, corrections intégrées ; la fusion de la PR 86 vaut validation.** Elle a sa propre section, [Story 2](#story-2--éclairage-et-moteur-de-scénarios).
-- Les stories 3 et 4 recevront leur section avant leur build.
+- **[Story 3.4](../tickets/story-piloter-les-volets-et-le-chauffage-selon-la-phase-le-mode-et-la-presence.md), volets et chauffage : proposée le 23/12/2026 ; la fusion de la PR 105 vaut validation.** Elle a sa propre section, [Story 4](#story-4--volets-et-chauffage).
+- La story 3 recevra sa section avant son build.
 
 ## Table of Contents
 
@@ -34,6 +35,7 @@ sources:
 - [Recette sur le Pi](#recette-sur-le-pi)
 - [Vérification de conception](#vérification-de-conception)
 - [Story 2 : éclairage et moteur de scénarios](#story-2--éclairage-et-moteur-de-scénarios) : options, `scenarios.yaml`, routes, journal, AD-9 à AD-18, passage de Domoticz à NestorIA
+- [Story 4 : volets et chauffage](#story-4--volets-et-chauffage) : valeurs, choix faits, `scenarios.yaml` étendu, AD-19 à AD-25, passage de Domoticz à NestorIA
 - [Spine impact and deferred](#spine-impact-and-deferred)
 - [Assumptions](#assumptions)
 - [Open questions](#open-questions)
@@ -667,11 +669,9 @@ Aucune variable, aucun port ni conteneur de plus. Dans le dépôt [domotique](ht
 | Internet coupé une soirée | Rien ne change |
 | Une semaine | Au moins 99 % de lignes `scenario` à l'heure et réussies (OKR-2) |
 
-### Ce que la story 4 y ajoutera
+### Ce que la story 4 y ajoute
 
-Prévu sans être conçu : autres familles et capacités, variantes de valeur par mode, Été et présence avec repli sur la valeur de base (E03-REQ-46), position bornée par la position en cours (E03-REQ-37, 42), rejeu de la phase (E03-REQ-44, 45). Le moteur, le journal, l'API et le fichier restent les mêmes.
-
-Le rejeu ne devra pas rallumer une lampe réglée à la main : à traiter en story 4 avec AD-12.
+Voir [Story 4](#story-4--volets-et-chauffage). Le moteur, le journal et les routes restent les mêmes.
 
 ### Vérification de conception de la story 2
 
@@ -681,6 +681,284 @@ Le rejeu ne devra pas rallumer une lampe réglée à la main : à traiter en sto
 - `tests/config/scenarios.yaml` ne vise que des lumières simulées qu'aucun autre parcours ne vérifie, pour ne pas les rendre instables.
 - Le contrôle d'écart n'a pas été lancé : aucun code n'est modifié.
 
+## Story 4 : volets et chauffage
+
+**Proposée le 23/12/2026, choix de VinZ & Caro intégrés. La fusion de la PR 105 vaut validation ; aucun code avant.** Exigences : E03-REQ-26, 29, 30, 35 à 38, 42 à 46 et 58 à 61. Elle passe avant la bascule Zigbee2MQTT (E04), à leur demande, pour que la maison ne dépende plus des automatismes de Domoticz.
+
+**En bref.** Cinq scénarios s'ajoutent à `config/scenarios.yaml` : trois pour les volets, deux pour le chauffage. Le moteur de la story 2 apprend à viser un volet ou le thermostat, à choisir une valeur selon le mode, l'Été et la présence, et à réagir quand l'un des trois change. Aucune route, variable ni conteneur de plus.
+
+### Ce que fera la maison
+
+| Phase | Volets | Consigne |
+| --- | --- | --- |
+| Petit matin | — | Consigne du jour, sauf avec l'Été actif |
+| Réveil | Les deux chambres à 5 %, présents et hors Vacances ; un volet plus ouvert ne bouge pas | — |
+| Journée | Tous au niveau du jour | — |
+| Soirée | Tous au niveau du soir ; aucun ne se rouvre | — |
+| Nuit | — | Consigne du soir |
+
+| Valeur | Présents | Absents | Vacances et absents | Été actif |
+| --- | --- | --- | --- | --- |
+| Volets, Réveil | 5 % | — | — | 5 %, présents et hors Vacances |
+| Volets, Journée | 100 % | 100 % | 20 % | 10 % dans tous les cas |
+| Volets, Soirée | 0 % | 0 % | 0 % | 10 % dans tous les cas |
+| Consigne du jour | 21 °C | 17 °C | 10 °C | Non modifiée |
+| Consigne du soir : à la Nuit, et au départ ou au retour dès la Soirée | 19 °C | 17 °C | 10 °C | Comme sans l'Été |
+
+En Vacances, présents : comme en mode Normal, sauf la pré-ouverture du Réveil. Les valeurs viennent des [variables de Domoticz](../../../prd-nestor-ia/inventaire-parite.md#paramètres-actuels-des-scénarios), sauf deux : 10 °C (décision du 23/12/2026) et Vacances avec Été, où l'Été l'emporte (proposition). Changer une valeur = modifier le fichier et publier une image.
+
+### Choix de VinZ & Caro
+
+Réponses du 23/12/2026.
+
+| Question | Décision |
+| --- | --- |
+| Retour à la maison pendant la Soirée | 19 °C, comme Domoticz : « on va se coucher rapidement ». Sans départ, la consigne du jour reste jusqu'à la Nuit |
+| Simple absence, hors Vacances | 17 °C ; 10 °C seulement en Vacances, maison vide |
+| Vacances ou Été activé en cours de phase | Effet immédiat, dans les deux sens. Écart voulu avec Domoticz, où seul le retour en Normal agit tout de suite |
+
+### Constats dans Domoticz
+
+| Constat | Source | Conséquence |
+| --- | --- | --- |
+| Au départ comme au retour, toute la phase est rejouée, volets compris | `Device_Presence_Domicile.lua` | **Un volet fermé pour une sieste se rouvrirait** si le dernier téléphone perd le Wi-Fi. Le volet de l'enfant y échappait, limité à 5 % ; il suit maintenant les autres. Le hub n'envoie que ce qui change (AD-21) |
+| Au retour en Soirée, la consigne passe à 19 °C ; sans départ, elle reste à 21 °C jusqu'à 23 h | `getMomentJournee`, `Scene_4_Nuit.lua` | Repris (décision du 23/12/2026) |
+| Au retour en mode Normal, la consigne du matin des présents part toujours, même la nuit ou maison vide | `Device_Mode_Domicile.lua` | Non repris : la valeur suit la phase et la présence |
+| La consigne du matin est renvoyée au début de la Journée | `Scene_2a_Journee.lua` | Non repris : elle est déjà en place, et le renvoi écraserait un réglage fait à 7 h 30 |
+| En Été, la préparation du matin change quand même la consigne | `Scene_0_PreparationChauffage.lua` | Écart déjà validé (E03-REQ-36) |
+| Toutes les 30 min, Domoticz relit la position des volets ; si elle diffère de la sienne, il **renvoie** cette position au volet | `Tydom_volets_getPosition.lua`, puis `Tydom_volets_setPosition.lua` | Lue pendant la course, elle arrêterait le volet à mi-chemin. Le Réveil de repos et la Journée de Vacances ou d'Été tombent à 10 h, à l'heure d'une relecture. À corriger avant la mise en service |
+| La consigne est relue et renvoyée de même, toutes les heures | `Tydom_heat_getTemp.lua` | Même correction |
+
+### Modèle de données
+
+Ajouts à `config/scenarios.yaml` ; les six scénarios d'éclairage ne changent pas.
+
+```yaml
+  - id: 01a2a47b-1b46-70b4-8551-11e6ee589252
+    alias: volets-du-reveil
+    nom: Volets du réveil
+    quand: [ { phase: reveil } ]
+    rejeu: [reveil]
+    si: { presence: presents, mode: normal }
+    actions:
+      - { groupeId: 01a29b0c-8aab-7019-9df6-c777206a00ab, position: 5, sansRefermer: true }  # Volets Chambres
+  - id: 01a2a47b-1b6b-7e50-8a0e-a85b2d3b8d6b
+    alias: volets-du-jour
+    nom: Volets du jour
+    quand: [ { phase: journee } ]
+    rejeu: [journee]
+    actions:
+      - groupeId: 01a29b0c-8aae-79c5-8eee-acca855c4ca9    # Tous Volets
+        position: 100
+        variantes:                                        # la première qui convient l'emporte
+          - { si: { ete: actif }, position: 10 }
+          - { si: { mode: vacances, presence: absents }, position: 20 }
+  - id: 01a2a47b-1b90-708e-9592-3a4676c02216
+    alias: volets-du-soir
+    nom: Volets du soir
+    quand: [ { phase: soiree } ]
+    rejeu: [soiree]
+    actions:
+      - groupeId: 01a29b0c-8aae-79c5-8eee-acca855c4ca9
+        position: 0
+        sansRouvrir: true
+        variantes:
+          - { si: { ete: actif }, position: 10 }
+  - id: 01a2a47b-1bb5-765f-b0a1-0bbbf478bd8d
+    alias: chauffage-du-jour
+    nom: Chauffage du jour
+    quand: [ { phase: petit_matin } ]
+    rejeu: [petit_matin, reveil, journee]
+    si: { ete: inactif }
+    actions:
+      - equipementId: 01a2a037-548c-75fd-9bab-bbd5fb4fed07  # Chauffage
+        consigne: 21
+        variantes:
+          - { si: { mode: vacances, presence: absents }, consigne: 10 }
+          - { si: { presence: absents }, consigne: 17 }
+  - id: 01a2a47b-1bda-753c-84ec-5d83ead008c3
+    alias: chauffage-du-soir
+    nom: Chauffage du soir
+    quand: [ { phase: nuit } ]
+    rejeu: [soiree, nuit]                                 # dès la Soirée, un retour donne 19 °C
+    actions:
+      - equipementId: 01a2a037-548c-75fd-9bab-bbd5fb4fed07
+        consigne: 19
+        variantes:
+          - { si: { mode: vacances, presence: absents }, consigne: 10 }
+          - { si: { presence: absents }, consigne: 17 }
+```
+
+| Champ nouveau | Où | Valeurs possibles |
+| --- | --- | --- |
+| `rejeu` | Scénario, facultatif | Liste de phases où un changement de présence, de mode ou d'Été réévalue le scénario (AD-21). Demande un déclencheur `phase`, dont la phase est dans la liste. Refusé si une action vise une lumière |
+| `mode` | `si` et variantes | `normal`, `vacances` |
+| `ete` | `si` et variantes | `actif`, `inactif` |
+| `position` | Action | Entier de 0 à 100 ; volet ou groupe de volets |
+| `consigne` | Action | De 10 à 30 °C, par pas de 0,5 ; thermostat |
+| `variantes` | Action sur volet ou thermostat, facultatif | Liste ordonnée. Chacune porte `si` (au moins un champ parmi `presence`, `mode`, `ete`) et une valeur de la même capacité que l'action |
+| `sansRefermer` | Action `position` | `true` : un volet déjà plus ouvert n'est pas commandé |
+| `sansRouvrir` | Action `position` | `true` : un volet déjà plus fermé n'est pas commandé. Exclut `sansRefermer` |
+
+Refus au démarrage, en plus de ceux de la story 2 : deux variantes aux conditions identiques, variante d'une autre capacité, `ouvert` comme action (il rendrait la position mémorisée, différente d'un jour à l'autre).
+
+`etats.json` : la table `scenarios` garde sa forme ; cinq entrées de plus. Aucune migration.
+
+### API et journal
+
+Aucune route nouvelle. `GET /api/v1/scenarios` reprend les nouveaux champs du fichier, avec un champ calculé par action de volet ou de chauffage :
+
+```json
+{ "groupeId": "01a29b0c-8aae-79c5-8eee-acca855c4ca9", "position": 100,
+  "variantes": [ { "si": { "ete": "actif" }, "position": 10 },
+                 { "si": { "mode": "vacances", "presence": "absents" }, "position": 20 } ],
+  "valeurRetenue": 100 }
+```
+
+`valeurRetenue` est la valeur que donneraient la présence, le mode et l'Été du moment ; elle est absente si les conditions du scénario sont fausses. Le synoptique (E06) n'a donc rien à calculer (AD-18).
+
+Journal : mêmes lignes que la story 2. `declencheur` accepte en plus `rejeu:presence`, `rejeu:mode` et `rejeu:ete`. Un rejeu qui n'envoie rien ne va que dans les logs. Un motif de refus s'ajoute, `thermostat_arrete` (AD-23).
+
+### Déroulement
+
+```mermaid
+sequenceDiagram
+  participant P as Présence, mode, Été
+  participant S as Scénarios
+  participant C as Commandes
+  participant T as Box Tydom
+  P-->>S: la présence passe à Absents, en Journée
+  S->>S: scénarios dont « rejeu » contient la phase
+  loop chaque action
+    S->>S: valeur avant et valeur après
+    alt la valeur change
+      S->>C: nouvelle valeur, nature « regle »
+      C->>T: position ou setpoint
+      T-->>C: accepté
+    else valeur identique
+      Note over S: rien n'est envoyé
+    end
+  end
+```
+
+| Situation | Volets | Consigne |
+| --- | --- | --- |
+| Mode Normal, départ à 14 h | Ne bougent pas : 100 % dans les deux cas | 21 → 17 °C |
+| Volet de l'enfant fermé pour la sieste, téléphone hors du Wi-Fi puis revenu | Ne bouge pas | 17 °C, puis 21 °C |
+| Retour à 19 h, en Soirée | Ne bougent pas | 19 °C |
+| Présents toute la Soirée | — | 21 °C jusqu'à la Nuit, puis 19 °C |
+| Retour à 0 h 30 | Ne bougent pas | 19 °C |
+| Vacances activées à 9 h, puis départ à 11 h | 100 % à 10 h, 20 % au départ | 21 °C, puis 10 °C |
+| Retour de vacances à 15 h | 20 → 100 % | 10 → 21 °C : la maison se réchauffe à partir de là |
+| Été activé à 13 h | 100 → 10 % | Inchangée jusqu'à la Nuit |
+| Été désactivé en Soirée | 10 → 0 % | Inchangée jusqu'à la Nuit |
+| Volet rouvert à la main à 21 h | Reste ouvert jusqu'à la Journée | — |
+| Consigne réglée à la main à 20 h | — | Tenue jusqu'à la Nuit, ou jusqu'au prochain départ |
+| Hub redémarré en Soirée | Aucune commande | Aucune commande |
+| Hub arrêté à l'heure de la Soirée | **Restent ouverts** ; ligne `manque` | — |
+
+### Décisions de la story 4
+
+#### AD-19 — La même grammaire, étendue
+- **Binds:** E03-REQ-19, 35 à 38, 42, 43, 46, AD-9, ADR-0011
+- **Prevents:** un second moteur pour les volets et le chauffage, ou des valeurs dans le code.
+- **Rule:** Les volets et le chauffage sont des scénarios de `scenarios.yaml`. Les champs de la story 2 gardent leur sens.
+- **Rule:** Une action a une valeur de base, et des variantes facultatives. La première variante dont toutes les conditions sont vraies l'emporte ; sinon, la valeur de base.
+- **Why:** l'ordre écrit dans le fichier règle les cumuls, dont Vacances avec Été, sans règle de priorité cachée.
+
+#### AD-20 — Une borne écarte un volet, elle ne change pas sa valeur
+- **Binds:** E03-REQ-37, 42
+- **Prevents:** un volet fermé que le hub rouvre le soir, ou un volet ouvert que le Réveil referme.
+- **Rule:** `sansRefermer` et `sansRouvrir` se jugent volet par volet, au moment de l'action. Un volet écarté ne reçoit rien.
+- **Rule:** Pour un volet en mouvement, le hub compare avec la position visée, pas avec la position de passage.
+- **Rule:** Position inconnue : le volet est commandé avec `sansRouvrir`, écarté avec `sansRefermer`. Dans le doute, on ferme.
+
+#### AD-21 — Le rejeu n'envoie que ce qui change
+- **Binds:** E03-REQ-44, 45, 58, AD-12, OQ-13
+- **Prevents:** un volet ou une consigne réglés à la main qui bougent parce qu'un téléphone a perdu le Wi-Fi.
+- **Rule:** Quand la présence, le mode ou l'Été change, le moteur calcule pour chaque action la valeur avant et après, conditions du scénario comprises. Il commande seulement si la valeur après existe et diffère.
+- **Rule:** Un scénario que sa phase vient de lancer n'est pas rejoué au même instant.
+- **Rule:** Les scénarios d'éclairage n'ont pas de rejeu : leurs déclencheurs de présence suffisent.
+- **Rule:** Sans heure sûre, aucun rejeu (AD-16). La consigne et les volets gardent leur état.
+- **Écart avec Domoticz :** il rejoue toute la phase. Ici, un départ en mode Normal ne touche pas aux volets.
+- **Limite:** en Vacances et maison occupée, une perte de Wi-Fi du dernier téléphone met les volets à 20 % et la consigne à 10 °C jusqu'à son retour. Domoticz fait déjà de même pour les volets.
+
+#### AD-22 — Une phase manquée n'est pas rattrapée
+- **Binds:** E03-REQ-09, 28, 54, AD-10, AD-11
+- **Prevents:** des volets qui bougent au redémarrage du hub.
+- **Rule:** AD-11 s'applique sans changement : pas de rattrapage après un arrêt, pas de nouvelle tentative après un échec.
+- **Limite:** contrairement à l'éclairage, aucun scénario suivant ne corrige l'oubli. Hub arrêté ou box injoignable au début de la Soirée, les volets restent ouverts ; le journal le dit, sans notification avant E06. Ne pas mettre le hub à jour à l'heure d'une phase.
+- **À revoir :** si une semaine de journal montre des `manque` ou des échecs, ajouter une nouvelle tentative.
+
+#### AD-23 — Le hub ne relance pas un chauffage arrêté
+- **Binds:** E03-REQ-60, E02 AD-13
+- **Prevents:** un chauffage coupé pour l'été depuis l'application Tydom, que la consigne de la Nuit pourrait relancer.
+- **Rule:** Si `regime` vaut `arret`, le scénario n'envoie pas la consigne et note `refus`, motif `thermostat_arrete`. Une commande manuelle reste possible.
+- **Rule:** Tout autre régime, ou un régime inconnu, laisse partir la consigne.
+
+#### AD-24 — « Succès » veut dire accepté par la box
+- **Binds:** E03-REQ-29, OKR-2, E02 AD-5, E02 AD-14
+- **Prevents:** un moteur bloqué 90 s par la course d'un volet, ou 5 min par le thermostat.
+- **Rule:** Le résultat du scénario se fixe quand la box accepte la commande. L'arrivée du volet et la confirmation du thermostat se lisent dans l'état de l'équipement.
+- **Limite:** un volet bloqué ou un thermostat muet compte comme un succès dans OKR-2 ; une ligne de log le signale (E02 AD-6 et AD-14).
+
+#### AD-25 — Domoticz ne décide plus rien pour la maison
+- **Binds:** limite « jamais une règle à la fois dans Domoticz et dans NestorIA », ADR-0011
+- **Prevents:** deux systèmes qui commandent le même volet, ou Domoticz qui l'arrête en pleine course.
+- **Rule:** Les scènes et les rejeux de Domoticz sont coupés avant le déploiement. Ses relectures de Tydom n'envoient plus rien à la box.
+- **Rule:** Ses commandes manuelles de volets et de chauffage restent, pour servir de télécommande jusqu'à l'application (E06).
+- **Reste dans Domoticz après cette story :** les alertes d'ouverture (story 3.3) et leurs notifications, le Linky (E08), l'historique (E05, E06).
+
+Vérification : aucun AD n'ouvre de port, n'appelle internet ni ne dépend de l'IA (INV-1, INV-11). `scenarios` reçoit le mode et l'Été par une fonction, comme la présence (AD-10) : aucun lien nouveau entre modules.
+
+### Mise en service de la story 4
+
+Dans le dépôt [domotique](https://github.com/vzwingma/domotique), sur une branche :
+
+| Fichier | Modification | Effet |
+| --- | --- | --- |
+| Les sept `Scene_*.lua` | `active = false` | Plus de volets ni de consigne automatiques |
+| `Device_Presence_Domicile.lua` | Retirer l'appel à `replayScene` | La présence et sa notification restent |
+| `Device_Mode_Domicile.lua` | Retirer l'appel à `replaySceneInNormal` | Le mode de Domoticz n'a plus d'effet |
+| `Tydom_volets_getPosition.lua` | `setLevel(positionTydom).silent()` | Domoticz affiche la position sans la renvoyer |
+| `Tydom_heat_getTemp.lua` | Retirer l'appel à `updateThermostat` | Il lit la température, plus la consigne. `silent()` ne vaut pas pour une consigne ([documentation de dzVents](https://grok.dragonflybsd.org/source/xref/dports/www/domoticz/domoticz-2020.2/dzVents/documentation/README.md)) |
+| `Health_check_dzVents.lua` | Retirer le contrôle « dernière scène < 25 h » | Pas de fausse alerte quotidienne |
+
+1. Terminer la recette des volets (story 2.1), encore ouverte.
+2. Régler le mode et l'Été **dans NestorIA** : ils ont maintenant un effet.
+3. En milieu de journée, publier les changements dans Domoticz, puis déployer le hub.
+4. `GET /api/v1/scenarios` montre onze scénarios `actif` et leur `valeurRetenue`.
+
+**Retour arrière** : passer les cinq scénarios à `inactif`, puis annuler les changements dans Domoticz. Aucune image n'est nécessaire.
+
+**Calendrier proposé** : mise en service au retour de VinZ & Caro, puis une semaine d'observation, puis le jour J de la bascule Zigbee2MQTT. Ses étapes préparatoires n'attendent pas.
+
+### Recette sur le Pi de la story 4
+
+| Vérification | Attendu |
+| --- | --- |
+| Un jour ouvré et un jour de repos, présents | Volets et consigne suivent les cinq phases, à 30 s près |
+| Un volet fermé à la main, puis un départ et un retour en Journée | Il ne bouge pas ; la consigne passe à 17 °C, puis à 21 °C |
+| Un volet à 0 % et un à 50 % avant la Soirée | Le premier ne bouge pas, le second se ferme |
+| Été activé puis désactivé en Journée | 10 %, puis 100 % |
+| Vacances activées, départ, retour | 20 % et 10 °C, puis 100 % et 21 °C |
+| Redémarrage du hub en Soirée | Aucune commande au journal |
+| 10 h un jour de repos, Domoticz allumé | Les volets des chambres atteignent 5 % |
+| Internet coupé une journée | Rien ne change |
+| Une semaine | Au moins 99 % de lignes `scenario` à l'heure et réussies (OKR-2) |
+
+### Vérification de conception de la story 4
+
+- Archify, `architecture-hub` : aucun module ni lien nouveau attendu. `erd-modele` : entité `scenario.variantes`, champs `rejeu`, `mode`, `ete`, `position`, `consigne`.
+- Documents mis à jour au build seulement : `openapi.yaml`, [docs/hub/api.md](../../../../../docs/hub/api.md), [docs/hub/modele-donnees.md](../../../../../docs/hub/modele-donnees.md), pages Exploitation et Déploiement du wiki.
+- Le contrôle d'écart n'a pas été lancé : aucun code n'est modifié.
+
+### Hors de la story 4
+
+- Chauffe-eau : backlog de l'initiative (VinZ & Caro, 23/12/2026).
+- Changer une valeur depuis l'application, notifier un échec : E06. Changer de mode à distance avant de rentrer, pour préchauffer : E05 et E06.
+- Ne pas fermer un volet du salon quand la porte du balcon est ouverte : idée pour plus tard. Domoticz ne le fait pas.
+
 ## Spine impact and deferred
 
 Pas d'`arch-spine`. Story 3.1 : pas d'ADR, car ces choix se défont sans migration. Story 3.2 : [ADR-0011](../../../../../docs/architecture/adr/0011-scenarios-declares-dans-la-configuration.md), proposé, car le format des scénarios engage les stories suivantes et l'IA (E10). Au build, la story 3.1 a mis à jour `openapi.yaml`, [docs/hub/api.md](../../../../../docs/hub/api.md), [docs/hub/modele-donnees.md](../../../../../docs/hub/modele-donnees.md), la pile `deploy/pi/docker-compose.yml` et, dans le wiki, la page Déploiement.
@@ -689,7 +967,7 @@ Laissé à `bmad-build` : noms des fichiers et fonctions, valeurs de référence
 
 Laissé aux stories suivantes : actions sur les équipements, rejeu de la phase, lever du soleil + 30 min, paramètres des scénarios (OQ-2), notifications.
 
-À traiter en story 4 : les niveaux de volets quand Vacances et Été se cumulent.
+Story 3.4 : pas d'ADR, elle applique l'ADR-0011.
 
 ## Assumptions
 
@@ -699,4 +977,4 @@ Laissé aux stories suivantes : actions sur les équipements, rejeu de la phase,
 
 ## Open questions
 
-Aucune pour la story 3.1. Aucune pour la story 3.2 : voir [Points tranchés](#points-tranchés).
+Aucune pour la story 3.1. Aucune pour la story 3.2 : voir [Points tranchés](#points-tranchés). Aucune pour la story 3.4 : voir [Choix de VinZ & Caro](#choix-de-vinz--caro).
