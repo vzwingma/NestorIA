@@ -42,6 +42,7 @@ Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API lo
 | `internal/presence` | Règles de présence, mesures techniques et alertes de la Freebox |
 | `internal/phases` | Jours fériés, coucher du soleil, calcul de la phase, mode et Été ; aucun lien vers le pilotage |
 | `internal/scenarios` | Moteur des scénarios : déclencheurs, conditions, actions par `commandes`, journal |
+| `internal/logs` | Une ligne de log lisible : heure de Paris, niveau, rubrique, phrase (les noms, pas les identifiants) |
 | `internal/alertes`, `internal/horloge` | Registre des alertes (une par condition) ; surveillance de l'horloge |
 | `internal/etats`, `internal/secrets` | `etats.json` ; chiffrement des accès et écriture atomique |
 | `internal/jeton` | Clé Ed25519 du hub, émission et vérification JWT (`alg: EdDSA` seul, `kid`) |

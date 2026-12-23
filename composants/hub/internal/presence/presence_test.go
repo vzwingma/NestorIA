@@ -141,13 +141,13 @@ func TestPlayerDelai(t *testing.T) {
 	releve(Periode, true, Normale) // le retour remet le délai à zéro
 	releve(Periode, false, Normale)
 	releve(15*time.Minute-time.Second, false, Normale)
-	if n := strings.Count(sortie.String(), "cle=player"); n != 1 {
+	if n := strings.Count(sortie.String(), `msg="Player : `); n != 1 {
 		t.Fatalf("%d lignes avant le délai, attendu 1 :\n%s", n, sortie.String())
 	}
 	releve(time.Second, false, Injoignable)
 	releve(Periode, false, Injoignable)
 	releve(Periode, true, Normale) // le retour est immédiat
-	if n := strings.Count(sortie.String(), "cle=player"); n != 3 {
+	if n := strings.Count(sortie.String(), `msg="Player : `); n != 3 {
 		t.Fatalf("%d lignes, attendu 3 :\n%s", n, sortie.String())
 	}
 	b.ouvertes()
@@ -193,11 +193,11 @@ func TestLogPresence(t *testing.T) {
 	m.Appliquer(r, nil, time.Now())
 	m.Appliquer(r, nil, time.Now())
 	log := sortie.String()
-	if strings.Count(log, "msg=présence") != 1 || !strings.Contains(log, `connectes=1 declares=1 telephones="Pixel de Caro"`) {
+	if strings.Count(log, `msg="présents`) != 1 || !strings.Contains(log, "présents : Pixel de Caro (1 sur 1)") {
 		t.Fatal(log)
 	}
 	m.Appliquer(freebox.Releve{Connexion: "up"}, nil, time.Now())
-	if log = sortie.String(); !strings.Contains(log, "connectes=0") || strings.Contains(strings.ToLower(log), tel) {
+	if log = sortie.String(); !strings.Contains(log, "(0 sur 1)") || strings.Contains(strings.ToLower(log), tel) {
 		t.Fatal(log)
 	}
 }
