@@ -25,9 +25,10 @@ const (
 	Periode         = 10 * time.Second
 	SilenceMax      = 30 * time.Second
 	periodeVersion  = 24 * time.Hour
-	relevesDepart   = 2               // relevés complets sans téléphone avant « absents »
-	relevesInternet = 2               // relevés sans connexion avant l'alerte
-	delaiNas        = 5 * time.Minute // NAS injoignable avant l'alerte (AD-36)
+	relevesDepart   = 2                // relevés complets sans téléphone avant « absents »
+	relevesInternet = 2                // relevés sans connexion avant l'alerte
+	delaiNas        = 5 * time.Minute  // NAS injoignable avant l'alerte (AD-36)
+	delaiPlayer     = 15 * time.Minute // Player inactif avant « injoignable » (AD-30)
 )
 
 // Valeurs du statut de présence et des mesures.
@@ -64,6 +65,8 @@ type Options struct {
 	Log        *slog.Logger
 	Periode    time.Duration // 10 s par défaut
 	Silence    time.Duration // 30 s par défaut
+	// DelaiPlayer : inactivité du Player avant « injoignable », 15 min par défaut.
+	DelaiPlayer time.Duration
 }
 
 // Moniteur interroge la Freebox et tient l'état publié.
@@ -82,6 +85,7 @@ type Moniteur struct {
 	complet     time.Time // dernier relevé complet, ou démarrage
 	prochaine   time.Time // prochaine lecture de la version
 	introuvable map[string]bool
+	inactif     time.Time // premier relevé complet du Player inactif, zéro s'il est actif
 }
 
 // Nouveau reprend la présence et les mesures conservées (AD-27).
@@ -91,6 +95,9 @@ func Nouveau(o Options) *Moniteur {
 	}
 	if o.Silence <= 0 {
 		o.Silence = SilenceMax
+	}
+	if o.DelaiPlayer <= 0 {
+		o.DelaiPlayer = delaiPlayer
 	}
 	m := &Moniteur{o: o, mesures: map[string]etats.Valeur{}, complet: time.Now(), introuvable: map[string]bool{}}
 	o.Depot.Lire(func(c *etats.Contenu) {
@@ -215,7 +222,7 @@ func (m *Moniteur) Appliquer(r freebox.Releve, err error, maintenant time.Time) 
 			}
 		}
 		change = m.presenter(r, maintenant) || change
-		m.suivre(r, poser)
+		m.suivre(r, maintenant, poser)
 		actions = append(actions, m.surveillerNas(maintenant)...)
 	default:
 		// Un relevé incomplet ne compte ni pour le départ ni pour la coupure.
@@ -298,19 +305,39 @@ func (m *Moniteur) presenter(r freebox.Releve, maintenant time.Time) bool {
 }
 
 // suivre met à jour les appareils déclarés (AD-30) : aucune alerte.
-func (m *Moniteur) suivre(r freebox.Releve, poser func(cle, valeur string)) {
+func (m *Moniteur) suivre(r freebox.Releve, maintenant time.Time, poser func(cle, valeur string)) {
 	for _, d := range m.o.Mesures {
 		actif, liste := r.Appareils[d.NomFreebox]
 		if !liste && !m.introuvable[d.Cle] {
 			m.o.Log.Warn("appareil déclaré absent du réseau de la Freebox", "cle", d.Cle, "nomFreebox", d.NomFreebox)
 		}
 		m.introuvable[d.Cle] = !liste
+		valeur := Injoignable
 		if actif {
-			poser(d.Cle, Normale)
-		} else {
-			poser(d.Cle, Injoignable)
+			valeur = Normale
 		}
+		if d.Cle == modele.MesurePlayer {
+			valeur = m.temporiserPlayer(valeur, maintenant)
+		}
+		poser(d.Cle, valeur)
 	}
+}
+
+// temporiserPlayer garde le Player « normale » tant qu'il n'est pas resté
+// inactif DelaiPlayer : il quitte puis reprend le réseau toutes les quelques
+// minutes (AD-30). Appelé sous m.mu.
+func (m *Moniteur) temporiserPlayer(valeur string, maintenant time.Time) string {
+	if valeur == Normale {
+		m.inactif = time.Time{}
+		return Normale
+	}
+	if m.inactif.IsZero() {
+		m.inactif = maintenant
+	}
+	if m.mesures[modele.MesurePlayer].Valeur == Normale && maintenant.Sub(m.inactif) < m.o.DelaiPlayer {
+		return Normale
+	}
+	return Injoignable
 }
 
 // surveillerNas ouvre ou résout l'alerte du NAS après un relevé complet : sans

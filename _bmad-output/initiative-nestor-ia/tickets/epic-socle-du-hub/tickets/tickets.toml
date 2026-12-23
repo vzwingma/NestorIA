@@ -97,3 +97,17 @@ after = [1, 3, 5]
 hitl = true
 risk = "high"
 refine = true
+
+[[entry]]
+id = 8
+type = "story"
+title = "Lire les logs du hub à l'œil"
+description = "Dans Portainer, une panne se repère au premier regard et la journée de la maison se lit à la suite : heure de Paris, niveau, rubrique, phrase en français, noms des équipements ; alertes et commandes comprises."
+verify = "Sur le Pi, une alerte provoquée donne une ligne WARN puis une ligne INFO à sa résolution ; une commande de groupe donne une ligne avec le nom du groupe ; aucune ligne ne montre d'identifiant à la place d'un nom."
+covers = ["E01-REQ-79", "E01-REQ-80", "E01-REQ-81", "E01-REQ-82", "E01-REQ-83", "E01-REQ-84"]
+okrs = ["OKR-5"]
+invariants = ["INV-1", "INV-6"]
+after = [3, 4]
+hitl = false
+risk = "low"
+refine = true

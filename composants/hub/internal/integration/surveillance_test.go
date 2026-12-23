@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -62,7 +63,7 @@ func demarrerSurveillance(cfg *config.Config, dir string, log *slog.Logger) (*pr
 	m := presence.Nouveau(presence.Options{
 		Source:     &freebox.Acces{Client: client, Cle: cle, Chemin: chemin},
 		Telephones: []string{telephone}, Mesures: cfg.Mesures, Alertes: registre,
-		Depot: etats.Ouvrir("", log), Log: log, Periode: 50 * time.Millisecond, Silence: 300 * time.Millisecond,
+		Depot: etats.Ouvrir("", log), Log: log, Periode: 50 * time.Millisecond, Silence: 300 * time.Millisecond, DelaiPlayer: 300 * time.Millisecond,
 	})
 	fini := make(chan struct{})
 	go func() { defer close(fini); m.Surveiller(ctx) }()
@@ -147,7 +148,13 @@ func TestPresenceMesuresEtAlertes(t *testing.T) {
 
 	simulerFreebox(t, map[string]any{"stations": map[string]string{}, "connexion": "down", "appareils": map[string]bool{"Freebox Player POP": false}})
 	attendre(t, "/api/v1/statuts", presenceVaut(presence.Absents))
-	attendre(t, "/api/v1/mesures-techniques", mesureVaut("player", presence.Injoignable))
+	// AD-30 : le hub déjà démarré (mode externe) garde son délai de 15 min, donc
+	// le Player reste normal ; le mode interne a un délai court.
+	etatPlayer := presence.Injoignable
+	if os.Getenv("NESTOR_IA_URL") != "" {
+		etatPlayer = presence.Normale
+	}
+	attendre(t, "/api/v1/mesures-techniques", mesureVaut("player", etatPlayer))
 	attendre(t, "/api/v1/alertes?etat=ouverte", alerte(alertes.InternetCoupe, alertes.Ouverte))
 
 	simulerFreebox(t, present)

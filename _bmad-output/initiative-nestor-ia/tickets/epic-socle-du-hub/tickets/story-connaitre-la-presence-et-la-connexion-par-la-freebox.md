@@ -25,7 +25,7 @@ Le hub reprend les scripts Freebox_login, Freebox_LAN_statuts, Freebox_statut et
 - **E01-REQ-17 — Départ :** WHEN la Freebox ne voit plus aucun téléphone déclaré connecté au Wi-Fi, le hub shall passer la présence à Absents sous 30 s. Le délai part du moment où la Freebox constate le départ (AD-23).
 - **E01-REQ-18 — Retour :** WHEN un téléphone déclaré réapparaît sur le réseau, le hub shall passer la présence à Présents.
 - **E01-REQ-19 — Connexion internet :** IF la Freebox signale une perte de la connexion internet, THEN le hub shall ouvrir une alerte.
-- **E01-REQ-20 — Player joignable :** Le hub shall publier le statut joignable ou injoignable du Player Freebox, sans ouvrir d'alerte.
+- **E01-REQ-20 — Player joignable :** Le hub shall publier le statut joignable ou injoignable du Player Freebox, sans ouvrir d'alerte ; il ne devient injoignable qu'après 15 min d'absence continue (AD-30).
 - **E01-REQ-21 — Freebox muette :** IF l'API de la Freebox ne répond plus, THEN le hub shall conserver la dernière présence connue.
 - **E01-REQ-22 — Alerte Freebox muette :** IF l'API de la Freebox ne répond plus, THEN le hub shall ouvrir une alerte.
 - **E01-REQ-22 — Autorisation refusée :** IF le jeton d'application est absent, illisible, refusé ou révoqué, THEN le hub shall ouvrir une alerte d'autorisation à la place de l'alerte Freebox muette (AD-26, AD-28).
@@ -51,7 +51,8 @@ Le hub reprend les scripts Freebox_login, Freebox_LAN_statuts, Freebox_statut et
 | E01-REQ-49, 50 | Lecture de l'API | Freebox et Player en mesures techniques, présence en statut, aucune dans les équipements | Test de contrat |
 | E01-REQ-54 | Démarrage avec horloge non synchronisée | Alerte ouverte | Test |
 | E01-REQ-19, 24 | Connexion internet coupée puis rétablie | Alerte ouverte une seule fois, puis résolue | Test sur fausse Freebox |
-| E01-REQ-20 | Player éteint | Statut « injoignable », aucune alerte | Test |
+| E01-REQ-20 | Player éteint depuis 15 min | Statut « injoignable », aucune alerte | Test |
+| E01-REQ-20 | Player absent moins de 15 min, puis revenu | Statut « normale » inchangé, aucune ligne de log | Test |
 | E01-REQ-22 | Jeton refusé par la Freebox | Alerte « non autorisée » seule, nouvel essai 5 min plus tard | Test sur fausse Freebox |
 | E01-REQ-21, 22 | Freebox sans réponse | Présence conservée ; alerte ouverte | Test négatif |
 | E01-REQ-23 | Redémarrage en Absents | Absents restauré ; aucun message vers les équipements | Test d'intégration |
@@ -66,6 +67,7 @@ Verify: le téléphone d'un administrateur quitte le Wi-Fi : Absents sous 30 s ;
 
 ## Notes
 
+- Decision: 2026-12-23 (VinZ & Caro ; REPLAN) — délai de 15 min avant de déclarer le Player injoignable : il basculait toutes les 2 à 8 min dans les logs du Pi (E01-REQ-20, AD-30). La story reste `done`.
 - Decision: 2026-12-22 (VinZ & Caro, recette) — le log de présence donne le nombre de téléphones connectés et leurs noms, jamais les adresses (AD-24).
 - Decision: 2026-12-19 (revue du PRD, OQ-11) — passage en Absents sous 30 s sur le statut de connexion Freebox, sans bouton manuel ; Freebox injoignable : la présence ne change pas.
 - La relecture de la phase après l'horloge synchronisée relève d'E03 (OQ-15).
