@@ -1,7 +1,7 @@
 ---
 title: "Ergonomie de l'epic E06 : application v1 (story 1 d'abord)"
 template: ux-epic
-status: draft
+status: accepted
 created: "2026-12-23"
 updated: "2026-12-23"
 sources:
@@ -11,7 +11,7 @@ sources:
 
 # Ergonomie de l'epic E06 : application v1
 
-> **Proposé, à valider par VinZ & Caro.** L'accueil, l'ambiance, la première connexion et les réglages des volets, des lumières et du thermostat sont décidés. L'écran Réglages et la confirmation des volets le sont aussi.
+> **Conception validée** (VinZ & Caro, 23/12/2026). Les écrans des stories 2 à 8 restent à concevoir avec elles.
 
 ## Table of Contents
 

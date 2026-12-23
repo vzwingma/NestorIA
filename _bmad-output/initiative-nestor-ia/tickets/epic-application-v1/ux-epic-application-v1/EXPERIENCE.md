@@ -1,6 +1,6 @@
 ---
 name: NestorIA
-status: draft
+status: accepted
 sources:
   - DESIGN.md
   - ../epic-application-v1.md

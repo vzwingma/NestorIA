@@ -8,14 +8,14 @@ okrs: [OKR-3, OKR-4]
 invariants: [INV-1, INV-3, INV-6]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/EXPERIENCE.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/DESIGN.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md, docs/architecture/adr/0014-application-expo-react-native.md, docs/hub/api.md]
 after: ["1.2", "1.3", "1.4", "1.5", "2.1", "3.1"]
-refined: false
+refined: true
 hitl: true
 risk: medium
 ---
 
 # Voir et piloter la maison depuis son téléphone, sur le Wi-Fi
 
-> **Proposé, à valider par VinZ & Caro.** Ne pas construire avant leur accord.
+> **Conception validée** (VinZ & Caro, 23/12/2026). Le build attend leur demande.
 
 ## Description
 
@@ -94,4 +94,5 @@ Verify: internet coupé, un téléphone sur le Wi-Fi allume une vraie lumière e
 
 - Decision: 2026-12-23 (VinZ & Caro) — accès provisoire par QR code, sans attendre l'appairage (story 5.4).
 - Decision: 2026-12-23 (VinZ & Caro) — accueil sur le plan réel de l'appartement, raccourcis au-dessus, contour pour la présence.
+- Decision: 2026-12-23 (VinZ & Caro) — conception validée, avec AD-10 à AD-14, l'ADR-0014, l'APK construit par EAS et la police Roboto.
 - Assumption: le code des stories 1.4 et 2.1 est sur `main` ; leur recette sur la vraie maison peut se terminer pendant la construction de celle-ci. La 3.1 est terminée.

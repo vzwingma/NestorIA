@@ -1,6 +1,6 @@
 # ADR-0014 : Application Android et web avec Expo et React Native
 
-- Statut : Proposé (à valider par VinZ & Caro)
+- Statut : Accepté (VinZ & Caro, 23/12/2026)
 - Date : 2026-12-23
 
 ## Contexte

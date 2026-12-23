@@ -1,7 +1,7 @@
 ---
 title: "Conception technique de l'epic E06 : application v1 (story 1 d'abord)"
 template: arch-epic
-status: draft
+status: accepted
 created: "2026-12-23"
 updated: "2026-12-23"
 sources:
@@ -19,7 +19,7 @@ sources:
 
 # Conception technique de l'epic E06 : application v1
 
-> **Proposé, à valider par VinZ & Caro.** Aucun code écrit.
+> **Conception validée** (VinZ & Caro, 23/12/2026). Aucun code écrit : le build attend leur demande.
 
 ## Table of Contents
 
@@ -36,7 +36,7 @@ sources:
 - [Vérification de conception](#vérification-de-conception)
 - [Spine impact and deferred](#spine-impact-and-deferred)
 - [Assumptions](#assumptions)
-- [Open questions](#open-questions)
+- [Questions tranchées par la validation du 23/12/2026](#questions-tranchées-par-la-validation-du-23122026)
 
 ## Context and inherited spine
 
@@ -277,7 +277,7 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 - **À savoir :** le dépôt est public, donc l'agencement des pièces le devient aussi, sans adresse ni dimension. La vue 3D de l'appartement est déjà publique dans le wiki domotique.
 - **Limite :** des rectangles seulement ; le couloir et les rangements ne sont pas dessinés.
 
-### AD-12 — Le hub donne la gravité de chaque alerte (filtre demandé par VinZ & Caro le 23/12/2026 ; classement proposé)
+### AD-12 — Le hub donne la gravité de chaque alerte (filtre et classement validés par VinZ & Caro le 23/12/2026)
 - **Binds:** E06-REQ-12, 43
 - **Prevents:** un classement écrit dans l'application, à reprendre pour les notifications (story 5).
 - **Rule:** Le hub déduit `gravite` du `type` et l'ajoute à chaque alerte de `GET /api/v1/alertes`, ouverte ou résolue. Rien n'est enregistré en plus.
@@ -289,14 +289,14 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 | `erreur` | Quelque chose ne marche plus | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `passerelle_muette`, `tydom_non_autorisee`, `equipement_muet`, `equipement_injoignable`, `nas_injoignable`, `acces_distant_coupe`, `sauvegarde_en_echec` |
 | `alerte` | Tout marche encore, à surveiller | `pile_faible`, `lien_faible`, `horloge_non_synchronisee`, `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque` |
 
-### AD-13 — Le hub donne sa version par l'API (proposé, pour la synthèse demandée par VinZ & Caro le 23/12/2026)
+### AD-13 — Le hub donne sa version par l'API (validé par VinZ & Caro le 23/12/2026)
 - **Binds:** E06-REQ-17, 44
 - **Prevents:** une version du hub devinée ou recopiée à la main dans l'application.
 - **Rule:** `GET /api/v1/hub` renvoie `{ "version": "0.1.0-20261223-a0f63a65" }`, la version de l'image en service. La route demande un accès, comme les autres.
 - **Rule:** L'application l'affiche sous la forme « Hub 0.1.0 du 23/12/2026 ». Une version d'une autre forme, comme `dev`, s'affiche telle quelle.
 - **Rule:** « En ligne » ou « Hors ligne » vient des lectures de l'application (AD-3), jamais d'un champ du hub. La durée affichée est celle de la dernière lecture réussie.
 
-### AD-14 — L'icône suit le profil (demandé par VinZ & Caro le 23/12/2026, moyen proposé)
+### AD-14 — L'icône suit le profil (validé par VinZ & Caro le 23/12/2026)
 - **Binds:** E06-REQ-45
 - **Prevents:** deux applications à construire et à installer, une par couleur.
 - **Rule:** Un seul APK embarque les deux icônes adaptatives, gilet jaune et gilet bleu. Le jaune est l'icône de départ : à l'installation, le téléphone ne connaît pas encore le profil.
@@ -378,9 +378,9 @@ Mis à jour au build, pas dans cette PR : `docs/architecture/architecture.md`, l
 - Interroger le hub toutes les 5 s depuis deux téléphones ne gêne pas le Pi 3 ; à mesurer à la recette.
 - L'export web d'Expo rend les écrans de la même façon que sur Android, à quelques détails près.
 
-## Open questions
+## Questions tranchées par la validation du 23/12/2026
 
-| Question | Retenu en attendant |
+| Question | Retenu |
 | --- | --- |
 | Construire l'APK chez Expo (EAS) ou dans GitHub ? | EAS, déjà utilisé (AD-9) |
 | Garder l'application dans ce dépôt ? | Oui, `composants/app/` : l'API et l'application changent dans la même PR |

@@ -16,13 +16,13 @@ companions:
   - ux-epic-application-v1/DESIGN.md
   - arch-epic-application-v1/arch-epic-application-v1.md
 after: []
-refined: false
+refined: true
 risk: medium
 ---
 
 # La famille voit et pilote la maison depuis l'application NestorIA
 
-> **Proposé, à valider par VinZ & Caro.** Aucun code écrit.
+> **Conception validée** (VinZ & Caro, 23/12/2026). Aucun code écrit : le build attend leur demande.
 
 ## Description
 
@@ -174,7 +174,7 @@ Chauffage et historique :
 - Question: la tablette est partagée. À qui appartient son accès, et quel auteur montre le journal ? À trancher avec la story 5.4.
 - Decision: 2026-12-23 (VinZ & Caro) — un synoptique clair, dans l'interface web, des scénarios, des phases et des actions, pour suivre un scénario et l'activer ou le désactiver. Story à part (S8), placée avant S5 : elle n'attend que l'éclairage (story 3.2) et le web (S3), pas les volets ni le chauffage.
 - Assumption: aucun lancement manuel d'un scénario ; la conception d'E03 (PR 86) n'en prévoit pas la route.
-- Assumption: découpage en huit stories proposé par Sofia, à valider. S1 n'attend que des stories déjà construites. S2 vient ensuite car elle ne dépend de rien d'autre ; les autres suivent l'ordre où E02, E03 et E05 livrent.
+- Assumption: découpage en huit stories proposé par Sofia, validé par VinZ & Caro le 23/12/2026. S1 n'attend que des stories déjà construites. S2 vient ensuite car elle ne dépend de rien d'autre ; les autres suivent l'ordre où E02, E03 et E05 livrent.
 - Assumption: S2 à S8 restent des entrées courtes. Chacune reçoit sa fiche et sa conception avant d'être construite.
 - Decision: 2026-12-23 (VinZ & Caro) — S1 commence avec un QR code provisoire, sans attendre l'appairage (story 5.4). S4 le remplace : écart temporaire avec l'ADR-0005.
 - Question: une notification sans internet (E06-REQ-30) demande à Android de garder l'application active en arrière-plan. Coût en batterie et fiabilité à essayer avant de concevoir S5.

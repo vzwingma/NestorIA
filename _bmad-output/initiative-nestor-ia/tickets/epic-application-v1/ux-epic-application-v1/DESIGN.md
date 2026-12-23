@@ -1,7 +1,7 @@
 ---
 name: NestorIA
 description: Fond nuit, bandeau coloré par la phase de la journée, accent jaune ou bleu selon la personne.
-status: draft
+status: accepted
 updated: 2026-12-23
 colors:
   background: '#0B1326'
@@ -102,7 +102,7 @@ components:
 
 # NestorIA — Design
 
-> Principe décidé par VinZ & Caro le 23/12/2026. Les teintes exactes restent proposées.
+> **Conception validée** (VinZ & Caro, 23/12/2026). Teintes et police comprises.
 >
 > Référence visuelle : [design system NestorIA](https://claude.ai/artifact/AeLsYu8mAxUdXMDkKvV2DB), avec les composants et leurs règles d'usage. Il a deux thèmes, jaune et bleu : `accent-yellow` et `accent-blue` y sont un seul jeton, `accent`. En cas d'écart de valeur, ce fichier fait foi.
 
@@ -128,7 +128,7 @@ Images de référence : [gilet jaune](identite/nestor-ia-jaune.png) et [gilet bl
 
 ## Typography
 
-Roboto, la police d'Android, déjà sur le téléphone. Chaque rôle a un nom et un seul usage ; pas de taille sous `{typography.caption}`.
+Roboto, la police d'Android, déjà sur le téléphone (choix confirmé par VinZ & Caro le 23/12/2026). Chaque rôle a un nom et un seul usage ; pas de taille sous `{typography.caption}`.
 
 ## Layout & Spacing
 
