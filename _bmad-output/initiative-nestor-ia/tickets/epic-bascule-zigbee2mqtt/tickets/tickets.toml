@@ -1,0 +1,32 @@
+# Stories de l'epic E04, bascule Zigbee2MQTT. Ordre des tables = ordre de construction.
+# Découpage validé par VinZ & Caro le 23/12/2026 (fusion de la PR 100).
+
+[[entry]]
+id = 1
+type = "story"
+title = "Basculer les équipements Zigbee sur Zigbee2MQTT"
+description = "Les 17 équipements Zigbee quittent deCONZ en une demi-journée et répondent par Zigbee2MQTT, avec les mêmes groupes et scénarios, le bouton de la veilleuse et la supervision. Une personne réappaire chaque équipement."
+verify = "deCONZ et internet coupés, chaque lumière répond depuis le hub, chaque capteur remonte une mesure, le bouton commande la veilleuse ; Zigbee2MQTT arrêté ouvre une seule alerte et les volets restent pilotables."
+covers = ["E04-REQ-01", "E04-REQ-02", "E04-REQ-03", "E04-REQ-04", "E04-REQ-05", "E04-REQ-06", "E04-REQ-07", "E04-REQ-08", "E04-REQ-09", "E04-REQ-10", "E04-REQ-11", "E04-REQ-12", "E04-REQ-13", "E04-REQ-14", "E04-REQ-15", "E04-REQ-16", "E04-REQ-17", "E04-REQ-18"]
+okrs = ["OKR-1", "OKR-5"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-6", "INV-7", "INV-9"]
+context = ["_bmad-output/initiative-nestor-ia/tickets/epic-bascule-zigbee2mqtt/epic-bascule-zigbee2mqtt.md", "_bmad-output/initiative-nestor-ia/tickets/epic-bascule-zigbee2mqtt/arch-epic-bascule-zigbee2mqtt/arch-epic-bascule-zigbee2mqtt.md", "docs/architecture/adr/0002-zigbee2mqtt-bascule-unique.md"]
+after = ["1.4"]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Ajouter un équipement Zigbee sans deCONZ"
+description = "Un administrateur ouvre l'appairage depuis le hub, voit le nouvel équipement reconnu et obtient sa déclaration, prête pour la configuration."
+verify = "Une prise neuve d'un modèle géré est appairée depuis le hub, apparaît hors inventaire avec son type, puis se commande après la mise à jour de la configuration."
+covers = ["E04-REQ-19", "E04-REQ-20", "E04-REQ-21"]
+okrs = ["OKR-1"]
+invariants = ["INV-3", "INV-6"]
+context = ["_bmad-output/initiative-nestor-ia/tickets/epic-bascule-zigbee2mqtt/epic-bascule-zigbee2mqtt.md", "_bmad-output/initiative-nestor-ia/tickets/epic-bascule-zigbee2mqtt/arch-epic-bascule-zigbee2mqtt/arch-epic-bascule-zigbee2mqtt.md"]
+after = [1]
+hitl = true
+risk = "medium"
+refine = true

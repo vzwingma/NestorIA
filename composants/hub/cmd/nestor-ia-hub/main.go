@@ -325,6 +325,9 @@ func servir(o *options) error {
 	// Avant la fermeture des passerelles : la commande en cours se termine.
 	defer arreterScenarios()
 	srv.Scenarios = moteur
+	if a := adaptateurZ2M(pilote); a != nil {
+		a.SurAppui(moteur.Appui)
+	}
 	// Fermée après la dernière commande et avant les passerelles (AD-4).
 	if l := demarrerDistant(o, cfg, dist, pilote, jl, registre, log); l != nil {
 		srv.Distant = l
@@ -383,6 +386,20 @@ func servirJusquALArret(ctx context.Context, hs *http.Server, l net.Listener, at
 	return nil
 }
 
+func connecterZ2M(o *options, client string, equipements []modele.Equipement, initial map[string]modele.Instantane, log *slog.Logger) (*z2m.Adaptateur, error) {
+	return z2m.Nouveau(z2m.Options{
+		Broker: o.broker, ClientID: client, DelaiAccuse: o.delaiAccuse,
+		Utilisateur: os.Getenv("NESTOR_IA_MQTT_UTILISATEUR"), MotDePasse: os.Getenv("NESTOR_IA_MQTT_MOT_DE_PASSE"),
+		Initial: initial,
+	}, equipements, log)
+}
+
+// adaptateurZ2M de la configuration ; nil si aucun équipement n'en dépend.
+func adaptateurZ2M(pilote *pilotage.Multi) *z2m.Adaptateur {
+	a, _ := pilote.Passerelles()[z2m.Protocole].(*z2m.Adaptateur)
+	return a
+}
+
 // demarrerPasserelles démarre un adaptateur par protocole utilisé dans la
 // configuration (AD-1) et l'aiguilleur qui les réunit.
 func demarrerPasserelles(o *options, equipements []modele.Equipement, initial map[string]modele.Instantane, log *slog.Logger) (*pilotage.Multi, func(), error) {
@@ -398,11 +415,7 @@ func demarrerPasserelles(o *options, equipements []modele.Equipement, initial ma
 		}
 	}
 	if eqs := parProtocole[z2m.Protocole]; len(eqs) > 0 {
-		a, err := z2m.Nouveau(z2m.Options{
-			Broker: o.broker, ClientID: "nestor-ia-hub-" + o.hubID, DelaiAccuse: o.delaiAccuse,
-			Utilisateur: os.Getenv("NESTOR_IA_MQTT_UTILISATEUR"), MotDePasse: os.Getenv("NESTOR_IA_MQTT_MOT_DE_PASSE"),
-			Initial: initial,
-		}, eqs, logs.Pour(log, logs.Zigbee))
+		a, err := connecterZ2M(o, "nestor-ia-hub-"+o.hubID, eqs, initial, logs.Pour(log, logs.Zigbee))
 		if err != nil {
 			return nil, nil, err
 		}

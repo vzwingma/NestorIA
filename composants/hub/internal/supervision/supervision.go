@@ -4,9 +4,12 @@
 package supervision
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"log/slog"
+	"maps"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
@@ -47,12 +50,15 @@ type Maillee interface {
 }
 
 // suivie : mesure technique d'une passerelle, dans l'ordre de publication, et
-// alerte d'un accès refusé (E02 AD-10).
-type suivie struct{ cle, nom, refus string }
+// alerte d'un accès refusé (E02 AD-10). Muet, son support la rend muette aussi :
+// lui seul est alors signalé (E04 AD-9).
+type suivie struct{ cle, nom, refus, support string }
 
 var suivies = []suivie{
-	{"deconz", "deCONZ", ""},
-	{"tydom", "Box Tydom", alertes.TydomNonAutorisee},
+	{cle: "deconz", nom: "deCONZ"},
+	{cle: "tydom", nom: "Box Tydom", refus: alertes.TydomNonAutorisee},
+	{cle: "mosquitto", nom: "Mosquitto"},
+	{cle: "zigbee2mqtt", nom: "Zigbee2MQTT", support: "mosquitto"},
 }
 
 func suivieDe(protocole string) (suivie, bool) {
@@ -80,7 +86,7 @@ type Options struct {
 	Pieces      []modele.Piece
 	Equipements []modele.Equipement
 	Seuils      modele.SeuilsZigbee
-	Passerelles map[string]Passerelle // par protocole
+	Passerelles map[string]Passerelle // par protocole ; « mosquitto » pour le broker
 	Pilote      Pilote
 	Alertes     *alertes.Registre
 	Depot       *etats.Depot
@@ -94,6 +100,8 @@ type passerelle struct {
 	muetteDepuis time.Time // zéro : elle répond
 	refusee      bool      // accès refusé, jusqu'à la prochaine réponse
 	relueLe      time.Time // dernière santé lue
+	repondu      bool      // a répondu au moins une fois depuis le démarrage
+	signalee     bool      // silence écrit dans les logs, pas encore son retour
 }
 
 // Superviseur tient l'état publié.
@@ -165,8 +173,10 @@ func (s *Superviseur) Surveiller(ctx context.Context) {
 // Controler vérifie les passerelles, puis la santé des équipements et le
 // maillage quand ils sont dus.
 func (s *Superviseur) Controler(ctx context.Context, maintenant time.Time) {
-	for protocole, p := range s.o.Passerelles {
-		s.controlerPasserelle(ctx, protocole, p, maintenant)
+	for _, protocole := range s.ordre() {
+		if !s.suspendre(protocole, maintenant) {
+			s.controlerPasserelle(ctx, protocole, s.o.Passerelles[protocole], maintenant)
+		}
 	}
 	s.mu.Lock()
 	du := !s.enCours && (s.maillageLu.IsZero() || maintenant.After(prochain(s.maillageLu)))
@@ -183,6 +193,36 @@ func prochain(t time.Time) time.Time {
 		p = p.Add(24 * time.Hour)
 	}
 	return p
+}
+
+// ordre de contrôle : un support avant celles qui en dépendent.
+func (s *Superviseur) ordre() []string {
+	protocoles := slices.Sorted(maps.Keys(s.o.Passerelles))
+	slices.SortStableFunc(protocoles, func(a, b string) int {
+		ma, _ := suivieDe(a)
+		mb, _ := suivieDe(b)
+		return cmp.Compare(len(ma.support), len(mb.support))
+	})
+	return protocoles
+}
+
+// suspendre renvoie vrai si le support d'une passerelle est muet : elle n'est
+// pas contrôlée et n'ouvre aucune alerte. Son délai repart au retour du support.
+func (s *Superviseur) suspendre(protocole string, maintenant time.Time) bool {
+	m, _ := suivieDe(protocole)
+	s.mu.Lock()
+	support := s.passerelles[m.support]
+	if m.support == "" || support == nil || support.muetteDepuis.IsZero() {
+		s.mu.Unlock()
+		return false
+	}
+	s.passerelles[protocole].muetteDepuis = maintenant
+	muet := maintenant.Sub(support.muetteDepuis) >= silenceMax
+	s.mu.Unlock()
+	if muet {
+		s.poser(protocole, injoignable, maintenant)
+	}
+	return true
 }
 
 func (s *Superviseur) controlerPasserelle(ctx context.Context, protocole string, p Passerelle, maintenant time.Time) {
@@ -210,6 +250,11 @@ func (s *Superviseur) controlerPasserelle(ctx context.Context, protocole string,
 		st := s.passerelles[protocole]
 		if st.muetteDepuis.IsZero() {
 			st.muetteDepuis = maintenant
+		}
+		// Au démarrage, la liaison n'est pas encore ouverte : seul un second
+		// échec est écrit.
+		if !st.signalee && (st.repondu || maintenant.After(st.muetteDepuis)) {
+			st.signalee = true
 			s.log(protocole).Warn(nomPasserelle(protocole)+" : ne répond pas", "erreur", err)
 		}
 		muette := !st.refusee && maintenant.Sub(st.muetteDepuis) >= silenceMax
@@ -223,8 +268,15 @@ func (s *Superviseur) controlerPasserelle(ctx context.Context, protocole string,
 	s.mu.Lock()
 	st := s.passerelles[protocole]
 	st.muetteDepuis, st.refusee = time.Time{}, false
+	if st.signalee {
+		s.log(protocole).Info(nomPasserelle(protocole) + " : répond à nouveau")
+	}
+	st.repondu, st.signalee = true, false
 	if due {
-		st.relueLe, s.releveLe = maintenant, maintenant
+		st.relueLe = maintenant
+		if sante != nil { // le broker n'a pas d'équipement
+			s.releveLe = maintenant
+		}
 	}
 	s.mu.Unlock()
 	s.poser(protocole, normale, maintenant)
@@ -394,7 +446,9 @@ func (s *Superviseur) releverMaillages(ctx context.Context, maintenant time.Time
 		m, err := p.Maillage(ctx)
 		switch {
 		case err != nil:
-			complet = false
+			// Un relevé resté sans réponse a chargé le réseau Zigbee : il attend
+			// la nuit suivante (E04 AD-9).
+			complet = complet && errors.Is(err, context.DeadlineExceeded)
 			s.log(protocole).Warn("relevé du maillage impossible : "+nomPasserelle(protocole), "erreur", err)
 		case m == nil: // topologie non fournie (E01-REQ-42)
 			s.mu.Lock()
@@ -501,9 +555,14 @@ func (s *Superviseur) Carte() Carte {
 		c.ReleveLe = &t
 	}
 	liens := map[string]int{}
-	for _, m := range s.maillages { // une seule passerelle fournit un maillage
-		c.Maillage = m
-		liens = meilleursLiens(m)
+	// Une seule passerelle Zigbee dans la maison ; l'ordre fixe départage celles
+	// de la maison simulée.
+	for _, protocole := range slices.Sorted(maps.Keys(s.maillages)) {
+		m := s.maillages[protocole]
+		if c.Maillage == nil {
+			c.Maillage = m
+		}
+		maps.Copy(liens, meilleursLiens(m))
 	}
 	for _, p := range s.o.Pieces {
 		piece := CartePiece{PieceID: p.ID, Equipements: []CarteEquipement{}}

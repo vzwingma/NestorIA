@@ -1,20 +1,26 @@
 // Package simulateur reproduit sur le broker MQTT local les messages
 // Zigbee2MQTT d'une lumière variable, d'une lumière sur interrupteur, d'une
-// prise, d'un capteur température/humidité et d'un capteur d'ouverture
-// (E01-REQ-10).
+// prise, d'un capteur température/humidité, d'un capteur d'ouverture et d'un
+// bouton, et de Zigbee2MQTT lui-même (E01-REQ-10, E04).
 //
 // Sujets (format Zigbee2MQTT, base_topic « zigbee2mqtt ») :
 //
 //	zigbee2mqtt/<nom>               état (JSON), retenu
 //	zigbee2mqtt/<nom>/availability  {"state":"online"|"offline"}, retenu
 //	zigbee2mqtt/<nom>/set           commandes reçues
+//	zigbee2mqtt/bridge/state        Zigbee2MQTT en service ou non, retenu
+//	zigbee2mqtt/bridge/devices      équipements appairés, retenu, avec un
+//	                                équipement qu'aucune configuration ne déclare
+//	zigbee2mqtt/bridge/request/…    carte (networkmap) et archive (backup)
 //
 // Canal de contrôle propre au simulateur, pour les tests :
 //
 //	nestor-ia-sim/<nom>/controle     {"disponible": false} coupe l'équipement ;
 //	                                {"etat": {"contact": false}} publie un état ;
 //	                                {"delaiMs": 300} retarde les réponses aux
-//	                                commandes (0 = immédiat).
+//	                                commandes (0 = immédiat) ;
+//	                                {"appui": "single"} appuie sur un bouton.
+//	nestor-ia-sim/bridge/controle    {"disponible": false} arrête Zigbee2MQTT.
 package simulateur
 
 import (
@@ -55,10 +61,11 @@ type Simulateur struct {
 	log     *slog.Logger
 	periode time.Duration
 
-	mu        sync.Mutex
-	appareils map[string]*appareil
-	arret     chan struct{}
-	arreter   sync.Once
+	mu         sync.Mutex
+	pontArrete bool
+	appareils  map[string]*appareil
+	arret      chan struct{}
+	arreter    sync.Once
 }
 
 func etatInitial(t modele.Type) map[string]any {
@@ -73,6 +80,8 @@ func etatInitial(t modele.Type) map[string]any {
 		return map[string]any{"temperature": 19.5, "humidity": 48.0, "pressure": 1013.0, "battery": 90.0, "linkquality": 90.0}
 	case modele.CapteurOuverture:
 		return map[string]any{"contact": true, "battery": 95.0, "linkquality": 100.0}
+	case modele.Bouton:
+		return map[string]any{"battery": 80.0, "linkquality": 95.0}
 	}
 	return map[string]any{}
 }
@@ -89,8 +98,9 @@ func Demarrer(broker string, equipements []Equipement, periode time.Duration, lo
 	}
 	co := mqtt.NewClientOptions().AddBroker(broker).
 		SetClientID(fmt.Sprintf("nestor-ia-sim-%d", rand.IntN(1_000_000))).
-		SetAutoReconnect(true).SetConnectRetry(true).SetConnectRetryInterval(2 * time.Second).
+		SetAutoReconnect(true).SetConnectRetry(true).SetConnectRetryInterval(2*time.Second).
 		SetOrderMatters(false).
+		SetWill(sujetPont+"state", `{"state":"offline"}`, 0, true).
 		SetOnConnectHandler(s.auDemarrage)
 	s.client = mqtt.NewClient(co)
 	tok := s.client.Connect()
@@ -111,13 +121,15 @@ func Demarrer(broker string, equipements []Equipement, periode time.Duration, lo
 func (s *Simulateur) Arreter() {
 	s.arreter.Do(func() {
 		close(s.arret)
+		s.client.Publish(sujetPont+"state", 0, true, `{"state":"offline"}`).WaitTimeout(250 * time.Millisecond)
 		s.client.Disconnect(250)
 	})
 }
 
 func (s *Simulateur) auDemarrage(c mqtt.Client) {
-	filtres := map[string]byte{}
+	filtres := map[string]byte{sujetPont + "request/+": 0, PrefixeControle + "/bridge/controle": 0}
 	s.mu.Lock()
+	s.publierPont()
 	for nom, a := range s.appareils {
 		filtres[racine+"/"+nom+"/set"] = 0
 		filtres[PrefixeControle+"/"+nom+"/controle"] = 0
@@ -128,12 +140,21 @@ func (s *Simulateur) auDemarrage(c mqtt.Client) {
 	if tok := c.SubscribeMultiple(filtres, s.recevoir); tok.WaitTimeout(5*time.Second) && tok.Error() != nil {
 		s.log.Error("abonnement impossible", "erreur", tok.Error())
 	}
-	s.log.Info("simulateur connecté", "equipements", len(filtres)/2)
+	s.log.Info("simulateur connecté", "equipements", len(s.appareils))
 }
 
 func (s *Simulateur) publierEtat(a *appareil) {
+	a.etat["last_seen"] = time.Now().UTC().Format(time.RFC3339Nano)
 	charge, _ := json.Marshal(a.etat)
 	s.client.Publish(racine+"/"+a.Nom, 0, true, charge)
+}
+
+// appuyer publie l'action d'un bouton comme Zigbee2MQTT : dans un état retenu,
+// que le broker rejouera à la prochaine connexion du hub.
+func (s *Simulateur) appuyer(a *appareil, action string) {
+	a.etat["action"] = action
+	s.publierEtat(a)
+	delete(a.etat, "action")
 }
 
 func (s *Simulateur) publierDispo(a *appareil) {
@@ -145,6 +166,9 @@ func (s *Simulateur) publierDispo(a *appareil) {
 }
 
 func (s *Simulateur) recevoir(_ mqtt.Client, m mqtt.Message) {
+	if s.recevoirPont(m.Topic(), m.Payload()) {
+		return
+	}
 	var nom string
 	controle := false
 	if n, ok := strings.CutPrefix(m.Topic(), PrefixeControle+"/"); ok {
@@ -162,7 +186,7 @@ func (s *Simulateur) recevoir(_ mqtt.Client, m mqtt.Message) {
 		s.controler(a, m.Payload())
 		return
 	}
-	if !a.disponible {
+	if !a.disponible || s.pontArrete {
 		return // un équipement coupé ne répond pas
 	}
 	var cmd map[string]any
@@ -174,7 +198,7 @@ func (s *Simulateur) recevoir(_ mqtt.Client, m mqtt.Message) {
 		time.AfterFunc(a.delai, func() {
 			s.mu.Lock()
 			defer s.mu.Unlock()
-			if a.disponible && s.appliquer(a, cmd) {
+			if a.disponible && !s.pontArrete && s.appliquer(a, cmd) {
 				s.publierEtat(a)
 			}
 		})
@@ -228,6 +252,7 @@ func (s *Simulateur) controler(a *appareil, charge []byte) {
 		Disponible *bool          `json:"disponible"`
 		DelaiMs    *int           `json:"delaiMs"`
 		Etat       map[string]any `json:"etat"`
+		Appui      string         `json:"appui"`
 	}
 	if err := json.Unmarshal(charge, &c); err != nil {
 		s.log.Warn("contrôle illisible", "equipement", a.Nom)
@@ -239,6 +264,9 @@ func (s *Simulateur) controler(a *appareil, charge []byte) {
 	}
 	if c.DelaiMs != nil && *c.DelaiMs >= 0 {
 		a.delai = time.Duration(*c.DelaiMs) * time.Millisecond
+	}
+	if c.Appui != "" && a.Type == modele.Bouton {
+		s.appuyer(a, c.Appui)
 	}
 	if len(c.Etat) > 0 {
 		for k, v := range c.Etat {

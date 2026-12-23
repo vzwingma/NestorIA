@@ -22,6 +22,8 @@ Story 3.1 : **phase de la journée**, **mode** du domicile, réglage **Été** e
 
 Story 3.2 : **scénarios** d'éclairage déclarés (`config/scenarios.yaml`, [ADR-0011](../../docs/architecture/adr/0011-scenarios-declares-dans-la-configuration.md)), consultables et désactivables.
 
+Story 4.1, lot 1 : **hub prêt pour Zigbee2MQTT** (démarrage sans broker, santé, carte, hors inventaire, bouton, archive), sans équipement réel basculé.
+
 Stories 5.1 et 5.2 : commande des lumières **à distance** par AWS IoT Core ([ADR-0009](../../docs/architecture/adr/0009-canal-distant-iot-core.md)) ; la partie AWS, connexion Google comprise, est dans [`composants/cloud/`](../cloud).
 
 Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API locale](../../docs/hub/api.md), [règles de déploiement](../../docs/exploitation/deploiement.md), [exploitation (wiki)](https://github.com/vzwingma/NestorIA/wiki/Exploitation).
@@ -37,7 +39,7 @@ Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API lo
 | `internal/modele` | Capacités communes, types d'équipement, UUID |
 | `internal/config` | Chargement et validation de [`config/`](../../config) (YAML strict, fichier et ligne en cas d'erreur) ; registre des protocoles (nom, clé d'adresse, validation), alimenté par `cmd/` |
 | `internal/pilotage` | Aiguilleur `Multi` : chaque équipement vers l'adaptateur de son protocole ; hors inventaire agrégé |
-| `internal/z2m` | Adaptateur Zigbee2MQTT (état, disponibilité, niveau mémorisé, commande `/set`, accusé) |
+| `internal/z2m` | Adaptateur Zigbee2MQTT (état, disponibilité, niveau mémorisé, commande `/set`, accusé) ; `pont.go` : Zigbee2MQTT lui-même (santé, carte, hors inventaire, appuis, archive) |
 | `internal/deconz` | Adaptateur deCONZ, **transitoire et isolé** (AD-10) : client REST (GET et `PUT /lights/<id>/state` seulement, clé masquée), flux WebSocket, accusé, reconnexion, rattachement par `uniqueid` |
 | `internal/deconz/faux` | Faux deCONZ (REST + WebSocket, données fixes, journal des requêtes, canal de contrôle) pour les tests |
 | `internal/tydom` | Adaptateur de la box Tydom, isolé (E02 AD-1) : relais, authentification Digest, messages dans le WebSocket, volets (mouvement, position mémorisée), thermostat, accès chiffré ; `faux` pour les tests |

@@ -25,7 +25,7 @@ const (
 
 // capacitesAttendues : capacités de chaque équipement de tests/config/. Les
 // passerelles transitoires y ajoutent les leurs dans leur init().
-var capacitesAttendues = map[string]string{lumiereSalon: "marche,niveau", priseSalon: "marche", plafonnier: "marche", lampeLecture: "marche,niveau", climatChambre: "temperature,humidite", fenetre: "ouvert"}
+var capacitesAttendues = map[string]string{lumiereSalon: "marche,niveau", priseSalon: "marche", plafonnier: "marche", lampeLecture: "marche,niveau", veilleuse: "marche", boutonChambre: "", climatChambre: "temperature,humidite", fenetre: "ouvert"}
 
 // E01-REQ-01, E01-REQ-51 : les pièces déclarées sont servies, chacune avec
 // la mesure de son capteur climat (simulé Zigbee2MQTT dans la chambre).
@@ -104,7 +104,7 @@ func TestListerEquipements(t *testing.T) {
 	}
 	// Filtre par pièce.
 	r = appeler(t, "GET", "/api/v1/equipements?pieceId="+chambre, nil, jetonOK)
-	if n := len(r.json(t)["equipements"].([]any)); r.statut != 200 || n != 5 {
+	if n := len(r.json(t)["equipements"].([]any)); r.statut != 200 || n != 7 {
 		t.Fatalf("chambre : statut %d, %d équipements", r.statut, n)
 	}
 	if r := appeler(t, "GET", "/api/v1/equipements?pieceId=chambre", nil, jetonOK); r.statut != 400 {

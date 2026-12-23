@@ -57,7 +57,7 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 }
 ```
 
-`etat` ne contient que les capacités dont une valeur a été reçue ; `niveau` reste en mémoire quand la lumière est éteinte. `misAJour` est l'heure du dernier message de l'équipement. `protocole` vaut `zigbee2mqtt`, `deconz` (transitoire, ADR-0006) ou `tydom` (volets et thermostat, ADR-0007) : il ne change rien d'autre à l'API.
+`etat` ne contient que les capacités dont une valeur a été reçue ; `niveau` reste en mémoire quand la lumière est éteinte. `misAJour` est l'heure du dernier message de l'équipement ; pour Zigbee2MQTT, celle de sa dernière émission (`last_seen`), même si le hub la reçoit plus tard. `protocole` vaut `zigbee2mqtt`, `deconz` (transitoire, ADR-0006) ou `tydom` (volets et thermostat, ADR-0007) : il ne change rien d'autre à l'API.
 
 ## Pièce et mesure
 
@@ -75,7 +75,7 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 
 ## Hors inventaire
 
-`GET /api/v1/equipements/hors-inventaire` → `{ "elements": [{ "protocole": "deconz", "uniqueid": "00:15:8d:00:07:b7:f6:fc-01", "nomPasserelle": "Interrupteur Veilleuse Bébé", "modele": "…", "fabricant": "…", "vuLe": "2026-12-21T08:00:00Z" }] }` : un élément par adresse, à déclarer dans `equipements.yaml` pour le piloter (E01-REQ-39). Pour Tydom, `uniqueid` vaut `<appareil>/<endpoint>`. Détail : [modele-donnees.md](modele-donnees.md#hors-inventaire).
+`GET /api/v1/equipements/hors-inventaire` → `{ "elements": [{ "protocole": "deconz", "uniqueid": "00:15:8d:00:07:b7:f6:fc-01", "nomPasserelle": "Interrupteur Veilleuse Bébé", "modele": "…", "fabricant": "…", "vuLe": "2026-12-21T08:00:00Z" }] }` : un élément par adresse, à déclarer dans `equipements.yaml` pour le piloter (E01-REQ-39). Pour Tydom, `uniqueid` vaut `<appareil>/<endpoint>` ; pour Zigbee2MQTT, le nom de l'équipement, son adresse IEEE par défaut. Détail : [modele-donnees.md](modele-donnees.md#hors-inventaire).
 
 ## Commander
 
@@ -176,7 +176,7 @@ Lecture seule ; les valeurs possibles sont dans [modele-donnees.md](modele-donne
 - `GET /api/v1/mesures-techniques` → `{ "mesures": [{ "cle": "freebox", "nom": "Freebox", "etat": "normale", "connexion": "up", "versionApi": "16.1", "depuis": "…", "misAJour": "…" }, …] }` ; `etat` et `misAJour` absents si jamais lue.
 - `GET /api/v1/alertes?etat=ouverte|resolue&limite=1..200` (50 par défaut) → `{ "alertes": [{ "id", "type", "cible": { "genre": "mesure", "id": "freebox" }, "etat", "message", "ouverteLe", "resolueLe", "gravite" }] }`, la plus récente d'abord ; `gravite` vaut `erreur` (quelque chose ne marche plus) ou `alerte` (à surveiller), déduite du `type` ; `cible` absente si l'alerte concerne le hub ; `genre` vaut `mesure` ou `equipement` (l'`id` est alors l'UUID de l'équipement).
 - `statuts` porte aussi `{ "cle": "equipements_connectes", "valeur": "14", "equipements": { "declares": 17, "connectes": 14, "coupesAuMur": 3 } }`.
-- `mesures-techniques` rend dans l'ordre `freebox`, les appareils de `mesures.yaml` (`player`, `nas`), `deconz` (`normale`, `injoignable`, si un équipement l'utilise), `tydom` (mêmes valeurs, même condition) puis `raspberry_pi` (`normale`, `degradee`), avec `"pi": { "memoirePct": 50, "memoireDisponibleMo": 461, "memoireDisponibleMinMo": 440, "processeurPct": 12, "temperatureC": 48.3, "disquePct": 42 }`. `acces_distant` (`normale`, `injoignable`) vient en dernier, si l'accès distant est réglé. La mesure `nas` porte `sauvegardeLe`, la dernière sauvegarde réussie, dès qu'il y en a une.
+- `mesures-techniques` rend dans l'ordre `freebox`, les appareils de `mesures.yaml` (`player`, `nas`), `deconz` (`normale`, `injoignable`, si un équipement l'utilise), `tydom`, `mosquitto`, `zigbee2mqtt` (mêmes valeurs, même condition) puis `raspberry_pi` (`normale`, `degradee`), avec `"pi": { "memoirePct": 50, "memoireDisponibleMo": 461, "memoireDisponibleMinMo": 440, "processeurPct": 12, "temperatureC": 48.3, "disquePct": 42 }`. `acces_distant` (`normale`, `injoignable`) vient en dernier, si l'accès distant est réglé. La mesure `nas` porte `sauvegardeLe`, la dernière sauvegarde réussie, dès qu'il y en a une.
 
 ## Supervision Zigbee
 

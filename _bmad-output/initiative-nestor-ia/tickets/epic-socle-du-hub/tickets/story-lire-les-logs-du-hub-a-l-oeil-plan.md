@@ -3,7 +3,7 @@ title: 'Story 1.8 : lire les logs du hub à l''œil'
 type: feature
 ticket: '8'
 created: '2026-12-23'
-status: built
+status: done
 baseline_revision: 'cfdb216829ecce3e1d7e62cd1e6fdf59a3804332'
 route: full
 route_source: auto
@@ -94,6 +94,8 @@ context:
 ## Verification
 
 - 2026-12-23 : `gofmt`, `go vet`, `go test -race ./...` passent ; démarrage local du hub relu à l'œil. Pile Docker sans internet : laissée à la CI. Recette sur le Pi à faire.
+
+- 2026-12-23 : recette sur le Pi faite, logs de démarrage lus dans Portainer par VinZ & Caro : format conforme. Fausse panne Tydom au démarrage corrigée par la PR 111.
 
 **Commands:**
 - `cd composants/hub && gofmt -l . && go vet ./... && go test -race ./...` -- tout passe

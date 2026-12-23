@@ -1,6 +1,8 @@
 // Package z2m pilote les équipements Zigbee2MQTT par le broker MQTT local
 // (Mosquitto) : suivi de l'état et de la disponibilité, commande par le sujet
-// `/set` et attente de l'accusé (E01-REQ-05, E01-REQ-06, E01-REQ-09).
+// `/set` et attente de l'accusé (E01-REQ-05, E01-REQ-06, E01-REQ-09). Il donne
+// aussi la santé, la carte, le hors inventaire, les appuis de bouton et
+// l'archive de Zigbee2MQTT (E04 AD-4 à AD-10).
 package z2m
 
 import (
@@ -71,6 +73,7 @@ type Adaptateur struct {
 	client          mqtt.Client
 	delaiAccuse     time.Duration
 	delaiAbonnement time.Duration
+	delaiPont       time.Duration
 	log             *slog.Logger
 	ferme           chan struct{}
 	fermer          sync.Once
@@ -80,10 +83,16 @@ type Adaptateur struct {
 	parAdresse map[string]string            // adresse -> id
 	etats      map[string]modele.Etat
 	dispo      map[string]modele.Disponibilite
-	misAJour   map[string]time.Time
+	misAJour   map[string]time.Time // dernière émission (last_seen), jamais la réception
+	piles      map[string]int
 	attentes   map[string][]*attente
-	connecte   bool // liaison ouverte et abonnement confirmé (AD-12)
-	session    int  // change à chaque connexion et à chaque perte du broker
+	connecte   bool                    // liaison ouverte et abonnement confirmé (AD-12)
+	session    int                     // change à chaque connexion et à chaque perte du broker
+	pont       modele.Disponibilite    // Zigbee2MQTT lui-même, d'après bridge/state
+	appaires   []appaire               // bridge/devices ; nil : pas encore reçu
+	vus        map[string]time.Time    // première vue d'un équipement non déclaré
+	demandes   map[string]chan reponse // demandes à Zigbee2MQTT, par transaction
+	appui      func(equipementID, appui string)
 }
 
 // Options de connexion.
@@ -98,7 +107,9 @@ type Options struct {
 	Initial map[string]modele.Instantane
 }
 
-// Nouveau crée l'adaptateur et se connecte au broker.
+// Nouveau crée l'adaptateur et se connecte au broker en arrière-plan, sans fin
+// : un broker absent ne retarde pas le hub, ses équipements sont injoignables
+// (E04 AD-4). Seule une adresse de broker illisible est une erreur.
 func Nouveau(opts Options, equipements []modele.Equipement, log *slog.Logger) (*Adaptateur, error) {
 	if opts.DelaiAccuse <= 0 {
 		opts.DelaiAccuse = 2 * time.Second
@@ -120,14 +131,11 @@ func Nouveau(opts Options, equipements []modele.Equipement, log *slog.Logger) (*
 			log.Warn("connexion MQTT perdue : équipements injoignables jusqu'à la reconnexion", "erreur", err)
 			a.perdre(c.IsConnectionOpen)
 		})
+	if len(co.Servers) == 0 {
+		return nil, fmt.Errorf("broker MQTT %q : adresse illisible (attendu : tcp://hôte:1883)", opts.Broker)
+	}
 	a.client = mqtt.NewClient(co)
-	tok := a.client.Connect()
-	if !tok.WaitTimeout(10 * time.Second) {
-		return nil, fmt.Errorf("broker MQTT %s : délai de connexion dépassé", opts.Broker)
-	}
-	if err := tok.Error(); err != nil {
-		return nil, fmt.Errorf("broker MQTT %s : %w", opts.Broker, err)
-	}
+	a.client.Connect()
 	return a, nil
 }
 
@@ -135,6 +143,7 @@ func nouvelAdaptateur(delaiAccuse time.Duration, equipements []modele.Equipement
 	a := &Adaptateur{
 		delaiAccuse:     delaiAccuse,
 		delaiAbonnement: delaiAbonnement,
+		delaiPont:       delaiPont,
 		log:             log,
 		ferme:           make(chan struct{}),
 		equipement:      map[string]modele.Equipement{},
@@ -142,7 +151,11 @@ func nouvelAdaptateur(delaiAccuse time.Duration, equipements []modele.Equipement
 		etats:           map[string]modele.Etat{},
 		dispo:           map[string]modele.Disponibilite{},
 		misAJour:        map[string]time.Time{},
+		piles:           map[string]int{},
 		attentes:        map[string][]*attente{},
+		pont:            modele.Inconnue,
+		vus:             map[string]time.Time{},
+		demandes:        map[string]chan reponse{},
 	}
 	for _, e := range equipements {
 		a.equipement[e.ID] = e
@@ -178,7 +191,7 @@ func (a *Adaptateur) Fermer() {
 // retenté : sans lui, le hub n'entendrait plus rien (AD-12).
 func (a *Adaptateur) abonner(c mqtt.Client) {
 	session := a.ouvrirSession()
-	filtres := map[string]byte{}
+	filtres := map[string]byte{sujetPont: 0, sujetAppaires: 0, sujetReponses + demandeCarte: 0, sujetReponses + demandeArchive: 0}
 	for adr := range a.parAdresse {
 		filtres[Racine+"/"+adr] = 0
 		filtres[Racine+"/"+adr+"/availability"] = 0
@@ -229,6 +242,7 @@ func (a *Adaptateur) ouvrirSession() int {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.couper()
+	a.pont = modele.Inconnue
 	for id := range a.dispo {
 		a.dispo[id] = modele.Inconnue
 	}
@@ -276,11 +290,13 @@ func (a *Adaptateur) couper() {
 		}
 		delete(a.attentes, id)
 	}
+	a.libererDemandes()
 }
 
-// disponibilite d'un équipement. Appelé sous a.mu.
+// disponibilite d'un équipement : aucun ne répond sans le broker ou sans
+// Zigbee2MQTT. Appelé sous a.mu.
 func (a *Adaptateur) disponibilite(id string) modele.Disponibilite {
-	if !a.connecte {
+	if !a.connecte || a.pont == modele.Injoignable {
 		return modele.Injoignable
 	}
 	return a.dispo[id]
@@ -288,6 +304,9 @@ func (a *Adaptateur) disponibilite(id string) modele.Disponibilite {
 
 func (a *Adaptateur) recevoir(_ mqtt.Client, m mqtt.Message) {
 	recu := time.Now()
+	if a.recevoirPont(m.Topic(), m.Payload()) {
+		return
+	}
 	sujet := strings.TrimPrefix(m.Topic(), Racine+"/")
 	if adr, ok := strings.CutSuffix(sujet, "/availability"); ok {
 		if id, ok := a.parAdresse[adr]; ok {
@@ -305,6 +324,20 @@ func (a *Adaptateur) recevoir(_ mqtt.Client, m mqtt.Message) {
 		return
 	}
 	a.majEtat(id, brut, recu, m.Retained())
+	a.signalerAppui(id, brut, m.Retained())
+}
+
+// emisLe lit last_seen : date ISO 8601 ou millisecondes, selon le réglage de
+// Zigbee2MQTT.
+func emisLe(v any) (time.Time, bool) {
+	switch v := v.(type) {
+	case string:
+		t, err := time.Parse(time.RFC3339, v)
+		return t.UTC(), err == nil
+	case float64:
+		return time.UnixMilli(int64(v)).UTC(), v > 0
+	}
+	return time.Time{}, false
 }
 
 func lireDispo(p []byte) modele.Disponibilite {
@@ -332,18 +365,25 @@ func (a *Adaptateur) majDispo(id string, d modele.Disponibilite) {
 
 // majEtat fusionne un état reçu et libère les commandes qu'il confirme : celles
 // envoyées avant sa réception recu, jamais par un message retenu (AD-13).
+// L'état est daté de sa dernière émission : un message retenu n'est pas une
+// preuve de vie (E04 AD-5).
 func (a *Adaptateur) majEtat(id string, brut map[string]any, recu time.Time, retenu bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	eq := a.equipement[id]
 	valeurs := DepuisZ2M(eq, brut)
-	a.misAJour[id] = recu
+	if t, ok := emisLe(brut["last_seen"]); ok {
+		a.misAJour[id] = t
+	}
+	if f, ok := brut["battery"].(float64); ok {
+		a.piles[id] = int(f)
+	}
 	etat := a.etats[id]
 	for c, v := range valeurs {
 		etat[c] = v
 	}
-	// Un message d'état prouve que l'équipement répond.
-	if a.dispo[id] == modele.Inconnue {
+	// Un message d'état en direct prouve que l'équipement répond.
+	if !retenu && a.dispo[id] == modele.Inconnue {
 		a.dispo[id] = modele.Disponible
 	}
 	restantes := a.attentes[id][:0]
@@ -365,12 +405,8 @@ func copie(e modele.Etat) modele.Etat {
 	return c
 }
 
-// HorsInventaire renvoie les équipements vus mais non déclarés : l'adaptateur
-// Zigbee2MQTT ne s'abonne qu'aux équipements déclarés, la liste est vide.
-func (a *Adaptateur) HorsInventaire() []modele.Inconnu { return nil }
-
-// Etat renvoie l'état connu, la disponibilité et l'heure du dernier message
-// d'un équipement.
+// Etat renvoie l'état connu, la disponibilité et l'heure de la dernière
+// émission d'un équipement.
 func (a *Adaptateur) Etat(id string) modele.Instantane {
 	a.mu.Lock()
 	defer a.mu.Unlock()
