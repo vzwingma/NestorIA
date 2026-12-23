@@ -17,15 +17,15 @@ Application Android en portrait, utilisée debout, d'une main, souvent le soir. 
 
 | Écran | Accès | Contenu, de haut en bas |
 | --- | --- | --- |
-| Maison | Onglet, ouverture | Bandeau de la phase : phase, résumé, frise des cinq phases, « Tout éteindre », « Fermer les volets » ; plan de l'appartement avec son contour de présence ; pièce choisie et ses tuiles ; groupes à cheval sur plusieurs pièces |
+| Maison | Onglet, ouverture | Bandeau de la phase : phase, résumé, « Tout éteindre », « Fermer les volets » ; plan de l'appartement avec son contour de présence ; pièce choisie et ses tuiles ; groupes à cheval sur plusieurs pièces |
 | Réglage d'une lumière | Appui long | Nom, état, curseur d'intensité si la lumière en a une, Éteindre, Allumer |
 | Réglage d'un volet | Appui long | Nom, position, curseur, Fermer, 5 %, Ouvrir |
-| Réglage du chauffage (story 6) | Appui sur la tuile du thermostat | Température mesurée, température demandée par demi-degré, état de la demande, « Hors gel, 5° » |
+| Réglage du chauffage (story 6) | Appui sur la tuile du thermostat | Cadran de l'application actuelle : arc et curseur à glisser, consigne au centre, boutons − et + d'un demi-degré ; mesure ; état de la demande ; « Hors gel » à la valeur fixée par la story 2.2 |
 | Alertes | Onglet | Alertes ouvertes, puis résolues |
 | Réglages | Onglet | Mode, Été, votre couleur, accès de ce téléphone, version de l'application et du hub |
 | Relier ce téléphone | Premier lancement | Explication, Scanner le code, Coller le code à la main |
 
-Sur le plan, une pièce montre son nom, sa température, ses lumières allumées et ses volets. Choisie, elle montre sous le plan son nom, ses ouvertures, sa température et son humidité, puis ses tuiles : lumières, volets, groupes dont tous les membres sont dans la pièce. Les capteurs et les boutons n'ont pas de tuile. Le couloir, les WC et les rangements, absents de la configuration, restent un fond sans nom.
+Sur le plan, une pièce montre son nom, sa température, ses lumières allumées et ses volets. Choisie, elle montre sous le plan son nom, ses ouvertures, sa température et son humidité, puis ses tuiles : lumières, volets, groupes dont tous les membres sont dans la pièce. Les capteurs et les boutons n'ont pas de tuile. Le couloir, les WC et les rangements, absents de la configuration, ne sont pas dessinés.
 
 ## Voice and Tone
 
@@ -44,16 +44,16 @@ Les noms des pièces, équipements et groupes viennent du hub, sans être modifi
 | Élément | Règle |
 | --- | --- |
 | Plan | Un appui sur une pièce la choisit ; il ne commande rien. À l'ouverture : la dernière pièce choisie, sinon la première de la configuration. |
-| Pièce du plan | Fond à la couleur d'accent si une lumière y est allumée. Une barre en bas par volet : claire pour la part ouverte, grise pour la part fermée. La pièce choisie a un contour blanc. |
+| Pièce du plan | Fond à la couleur d'accent si une lumière y est allumée. Une barre en haut, côté fenêtre, par volet : claire pour la part ouverte, grise pour la part fermée. La pièce choisie a un contour blanc. |
 | Contour de présence | Vert et continu : présents. Gris, pointillé, avec le mot « Absents » : maison vide. Gris et continu : maison injoignable. |
 | Tuile de lumière | Un appui allume ou éteint. Un appui long ouvre le réglage, avec un curseur seulement si la lumière a un `niveau`. |
 | Tuile de volet | Un appui ouvre un volet fermé, ou ferme un volet ouvert. Pendant un mouvement, un appui ouvre le réglage. |
 | Tuile de groupe | Même règle que son type. État mixte : un appui éteint ou ferme. |
 | Tout éteindre | Commande le groupe `toutes-lumieres`. Pas de confirmation. |
-| Fermer les volets | Commande le groupe `tous-volets`. Demande confirmation. |
+| Fermer les volets | Commande le groupe `tous-volets`. Demande confirmation : quelqu'un peut être sur le balcon. |
 | Curseur | La commande part quand le doigt se lève, pas pendant le geste. |
 | Curseur de volet | Paliers 0, 10, 50 et 100 %, à distance égale, comme dans l'application actuelle. |
-| Bandeau | Sa couleur suit la phase publiée par le hub, jamais l'heure du téléphone. La frise informe ; elle ne change pas la phase. |
+| Bandeau | Sa couleur suit la phase publiée par le hub, jamais l'heure du téléphone. Il nomme la phase en cours, sans fil des phases : elle est calculée et ne se change pas ici. |
 | Votre couleur | Jaune ou bleu, choisie en reliant le téléphone. Change l'accent tout de suite, sur ce téléphone seulement. |
 | Bouton absent | Si le groupe n'existe pas dans la configuration, le bouton n'apparaît pas. |
 
@@ -76,7 +76,7 @@ Les noms des pièces, équipements et groupes viennent du hub, sans être modifi
 | Accès refusé ou expiré | Écran « Relier ce téléphone », avec la raison |
 | Présence inconnue | Contour gris continu, avec « Présence inconnue » |
 | Pièce sans position | Listée sous le plan, avec les mêmes règles. Sans aucune position, l'accueil est une liste des pièces |
-| Phase inconnue | Bandeau aux couleurs du fond nuit, sans frise |
+| Phase inconnue | Bandeau aux couleurs du fond nuit, « Phase inconnue » |
 | Aucune alerte | « Rien à signaler. » |
 
 Commande d'une lumière, étape par étape :

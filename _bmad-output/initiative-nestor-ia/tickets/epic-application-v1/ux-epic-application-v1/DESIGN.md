@@ -92,7 +92,7 @@ Trois tuiles par ligne à 390 px de large, séparées par `{spacing.tile-gap}` ;
 
 ## Components
 
-Le plan occupe la largeur de l'écran et garde les proportions de l'appartement. Une pièce fait au moins 48 dp de côté ; son nom passe à la ligne au lieu d'être coupé. Une lumière allumée colore la pièce comme sa tuile.
+Le plan occupe la largeur de l'écran et garde la place des pièces, pas leurs dimensions exactes : deux rangées, chacune de hauteur égale. Une pièce fait au moins 48 dp de côté ; son nom passe à la ligne au lieu d'être coupé. Une lumière allumée colore la pièce comme sa tuile.
 
 `{components.tile}` porte une icône, un nom et un état. Son fond change avec l'état, son texte aussi.
 

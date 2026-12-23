@@ -130,7 +130,18 @@ Côté hub, une seule évolution : la position des pièces.
 | `plan.x`, `plan.y` | Coin haut gauche, entier de 0 à 100, en % de la largeur et de la hauteur du plan | Non, mais les quatre ensemble |
 | `plan.largeur`, `plan.hauteur` | Entier de 1 à 100 ; la pièce ne sort pas du plan | Idem |
 
-Exemple : `plan: { x: 58, y: 42, largeur: 42, hauteur: 58 }` pour le Salon. Aucune donnée en base, aucune migration.
+Valeurs de la maison, validées par VinZ & Caro le 23/12/2026 :
+
+| Pièce | `x` | `y` | `largeur` | `hauteur` |
+| --- | --- | --- | --- | --- |
+| Salon | 0 | 0 | 42 | 59 |
+| Chambre Bébé | 42 | 0 | 28 | 59 |
+| Chambre Nous | 70 | 0 | 30 | 59 |
+| Cuisine | 0 | 59 | 34 | 41 |
+| Entrée | 34 | 59 | 31 | 41 |
+| Salle de bain | 65 | 59 | 35 | 41 |
+
+Aucune donnée en base, aucune migration.
 
 ## Component and state flows
 
@@ -235,14 +246,14 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 - **Rule:** La couleur du bandeau vient de la phase lue dans `/api/v1/statuts`.
 - **Limite:** la couleur ne suit pas la personne sur un autre appareil. À revoir en story 3, quand le compte Google identifie la personne sur le web.
 
-### AD-11 — Le plan de l'appartement vient de la configuration du hub
+### AD-11 — Le plan de l'appartement vient de la configuration du hub (validé par VinZ & Caro le 23/12/2026)
 - **Binds:** E06-REQ-01, 16
 - **Prevents:** un plan écrit dans l'application, à reconstruire et réinstaller sur chaque téléphone pour déplacer une pièce.
 - **Rule:** La position de chaque pièce est dans `config/pieces.yaml`, champ facultatif `plan`. `GET /api/v1/pieces` la renvoie. L'application dessine des rectangles ; elle n'embarque ni image, ni nom de pièce.
 - **Rule:** Le champ est un ajout : un client qui l'ignore marche comme avant. Le hub refuse au démarrage une position incomplète ou hors du plan.
 - **Rule:** Une pièce sans `plan` reste visible, sous le plan.
 
-| Critère | **A. Dans `config/pieces.yaml` (proposé)** | B. Écrit dans l'application | C. Image du plan |
+| Critère | **A. Dans `config/pieces.yaml` (retenu)** | B. Écrit dans l'application | C. Image du plan |
 | --- | --- | --- | --- |
 | Déplacer une pièce | Une PR de configuration | Un nouvel APK par téléphone | Une nouvelle image et ses zones d'appui |
 | Changement du hub | Un champ facultatif | Aucun | Aucun |
@@ -250,7 +261,7 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 | Version web et synoptique « maison » | Même plan | À recopier | À recopier |
 
 - **À savoir :** le dépôt est public, donc l'agencement des pièces le devient aussi, sans adresse ni dimension. La vue 3D de l'appartement est déjà publique dans le wiki domotique.
-- **Limite :** des rectangles seulement ; le couloir et les rangements restent un fond vide.
+- **Limite :** des rectangles seulement ; le couloir et les rangements ne sont pas dessinés.
 
 ## Déploiement
 
@@ -309,7 +320,7 @@ Mis à jour au build, pas dans cette PR : `docs/architecture/architecture.md`, l
 | 3 | Bascule entre local et distant ; hébergement du web sur AWS ; connexion Google (E05, story 5.2) ; adresses de retour à déclarer |
 | 4 | QR code demandé au hub par le web ou la tablette, échangé sur le Wi-Fi ; compte Google facultatif (routes conçues en story 5.4) ; certificat de l'autorité privée NestorIA dans l'application (ADR-0005) |
 | 5 | Envoi par Firebase ou par le service d'Expo ; notification sans internet ; tri des alertes à notifier |
-| 6 | Réglage de la consigne et du hors gel à 5 °C (E02, story 2.2 ; maquette dessinée) ; « Laisser ouvert » (E03) |
+| 6 | Réglage de la consigne et du hors gel (E02, story 2.2 ; maquette dessinée) ; le vrai thermostat s'arrête à 10 °C : bornes et valeur du hors gel à lire dans le hub, jamais écrites dans l'application ; « Laisser ouvert » (E03) |
 | 8 | Frise des phases, scénarios et actions, sur grand écran d'abord ; routes `scenarios` d'E03, livrées par la story 3.2 ; leur passage par l'accès distant (E05, story 5.3) pour le web |
 | 7 | Bibliothèque de graphes ; périodes et résumés de l'historique |
 
@@ -324,6 +335,5 @@ Mis à jour au build, pas dans cette PR : `docs/architecture/architecture.md`, l
 | Question | Retenu en attendant |
 | --- | --- |
 | Construire l'APK chez Expo (EAS) ou dans GitHub ? | EAS, déjà utilisé (AD-9) |
-| Mettre la position des pièces dans la configuration du dépôt, qui est public ? | Oui (AD-11) |
 | Garder l'application dans ce dépôt ? | Oui, `composants/app/` : l'API et l'application changent dans la même PR |
 | Quelles versions d'Android sur vos deux téléphones ? | À vérifier avant le build : SDK 58 fixe une version minimale |

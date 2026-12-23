@@ -11,7 +11,7 @@ sources:
 
 # Ergonomie de l'epic E06 : application v1
 
-> **Proposé, à valider par VinZ & Caro.** L'accueil, l'ambiance, la première connexion et le réglage d'un volet sont décidés. Restent à valider les réglages des lumières et du chauffage, et la place exacte des pièces.
+> **Proposé, à valider par VinZ & Caro.** L'accueil, l'ambiance, la première connexion et les réglages des volets et des lumières sont décidés. Le cadran du thermostat, demandé par VinZ & Caro, est à relire.
 
 ## Table of Contents
 
@@ -36,11 +36,18 @@ sources:
 
 ## Accueil retenu
 
-Décision de VinZ & Caro, le 23/12/2026 : **le plan de la maison (C), avec les raccourcis « Tout éteindre » et « Fermer les volets » de B**. Les pièces sont placées comme dans le vrai appartement. Un contour autour du plan montre présents ou absents ; le texte « vous êtes là » disparaît.
+Décision de VinZ & Caro, le 23/12/2026 : **le plan de la maison (C), avec les raccourcis « Tout éteindre » et « Fermer les volets » de B**. Les pièces gardent leur place dans l'appartement, sur deux rangées alignées, côté fenêtres en haut. Un contour autour du plan montre présents ou absents ; le texte « vous êtes là » disparaît.
 
 Images : [soirée, présents](mockups/plan-presents.png), [journée, absents](mockups/plan-absents.png).
 
-Le plan reprend la vue 3D `clamart.png` du [wiki domotique](https://github.com/vzwingma/domotique/wiki). À confirmer : quelle chambre est « Chambre Nous » ; à gauche dans les maquettes.
+Le plan reprend la vue 3D `clamart.png` du [wiki domotique](https://github.com/vzwingma/domotique/wiki). Il est tourné de 180° et simplifié à leur demande :
+
+| Rangée | De gauche à droite |
+| --- | --- |
+| Haut, côté fenêtres | Salon, Chambre Bébé, Chambre Nous |
+| Bas | Cuisine, Entrée, Salle de bain |
+
+Entrée et Salle de bain sont élargies pour occuper la place du couloir et des rangements.
 
 Options comparées :
 
@@ -62,7 +69,7 @@ Décision de VinZ & Caro, le 23/12/2026 : **seul le bandeau suit la phase de la 
 
 | Partie | Règle |
 | --- | --- |
-| Bandeau | Cinq couleurs, une par phase, avec une frise qui situe la phase en cours |
+| Bandeau | Cinq couleurs, une par phase, avec le nom de la phase en cours ; pas de fil des phases, car le hub les calcule et rien n'y est actionnable |
 | Reste de l'écran | Fond nuit, identique toute la journée |
 | Accent | Jaune ou bleu : lumières allumées, action principale, onglet actif |
 | Volet ouvert | Gris-bleu pour tous, pour ne pas se confondre avec l'accent bleu |
@@ -104,7 +111,7 @@ Comportement des tuiles et des réglages : [EXPERIENCE.md](EXPERIENCE.md#compone
 | --- | --- | --- |
 | Lumière à intensité variable | [reglage-lumiere](mockups/reglage-lumiere.png) | Story 1 |
 | Lumière simple, sans curseur | [reglage-lumiere-simple](mockups/reglage-lumiere-simple.png) | Story 1 |
-| Chauffage : consigne et hors gel à 5 °C | [reglage-chauffage](mockups/reglage-chauffage.png) | Story 6 |
+| Chauffage : cadran de l'application actuelle, consigne, mesure et hors gel | [reglage-chauffage](mockups/reglage-chauffage.png) | Story 6 |
 
 ## Microcopy and accessibility
 
@@ -127,10 +134,10 @@ Les autres écrans (relier, volet, alertes, maison injoignable) sont dans les ma
 - Tablette : elle servira notamment à afficher le QR code d'appairage (VinZ & Caro, 23/12/2026), en story 4. En story 1, la même page s'y affiche, avec plus de tuiles par ligne ; les deux colonnes de l'application actuelle viennent plus tard.
 - Synoptiques et cartes Zigbee : story 2. Synoptique des scénarios, des phases et des actions : story 8, sur le web d'abord. Chauffage : story 6. Graphes : story 7.
 - Raccourcis triés par usage : non repris en story 1.
+- Chaleur du blanc et couleur des lumières : au backlog de l'initiative (VinZ & Caro, 23/12/2026).
 
 ## Open questions
 
 | Question | Retenu en attendant |
 | --- | --- |
-| Quelle chambre du plan est « Chambre Nous » ? | Celle de gauche |
-| « Fermer les volets » doit-il demander confirmation ? Quelqu'un peut être sur le balcon. | Oui, une confirmation ; « Tout éteindre » part sans question |
+| Quelle valeur pour le hors gel ? Le vrai thermostat ne descend pas sous 10 °C. | 10 °C dans la maquette ; à fixer avec la story 2.2 |
