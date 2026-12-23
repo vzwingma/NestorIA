@@ -1,5 +1,3 @@
-# Déploiement
-
 **Cette page fait foi** pour la mise en place du hub sur le Raspberry Pi (validée par VinZ & Caro le 19/12/2026). Au quotidien : [Exploitation](Exploitation). Les règles que la CI et les agents doivent respecter restent dans le dépôt : [docs/exploitation/deploiement.md](https://github.com/vzwingma/NestorIA/blob/main/docs/exploitation/deploiement.md).
 
 La CI publie sur Docker Hub une image **signée** ; Portainer (portail sur le NAS, agent sur le Pi) déploie la pile [`deploy/pi/docker-compose.yml`](https://github.com/vzwingma/NestorIA/blob/main/deploy/pi/docker-compose.yml), lue depuis la branche **`deploy`**. Aucun script d'installation : le Pi ne reçoit que des images que la CI a construites, testées et signées (INV-7).
