@@ -21,7 +21,7 @@ Application Android en portrait, utilisée debout, d'une main, souvent le soir. 
 | Réglage d'une lumière | Appui long | Nom, état, curseur d'intensité si la lumière en a une, Éteindre, Allumer |
 | Réglage d'un volet | Appui long | Nom, position, curseur, Fermer, 5 %, Ouvrir |
 | Réglage du chauffage (story 6) | Appui sur la tuile du thermostat | Cadran de l'application actuelle : arc et curseur à glisser, consigne au centre, boutons − et + d'un demi-degré ; mesure ; état de la demande ; « Hors gel, 10° » ; bornes de 10 à 30 °C (story 2.2) |
-| Alertes | Onglet | Nombre d'alertes en cours, sans sous-titre ; filtres « Toutes », « Erreurs », « Alertes », « Terminées », chacun avec son nombre, sur une ligne ; « Toutes » : erreurs puis alertes ; les terminées, estompées, sous leur filtre |
+| Alertes | Onglet | Nombre d'alertes en cours, sans sous-titre ; trois filtres à cocher ensemble, « erreurs », « alertes », « terminées », le nombre en grand au-dessus du nom ; au départ erreurs et alertes ; les terminées, estompées |
 | Réglages | Onglet | Synthèse de NestorIA : en ligne ou hors ligne, version du hub, durée de la dernière réponse ; puis des catégories, chacune avec son titre et sa carte : « Maison » (mode, Été), « Ce téléphone » (accès, version de l'application). Une nouvelle catégorie s'ajoute à la suite |
 | Relier ce téléphone | Premier lancement | Explication, Scanner le code, Coller le code à la main |
 

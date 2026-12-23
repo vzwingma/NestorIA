@@ -45,6 +45,14 @@ test('une lumière se commande, se règle, et un changement fait ailleurs se voi
   await commander(page, SALON, 'niveau', 40);
   await expect(lumiere).toHaveAccessibleName(/40 %/, { timeout: 6000 });
   await lumiere.click({ delay: 800 });
+  // Le curseur se fait glisser : la commande part quand le doigt se lève.
+  const place = (await page.getByTestId('curseur').boundingBox())!;
+  await page.mouse.move(place.x + place.width * 0.2, place.y + place.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(place.x + place.width * 0.8, place.y + place.height / 2, { steps: 8 });
+  await expect(page.getByTestId('curseur')).toContainText('80 %');
+  await page.mouse.up();
+  await expect(page.getByTestId('etat-reglage')).toHaveText('Allumée, 80 %', { timeout: 6000 });
   await page.getByRole('button', { name: 'Éteindre', exact: true }).click();
   await expect(page.getByTestId('etat-reglage')).toHaveText('Éteinte');
 });
@@ -98,8 +106,11 @@ test('un équipement injoignable ou coupé au mur est dit et bloqué', async ({ 
 test('les alertes se filtrent et les réglages montrent le hub et le profil', async ({ page }) => {
   await relier(page);
   await onglet(page, 'Alertes').click();
-  await page.getByRole('button', { name: /^Terminées/ }).click();
-  await page.getByRole('button', { name: /^Toutes/ }).click();
+  const terminees = page.getByRole('button', { name: /^Terminées/ });
+  await expect(terminees).toHaveAttribute('aria-pressed', 'false');
+  await terminees.click();
+  await expect(terminees).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /^Erreurs/ })).toHaveAttribute('aria-pressed', 'true');
   await onglet(page, 'Réglages').click();
   await expect(page.getByTestId('synthese')).toContainText('En ligne');
   await expect(page.getByTestId('synthese')).toContainText('Hub ');

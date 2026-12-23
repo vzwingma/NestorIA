@@ -38,7 +38,8 @@ test('champs et types inconnus acceptés', () => {
   const equipements = [{ id: 'x', pieceId: 'p', type: 'sirene', disponibilite: 'disponible', etat: { nouveau: 1 }, plus: true }] as never;
   assert.deepEqual(resumePiece({ id: 'p', nom: 'P', ordre: 1 }, equipements), []);
   const alertes = [{ etat: 'ouverte', type: 'futur' }, { etat: 'ouverte', gravite: 'alerte' }, { etat: 'resolue', gravite: 'erreur' }] as never;
-  assert.deepEqual(['erreurs', 'alertes', 'terminees', 'toutes'].map((f) => filtrer(alertes, f as never).length), [1, 1, 1, 2]);
+  const coches = [['erreurs'], ['alertes'], ['terminees'], ['erreurs', 'alertes'], ['terminees', 'erreurs', 'alertes'], []];
+  assert.deepEqual(coches.map((f) => filtrer(alertes, f as never).length), [1, 1, 1, 2, 3, 0]);
 });
 
 test('version du hub', () => {
