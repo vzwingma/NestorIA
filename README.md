@@ -22,9 +22,10 @@ Application domotique familiale qui remplace Domoticz : un hub local en Go pilot
 | Dossier | Contenu |
 |---|---|
 | `composants/hub/` | hub local : code Go du hub et du simulateur, `Dockerfile`, contrat OpenAPI |
-| `composants/cloud/`, `composants/app/` | à venir : services AWS (E05), application Android et web (E06) |
+| `composants/cloud/` | services AWS de l'accès distant (E05), en Go |
+| `composants/app/` | à venir : application Android et web (E06) |
 | `config/` | pièces et équipements de la maison (YAML, source de vérité) |
-| `deploy/pi/` | pile Docker du Raspberry Pi pour Portainer (plus tard `deploy/aws/`) |
+| `deploy/pi/`, `deploy/aws/` | pile Docker du Raspberry Pi pour Portainer ; modèles CloudFormation de l'accès distant |
 | `tests/` | [collection Bruno](tests/bruno/), [parcours Playwright](tests/playwright/), `parcours.sh` (e2e, transverse aux composants) |
 | `outils/` | mesures de latence (hub, Domoticz) |
 | `docs/` | `architecture/` (architecture cible, ADR), `hub/` (modèle, API, OpenAPI), `exploitation/` (règles de déploiement, tests de bout en bout), `creative/` (module créatif BMAD) |
