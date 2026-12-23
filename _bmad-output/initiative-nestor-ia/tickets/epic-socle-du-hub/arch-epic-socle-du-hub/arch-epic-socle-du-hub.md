@@ -3,7 +3,7 @@ title: "Conception technique de l'epic E01 : socle du hub (story deCONZ d'abord)
 template: arch-epic
 status: draft
 created: "2026-12-19"
-updated: "2026-12-21"
+updated: "2026-12-23"
 sources:
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-piloter-les-vrais-equipements-zigbee-par-deconz.md
@@ -12,6 +12,7 @@ sources:
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-piloter-des-groupes-natifs.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-connaitre-la-presence-et-la-connexion-par-la-freebox.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-superviser-les-equipements-la-carte-zigbee-et-le-raspberry-pi.md
+  - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-lire-les-logs-du-hub-a-l-oeil.md
   - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Zigbee_health.lua
   - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Zigbee_map.lua
   - https://github.com/vzwingma/deCONZ-rest-plugin/blob/deploy/rest_topology.cpp
@@ -1113,6 +1114,99 @@ La réponse réelle de `/topology` est à relever sur le Pi au début du build :
 - Fiche : mise à jour par le REPLAN du 22/12/2026 pour les deux contrôles avant `equipement_injoignable`, la résolution de la pile à 25 %, les seuils dans `config/supervision.yaml` et leur test hors du Pi, l'alerte `sauvegarde_en_echec` et les jetons à réémettre après restauration.
 - Aucun ADR nécessaire : le numéro 0010 réservé reste libre.
 
+## Story 8 : logs du hub lisibles
+
+Conception proposée le 23/12/2026, à valider par VinZ & Caro. Aucun code écrit.
+
+### Constats dans l'existant
+
+| Constat | Source |
+| --- | --- |
+| Le hub écrit du JSON (`slog.NewJSONHandler`), en UTC à la nanoseconde | `cmd/nestor-ia-hub/main.go` |
+| Les alertes ne vont pas dans les logs : ouverture et résolution ne sont visibles que par l'API | `internal/alertes/alertes.go` |
+| Une commande réussie n'est que dans le journal | `internal/commandes/commandes.go` |
+| Volets, thermostat et équipements en échec sont cités par UUID, les mesures par leur clé | `internal/tydom`, `internal/commandes`, `internal/presence` |
+| Aucun programme du dépôt ne lit ces logs : la CI les affiche seulement | `.github/workflows/hub.yml` |
+
+### Exemple
+
+La dernière partie est inventée.
+
+```text
+2026-12-23 14:07:40.306 INFO  Hub             hub démarré : 6 pièces, 22 équipements, 6 groupes, version 0.1.0-20261223-a0f63a65
+2026-12-23 14:07:40.410 INFO  Zigbee          connecté au flux deCONZ : 17 équipements
+2026-12-23 14:07:44.324 INFO  Tydom           connecté à la box Tydom : 4 volets, 1 thermostat
+2026-12-23 16:58:00.253 INFO  Phase           Soirée
+
+2026-12-23 17:02:11.120 INFO  Commande        Lumières Salon : marche = oui, par un scénario
+2026-12-23 17:02:11.124 INFO  Scénario        Lampes du soir : succès
+2026-12-23 18:12:03.507 WARN  Tydom           box Tydom injoignable : volets injoignables jusqu'à la reconnexion
+2026-12-23 18:17:03.507 WARN  Alerte          ouverte : passerelle Tydom muette
+2026-12-23 18:21:40.012 INFO  Alerte          résolue : passerelle Tydom muette
+```
+
+### Décisions
+
+#### AD-44 — Une ligne de texte façon Logback, plus de JSON
+
+- **Binds:** E01-REQ-79, E01-REQ-80
+- **Prevents:** des logs relus par un outil qui les remet en forme à sa façon.
+- **Rule:** Chaque ligne suit `AAAA-MM-JJ HH:MM:SS.mmm NIVEAU Rubrique phrase`, sans crochets (VinZ & Caro, 23/12/2026). Le niveau occupe 5 caractères et la rubrique 16, complétés par des espaces. Une erreur technique suit la phrase, après « : ». Aucune couleur : ses codes gêneraient la recherche.
+- **Rule:** L'heure est celle du fuseau de `config/phases.yaml` (`Europe/Paris`), déjà embarqué dans le programme.
+- **Rule:** `slog` reste l'interface de tout le hub ; seul son gestionnaire de sortie change. `nestor-ia-hub sauvegarde …` et `nestor-ia-sim` gardent leurs sorties.
+- **Limite:** la nuit du passage à l'heure d'hiver, l'heure de 2 h à 3 h apparaît deux fois.
+- **Limite:** une future collecte (E12) devra découper la ligne ; ses colonnes fixes le permettent.
+
+| Option | Pour | Contre |
+| --- | --- | --- |
+| **Texte façon Logback** (retenu) | Lisible partout, `docker logs` compris | À découper pour une collecte |
+| JSON avec les champs attendus par Portainer | Facile à collecter | Illisible avec `docker logs` ; dépend de l'afficheur |
+| Choix texte ou JSON par variable | Les deux usages | Deux sorties à tester, sans besoin actuel |
+
+#### AD-45 — Onze rubriques, fixées dans le code
+
+- **Binds:** E01-REQ-79
+- **Rule:** `Hub`, `Zigbee`, `Tydom`, `Freebox`, `Présence`, `Phase`, `Scénario`, `Commande`, `Alerte`, `Pi` et `Distant`. `Zigbee` couvre deCONZ puis Zigbee2MQTT ; `Freebox` couvre aussi le Player et le NAS, suivis par elle ; `Hub` couvre les états, l'horloge et la sauvegarde.
+- **Rule:** `cmd/` donne à chaque module un logger qui porte sa rubrique ; un module ne la choisit pas ligne par ligne.
+
+#### AD-46 — Alertes dans les logs
+
+- **Binds:** E01-REQ-82
+- **Prevents:** une panne connue du hub mais absente des logs.
+- **Rule:** Le registre des alertes écrit une ligne `WARN` à l'ouverture et une ligne `INFO` à la résolution, avec le message de l'alerte et le nom de sa cible. Une alerte déjà ouverte n'écrit rien.
+- **Rule:** Au démarrage, une ligne `WARN` rappelle chaque alerte restée ouverte.
+
+#### AD-47 — Commandes : une ligne par demande
+
+- **Binds:** E01-REQ-83
+- **Prevents:** « Toutes lumières » qui remplit l'écran à elle seule.
+- **Rule:** La ligne est écrite juste après celle du journal, au même endroit du code. Le journal reste la référence (INV-6) et son format ne change pas.
+- **Rule:** Une commande de groupe donne une ligne pour le groupe, plus une ligne par membre en échec. Les membres réussis ne sont que dans le journal.
+- **Rule:** Un succès, une commande remplacée et une lumière coupée au mur sont en `INFO`. Un échec et les autres refus sont en `WARN`, avec leur motif en clair.
+- **Rule:** La ligne donne le canal : en local, à distance ou par un scénario.
+- **Limite:** elle ne dit pas qui a commandé. Le journal ne connaît que l'identifiant du compte (`sub` Cognito, E05 AD-13), et le hub n'a aucun nom à y associer.
+
+#### AD-48 — Des noms, et du texte étranger échappé
+
+- **Binds:** E01-REQ-81, E01-REQ-84
+- **Rule:** Le nom vient de la configuration, pris là où la ligne est écrite. L'identifiant reste disponible par l'API et le journal.
+- **Rule:** Le gestionnaire échappe les sauts de ligne et les caractères de contrôle. Le masquage des secrets (AD-6, AD-26, AD-37) ne change pas.
+
+### Recette sur le Pi
+
+| Vérification | Attendu dans Portainer |
+| --- | --- |
+| Démarrage du hub | Heures de Paris, colonnes alignées, une rubrique par ligne |
+| « Lumières Salon » allumée par l'API | Une ligne `Commande` avec le nom du groupe |
+| Box Tydom débranchée 6 min, puis rebranchée | Lignes `WARN`, alerte ouverte puis résolue |
+| Recherche de « WARN » | Les pannes et les échecs seulement |
+
+### Vérification de conception
+
+- Un module ajouté pour le gestionnaire, utilisé par `cmd/nestor-ia-hub` seul. `alertes` reçoit un logger. Diagramme `architecture-hub` à mettre à jour après validation ; `erd-modele`, API, Bruno et Playwright inchangés.
+- Wiki : les textes cités restent valides ; ajouter à Exploitation un paragraphe « Lire les logs ».
+- Aucun ADR nécessaire.
+
 ## Stack
 
 | Nom | Version |
@@ -1135,6 +1229,8 @@ Supervision, `/topology` et cartes Zigbee : voir la [story 4](#story-4--supervis
 - Les 5 lumières Hue sont variables (`lumiere`), Lumière TV G. comprise (confirmé par VinZ & Caro le 21/12/2026).
 
 ## Open questions
+
+Story 8 : conception d'ensemble à valider (AD-44 à AD-48).
 
 Story 4 : aucune. Le NAS se sauvegarde une fois par mois entre 5 h et 9 h (VinZ & Caro, 22/12/2026) : `sauvegarde.heureUtc` vaut 01:00, soit 2 h à Paris en hiver et 3 h en été. Tranché le 22/12/2026 : WebDAV (AD-37), NAS allumé en permanence, seuils du Pi, seuils dans la configuration du hub (AD-41). Conception d'ensemble validée le 22/12/2026.
 
