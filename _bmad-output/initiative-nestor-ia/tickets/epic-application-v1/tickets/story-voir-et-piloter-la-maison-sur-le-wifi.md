@@ -3,7 +3,7 @@ id: 1
 type: story
 title: "Voir et piloter la maison depuis son téléphone, sur le Wi-Fi"
 parent: epic-application-v1
-covers: [E06-REQ-01, E06-REQ-02, E06-REQ-03, E06-REQ-04, E06-REQ-05, E06-REQ-06, E06-REQ-07, E06-REQ-08, E06-REQ-09, E06-REQ-10, E06-REQ-11, E06-REQ-12, E06-REQ-13, E06-REQ-14, E06-REQ-15, E06-REQ-16, E06-REQ-17, E06-REQ-18, E06-REQ-35, E06-REQ-40, E06-REQ-43]
+covers: [E06-REQ-01, E06-REQ-02, E06-REQ-03, E06-REQ-04, E06-REQ-05, E06-REQ-06, E06-REQ-07, E06-REQ-08, E06-REQ-09, E06-REQ-10, E06-REQ-11, E06-REQ-12, E06-REQ-13, E06-REQ-14, E06-REQ-15, E06-REQ-16, E06-REQ-17, E06-REQ-18, E06-REQ-35, E06-REQ-40, E06-REQ-43, E06-REQ-44]
 okrs: [OKR-3, OKR-4]
 invariants: [INV-1, INV-3, INV-6]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/EXPERIENCE.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/DESIGN.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md, docs/architecture/adr/0014-application-expo-react-native.md, docs/hub/api.md]
@@ -37,6 +37,7 @@ Les deux administrateurs voient chaque pièce et commandent lumières, volets et
 - **E06-REQ-11 — Mode et Été :** WHEN un administrateur change le mode ou l'Été, l'application shall l'enregistrer par le hub et afficher la valeur confirmée.
 - **E06-REQ-12 — Alertes lisibles :** L'application shall afficher les alertes ouvertes et résolues avec leur équipement et leur heure.
 - **E06-REQ-43 — Filtrer les alertes :** WHEN un administrateur choisit un filtre, l'application shall afficher seulement les erreurs, les alertes ou les alertes terminées, avec leur nombre.
+- **E06-REQ-44 — État de NestorIA :** L'application shall afficher en haut des réglages si le hub répond, sa version et la durée de sa dernière réponse.
 - **E06-REQ-13 — Connexion du téléphone :** WHEN un administrateur scanne le QR code d'accès affiché par le hub, l'application shall enregistrer l'accès de façon chiffrée.
 - **E06-REQ-14 — Accès refusé :** IF le hub refuse l'accès du téléphone, THEN l'application shall effacer l'accès enregistré et demander un nouveau QR code.
 - **E06-REQ-15 — Sans internet :** WHILE internet est coupé, l'application shall fonctionner sur le Wi-Fi de la maison.
@@ -48,7 +49,7 @@ Les deux administrateurs voient chaque pièce et commandent lumières, volets et
 ## Invariants & Boundaries
 
 - Binding invariants : `INV-1` (local d'abord), `INV-3` (identité obligatoire), `INV-6` (journal complet)
-- Must not change : les routes et les réponses actuelles de l'API locale. Le hub gagne quatre ajouts : l'affichage du QR code dans `jeton emettre`, le champ facultatif `plan` des pièces (E06 AD-11), les profils avec la route `GET /api/v1/profil` (E06 AD-10), et le champ `gravite` des alertes (E06 AD-12).
+- Must not change : les routes et les réponses actuelles de l'API locale. Le hub gagne cinq ajouts : l'affichage du QR code dans `jeton emettre`, le champ facultatif `plan` des pièces (E06 AD-11), les profils avec la route `GET /api/v1/profil` (E06 AD-10), le champ `gravite` des alertes (E06 AD-12), et la version du hub par `GET /api/v1/hub` (E06 AD-13).
 - Must not change : l'application actuelle et Domoticz, qui restent utilisables à côté.
 - Non-goal : accès de l'extérieur et version web pour la famille (story 3) ; appairage et HTTPS (story 4) ; notifications (story 5) ; scénarios (story 8) ; chauffage (story 6).
 - Non-goal : tablette. Elle aura la version web installée, en story 3.
@@ -69,6 +70,7 @@ Les deux administrateurs voient chaque pièce et commandent lumières, volets et
 | E06-REQ-10, 11 | Mode Vacances choisi, puis Normal | Valeur confirmée affichée ; phase au bandeau ; contour continu, puis pointillé avec « Absents » quand la maison simulée se vide | Playwright |
 | E06-REQ-12 | Panne simulée, puis réparée | Alerte ouverte, puis résolue | Playwright |
 | E06-REQ-43 | Une panne, une pile faible et une alerte résolue ; chaque filtre choisi | Seules les alertes du filtre, nombres justes | Playwright |
+| E06-REQ-44 | Hub joignable, puis arrêté | « En ligne » avec version et durée ; puis « Hors ligne » avec l'heure de la dernière réponse, mode et Été bloqués | Playwright, test du hub |
 | E06-REQ-13 | QR code du hub ; QR code étranger | Accueil affiché ; code refusé, rien d'enregistré | Test unitaire, recette sur téléphone |
 | E06-REQ-14 | Jeton expiré | Écran « Relier ce téléphone », une seule requête refusée au journal | Test unitaire, Playwright |
 | E06-REQ-15 | Internet coupé à la Freebox | Application ouverte à froid et commandes confirmées | Recette sur téléphone |
@@ -83,7 +85,7 @@ Verify: internet coupé, un téléphone sur le Wi-Fi allume une vraie lumière e
 
 - parent — _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md, section Requirements
 - ergonomie — ux-epic-application-v1/EXPERIENCE.md, sections Component Patterns, State Patterns, Key Flows
-- conception — arch-epic-application-v1/arch-epic-application-v1.md (AD-1 à AD-12)
+- conception — arch-epic-application-v1/arch-epic-application-v1.md (AD-1 à AD-13)
 - adr — docs/architecture/adr/0014-application-expo-react-native.md
 
 ## Notes

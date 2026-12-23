@@ -92,7 +92,7 @@ Trois onglets : **Maison**, **Alertes**, **Réglages**. Détail dans [EXPERIENCE
 | Réglage d'une lumière | Appui long sur une tuile de lumière | Allumer, éteindre, choisir l'intensité si possible | E06-REQ-04 |
 | Réglage d'un volet | Appui long sur une tuile de volet | Choisir la position | E06-REQ-05 |
 | Alertes | Onglet, avec le nombre d'alertes ouvertes | Lire et filtrer les alertes | E06-REQ-12, 43 |
-| Réglages | Onglet | Mode, Été, accès du téléphone, version | E06-REQ-11, 13, 17, 35 |
+| Réglages | Onglet | État de NestorIA, mode, Été, accès du téléphone, versions | E06-REQ-11, 13, 17, 44 |
 
 Sans écran : E06-REQ-15, 16 et 18, portées par la [conception technique](../arch-epic-application-v1/arch-epic-application-v1.md).
 

@@ -29,7 +29,7 @@ sources:
 - [Story seam contracts](#story-seam-contracts)
 - [Data schema and migrations](#data-schema-and-migrations)
 - [Component and state flows](#component-and-state-flows)
-- [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-12
+- [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-13
 - [Déploiement](#déploiement)
 - [Tests et recette](#tests-et-recette)
 - [Stack](#stack)
@@ -49,8 +49,9 @@ sources:
 
 | Constat | Conséquence |
 | --- | --- |
-| L'API locale donne déjà pièces, équipements, groupes, statuts, mesures techniques, alertes, supervision et configuration | La story 1 ajoute une seule route, le profil (AD-10), un champ aux pièces (AD-11) et un champ aux alertes (AD-12) |
+| L'API locale donne déjà pièces, équipements, groupes, statuts, mesures techniques, alertes, supervision et configuration | La story 1 ajoute deux routes, le profil (AD-10) et la version du hub (AD-13), un champ aux pièces (AD-11) et un champ aux alertes (AD-12) |
 | Une alerte a un `type` et un `etat`, sans gravité | Le hub ajoute `gravite` (AD-12) |
+| Le hub connaît sa version, mais aucune route ne la donne | Le hub ajoute `GET /api/v1/hub` (AD-13) |
 | Une pièce a un `ordre`, aucune position ; un champ inconnu dans `pieces.yaml` fait refuser la configuration | Le champ `plan` s'ajoute au hub avant la configuration (AD-11) |
 | Le contrat `openapi.yaml` est vérifié par la CI | Les types de l'application en sont générés (AD-2) |
 | Une commande de lumière répond quand l'état est confirmé, celle d'un volet quand il part, avec `mouvement` | L'écran n'a pas à deviner un état (AD-4) |
@@ -89,6 +90,7 @@ L'application ne parle qu'au hub. Elle ne contient ni règle de la maison, ni li
 | `GET /equipements`, `/groupes`, `/pieces`, `/statuts`, `/alertes?etat=ouverte` | Ouverture, puis toutes les 5 s à l'écran | 3 s |
 | `GET /equipements` | Chaque seconde pendant un `mouvement` de volet | 3 s |
 | `GET /profil` | Ouverture | 3 s |
+| `GET /hub` | Ouverture, puis à chaque retour en ligne | 3 s |
 | `GET /supervision/zigbee` | Ouverture, puis toutes les 30 s | 3 s |
 | `GET /alertes?etat=resolue` | Ouverture de l'onglet Alertes | 3 s |
 | `POST /equipements/{id}/commandes`, `POST /groupes/{id}/commandes` | Un appui | 8 s |
@@ -287,6 +289,13 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 | `erreur` | Quelque chose ne marche plus | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `passerelle_muette`, `tydom_non_autorisee`, `equipement_muet`, `equipement_injoignable`, `nas_injoignable`, `acces_distant_coupe`, `sauvegarde_en_echec` |
 | `alerte` | Tout marche encore, à surveiller | `pile_faible`, `lien_faible`, `horloge_non_synchronisee`, `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque` |
 
+### AD-13 — Le hub donne sa version par l'API (proposé, pour la synthèse demandée par VinZ & Caro le 23/12/2026)
+- **Binds:** E06-REQ-17, 44
+- **Prevents:** une version du hub devinée ou recopiée à la main dans l'application.
+- **Rule:** `GET /api/v1/hub` renvoie `{ "version": "0.1.0-20261223-a0f63a65" }`, la version de l'image en service. La route demande un accès, comme les autres.
+- **Rule:** L'application l'affiche sous la forme « Hub 0.1.0 du 23/12/2026 ». Une version d'une autre forme, comme `dev`, s'affiche telle quelle.
+- **Rule:** « En ligne » ou « Hors ligne » vient des lectures de l'application (AD-3), jamais d'un champ du hub. La durée affichée est celle de la dernière lecture réussie.
+
 ## Déploiement
 
 | Emplacement | Contenu |
@@ -295,6 +304,7 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 | `composants/hub/cmd/nestor-ia-hub/` | Option `--qr` de `jeton emettre` |
 | `composants/hub/internal/`, `config/pieces.yaml`, `tests/config/` | Champ `plan` : lecture, contrôle, `GET /pieces`, `openapi.yaml`, Bruno, test d'intégration |
 | `config/profils.yaml`, `tests/config/profils.yaml`, `composants/hub/internal/` | Profils et `GET /api/v1/profil`, avec les mêmes contrôles |
+| `composants/hub/internal/api/` | `GET /api/v1/hub` : `openapi.yaml`, Bruno, test d'intégration |
 | `composants/hub/internal/alertes/`, `internal/api/` | Champ `gravite` des alertes : `openapi.yaml`, Bruno, test d'intégration |
 | `tests/playwright/` | Parcours de l'interface et relais de test |
 | `.github/workflows/hub.yml` | Contrôles de l'application à chaque PR |

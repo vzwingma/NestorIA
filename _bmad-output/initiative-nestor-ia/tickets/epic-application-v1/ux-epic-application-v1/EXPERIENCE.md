@@ -22,7 +22,7 @@ Application Android en portrait, utilisée debout, d'une main, souvent le soir. 
 | Réglage d'un volet | Appui long | Nom, position, curseur, Fermer, 5 %, Ouvrir |
 | Réglage du chauffage (story 6) | Appui sur la tuile du thermostat | Cadran de l'application actuelle : arc et curseur à glisser, consigne au centre, boutons − et + d'un demi-degré ; mesure ; état de la demande ; « Hors gel, 10° » ; bornes de 10 à 30 °C (story 2.2) |
 | Alertes | Onglet | Nombre d'alertes en cours, sans sous-titre ; filtres « Toutes », « Erreurs », « Alertes », « Terminées », chacun avec son nombre ; erreurs, puis alertes, puis terminées |
-| Réglages | Onglet | Mode, Été, accès de ce téléphone, version de l'application et du hub |
+| Réglages | Onglet | Synthèse de NestorIA : en ligne ou hors ligne, version du hub, durée de la dernière réponse ; puis des catégories, chacune avec son titre et sa carte : « Maison » (mode, Été), « Ce téléphone » (accès, version de l'application). Une nouvelle catégorie s'ajoute à la suite |
 | Relier ce téléphone | Premier lancement | Explication, Scanner le code, Coller le code à la main |
 
 Sur le plan, une pièce montre son nom, sa température, ses lumières allumées et ses volets, en toutes lettres. Choisie, elle montre sous le plan son nom, ses ouvertures, sa température et son humidité, puis ses tuiles : lumières, volets, groupes dont tous les membres sont dans la pièce. Les capteurs et les boutons n'ont pas de tuile. Le couloir, les WC et les rangements, absents de la configuration, ne sont pas dessinés.
@@ -72,7 +72,7 @@ Les noms des pièces, équipements et groupes viennent du hub, sans être modifi
 | Valeur jamais reçue | « Inconnu », jamais « Éteinte » ni « Fermé » |
 | Groupe mixte | « 2 sur 4 allumées » |
 | Groupe partiellement suivi | « 2 volets sur 4 n'ont pas suivi », avec leurs noms |
-| Maison injoignable | Bandeau, dernier état connu grisé avec son heure, aucune commande, nouvel essai automatique |
+| Maison injoignable | Accueil grisé sous un voile, encore lisible : c'est le dernier état connu. Un panneau rouge sombre au bas de l'écran donne la cause, l'heure et « Réessayer maintenant ». Il ne se ferme pas à la main ; il disparaît quand le hub répond. Les onglets restent utilisables. Dans Réglages : synthèse « Hors ligne », catégorie « Maison » grisée et bloquée |
 | Réseau local interdit à l'application | « Autorisez l'accès au réseau local », avec un bouton vers les réglages Android |
 | Accès refusé ou expiré | Écran « Relier ce téléphone », avec la raison |
 | Présence inconnue | Contour gris continu, avec « Présence inconnue » |
@@ -125,7 +125,7 @@ Commande d'une lumière, étape par étape :
 
 **4. VinZ ouvre l'application au bureau** (E06-REQ-09)
 
-1. Le bandeau « La maison ne répond pas » s'affiche avec le dernier état connu et son heure.
+1. Le panneau « La maison ne répond pas » s'affiche sur l'accueil grisé, avec l'heure du dernier état connu.
 2. Aucune commande n'est possible. La story 3 apportera l'accès distant.
 
 **5. Caro appaire un nouveau téléphone** (story 4, E06-REQ-26, 36, 37 ; à détailler avec la story 5.4)
