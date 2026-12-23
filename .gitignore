@@ -40,3 +40,4 @@ docs/.archify/analyse-code.config.json
 
 # Fonction AWS construite par la CI
 composants/cloud/build/
+tests/bruno-distant/environments/aws.bru
