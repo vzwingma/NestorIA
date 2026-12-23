@@ -117,5 +117,5 @@ Ajout d'un équipement (story 2, à concevoir) :
 - Decision: 2026-12-18 (VinZ & Caro) — pas de seconde clé, bascule en une fois ; plan de migration validé avant la bascule.
 - Decision: 2026-12-23 (VinZ & Caro) — le Raspberry Pi 3 suffit : 545 Mo disponibles au minimum (story 1.4).
 - Assumption: découpage en 2 stories. Un seul jour de bascule impose de livrer ensemble commandes, bouton et supervision ; l'ajout d'un équipement ne sert qu'après.
-- Decision: 2026-12-23 (VinZ & Caro) — une répétition, puis le jour J une fois l'application 6.1 sur les téléphones.
-- Open question: ajout par PR de configuration, Domoticz gardé pour les volets pendant l'observation (AD-12) ; voir l'arch-epic, Open questions.
+- Decision: 2026-12-23 (VinZ & Caro) — une répétition, puis le jour J une fois la story 3.4 en service et l'application 6.1 sur les téléphones.
+- Open question: ajout d'un équipement par PR de configuration ; voir l'arch-epic, Open questions.

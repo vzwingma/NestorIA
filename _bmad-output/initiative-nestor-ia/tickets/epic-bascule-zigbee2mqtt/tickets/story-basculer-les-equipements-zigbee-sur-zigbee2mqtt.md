@@ -80,7 +80,7 @@ Verify: deCONZ et internet coupés, chaque lumière répond depuis le hub, chaqu
 
 ## Notes
 
-- Decision: 2026-12-23 (VinZ & Caro) — une répétition, puis le jour J une fois l'application 6.1 sur les téléphones. Les lots 1 et 2 n'attendent pas la 6.1.
-- Open question: Domoticz gardé pour les volets pendant l'observation (AD-12).
+- Decision: 2026-12-23 (VinZ & Caro) — une répétition, puis le jour J une fois la story 3.4 en service et l'application 6.1 sur les téléphones. Les lots 1 et 2 n'attendent ni l'une ni l'autre.
+- Decision: 2026-12-23 (VinZ & Caro) — la story 3.4 passe avant la bascule : Domoticz s'arrête le jour J (AD-12).
 - Assumption: réinitialisation des lampes Hue et retour de la clé à deCONZ jamais essayés ; la répétition les vérifie.
 - Assumption: le moteur de scénarios (story 3.2), déjà en service sur le Pi, porte les appuis du bouton.
