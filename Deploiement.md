@@ -159,6 +159,47 @@ Couper l'accès : vider `NESTOR_IA_DISTANT_URL` dans Portainer, puis *Update the
 
 Carte SD ou clé perdue : désactiver le certificat dans IoT Core, puis refaire les étapes 3, 4 (variable), 5, 6 (certificat) et 7.
 
+#### Connexion Google (étape humaine, une fois)
+
+Elle ne concerne que l'accès à distance : à la maison, rien ne change. Une fois réglée, Google est la seule connexion à distance.
+
+Avant : les deux comptes Google ont la validation en deux étapes.
+
+1. [Console Google](https://console.cloud.google.com/) : créer un projet `nestor-ia`, puis dans « Google Auth Platform » une application externe et un client « Application Web ». Adresse de retour : `<PageDeConnexion>/oauth2/idpresponse`. Le secret ne s'affiche qu'une fois ; ne le mettre ni dans un fichier versionné ni dans une conversation.
+2. AWS → CloudFormation : mettre à jour la pile d'amorçage (`Nestor-IA-deploy-stack`) avec le `deploy/aws/amorce.yaml` de `main`. **À faire avant l'étape 3.**
+3. GitHub → Settings → Environments → `aws` : variable `NESTOR_IA_GOOGLE_CLIENT` et secret `NESTOR_IA_GOOGLE_SECRET`. Puis Actions → Hub → *Run workflow* sur `main`, en cochant « forcer ». La sortie `Google` de la pile `nestor-ia-distant` doit dire `actif`.
+4. AWS → Cognito → annuaire `nestor-ia` : créer le second compte **sans invitation** et l'ajouter au groupe `administrateurs`.
+5. Chacun essaie Google une fois (voir « Se connecter » ci-dessous) : le refus est attendu. Lire son identifiant Google dans CloudWatch → *Log groups* → `/aws/lambda/nestor-ia-portier` (champ `identifiant`, gardé 30 jours).
+6. CloudShell, pour chaque personne (`<sub>` = *User name* du compte dans Cognito) :
+
+   ```bash
+   aws cognito-idp admin-link-provider-for-user --user-pool-id <Comptes> \
+     --destination-user ProviderName=Cognito,ProviderAttributeValue=<sub> \
+     --source-user ProviderName=Google,ProviderAttributeName=Cognito_Subject,ProviderAttributeValue=<identifiant Google>
+   ```
+
+7. Sur le Pi : réémettre les jetons locaux avec ce `sub` (`jeton emettre --sujet <sub>`).
+
+Se connecter (la fenêtre de Bruno est refusée par Google), dans PowerShell :
+
+```powershell
+$page = "<PageDeConnexion>"; $client = "<Client>"; $retour = "http://localhost:8888/callback"
+$octets = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($octets)
+function B64($b) { [Convert]::ToBase64String($b).TrimEnd('=').Replace('+','-').Replace('/','_') }
+$verif = B64 $octets
+$defi = B64 ([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::ASCII.GetBytes($verif)))
+Start-Process "$page/oauth2/authorize?response_type=code&client_id=$client&redirect_uri=$retour&scope=openid+nestor-ia/commander&identity_provider=Google&code_challenge_method=S256&code_challenge=$defi&state=recette"
+# Le navigateur finit sur une page localhost introuvable : copier la valeur de « code » dans la barre d'adresse.
+$code = Read-Host "code"
+(Invoke-RestMethod -Method Post "$page/oauth2/token" -Body @{grant_type="authorization_code"; client_id=$client; code=$code; redirect_uri=$retour; code_verifier=$verif}).access_token
+```
+
+Le jeton affiché se colle dans Bruno (*Auth* de la requête → *Bearer Token*) et vaut une heure.
+
+Recette : un troisième compte Google est refusé ; chacun des deux obtient un jeton ; le journal de la maison montre le même auteur qu'avant pour le premier compte.
+
+Retirer Google : vider `NESTOR_IA_GOOGLE_CLIENT` et relancer le workflow avec « forcer ». Retirer une personne : `aws cognito-idp admin-disable-user`.
+
 ### 7. Sauvegarde sur le NAS (étape humaine, une fois)
 
 1. Sur le NAS (Asustor) : activer WebDAV sécurisé (*Services* → *WebDAV*, port 9802), créer le dossier partagé `nestor-ia` et un compte limité à ce dossier.
