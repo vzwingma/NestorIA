@@ -84,5 +84,5 @@ Verify: internet coupé, un téléphone sur le Wi-Fi allume une vraie lumière e
 
 ## Notes
 
-- Question: accès provisoire par QR code, ou attendre l'appairage (story 5.4) ? À trancher par VinZ & Caro ; l'option retenue change E06-REQ-13 et 14.
+- Decision: 2026-12-23 (VinZ & Caro) — accès provisoire par QR code, sans attendre l'appairage (story 5.4).
 - Assumption: le code des stories 1.4 et 2.1 est sur `main` ; leur recette sur la vraie maison peut se terminer pendant la construction de celle-ci. La 3.1 est terminée.

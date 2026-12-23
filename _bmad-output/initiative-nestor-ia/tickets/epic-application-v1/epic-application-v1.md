@@ -149,6 +149,6 @@ Chauffage, scénarios et historique :
 - Decision: 2026-12-23 (VinZ & Caro) — bandeau coloré selon la phase, reste en fond nuit, accent jaune ou bleu selon la personne connectée.
 - Assumption: découpage en sept stories proposé par Sofia, à valider. S1 n'attend que des stories déjà construites. S2 vient ensuite car elle ne dépend de rien d'autre ; les autres suivent l'ordre où E02, E03 et E05 livrent.
 - Assumption: S2 à S7 restent des entrées courtes. Chacune reçoit sa fiche et sa conception avant d'être construite.
-- Assumption: S1 se connecte par un QR code provisoire si VinZ & Caro acceptent de ne pas attendre l'appairage (story 5.4). Sinon S1 attend 5.4 et absorbe E06-REQ-26.
+- Decision: 2026-12-23 (VinZ & Caro) — S1 commence avec un QR code provisoire, sans attendre l'appairage (story 5.4). S4 le remplace : écart temporaire avec l'ADR-0005.
 - Question: une notification sans internet (E06-REQ-30) demande à Android de garder l'application active en arrière-plan. Coût en batterie et fiabilité à essayer avant de concevoir S5.
 - Parked: rôle `enfant`, reporté d'E01 : aucun écran dédié tant que l'enfant n'utilise pas l'application.

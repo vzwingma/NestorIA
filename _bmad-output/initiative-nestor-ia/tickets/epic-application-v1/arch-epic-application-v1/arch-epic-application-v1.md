@@ -176,7 +176,7 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 - **Rule:** L'application ne renvoie jamais une commande d'elle-même.
 - **Why:** la confirmation prend 18 ms au p95 sur le Pi : l'attente ne se voit pas dans le cas normal.
 
-### AD-5 — Accès provisoire par QR code (à valider)
+### AD-5 — Accès provisoire par QR code (validé par VinZ & Caro le 23/12/2026)
 - **Binds:** E06-REQ-13, 14, INV-3
 - **Prevents:** attendre la story 5.4 pour essayer l'application chez vous.
 - **Rule:** Une personne lance `jeton emettre --qr` sur le hub, une fois par téléphone et par période de 90 jours. Le QR code ne s'affiche que dans ce terminal, jamais dans un journal.
@@ -184,7 +184,7 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 - **Écart avec l'ADR-0005 :** ni registre d'appareils, ni renouvellement automatique, ni révocation d'un seul téléphone. Un téléphone perdu oblige à recréer la clé du hub, puis à relier les deux téléphones.
 - **Fin :** la story 4 (après 5.4 et 5.5) supprime ce chemin de l'application.
 
-| Critère | **A. QR code provisoire (recommandé)** | B. Attendre l'appairage (5.4) |
+| Critère | **A. QR code provisoire (retenu)** | B. Attendre l'appairage (5.4) |
 | --- | --- | --- |
 | Premier essai chez vous | Dès cette story | Après la conception et la construction de 5.4 |
 | Échanges sur le Wi-Fi | En clair, comme l'API locale aujourd'hui | Chiffrés |
@@ -294,7 +294,6 @@ Mis à jour au build, pas dans cette PR : `docs/architecture/architecture.md`, l
 
 | Question | Retenu en attendant |
 | --- | --- |
-| Commencer avec un QR code provisoire, ou attendre l'appairage (5.4) ? | QR code provisoire (AD-5) |
 | Construire l'APK chez Expo (EAS) ou dans GitHub ? | EAS, déjà utilisé (AD-9) |
 | Garder l'application dans ce dépôt ? | Oui, `composants/app/` : l'API et l'application changent dans la même PR |
 | Quelles versions d'Android sur vos deux téléphones ? | À vérifier avant le build : SDK 58 fixe une version minimale |
