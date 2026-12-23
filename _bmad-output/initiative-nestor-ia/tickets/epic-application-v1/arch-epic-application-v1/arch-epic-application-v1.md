@@ -317,7 +317,7 @@ Mis à jour au build, pas dans cette PR : `docs/architecture/architecture.md`, l
 | Story | Point à concevoir |
 | --- | --- |
 | 2 | Formes des deux synoptiques ; le synoptique « maison » reprend le plan de l'accueil (AD-11) |
-| 3 | Tablette : version web installée en plein écran (E06-REQ-41), son fonctionnement sans internet et son accès partagé ; bascule entre local et distant ; hébergement du web sur AWS ; connexion Google (E05, story 5.2) ; adresses de retour à déclarer |
+| 3 | Tablette : version web installée en plein écran (E06-REQ-41), avec les mêmes accès local et distant que les téléphones (E06-REQ-42 ; internet peut lui être nécessaire). À essayer : appel du hub depuis une page HTTPS, origine web à autoriser dans le hub, certificat du hub sur la tablette après la story 5.4. Son accès partagé ; bascule entre local et distant ; hébergement du web sur AWS ; connexion Google (E05, story 5.2) ; adresses de retour à déclarer |
 | 4 | QR code demandé au hub par le web ou la tablette, échangé sur le Wi-Fi ; compte Google facultatif (routes conçues en story 5.4) ; certificat de l'autorité privée NestorIA dans l'application (ADR-0005) |
 | 5 | Envoi par Firebase ou par le service d'Expo ; notification sans internet ; tri des alertes à notifier |
 | 6 | Réglage de la consigne et du hors gel (E02, story 2.2 ; maquette dessinée) ; consigne de 10 à 30 °C, hors gel à 10 °C : valeurs à lire dans le hub, jamais écrites dans l'application ; « Laisser ouvert » (E03) |

@@ -11,7 +11,7 @@ sources:
 
 # Ergonomie de l'epic E06 : application v1
 
-> **Proposé, à valider par VinZ & Caro.** L'accueil, l'ambiance, la première connexion et les réglages des volets, des lumières et du thermostat sont décidés. L'écran Réglages et la confirmation des volets sont à relire.
+> **Proposé, à valider par VinZ & Caro.** L'accueil, l'ambiance, la première connexion et les réglages des volets, des lumières et du thermostat sont décidés. L'écran Réglages et la confirmation des volets le sont aussi.
 
 ## Table of Contents
 
@@ -141,6 +141,4 @@ Les autres écrans (relier, volet, alertes, maison injoignable) sont dans les ma
 
 ## Open questions
 
-| Question | Retenu en attendant |
-| --- | --- |
-| Les écrans Réglages et « Fermer tous les volets ? » conviennent-ils ? | Oui, tels que dessinés |
+Aucune pour la story 1. L'écran de la tablette se dessine avec la story 3.

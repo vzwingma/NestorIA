@@ -87,6 +87,7 @@ De l'extérieur et sur le web :
 - **E06-REQ-24 — Compte Google :** WHEN un administrateur se connecte pour l'accès distant, l'application shall utiliser son compte Google dans le navigateur du téléphone.
 - **E06-REQ-25 — Version web :** WHEN un administrateur ouvre la version web, NestorIA shall lui donner les écrans de l'application par l'accès distant.
 - **E06-REQ-41 — Tablette :** WHEN un administrateur installe la version web sur la tablette, la version web shall s'ouvrir en plein écran, comme une application.
+- **E06-REQ-42 — Tablette, en local ou à distance :** WHILE la tablette est sur le Wi-Fi de la maison, la version web shall utiliser l'accès local, et sinon l'accès distant, sans demander de choix.
 
 Téléphones :
 
@@ -119,7 +120,7 @@ Chauffage et historique :
 | --- | --- | --- | --- | --- |
 | **S1** | Voir et piloter la maison depuis son téléphone, sur le Wi-Fi | E06-REQ-01 à 18, 35, 40 | INV-1, INV-3, INV-6 | OKR-3, OKR-4 |
 | **S2** | Voir ce qui ne va pas : synoptiques, cartes Zigbee, configuration | E06-REQ-19 à 22 | INV-3 | OKR-5 |
-| **S3** | Piloter la maison de l'extérieur, sur téléphone et sur le web | E06-REQ-23 à 25, 41 | INV-2, INV-3, INV-6 | OKR-3 |
+| **S3** | Piloter la maison de l'extérieur, sur téléphone et sur le web | E06-REQ-23 à 25, 41, 42 | INV-2, INV-3, INV-6 | OKR-3 |
 | **S4** | Appairer son téléphone et révoquer un téléphone perdu | E06-REQ-26, 27, 36, 37 | INV-1, INV-3 | — |
 | **S8** | Suivre les scénarios et les activer ou désactiver | E06-REQ-32, 38, 39 | INV-3, INV-6 | OKR-4 |
 | **S5** | Être prévenu d'une alerte sur son téléphone | E06-REQ-28 à 30 | INV-1, INV-3 | OKR-5 |
@@ -164,7 +165,8 @@ Chauffage et historique :
 - Assumption: consigne de 10 à 30 °C et hors gel à 10 °C, valeurs retenues par la story 2.2 : le vrai thermostat ne descend pas plus bas.
 - Decision: 2026-12-23 (VinZ & Caro) — appairage ergonomique : l'interface web ou tablette affiche le QR code et propose d'associer un compte Google pour l'accès distant. Écrans en S4 ; code et rattachement côté hub et AWS en story 5.4.
 - Decision: 2026-12-23 (VinZ & Caro) — sur la tablette (Android 12), pas d'APK : la version web installée en mode « application », comme leur application de budget. Elle arrive avec S3. Les deux téléphones sont sous Android 17.
-- Question: servie par l'accès distant, la version web de la tablette s'arrête quand internet est coupé ; les téléphones, eux, continuent. Accepter, ou faire servir la page par le hub en HTTPS (après 5.4) ? À trancher à la conception de S3.
+- Decision: 2026-12-23 (VinZ & Caro) — la tablette peut avoir besoin d'internet, mais dispose des mêmes accès local et distant que les téléphones.
+- Question: un navigateur limite l'appel d'une page HTTPS vers le hub en HTTP. À essayer à la conception de S3 : autorisation « réseau local » du navigateur, ou accès local de la tablette livré avec le HTTPS du hub (story 5.4).
 - Question: la tablette est partagée. À qui appartient son accès, et quel auteur montre le journal ? À trancher avec la story 5.4.
 - Decision: 2026-12-23 (VinZ & Caro) — un synoptique clair, dans l'interface web, des scénarios, des phases et des actions, pour suivre un scénario et l'activer ou le désactiver. Story à part (S8), placée avant S5 : elle n'attend que l'éclairage (story 3.2) et le web (S3), pas les volets ni le chauffage.
 - Assumption: aucun lancement manuel d'un scénario ; la conception d'E03 (PR 86) n'en prévoit pas la route.
