@@ -147,6 +147,14 @@ Pour commander une lumière de l'extérieur sans ouvrir de port sur la box. Tant
 
 Vérifier : `docker logs nestor-ia-hub` montre « accès distant : liaison ouverte », et `GET /api/v1/mesures-techniques` donne `acces_distant` à `normale`. Recette : la collection [`tests/bruno-distant`](https://github.com/vzwingma/NestorIA/tree/main/tests/bruno-distant), lancée depuis le réseau mobile.
 
+Demander un jeton dans Bruno (aucune requête `.bru` pour cela, c'est un réglage de la collection) :
+
+1. Remplir l'environnement `aws` avec les sorties de la pile : `apiUrl` (`AdresseApi`), `pageDeConnexion` (`PageDeConnexion`), `clientId` (`Client`), et `lumiere` (identifiant d'une lumière de `config/equipements.yaml`). Ne pas commiter ces valeurs : le dépôt est public.
+2. Désactiver l'option OAuth2 *System Browser* de Bruno (section *Callback URL* de l'onglet *Auth*, ou préférences). Activée, elle remplace l'adresse de retour et Cognito répond `redirect_mismatch`.
+3. Collection → onglet *Auth* → *Get Access Token*, environnement `aws` sélectionné, puis se connecter dans la fenêtre de Bruno.
+
+La page de connexion ouverte directement dans un navigateur affiche « An error was encountered with the requested page » : c'est normal, il lui manque les paramètres de l'application.
+
 Couper l'accès : vider `NESTOR_IA_DISTANT_URL` dans Portainer, puis *Update the stack*.
 
 Carte SD ou clé perdue : désactiver le certificat dans IoT Core, puis refaire les étapes 3, 4 (variable), 5, 6 (certificat) et 7.
