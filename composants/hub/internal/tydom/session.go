@@ -55,7 +55,7 @@ func (a *Adaptateur) suivre(ctx context.Context, l *liaison) error {
 	a.mu.Lock()
 	a.liaison, a.essaye, a.echec = l, true, nil
 	a.mu.Unlock()
-	a.log.Info("connecté à la box Tydom", "volets", len(a.volets), "thermostats", len(a.thermostats))
+	a.log.Info("connecté à la box Tydom : " + modele.Compter(len(a.volets), "volet") + ", " + modele.Compter(len(a.thermostats), "thermostat"))
 	if err := a.rafraichir(ctx, l); err != nil {
 		return err
 	}

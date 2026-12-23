@@ -289,7 +289,7 @@ func (a *Adaptateur) appliquerTemps(maintenant time.Time) (relancer *liaison) {
 	for _, v := range a.volets {
 		if m := v.mouvement; m != nil && maintenant.Sub(m.Depuis) >= a.d.mouvement {
 			v.mouvement = nil
-			a.log.Warn("volet non arrivé à la position visée", "equipement", v.equipement.ID, "cible", m.Cible, "position", v.etat()[modele.Position])
+			a.log.Warn(v.equipement.Nom+" : volet non arrivé à la position visée", "cible", m.Cible, "position", v.etat()[modele.Position])
 		}
 		if v.joignable && v.mouvement == nil && v.position != nil && maintenant.Sub(v.stableLe) >= a.d.repos {
 			v.memoriser(*v.position)
@@ -477,7 +477,7 @@ func (a *Adaptateur) accepter(v *volet, at *attente, cible, statut int) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if statut < 200 || statut > 299 {
-		a.log.Warn("commande refusée par la box Tydom", "equipement", v.equipement.ID, "statut", statut)
+		a.log.Warn(v.equipement.Nom+" : commande refusée par la box Tydom", "statut", statut)
 		return fmt.Errorf("%w : la box répond %d", modele.ErrInjoignable, statut)
 	}
 	if v.derniere == at {
