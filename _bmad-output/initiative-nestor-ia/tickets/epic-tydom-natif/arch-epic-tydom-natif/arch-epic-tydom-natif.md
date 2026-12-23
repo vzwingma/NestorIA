@@ -393,7 +393,7 @@ sequenceDiagram
 
 | Lot | Contenu | Pour passer au suivant |
 | --- | --- | --- |
-| 1. Lecture | Température, consigne et régime lus et supervisés ; commande `tydom decrire` | Relevé de la vraie box conforme à AD-12 |
+| 1. Lecture | Température, consigne et régime lus et supervisés ; — | Essai de 5 °C conforme à AD-12 |
 | 2. Commande | Consigne, avec `demande` | Recette ci-dessous |
 
 Le build attend la fin de la recette de la story 1.
@@ -402,7 +402,7 @@ Le build attend la fin de la recette de la story 1.
 
 | Essai sur le Pi | Attendu |
 | --- | --- |
-| `tydom decrire 1612171197/1612171197` (lot 1, lecture seule) | `setpoint` modifiable, bornes 5 à 30, pas de 0,5 |
+| Avant le lot 2 : consigne à 5 °C depuis Domoticz, puis retour à la valeur d'avant | Le thermostat affiche 5 ; la box relit 5 |
 | Température du hub et du thermostat | Identiques à l'arrondi de l'écran près |
 | Consigne changée sur le thermostat | Visible dans le hub ; délai noté |
 | Internet coupé et bridge arrêté, consigne envoyée par le hub | Affichée sur le thermostat ; `demande` effacée en moins de 5 min |
@@ -518,13 +518,13 @@ Tests automatiques : fausse box avec un thermostat (consigne, régime, valeur p�
 - **Rule:** Un message de la box ne déclenche jamais de commande.
 - **Limite:** une fausse box pourrait mentir sur une position et capter une empreinte du mot de passe. Conseil : un mot de passe de box long, utilisé nulle part ailleurs.
 
-### AD-12 — Lire la vraie box avant de la commander
+### AD-12 — Essayer la consigne avant de la commander
 - **Binds:** E02-REQ-22, 25, E02 AD-1
 - **Prevents:** une consigne que notre thermostat refuse, surtout les 5 °C du hors gel.
-- **Rule:** Le lot 1 ne fait que lire. Il ajoute `nestor-ia-hub tydom decrire <appareil>/<endpoint>`, qui affiche les champs d'un équipement : droits, bornes, valeurs admises et valeur actuelle.
-- **Rule:** Cette commande appelle `GET /devices/meta` et `GET /devices/data`. Le hub en marche n'appelle jamais `/devices/meta`.
-- **Rule:** IF `setpoint` manque, n'est pas modifiable ou a d'autres bornes, THEN le lot 2 attend un REPLAN validé par VinZ & Caro.
-- **Why:** d'autres thermostats Delta Dore refusent une consigne sous 7 ou 10 °C.
+- **Rule:** Le lot 1 ne fait que lire. Le hub n'a aucune commande de diagnostic.
+- **Rule:** Avant le lot 2, VinZ & Caro envoient 5 °C par l'installation existante (Domoticz et bridge), vérifient le thermostat, puis remettent la consigne.
+- **Rule:** IF le thermostat refuse 5 °C, THEN le lot 2 attend un REPLAN validé par VinZ & Caro.
+- **Why:** un essai réel prouve l'écriture et la borne, sans code qui ne servirait qu'une fois (demande de VinZ & Caro du 23/12/2026).
 
 ### AD-13 — Le hors gel est une consigne de 5 °C
 - **Binds:** E02-REQ-25, 31

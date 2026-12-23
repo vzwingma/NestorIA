@@ -99,18 +99,6 @@ func TestAutoriserTydom(t *testing.T) {
 	if brut, _ := os.ReadFile(fichier); bytes.Contains(brut, []byte(faux.MotDePasse)) {
 		t.Fatal("mot de passe en clair")
 	}
-
-	// E02 AD-12 : « tydom decrire » avec l'accès enregistré, sans le mot de passe.
-	var description bytes.Buffer
-	if err := executer([]string{"tydom", "decrire", "--tydom-hote", l.Addr().String(), "--donnees", donnees, faux.AdresseThermostat}, &description, io.Discard); err != nil {
-		t.Fatal(err)
-	}
-	if d := description.String(); !strings.Contains(d, "setpoint : 21 upToDate\n    max=30\n") || strings.Contains(d, faux.MotDePasse) {
-		t.Fatalf("description : %q", d)
-	}
-	if err := executer([]string{"tydom", "decrire", "--tydom-hote", l.Addr().String(), "--donnees", donnees}, io.Discard, io.Discard); err == nil {
-		t.Fatal("adresse absente acceptée")
-	}
 }
 
 func TestAutoriserTydomSansReglage(t *testing.T) {

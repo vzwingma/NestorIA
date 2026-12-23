@@ -84,37 +84,3 @@ func TestThermostatReprise(t *testing.T) {
 		t.Fatalf("%+v", th)
 	}
 }
-
-// AD-12 : la description lit les champs sans rien commander.
-func TestDecrire(t *testing.T) {
-	box, hote, arreter := servirBox(time.Millisecond)
-	defer arreter()
-	acces := Acces{Identifiant: faux.Identifiant, MotDePasse: faux.MotDePasse, Empreinte: box.Empreinte()}
-	champs, err := Decrire(context.Background(), relais, hote, acces, faux.AdresseThermostat)
-	if err != nil {
-		t.Fatal(err)
-	}
-	lus := map[string]Champ{}
-	for _, c := range champs {
-		lus[c.Nom] = c
-	}
-	s := lus["setpoint"]
-	if s.Valeur != "21" || s.Validite != "upToDate" || strings.Join(s.Attributs, " ") != "max=30 min=5 permission=rw step=0.5 type=numeric unit=degC validity=DATA_POLLING" {
-		t.Fatalf("%+v", s)
-	}
-	if !strings.Contains(strings.Join(lus["hvacMode"].Attributs, " "), "ANTI_FROST") {
-		t.Fatalf("%+v", lus["hvacMode"])
-	}
-	var appels []string
-	for _, a := range box.Journal() {
-		appels = append(appels, a.Methode+" "+a.Chemin+a.Corps)
-	}
-	if strings.Join(appels, ", ") != "GET /devices/meta, GET /devices/data" {
-		t.Fatalf("appels : %v", appels)
-	}
-	for _, adresse := range []string{"9/9", "abc"} {
-		if _, err := Decrire(context.Background(), relais, hote, acces, adresse); err == nil {
-			t.Errorf("%s accepté", adresse)
-		}
-	}
-}

@@ -331,17 +331,6 @@ func (b *Box) json(v *volet) string {
 	return fmt.Sprintf(`{"id":%d,"endpoints":[{"id":%d,"error":%d,"data":[%s]}]}`, v.appareil, v.endpoint, erreur, donnees)
 }
 
-// meta d'un équipement : seul le thermostat est décrit.
-func meta(v *volet) string {
-	champs := ""
-	if v.usage == "boiler" {
-		champs = `{"name":"setpoint","type":"numeric","permission":"rw","validity":"DATA_POLLING","min":5,"max":30,"step":0.5,"unit":"degC"},` +
-			`{"name":"temperature","type":"numeric","permission":"r","unit":"degC"},` +
-			`{"name":"hvacMode","type":"string","permission":"rw","enum_values":["NORMAL","STOP","ANTI_FROST"]}`
-	}
-	return fmt.Sprintf(`{"id":%d,"endpoints":[{"id":%d,"error":0,"metadata":[%s]}]}`, v.appareil, v.endpoint, champs)
-}
-
 // ReglerThermostat agit sur le thermostat, puis publie son état.
 func (b *Box) ReglerThermostat(r ReglagesThermostat) {
 	b.mu.Lock()
@@ -468,8 +457,6 @@ func (b *Box) traiter(c *websocket.Conn, a Appel, numero string) {
 	switch {
 	case a.Methode == http.MethodGet && a.Chemin == "/devices/data":
 		corps = b.liste(b.json)
-	case a.Methode == http.MethodGet && a.Chemin == "/devices/meta":
-		corps = b.liste(meta)
 	case a.Methode == http.MethodGet && a.Chemin == "/configs/file":
 		corps = `{"version":"1.0.2","endpoints":` + b.liste(func(v *volet) string {
 			return fmt.Sprintf(`{"id_endpoint":%d,"id_device":%d,"name":%q,"first_usage":%q,"last_usage":%q}`, v.endpoint, v.appareil, v.nom, v.usage, v.usage)

@@ -25,11 +25,11 @@ context:
 
 **Problem:** le chauffage ne se pilote que par Domoticz et le bridge Node.js.
 
-**Approach:** construire la conception « Story 2 » de l'arch-epic E02, validée par VinZ & Caro le 23/12/2026, en deux lots. Lot 1 (ce build) : lecture et supervision, plus `tydom decrire`. Lot 2 (commande de la consigne) : après le relevé de la vraie box (AD-12). Lancement demandé par VinZ & Caro (« tu peux lancer dès que la PR est mergée »), sans attendre la fin de la recette de la story 1.
+**Approach:** construire la conception « Story 2 » de l'arch-epic E02, validée par VinZ & Caro le 23/12/2026, en deux lots. Lot 1 (ce build) : lecture et supervision. Lot 2 (commande de la consigne) : après l'essai de 5 °C (AD-12). Lancement demandé par VinZ & Caro (« tu peux lancer dès que la PR est mergée »), sans attendre la fin de la recette de la story 1.
 
 ## Boundaries & Constraints
 
-**Always:** lot 1 n'écrit rien vers la box pour le thermostat (AD-3, AD-12) ; le hub en marche n'appelle jamais `/devices/meta` ; chaque route changée a son OpenAPI, sa requête Bruno, ses tests d'intégration et son parcours Playwright ; les tests de parité citent le script dzVents ; mot de passe et identifiant absents des logs et sorties.
+**Always:** lot 1 n'écrit rien vers la box pour le thermostat (AD-3, AD-12) ; chaque route changée a son OpenAPI, sa requête Bruno, ses tests d'intégration et son parcours Playwright ; les tests de parité citent le script dzVents ; mot de passe et identifiant absents des logs et sorties.
 
 **Never:** commande de consigne, champ `demande` (lot 2) ; écriture de `hvacMode` ou `antifrostOn` ; chauffage automatique (3.4) ; chauffe-eau ; changer les volets ou les lumières.
 
@@ -44,7 +44,6 @@ context:
 | E02-REQ-30 | Muet | Aucune température à jour depuis le seuil climat | Alerte `equipement_muet`, résolue au retour | — |
 | E02-REQ-30 | Injoignable | Thermostat en erreur ou absent de la box | `injoignable`, alerte `equipement_injoignable` | — |
 | INV-1 | Redémarrage | `etats.json` existant | Dernier état rendu avant reconnexion | — |
-| E02-REQ-22 | `tydom decrire a/e` | Box jointe | Champs, droits, bornes, valeurs admises, valeur ; seuls GET meta et data | Endpoint absent, accès refusé : erreur, code non nul |
 
 </frozen-after-approval>
 
@@ -52,10 +51,9 @@ context:
 
 - `composants/hub/internal/modele/{modele,valeur}.go` -- type `thermostat` (consigne, temperature, regime), capacité `regime` ; aucune capacité commandable au lot 1.
 - `composants/hub/internal/config/config.go` `admet` -- thermostat réservé à Tydom, comme le volet.
-- `composants/hub/internal/tydom/{tydom,session,liaison}.go` -- thermostats à côté des volets (même `dispo`, même relecture 12 min) ; `decrire.go` (nouveau) sur le modèle de `Verifier`.
-- `composants/hub/internal/tydom/faux/faux.go` -- thermostat réglable, `/devices/meta` ; `2001/2001` devient déclaré : ajouter un autre inconnu.
+- `composants/hub/internal/tydom/{tydom,session,liaison}.go` -- thermostats à côté des volets (même `dispo`, même relecture 12 min).
+- `composants/hub/internal/tydom/faux/faux.go` -- thermostat réglable ; `2001/2001` devient déclaré : ajouter un autre inconnu.
 - `composants/hub/internal/supervision/supervision.go` -- thermostat : injoignable comme le volet, muet au seuil `SilenceClimat` (AD-16).
-- `composants/hub/cmd/nestor-ia-hub/{tydom,main}.go` -- sous-commande `tydom decrire`.
 - `composants/hub/internal/api/openapi.yaml`, `config/equipements.yaml`, `tests/{config,bruno/tydom,playwright/tests/tydom}`, `internal/integration/tydom_test.go`, `docs/hub/`, `docs/exploitation/deploiement.md`, `docs/.archify/erd-modele/candidate.json`.
 
 ## Tasks & Acceptance
@@ -63,7 +61,6 @@ context:
 **Execution:**
 - [x] `internal/modele`, `internal/config` -- type et capacité -- base commune
 - [x] `internal/tydom`, `faux` -- lecture du thermostat, tests de la matrice -- lot 1
-- [x] `internal/tydom/decrire.go`, `cmd/nestor-ia-hub` -- commande `tydom decrire` -- AD-12
 - [x] `internal/supervision` -- alertes du thermostat -- AD-16
 - [x] `config/`, `tests/`, OpenAPI, docs, ERD, Graphify -- livrables
 - [ ] Lot 2 : consigne et `demande` -- après le relevé de la vraie box (hors de ce build)
@@ -77,10 +74,9 @@ context:
 
 Lot 1 construit le 23/12/2026. Lot 2 non commencé : la story reste `in-progress`.
 
-- `tydom decrire` affiche les textes de la box bornés à 256 caractères, sans caractères de contrôle.
 - La fausse box gagne un inconnu `3001/3001` : son thermostat est désormais déclaré.
 
-Non prouvé avant la recette : format de `/devices/meta` de la vraie box, valeurs réelles du thermostat.
+Non prouvé avant la recette : valeurs réelles du thermostat, écriture de la consigne.
 
 ## Vérification de conception
 
@@ -90,13 +86,11 @@ Non prouvé avant la recette : format de `/devices/meta` de la vraie box, valeur
 
 ## Plan Change Log
 
+- 23/12/2026, demande de VinZ & Caro (dans le bloc figé, avec leur accord) : `tydom decrire` retirée ; aucun code de diagnostic. L'essai de 5 °C se fait par l'existant.
+
 ## Review Triage Log
 
-Revue rapide faite dans la session, sans relecteur à contexte vierge (aucun sous-agent demandé). Un défaut corrigé : la description tronquait les listes de valeurs à 64 caractères.
-
-## Design Notes
-
-`tydom decrire` affiche tous les attributs reçus, sans liste fermée : les noms du vrai thermostat ne sont pas sûrs. Format de `/devices/meta` relevé dans les traces publiques : `[{id, endpoints:[{id, error, metadata:[{name, permission, min, max, step, enum_values}]}]}]`.
+Revue rapide faite dans la session, sans relecteur à contexte vierge (aucun sous-agent demandé).
 
 ## Verification
 

@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/main.go": {
-    "mtime": 1798022474.0713315,
-    "seen": 1798022481.3832095,
-    "ast_hash": "deeeb00d59251b00c15b30bdb93af2f8",
+    "mtime": 1798022568.918918,
+    "seen": 1798022598.5536869,
+    "ast_hash": "3ef02d19c0b315d58bba6d30034bf0a9",
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/main_test.go": {
@@ -1248,15 +1248,15 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/.memlog.md": {
-    "mtime": 1798021512.92375,
-    "seen": 1798022481.3834772,
-    "ast_hash": "8a3f561852c8f28128241609e6e62e7f",
+    "mtime": 1798022568.922136,
+    "seen": 1798022598.5539074,
+    "ast_hash": "0398a621c84a3efc78c5e42fe549fd6e",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/arch-epic-tydom-natif/arch-epic-tydom-natif.md": {
-    "mtime": 1798021512.9230847,
-    "seen": 1798022481.3834782,
-    "ast_hash": "91fdbe4425a1470904ce25dac1272cd9",
+    "mtime": 1798022568.9217942,
+    "seen": 1798022598.553908,
+    "ast_hash": "30c445d439aa757ae3557e538ce11210",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/epic-tydom-natif.md": {
@@ -1344,9 +1344,9 @@
     "semantic_hash": ""
   },
   "docs/exploitation/deploiement.md": {
-    "mtime": 1798021905.417538,
-    "seen": 1798022481.3835008,
-    "ast_hash": "90e8a6ba41b426c9dc7d8ec8102ede65",
+    "mtime": 1798022568.9208248,
+    "seen": 1798022598.5539265,
+    "ast_hash": "6fc9b056efe852f2ec7bc1df8acd971b",
     "semantic_hash": ""
   },
   "docs/hub/api.md": {
@@ -1404,15 +1404,15 @@
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/tydom.go": {
-    "mtime": 1798021814.72513,
-    "seen": 1798022481.3832188,
-    "ast_hash": "a4b02be1d6fd628eb122f8e9c9d6764b",
+    "mtime": 1798022568.9196308,
+    "seen": 1798022598.553695,
+    "ast_hash": "0b46dc6c7a4d3cefe3bfe8a99e12fbdf",
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/tydom_test.go": {
-    "mtime": 1798021873.8337603,
-    "seen": 1798022481.3832204,
-    "ast_hash": "8c0a12113f11ed6ceb6015892dd7a67a",
+    "mtime": 1798022568.9198513,
+    "seen": 1798022598.5536969,
+    "ast_hash": "3f1a614ac3f29212675432fe88225933",
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-sim/tydom.go": {
@@ -1446,9 +1446,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/tydom/faux/faux.go": {
-    "mtime": 1798021807.6606638,
-    "seen": 1798022481.3833528,
-    "ast_hash": "3aa9f11be5f702b6bb2d7a297162fc6a",
+    "mtime": 1798022568.92041,
+    "seen": 1798022598.5538192,
+    "ast_hash": "bc0cfd7595222e8bf6bd2caab3dce723",
     "semantic_hash": ""
   },
   "composants/hub/internal/tydom/isolation_test.go": {
@@ -1608,9 +1608,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/scenarios/scenarios_test.go": {
-    "mtime": 1798022474.0751703,
-    "seen": 1798022481.3833432,
-    "ast_hash": "d002beafd6d5e7b789e129169e67cd3a",
+    "mtime": 1798022510.3320735,
+    "seen": 1798022598.553812,
+    "ast_hash": "eff911927dcdb26dc0d145b4e3f8595a",
     "semantic_hash": ""
   },
   "config/scenarios.yaml": {
@@ -1638,15 +1638,9 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/tickets/story-piloter-le-chauffage-par-tydom.md": {
-    "mtime": 1798021512.9234948,
-    "seen": 1798022481.3834815,
-    "ast_hash": "1b98a5e1ddd7f44ade13a9c25fd88241",
-    "semantic_hash": ""
-  },
-  "composants/hub/internal/tydom/decrire.go": {
-    "mtime": 1798022035.9311912,
-    "seen": 1798022481.383351,
-    "ast_hash": "636efc34d3855c86b922ae2b14b6fb43",
+    "mtime": 1798022568.922136,
+    "seen": 1798022598.553911,
+    "ast_hash": "036609bcf2942708415f29276e20f25f",
     "semantic_hash": ""
   },
   "composants/hub/internal/tydom/thermostat.go": {
@@ -1656,9 +1650,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/tydom/thermostat_test.go": {
-    "mtime": 1798021873.8239262,
-    "seen": 1798022481.3833613,
-    "ast_hash": "51f3a71f76427a7bb9af92597c2d129c",
+    "mtime": 1798022569.0033348,
+    "seen": 1798022598.5538273,
+    "ast_hash": "f93a18907fda0d59b1b0bf59d2e3d62d",
     "semantic_hash": ""
   },
   "tests/playwright/tests/tydom/lire-le-chauffage.spec.ts": {
@@ -1668,9 +1662,9 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/tickets/story-piloter-le-chauffage-par-tydom-plan.md": {
-    "mtime": 1798022053.5425892,
-    "seen": 1798022481.3834805,
-    "ast_hash": "a5fe0b87e0e256f5e816830ff24a4b92",
+    "mtime": 1798022568.9228466,
+    "seen": 1798022598.5539103,
+    "ast_hash": "df4869038e7e3b127d82a4f2628d7d75",
     "semantic_hash": ""
   },
   "tests/playwright/package-lock.json": {

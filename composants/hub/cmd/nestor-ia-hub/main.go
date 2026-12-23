@@ -9,7 +9,6 @@
 //	nestor-ia-hub freebox autoriser    autorise le hub sur la Freebox (à valider sur son écran)
 //	nestor-ia-hub freebox appareils    liste les appareils Wi-Fi, pour remplir NESTOR_IA_TELEPHONES
 //	nestor-ia-hub tydom autoriser      enregistre l'accès à la box Tydom et liste ses équipements
-//	nestor-ia-hub tydom decrire <a>/<e> affiche les champs d'un équipement de la box, sans rien commander
 //	nestor-ia-hub distant preparer     crée la clé de l'accès distant et la demande de certificat
 //	nestor-ia-hub version          affiche la version
 //
@@ -151,7 +150,7 @@ func executer(args []string, sortie, erreurs io.Writer) error {
 
 func lancer(args []string, sortie, erreurs io.Writer) error {
 	if len(args) == 0 {
-		return errors.New("sous-commande attendue : serve, config verifier, cle generer, jeton emettre, chiffrement generer, freebox autoriser, freebox appareils, tydom autoriser, tydom decrire, distant preparer, sauvegarde tester, sauvegarde restaurer, id, version")
+		return errors.New("sous-commande attendue : serve, config verifier, cle generer, jeton emettre, chiffrement generer, freebox autoriser, freebox appareils, tydom autoriser, distant preparer, sauvegarde tester, sauvegarde restaurer, id, version")
 	}
 	switch strings.Join(args[:min(2, len(args))], " ") {
 	case "config verifier":
@@ -190,8 +189,6 @@ func lancer(args []string, sortie, erreurs io.Writer) error {
 		}
 		fmt.Fprintln(sortie, cle)
 		return nil
-	case "tydom decrire":
-		return decrireTydom(args[2:], sortie, erreurs)
 	case "tydom autoriser":
 		return autoriserTydom(args[2:], sortie, erreurs)
 	case "distant preparer":
