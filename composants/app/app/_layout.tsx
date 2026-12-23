@@ -19,6 +19,15 @@ const ONGLETS: [string, string, NomIcone][] = [
   ['reglages', 'Réglages', 'cog-outline'],
 ];
 
+// Les options des onglets ne sont définies qu'une fois, hors du rendu.
+const onglets = ONGLETS.map(([nom, titre, icone]) => ({
+  nom,
+  options: {
+    title: titre,
+    tabBarIcon: ({ color, size }: { color: unknown; size: number }) => <Icone name={icone} color={String(color)} size={size} />,
+  },
+}));
+
 function Ecrans() {
   const m = useMaison();
   if (m.acces === 'chargement') return null;
@@ -33,9 +42,8 @@ function Ecrans() {
         sceneStyle: { backgroundColor: c.fond },
       }}
     >
-      {ONGLETS.map(([nom, titre, icone]) => (
-        <Tabs.Screen key={nom} name={nom}
-          options={{ title: titre, tabBarIcon: ({ color, size }) => <Icone name={icone} color={String(color)} size={size} /> }} />
+      {onglets.map((o) => (
+        <Tabs.Screen key={o.nom} name={o.nom} options={o.options} />
       ))}
     </Tabs>
   );

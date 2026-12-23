@@ -1,10 +1,10 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { MaterialCommunityIcons as Icone } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { c } from '../theme';
 
-export type NomIcone = ComponentProps<typeof MaterialCommunityIcons>['name'];
-export const Icone = MaterialCommunityIcons;
+export type NomIcone = ComponentProps<typeof Icone>['name'];
+export { MaterialCommunityIcons as Icone } from '@expo/vector-icons';
 
 export function Bouton({
   titre,

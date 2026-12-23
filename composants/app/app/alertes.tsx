@@ -3,7 +3,7 @@ import { useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { filtrer, jourEtHeure, type Filtre } from '../src/domaine/affichage';
+import { filtrer, jourEtHeure, pluriel, type Filtre } from '../src/domaine/affichage';
 import type { Alerte } from '../src/domaine/types';
 import { useMaison } from '../src/donnees/maison';
 import { accents, c } from '../src/theme';
@@ -31,7 +31,7 @@ export default function EcranAlertes() {
 
   return (
     <ScrollView contentContainerStyle={[s.ecran, { paddingTop: marge.top + 16 }]}>
-      <Text style={s.titre}>{enCours === 0 ? 'Aucune alerte en cours' : `${enCours} alerte${enCours > 1 ? 's' : ''} en cours`}</Text>
+      <Text style={s.titre}>{enCours === 0 ? 'Aucune alerte en cours' : `${pluriel(enCours, 'alerte')} en cours`}</Text>
       <View style={[s.ligne, { gap: 6 }]}>
         {FILTRES.map(([cle, nom]) => (
           <Pressable key={cle} accessibilityRole="button" accessibilityState={{ selected: cle === filtre }} onPress={() => setFiltre(cle)}

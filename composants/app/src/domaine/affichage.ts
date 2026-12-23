@@ -1,6 +1,15 @@
 // Ce que l'écran écrit (E06-REQ-01, 08, 10 ; EXPERIENCE.md).
 import type { Alerte, CarteZigbee, Equipement, Groupe, Piece, Statut } from './types';
 
+export const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+
+function resumeVolets(volets: Equipement[]): string {
+  const ouverts = volets.filter((v) => v.etat.ouvert).length;
+  if (ouverts === 0) return 'Volets fermés';
+  if (ouverts === volets.length) return 'Volets ouverts';
+  return `${pluriel(ouverts, 'volet')} ${ouverts > 1 ? 'ouverts' : 'ouvert'}`;
+}
+
 export const estLumiere = (e: Equipement) => e.type === 'lumiere' || e.type === 'lumiere_switch';
 export const aUneTuile = (e: Equipement) => estLumiere(e) || e.type === 'prise' || e.type === 'volet';
 
@@ -59,10 +68,7 @@ export function resumePiece(piece: Piece, equipements: Equipement[]): string[] {
   const allumees = ici.filter((e) => estLumiere(e) && e.etat.marche && e.disponibilite !== 'injoignable').length;
   if (allumees) lignes.push(`${allumees} allumée${allumees > 1 ? 's' : ''}`);
   const volets = ici.filter((e) => e.type === 'volet');
-  if (volets.length) {
-    const ouverts = volets.filter((v) => v.etat.ouvert).length;
-    lignes.push(ouverts === 0 ? 'Volets fermés' : ouverts === volets.length ? 'Volets ouverts' : `${ouverts} volet${ouverts > 1 ? 's' : ''} ouvert${ouverts > 1 ? 's' : ''}`);
-  }
+  if (volets.length) lignes.push(resumeVolets(volets));
   const pannes = ici.filter((e) => e.disponibilite === 'injoignable').length;
   if (pannes) lignes.push(`${pannes} en panne`);
   return lignes;

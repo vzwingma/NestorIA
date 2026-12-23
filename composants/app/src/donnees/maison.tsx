@@ -1,7 +1,7 @@
 // L'état de la maison vu par l'application : lectures périodiques (E06 AD-3),
 // commandes confirmées par le hub (AD-4) et accès du téléphone (AD-5).
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { appeler, DELAI_COMMANDE, type Reponse } from '../api/client';
 import { PHRASE_PERDUE, phraseDeRefus } from '../domaine/refus';
@@ -124,9 +124,9 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
       setDureeMs(Date.now() - debut);
       stockage.garder('maison', maison);
       return maison;
-    } catch (erreur) {
+    } catch (error_) {
       setEchecs((n) => n + 1);
-      throw erreur;
+      throw error_;
     }
   }, [jeton, lireRoute]);
 
@@ -207,7 +207,7 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
         else if (r.statut >= 300) setMessage(phraseDeRefus(r.statut, r.corps.motif));
         await client.cancelQueries({ queryKey: ['maison'] });
         await client.invalidateQueries({ queryKey: ['maison'] });
-        if (r && r.statut === 200 && methode === 'POST') {
+        if (r?.statut === 200 && methode === 'POST') {
           // Délai entre l'appui et l'état confirmé affiché (E06-REQ-18).
           requestAnimationFrame(() =>
             setDelais((d) => {
@@ -256,14 +256,17 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     [jeton, lireRoute],
   );
 
-  return (
-    <Contexte.Provider
-      value={{
-        acces, actif, reseauInterdit, maison, carte: zigbee.data, injoignable, couleur, versionHub, dureeMs,
-        attente, message, delais, relier, commander, commanderGroupe, regler, lireResolues, relire,
-      }}
-    >
-      {children}
-    </Contexte.Provider>
+  const zigbeeLu = zigbee.data;
+  const valeur = useMemo<Valeur>(
+    () => ({
+      acces, actif, reseauInterdit, maison, carte: zigbeeLu, injoignable, couleur, versionHub, dureeMs,
+      attente, message, delais, relier, commander, commanderGroupe, regler, lireResolues, relire,
+    }),
+    [
+      acces, actif, reseauInterdit, maison, zigbeeLu, injoignable, couleur, versionHub, dureeMs,
+      attente, message, delais, relier, commander, commanderGroupe, regler, lireResolues, relire,
+    ],
   );
+
+  return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
 }

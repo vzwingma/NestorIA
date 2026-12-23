@@ -13,7 +13,7 @@ function xml(adresse) {
   return `<?xml version="1.0" encoding="utf-8"?>\n<network-security-config>\n  <base-config cleartextTrafficPermitted="false" />${exception}\n</network-security-config>\n`;
 }
 
-module.exports = (config) => {
+module.exports = function reseauHub(config) {
   const avecManifeste = withAndroidManifest(config, (c) => {
     c.modResults.manifest.application[0].$['android:networkSecurityConfig'] = '@xml/network_security_config';
     return c;

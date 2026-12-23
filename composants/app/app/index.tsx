@@ -4,7 +4,7 @@ import { Linking, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   aUneTuile, estCoupeeAuMur, estLumiere, estVolets, etatEquipement, etatGroupe, groupesACheval, groupesDe,
-  heure, nomPhase, statut,
+  heure, nomPhase, pluriel, statut,
 } from '../src/domaine/affichage';
 import type { Equipement, Groupe } from '../src/domaine/types';
 import { useMaison } from '../src/donnees/maison';
@@ -15,7 +15,6 @@ import { Plan } from '../src/ui/Plan';
 import { ReglageLumiere, ReglageVolet } from '../src/ui/Reglage';
 import { Tuile } from '../src/ui/Tuile';
 
-const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const ouverture = (v: boolean | undefined) => {
   if (v === undefined) return 'inconnu';
   return v ? 'ouverte' : 'fermée';
@@ -59,6 +58,7 @@ export default function EcranMaison() {
   }
 
   const accent = accents[m.couleur];
+  const allumage = (n: number) => `${pluriel(n, 'lumière')} ${n > 1 ? 'allumées' : 'allumée'}`;
   const piece = maison.pieces.find((p) => p.id === choisie) ?? maison.pieces[0];
   const phase = String(statut(maison.statuts, 'phase')?.valeur ?? 'inconnue');
   const bandeau = phases[phase] ?? phases.inconnue;
@@ -150,7 +150,7 @@ export default function EcranMaison() {
         <View testID="bandeau" style={[s.ecran, { backgroundColor: bandeau.fond, paddingTop: marge.top + 16 }]}>
           <Text style={[s.titre, { color: bandeau.encre }]}>{nomPhase(phase)}</Text>
           <Text style={[s.texte, { color: bandeau.encre }]}>
-            {lumieres.length === 0 ? 'Aucune lumière allumée' : `${pluriel(lumieres.length, 'lumière')} allumée${lumieres.length > 1 ? 's' : ''}`}
+            {lumieres.length === 0 ? 'Aucune lumière allumée' : allumage(lumieres.length)}
           </Text>
           <View style={s.ligne}>
             {toutes && (
