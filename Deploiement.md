@@ -167,7 +167,11 @@ Avant : les deux comptes Google ont la validation en deux étapes.
 
 1. [Console Google](https://console.cloud.google.com/) : créer un projet `nestor-ia`, puis dans « Google Auth Platform » une application externe et un client « Application Web ». Adresse de retour : `<PageDeConnexion>/oauth2/idpresponse`. Le secret ne s'affiche qu'une fois ; ne le mettre ni dans un fichier versionné ni dans une conversation. `<PageDeConnexion>` est la sortie du même nom de la pile `nestor-ia-distant` (CloudFormation → *Outputs*), par exemple `https://nestor-ia-<numéro du compte AWS>.auth.eu-west-3.amazoncognito.com`. Coller l'adresse de retour complète, avec `/oauth2/idpresponse`, dans « URI de redirection autorisés » et laisser « Origines JavaScript autorisées » vide. Si Google demande un domaine autorisé dans *Branding* : `amazoncognito.com`.
 2. AWS → CloudFormation : mettre à jour la pile d'amorçage (`Nestor-IA-deploy-stack`) avec le `deploy/aws/amorce.yaml` de `main`. **À faire avant l'étape 3.**
-3. GitHub → Settings → Environments → `aws` : variable `NESTOR_IA_GOOGLE_CLIENT` et secret `NESTOR_IA_GOOGLE_SECRET`. Puis Actions → Hub → *Run workflow* sur `main`, en cochant « forcer ». La sortie `Google` de la pile `nestor-ia-distant` doit dire `actif`.
+3. GitHub → dépôt → Settings → Environments → `aws`. Deux endroits différents :
+   - encadré **Environment variables** → *Add variable* : `NESTOR_IA_GOOGLE_CLIENT` = l'ID client (finit par `.apps.googleusercontent.com`). Ce n'est **pas** un secret : créé comme secret, il est ignoré.
+   - encadré **Environment secrets** → *Add secret* : `NESTOR_IA_GOOGLE_SECRET` = le code secret du client.
+
+   Puis Actions → Hub → *Run workflow* sur `main`, en cochant « forcer ». **Vérifier avant de continuer** : CloudFormation → `nestor-ia-distant` → *Outputs* → `Google` doit dire `actif`. S'il dit `inactif`, l'une des deux valeurs manque ; le déploiement réussit quand même, et la connexion reste celle par mot de passe.
 
 **Second compte : en attente.** VinZ & Caro (23/12/2026) l'enrôleront avec le QR code et la connexion Google (story 5.4). Une fois l'étape 3 faite, Google est la seule connexion à distance : tant que le premier compte n'est pas rattaché (étapes 5 et 6), personne ne peut se connecter à distance.
 
@@ -183,10 +187,13 @@ Avant : les deux comptes Google ont la validation en deux étapes.
 
 7. Sur le Pi : réémettre les jetons locaux avec ce `sub` (`jeton emettre --sujet <sub>`).
 
-Se connecter (la fenêtre de Bruno est refusée par Google), dans PowerShell :
+Se connecter (la fenêtre de Bruno est refusée par Google). Coller le bloc dans PowerShell ; il demande les deux sorties `PageDeConnexion` (sans rien ajouter à la fin) et `Client` de la pile `nestor-ia-distant` (`Client` n'est pas l'ID client Google) :
 
 ```powershell
-$page = "<PageDeConnexion>"; $client = "<Client>"; $retour = "http://localhost:8888/callback"
+& {
+$page = (Read-Host "Sortie PageDeConnexion").TrimEnd('/')
+$client = Read-Host "Sortie Client"
+$retour = "http://localhost:8888/callback"
 $octets = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($octets)
 function B64($b) { [Convert]::ToBase64String($b).TrimEnd('=').Replace('+','-').Replace('/','_') }
 $verif = B64 $octets
@@ -195,7 +202,10 @@ Start-Process "$page/oauth2/authorize?response_type=code&client_id=$client&redir
 # Le navigateur finit sur une page localhost introuvable : copier la valeur de « code » dans la barre d'adresse.
 $code = Read-Host "code"
 (Invoke-RestMethod -Method Post "$page/oauth2/token" -Body @{grant_type="authorization_code"; client_id=$client; code=$code; redirect_uri=$retour; code_verifier=$verif}).access_token
+}
 ```
+
+Premier essai (étape 5) : le refus est normal, l'adresse finale du navigateur contient `error=` au lieu de `code=` ; arrêter le script avec Ctrl+C. Message `Login option is not available` sur la page de connexion : Google n'est pas activé, revoir l'étape 3 (sortie `Google`).
 
 Le jeton affiché se colle dans Bruno (*Auth* de la requête → *Bearer Token*) et vaut une heure.
 
