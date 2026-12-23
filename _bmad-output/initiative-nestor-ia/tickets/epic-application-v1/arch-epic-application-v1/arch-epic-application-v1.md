@@ -148,11 +148,11 @@ Valeurs de la maison, validées par VinZ & Caro le 23/12/2026 :
 | Champ de `profils.yaml` | Valeurs | Obligatoire |
 | --- | --- | --- |
 | `id` | UUID | Oui |
-| `alias` | Neutre, par exemple `adulte-1` | Non |
+| `alias` | Neutre, par exemple `adulte-v` | Non |
 | `sujet` | Sujet des jetons de la personne, unique dans le fichier | Oui |
 | `couleur` | `jaune` ou `bleu` | Oui |
 
-Réponse de `GET /api/v1/profil` : `{ "id": "…", "alias": "adulte-1", "couleur": "bleu" }`. Fichier absent : aucun profil, le hub démarre. Aucune donnée en base, aucune migration.
+Réponse de `GET /api/v1/profil` : `{ "id": "…", "alias": "adulte-v", "couleur": "bleu" }`. Fichier absent : aucun profil, le hub démarre. Aucune donnée en base, aucune migration.
 
 ## Component and state flows
 

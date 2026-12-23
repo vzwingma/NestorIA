@@ -56,7 +56,7 @@ context:
 
 ## Implementation Notes
 
-- Lot 1 (hub), 23/12/2026 : bibliothèque QR `rsc.io/qr` 0.2.0, sans dépendance. `profils.yaml` livré avec `adulte-1` (jaune) et `adulte-2` (bleu) : le `--sujet` du jeton doit reprendre ces valeurs. `profils.yaml` est lu avant `phases.yaml`.
+- Lot 1 (hub), 23/12/2026 : bibliothèque QR `rsc.io/qr` 0.2.0, sans dépendance. `profils.yaml` livré avec `adulte-v` (jaune) et `adulte-c` (bleu) : le `--sujet` du jeton doit reprendre ces valeurs. `profils.yaml` est lu avant `phases.yaml`.
 
 - Lot 2 (application), 23/12/2026 : dans la même PR que le lot 1. Vérifié : `tsc`, tests de la logique, export web, 8 parcours Playwright contre la maison simulée, `expo prebuild` (manifeste et configuration réseau relus).
 - Écarts mineurs : icônes par `@expo/vector-icons` (pas `react-native-svg`) ; pas de tuile de thermostat (story 6).
