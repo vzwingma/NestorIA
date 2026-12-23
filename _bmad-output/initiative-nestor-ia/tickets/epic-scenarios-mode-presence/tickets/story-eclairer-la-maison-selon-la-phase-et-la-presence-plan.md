@@ -3,14 +3,14 @@ title: 'Éclairer la maison selon la phase et la présence'
 type: feature
 ticket: '2'
 created: '2026-12-23'
-status: in-progress
+status: built
 baseline_revision: '1ae9e2650b652afec8a5fcbed934976cd7895cc1'
 route: full
 route_source: auto
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick, ecart-conception]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/epic-scenarios-mode-presence.md
@@ -79,3 +79,16 @@ context:
 - Archify `architecture-hub` : module `scenarios` et ses liens déclarés ; aucun écart nouveau. Restent les 12 arêtes non déclarées et 6 modules non cartographiés préexistants.
 - Archify `erd-modele` : entités `scenario` et `scenario.actions`.
 - Graphify : graphe reconstruit.
+
+## Review Triage Log
+
+| Constat | Verdict | Suite |
+| --- | --- | --- |
+| `scenarioId` venu de l'URL non borné au journal | high : ligne géante, journal illisible au redémarrage | corrigé |
+| Réactivation sans heure sûre : fausses lignes `manque` | medium | corrigé, testé |
+| Déclenchement noté après l'exécution, pas avant | low : coupure pendant l'exécution notée `manque`, jamais relancée | rejeté (un motif et une écriture de plus) |
+| Lumière murale visée seule et injoignable : ligne de commande en `echec` | low : aucune action de la maison ne vise seule une telle lumière | rejeté |
+| Motif `annulee` non documenté | low | corrigé |
+| Pas de requête Bruno pour `?type=` | low | corrigé |
+| Vérifications de la fiche moins profondes (coupée au mur, membre nommé) | low | assertions ajoutées ; cas 28 et 54 couverts par les tests du moteur |
+| Wiki et bascule Domoticz non tracés | medium | commit de wiki préparé ; étapes dans la PR |

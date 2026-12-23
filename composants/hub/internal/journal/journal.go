@@ -211,7 +211,7 @@ func (j *Journal) Ecrire(e Entree) error {
 	e.Heure = e.Heure.UTC()
 	e.Action, e.Motif = tronquer(e.Action), tronquer(e.Motif)
 	e.EquipementID, e.Capacite = tronquer(e.EquipementID), tronquer(e.Capacite)
-	e.GroupeID = tronquer(e.GroupeID)
+	e.GroupeID, e.ScenarioID = tronquer(e.GroupeID), tronquer(e.ScenarioID)
 	if texte, ok := e.Valeur.(string); ok {
 		e.Valeur = tronquer(texte)
 	}

@@ -280,6 +280,9 @@ func TestDevicesLampesLuaUneHeureEtTroisHeures(t *testing.T) {
 	if l := mur.lignes(troisHeures); len(l) != 1 || l[0].Resultat != "succes" {
 		t.Fatalf("coupée au mur : %+v", l)
 	}
+	if !slices.ContainsFunc(mur.journal.Dernieres(50), func(e journal.Entree) bool { return e.Motif == "coupee_au_mur" }) {
+		t.Fatal("« coupée au mur » absent du journal")
+	}
 }
 
 // Devices_Lampes.lua : départ et retours.
@@ -352,6 +355,11 @@ func TestEquipementEnEchec(t *testing.T) {
 	if len(l) != 1 || l[0].Resultat != "echec" || l[0].Motif != "membres_en_echec" || b.marche(tvG) || b.marche(salon) || !b.marche(cuisine) {
 		t.Fatalf("journal : %+v", l)
 	}
+	if !slices.ContainsFunc(b.journal.Dernieres(50), func(e journal.Entree) bool {
+		return e.EquipementID == cuisine && e.Motif == "sans_accuse" && e.ScenarioID == uneHeure
+	}) {
+		t.Fatal("membre en échec non nommé au journal")
+	}
 }
 
 // E03-REQ-54 : une heure passée pendant l'arrêt n'est jamais rattrapée.
@@ -384,6 +392,24 @@ func TestDeclenchementManque(t *testing.T) {
 	saut.moteur.Examiner(context.Background())
 	if l := saut.lignes(uneHeure); len(l) != 1 || l[0].Motif != "manque" || len(saut.commandees()) != 0 {
 		t.Fatalf("journal : %+v", l)
+	}
+}
+
+// AD-14 : réactivé sans heure sûre, rien de l'inactivité n'est compté manqué.
+func TestReactivationSansHeureSure(t *testing.T) {
+	b := nouveauBanc(t, le(12, 23, 0, 30), "presents")
+	if _, err := b.moteur.Choisir(uneHeure, "inactif"); err != nil {
+		t.Fatal(err)
+	}
+	b.heure, b.sure = le(12, 23, 1, 30), false
+	b.demarrer()
+	if _, err := b.moteur.Choisir(uneHeure, "actif"); err != nil {
+		t.Fatal(err)
+	}
+	b.sure = true
+	b.demarrer()
+	if l := b.lignes(uneHeure); len(l) != 0 {
+		t.Fatalf("manqué pendant l'inactivité : %+v", l)
 	}
 }
 

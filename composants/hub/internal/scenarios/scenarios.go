@@ -456,8 +456,13 @@ func (m *Moteur) Choisir(id, valeur string) (Vue, error) {
 	if m.etat(id).Etat != valeur {
 		_, sure := m.o.Calendrier.Phase()
 		m.modifier(id, func(e *etats.Scenario) {
-			if valeur == modele.ScenarioActif && e.Etat == modele.ScenarioInactif && sure {
-				e.VuDepuis = maintenant.UTC()
+			if valeur == modele.ScenarioActif && e.Etat == modele.ScenarioInactif {
+				// Sans heure sûre, la première heure sûre en fera le point de
+				// départ : rien de l'inactivité n'est compté manqué.
+				e.VuDepuis = time.Time{}
+				if sure {
+					e.VuDepuis = maintenant.UTC()
+				}
 			}
 			e.Etat = valeur
 		})

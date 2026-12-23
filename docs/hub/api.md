@@ -201,7 +201,7 @@ Le hub et la fonction échangent par IoT Core : `nestor-ia/{hubId}/commandes` (m
 
 ## Entrée du journal
 
-Les textes venus d'un client (`action`, `motif`, `equipementId`, `capacite`, `valeur` textuelle) sont coupés à 200 caractères. Une entrée dont l'écriture échoue est gardée en mémoire et réécrite avant les suivantes ; pendant une panne, au-delà de 1 000 entrées gardées, les refus ne le sont plus, les commandes envoyées toujours.
+Les textes venus d'un client (`action`, `motif`, `equipementId`, `scenarioId`, `capacite`, `valeur` textuelle) sont coupés à 200 caractères. Une entrée dont l'écriture échoue est gardée en mémoire et réécrite avant les suivantes ; pendant une panne, au-delà de 1 000 entrées gardées, les refus ne le sont plus, les commandes envoyées toujours.
 
 | Champ | Valeurs possibles |
 |---|---|
@@ -217,5 +217,5 @@ Les textes venus d'un client (`action`, `motif`, `equipementId`, `capacite`, `va
 | `scenarioId` | scénario qui a produit la ligne (ses commandes comprises), ou visé par la demande |
 | `declencheur`, `prevueLe` | ligne `scenario` : `phase:<cle>`, `heure:HH:MM`, `lever`, `presence:<valeur>`, et son heure prévue ; `heure` moins `prevueLe` donne le retard, `valeur` le nombre d'équipements commandés |
 | `resultat` | `succes`, `refus`, `echec` |
-| `motif` | un motif d'erreur ci-dessus, `coupee_au_mur` ou `membres_en_echec` ; ligne `scenario` : `manque`, `conditions_non_remplies`, `membres_en_echec`, `journal_indisponible` |
+| `motif` | un motif d'erreur ci-dessus, `coupee_au_mur` ou `membres_en_echec` ; ligne `scenario` : `manque`, `conditions_non_remplies`, `membres_en_echec`, `journal_indisponible`, `annulee` (arrêt du hub entre deux actions) |
 | `delaiMs` | délai jusqu'à l'accusé, pour un succès |
