@@ -30,4 +30,4 @@ after = [1]
 hitl = true
 risk = "medium"
 refine = true
-unknown = "Conception proposée le 23/12/2026, à valider. Le thermostat permet-il le hors gel ? À lire sur la vraie box."
+unknown = "Conception proposée le 23/12/2026, à valider. hvacMode existe sur le vrai thermostat ; reste à lire s'il est modifiable et admet ANTI_FROST (lot 1)."

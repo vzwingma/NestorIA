@@ -291,7 +291,7 @@ flowchart TD
 
 ## Story 2 : chauffage
 
-Conception proposée le 23/12/2026, **à valider par VinZ & Caro**. Elle ajoute AD-12 à AD-16 et étend AD-3. Aucun code n'est écrit et la vraie box n'a reçu aucun message. Le reste de ce document, validé le 22/12/2026, ne change pas.
+Conception proposée le 23/12/2026, **à valider par VinZ & Caro**. Elle ajoute AD-12 à AD-16 et étend AD-3. Aucun code n'est écrit et la vraie box n'a reçu aucune commande. Le reste de ce document, validé le 22/12/2026, ne change pas.
 
 En bref : un équipement de type `thermostat`, par la connexion de la story 1. On règle sa consigne ou son régime (normal, hors gel) ; on lit sa température. Pas de variable, de port ni de secret en plus.
 
@@ -304,6 +304,7 @@ En bref : un équipement de type `thermostat`, par la connexion de la story 1. O
 | Le hors gel de Domoticz (consigne à 0) n'a sans doute jamais fonctionné : la consigne vide disparaît du message, le bridge emballe la liste dans une seconde liste, et `antifrostOn` est en lecture seule sur les installations relevées | `Tydom_heat_setPoint`, `app.js` du bridge, relevés publics ci-dessous | Rien à recopier : le hub écrit `hvacMode` (AD-13) |
 | Sur les 4 relevés publics d'autres maisons examinés, `hvacMode` se lit et s'écrit : `NORMAL`, `STOP`, `ANTI_FROST` | [hass-deltadore-tydom-component](https://github.com/CyrilP/hass-deltadore-tydom-component/tree/8896c9b6590175e9bb1855275f1a2921660d0bdb/tools), fichiers `traces*.txt` | À confirmer sur notre box avant toute commande (AD-12) |
 | Sur les 3 relevés qui ont une consigne : pas de 0,5 °C, minimum de 5, 7 ou 10 °C, maximum de 30 ou 32 °C | Mêmes relevés | Bornes du hub (5 à 30) à confirmer |
+| Notre thermostat publie `hvacMode` (`NORMAL`), `setpoint` (21), `temperature` (21,87) et `antifrostOn` (`false`), tous à jour | Lecture par le bridge, VinZ & Caro, 23/12/2026 | Les champs d'AD-13 existent. Restent à lire : droit d'écriture, valeurs admises, bornes (AD-12) |
 | Aucun chauffe-eau dans la liste de la box : volets, « Chauffage », « General Ecl » (lumière) | `tydom autoriser`, 22/12/2026 | Pas de chauffe-eau dans E02 ; `boiler` est le nom Delta Dore du chauffage |
 
 ### API et modèle
@@ -619,7 +620,7 @@ Laissé à `bmad-build` : noms des fichiers et fonctions, découpage des commits
 
 Story 2, à vérifier au lot 1 ou à la recette :
 
-- Notre thermostat expose `hvacMode` modifiable, avec `ANTI_FROST`, et une consigne de 5 à 30 °C.
+- `hvacMode`, présent sur notre thermostat (lu le 23/12/2026), est modifiable et admet `ANTI_FROST` ; la consigne va de 5 à 30 °C.
 - La box accepte `hvacMode` et `setpoint` dans un même message.
 - Elle publie la nouvelle consigne en moins de 5 min.
 
