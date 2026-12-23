@@ -81,6 +81,7 @@ context:
 
 ## Plan Change Log
 
+- 2026-12-23 (après livraison, VinZ & Caro) : délai de 15 min avant de déclarer le Player injoignable (AD-30), pour ne plus remplir les logs.
 - 2026-12-22 (recette) : log de présence enrichi (nombre et noms des téléphones), à la demande de VinZ & Caro. Les noms restent hors de l'API, du journal et de etats.json.
 
 ## Review Triage Log
