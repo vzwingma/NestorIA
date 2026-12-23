@@ -41,6 +41,7 @@ const (
 	voletChambre     = "01a29b0c-9000-7000-8000-000000000002"
 	adrVoletSalon    = "1001/1001"
 	adrVoletChambre  = "1002/1001"
+	thermostat       = "01a29b0c-9000-7000-8000-000000000003"
 	commandesTous    = "/api/v1/groupes/01a29b0c-9000-7000-8000-000000000012/commandes"
 	groupeTousVolets = "/api/v1/groupes/01a29b0c-9000-7000-8000-000000000012"
 )
@@ -52,6 +53,7 @@ func init() {
 	config.EnregistrerProtocole(config.Protocole{Nom: tydom.Protocole, CleAdresse: tydom.CleAdresse, Valider: tydom.ValiderAdresse, Types: tydom.Types()})
 	capacitesAttendues[voletSalon] = "ouvert,position"
 	capacitesAttendues[voletChambre] = "ouvert,position"
+	capacitesAttendues[thermostat] = "consigne,temperature,regime"
 	passerelles = append(passerelles, passerelleTransitoire{
 		protocole: tydom.Protocole,
 		interne:   demarrerTydom,
@@ -292,14 +294,54 @@ func TestTydomHorsInventaire(t *testing.T) {
 	trouve := false
 	for _, x := range appeler(t, "GET", "/api/v1/equipements/hors-inventaire", nil, jetonOK).json(t)["elements"].([]any) {
 		e := x.(map[string]any)
-		trouve = trouve || e["protocole"] == tydom.Protocole && e["uniqueid"] == "2001/2001"
+		trouve = trouve || e["protocole"] == tydom.Protocole && e["uniqueid"] == faux.AdresseInconnue
 	}
 	if !trouve {
-		t.Fatal("thermostat de la box absent du hors inventaire")
+		t.Fatal("équipement non déclaré absent du hors inventaire")
 	}
 	for _, chemin := range []string{"/api/v1/equipements", "/api/v1/alertes", "/api/v1/mesures-techniques", "/api/v1/journal?limite=500"} {
 		if c := string(appeler(t, "GET", chemin, nil, jetonOK).corps); strings.Contains(c, faux.MotDePasse) || strings.Contains(c, faux.Identifiant) {
 			t.Errorf("accès de la box visible dans %s", chemin)
 		}
+	}
+}
+
+// E02-REQ-23, 24, 31 : le thermostat est lu et suivi ; il ne se commande pas
+// encore (AD-12). Parité dzVents : Tydom_heat_getTemp.lua.
+func TestTydomThermostatHeatGetTempLua(t *testing.T) {
+	chemin := "/api/v1/equipements/" + thermostat
+	lire := func(temperature, consigne float64, regime string) {
+		attendre(t, chemin, func(e map[string]any) bool {
+			etat, _ := e["etat"].(map[string]any)
+			return etat["temperature"] == temperature && etat["consigne"] == consigne && etat["regime"] == regime
+		})
+	}
+	lire(19.5, 21, "normal")
+	controlerTydom(t, "/thermostat", map[string]any{"temperature": 18.4, "consigne": 17, "hvacMode": "STOP"})
+	lire(18.4, 17, "arret")
+	controlerTydom(t, "/thermostat", map[string]any{"temperature": 19.5, "consigne": 21, "hvacMode": "NORMAL"})
+	lire(19.5, 21, "normal")
+	// Tydom_heat_setPoint.lua : 202 avec la demande, puis la confirmation.
+	r := commander(t, thermostat, "consigne", 19.5)
+	if r.statut != http.StatusAccepted || !strings.Contains(string(r.corps), `"valeur":19.5`) {
+		t.Fatalf("%d %s", r.statut, r.corps)
+	}
+	attendre(t, chemin, func(e map[string]any) bool {
+		etat, _ := e["etat"].(map[string]any)
+		return etat["consigne"] == 19.5 && e["demande"] == nil
+	})
+	if r := commander(t, thermostat, "consigne", 19.5); r.statut != http.StatusOK {
+		t.Errorf("déjà en place : %d %s", r.statut, r.corps)
+	}
+	for _, c := range []struct {
+		capacite string
+		valeur   any
+	}{{"consigne", 9}, {"consigne", 19.3}, {"regime", "hors_gel"}, {"temperature", 20}} {
+		if r := commander(t, thermostat, c.capacite, c.valeur); r.statut != http.StatusUnprocessableEntity {
+			t.Errorf("%s : %d %s", c.capacite, r.statut, r.corps)
+		}
+	}
+	if r := appeler(t, "GET", chemin, nil, ""); r.statut != http.StatusUnauthorized {
+		t.Errorf("sans jeton : %d", r.statut)
 	}
 }

@@ -159,3 +159,12 @@ equipements:
     type: volet
     protocole: tydom
     adresse: { endpoint: "1612171344/1612171343" }
+
+  # Chauffage par la box Tydom (E02 story 2.2), lu seulement pour l'instant.
+  - id: 01a2a037-548c-75fd-9bab-bbd5fb4fed07
+    alias: chauffage
+    nom: Chauffage
+    pieceId: 01a29939-1dc5-79bf-8293-3be1eb23d8b9 # Salon
+    type: thermostat
+    protocole: tydom
+    adresse: { endpoint: "1612171197/1612171197" }

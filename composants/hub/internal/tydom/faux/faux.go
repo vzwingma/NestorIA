@@ -11,6 +11,7 @@
 //
 //	POST /controle                   {"muette", "refuserCommandes", "refuserConnexions", "couper", "taireCommandes", "dureeMs"}
 //	POST /controle/volets/<ap>/<ep>  {"position", "erreur", "bloquerA"} : télécommande, panne ou blocage
+//	POST /controle/thermostat        {"temperature", "consigne", "hvacMode", "validite", "erreur"}
 //	POST /controle/reinitialiser     volets et réglages d'origine
 //	GET  /controle/journal           {"appels": [{"methode", "chemin", "corps"}]}
 package faux
@@ -72,7 +73,11 @@ func (a Appel) Permis() bool {
 	if a.Methode != http.MethodPut || !rePosition.MatchString(a.Chemin) || json.Unmarshal([]byte(a.Corps), &donnees) != nil {
 		return false
 	}
-	return len(donnees) == 1 && len(donnees[0]) == 2 && donnees[0]["name"] == "position" && donnees[0]["value"] != nil
+	if len(donnees) != 1 || len(donnees[0]) != 2 || donnees[0]["value"] == nil {
+		return false
+	}
+	thermostat := strings.HasPrefix(a.Chemin, "/devices/2001/")
+	return (donnees[0]["name"] == "position" && !thermostat) || (donnees[0]["name"] == "setpoint" && thermostat)
 }
 
 type volet struct {
@@ -102,8 +107,34 @@ type ReglagesVolet struct {
 	BloquerA *int `json:"bloquerA,omitempty"` // les courses s'arrêtent là ; -1 : débloqué
 }
 
+// ReglagesThermostat : ce qui arrive au thermostat hors du hub.
+type ReglagesThermostat struct {
+	Temperature *float64 `json:"temperature,omitempty"`
+	Consigne    *float64 `json:"consigne,omitempty"`
+	HvacMode    *string  `json:"hvacMode,omitempty"`
+	Validite    *string  `json:"validite,omitempty"` // « upToDate », ou périmée
+	Erreur      *int     `json:"erreur,omitempty"`
+	Sourd       *bool    `json:"sourd,omitempty"` // la box accepte, le thermostat n'applique pas
+}
+
+type thermostat struct {
+	temperature, consigne float64
+	hvacMode, validite    string
+	erreur                int
+	sourd                 bool
+}
+
+// Thermostat simulé, à l'adresse AdresseThermostat ; AdresseInconnue reste
+// hors de toute configuration.
+const (
+	AdresseThermostat = "2001/2001"
+	AdresseInconnue   = "3001/3001"
+)
+
 // Box simulée.
 type Box struct {
+	th thermostat
+
 	Certificat tls.Certificate
 
 	mu                sync.Mutex
@@ -166,8 +197,10 @@ func (b *Box) Reinitialiser() {
 	b.volets = []*volet{
 		{appareil: 1001, endpoint: 1001, nom: "Volet Salon", usage: "shutter", position: 100},
 		{appareil: 1002, endpoint: 1001, nom: "Volet Chambre", usage: "shutter", position: 60},
-		{appareil: 2001, endpoint: 2001, nom: "Thermostat Salon", usage: "hvac", position: -1},
+		{appareil: 2001, endpoint: 2001, nom: "Thermostat Salon", usage: "boiler", position: -1},
+		{appareil: 3001, endpoint: 3001, nom: "Lumière garage", usage: "light", position: -1},
 	}
+	b.th = thermostat{temperature: 19.5, consigne: 21, hvacMode: "NORMAL", validite: "upToDate"}
 }
 
 // DefinirMotDePasse change le mot de passe accepté.
@@ -287,17 +320,70 @@ func (b *Box) deplacer(v *volet, cible int) {
 	}()
 }
 
-func (v *volet) json() string {
-	if v.position < 0 {
-		return fmt.Sprintf(`{"id":%d,"endpoints":[{"id":%d,"error":0,"data":[{"name":"temperature","validity":"upToDate","value":19.5}]}]}`, v.appareil, v.endpoint)
+// json d'un équipement ; appelé sous b.mu.
+func (b *Box) json(v *volet) string {
+	var erreur int
+	var donnees string
+	switch {
+	case v.position >= 0:
+		erreur = v.erreur
+		donnees = fmt.Sprintf(`{"name":"position","validity":"upToDate","value":%d},{"name":"onFavPos","validity":"upToDate","value":false}`, v.position)
+	case v.usage == "boiler":
+		t := b.th
+		erreur = t.erreur
+		donnees = fmt.Sprintf(`{"name":"setpoint","validity":%[1]q,"value":%[2]g},{"name":"temperature","validity":%[1]q,"value":%[3]g},{"name":"hvacMode","validity":%[1]q,"value":%[4]q},{"name":"antifrostOn","validity":%[1]q,"value":false}`,
+			t.validite, t.consigne, t.temperature, t.hvacMode)
 	}
-	return fmt.Sprintf(`{"id":%d,"endpoints":[{"id":%d,"error":%d,"data":[{"name":"position","validity":"upToDate","value":%d},{"name":"onFavPos","validity":"upToDate","value":false}]}]}`,
-		v.appareil, v.endpoint, v.erreur, v.position)
+	return fmt.Sprintf(`{"id":%d,"endpoints":[{"id":%d,"error":%d,"data":[%s]}]}`, v.appareil, v.endpoint, erreur, donnees)
+}
+
+// appliquerConsigne : le thermostat reçoit la consigne après un délai radio.
+func (b *Box) appliquerConsigne(consigne float64) {
+	b.mu.Lock()
+	sourd, duree := b.th.sourd, b.duree
+	b.mu.Unlock()
+	if sourd {
+		return
+	}
+	go func() {
+		time.Sleep(duree)
+		b.ReglerThermostat(ReglagesThermostat{Consigne: &consigne})
+	}()
+}
+
+// ReglerThermostat agit sur le thermostat, puis publie son état.
+func (b *Box) ReglerThermostat(r ReglagesThermostat) {
+	b.mu.Lock()
+	for _, x := range []struct{ vers, v *float64 }{{&b.th.temperature, r.Temperature}, {&b.th.consigne, r.Consigne}} {
+		if x.v != nil {
+			*x.vers = *x.v
+		}
+	}
+	if r.HvacMode != nil {
+		b.th.hvacMode = *r.HvacMode
+	}
+	if r.Validite != nil {
+		b.th.validite = *r.Validite
+	}
+	if r.Erreur != nil {
+		b.th.erreur = *r.Erreur
+	}
+	if r.Sourd != nil {
+		b.th.sourd = *r.Sourd
+	}
+	var v *volet
+	for _, x := range b.volets {
+		if x.usage == "boiler" {
+			v = x
+		}
+	}
+	b.mu.Unlock()
+	b.publier(v)
 }
 
 func (b *Box) publier(v *volet) {
 	b.mu.Lock()
-	corps := "[" + v.json() + "]"
+	corps := "[" + b.json(v) + "]"
 	b.mu.Unlock()
 	b.Diffuser("PUT /devices/data HTTP/1.1\r\nServer: Tydom-FFFFFF\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n" + morceaux(corps))
 }
@@ -393,7 +479,7 @@ func (b *Box) traiter(c *websocket.Conn, a Appel, numero string) {
 	var suite func()
 	switch {
 	case a.Methode == http.MethodGet && a.Chemin == "/devices/data":
-		corps = b.liste(func(v *volet) string { return v.json() })
+		corps = b.liste(b.json)
 	case a.Methode == http.MethodGet && a.Chemin == "/configs/file":
 		corps = `{"version":"1.0.2","endpoints":` + b.liste(func(v *volet) string {
 			return fmt.Sprintf(`{"id_endpoint":%d,"id_device":%d,"name":%q,"first_usage":%q,"last_usage":%q}`, v.endpoint, v.appareil, v.nom, v.usage, v.usage)
@@ -403,14 +489,25 @@ func (b *Box) traiter(c *websocket.Conn, a Appel, numero string) {
 			return
 		}
 		m := rePosition.FindStringSubmatch(a.Chemin)
-		var d []struct{ Value int }
+		var d []struct {
+			Name  string
+			Value float64
+		}
+		if thermostat := m[1]+"/"+m[2] == AdresseThermostat; thermostat {
+			if refuser || json.Unmarshal([]byte(a.Corps), &d) != nil || len(d) != 1 || d[0].Name != "setpoint" {
+				statut = 503
+			} else {
+				suite = func() { b.appliquerConsigne(d[0].Value) }
+			}
+			break
+		}
 		b.mu.Lock()
 		v := b.trouver(m[1] + "/" + m[2])
 		b.mu.Unlock()
 		if refuser || v == nil || json.Unmarshal([]byte(a.Corps), &d) != nil || len(d) != 1 {
 			statut = 503
 		} else {
-			suite = func() { b.deplacer(v, d[0].Value) }
+			suite = func() { b.deplacer(v, int(d[0].Value)) }
 		}
 	}
 	reponse := "HTTP/1.1 " + strconv.Itoa(statut) + " " + http.StatusText(statut) + "\r\nServer: Tydom-FFFFFF\r\nUri-Origin: " + a.Chemin + "\r\nTransac-Id: " + numero + "\r\n"
@@ -455,6 +552,12 @@ func (b *Box) Controle() http.Handler {
 		var reglages ReglagesVolet
 		if lire(w, r, &reglages) && !b.ReglerVolet(r.PathValue("appareil")+"/"+r.PathValue("endpoint"), reglages) {
 			http.Error(w, "volet inconnu", http.StatusNotFound)
+		}
+	})
+	mux.HandleFunc("POST /controle/thermostat", func(w http.ResponseWriter, r *http.Request) {
+		var reglages ReglagesThermostat
+		if lire(w, r, &reglages) {
+			b.ReglerThermostat(reglages)
 		}
 	})
 	mux.HandleFunc("POST /controle/reinitialiser", func(http.ResponseWriter, *http.Request) { b.Reinitialiser() })

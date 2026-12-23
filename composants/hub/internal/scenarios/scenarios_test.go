@@ -38,7 +38,7 @@ var paris, _ = time.LoadLocation("Europe/Paris")
 
 var charger = sync.OnceValues(func() (*config.Config, error) {
 	config.EnregistrerProtocole(config.Protocole{Nom: "deconz", CleAdresse: "uniqueid"})
-	config.EnregistrerProtocole(config.Protocole{Nom: "tydom", CleAdresse: "endpoint", Types: []modele.Type{modele.Volet}})
+	config.EnregistrerProtocole(config.Protocole{Nom: "tydom", CleAdresse: "endpoint", Types: []modele.Type{modele.Volet, modele.Thermostat}})
 	return config.Charger("../../../../config")
 })
 

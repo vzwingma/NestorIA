@@ -18,7 +18,7 @@ import (
 func TestMain(m *testing.M) {
 	EnregistrerProtocole(Protocole{Nom: z2m.Protocole, CleAdresse: z2m.CleAdresse, Valider: z2m.ValiderAdresse})
 	EnregistrerProtocole(Protocole{Nom: "deconz", CleAdresse: "uniqueid"})
-	EnregistrerProtocole(Protocole{Nom: "tydom", CleAdresse: "endpoint", Types: []modele.Type{modele.Volet}})
+	EnregistrerProtocole(Protocole{Nom: "tydom", CleAdresse: "endpoint", Types: []modele.Type{modele.Volet, modele.Thermostat}})
 	os.Exit(m.Run())
 }
 
@@ -81,8 +81,8 @@ func TestConfigurationsDuDepot(t *testing.T) {
 		groupes             int
 		protocoles          map[string]int
 	}{
-		{"../../../../config", 6, 21, 6, map[string]int{"deconz": 17, "tydom": 4}},
-		{"../../../../tests/config", 2, 12, 4, map[string]int{"zigbee2mqtt": 6, "deconz": 4, "tydom": 2}},
+		{"../../../../config", 6, 22, 6, map[string]int{"deconz": 17, "tydom": 5}},
+		{"../../../../tests/config", 2, 13, 4, map[string]int{"zigbee2mqtt": 6, "deconz": 4, "tydom": 3}},
 	} {
 		cfg, err := Charger(c.dossier)
 		if err != nil {
@@ -180,7 +180,7 @@ func TestConfigurationInvalide(t *testing.T) {
 	}{
 		{"pièce inconnue", piecesOK, eq(strings.Replace(base, idSalon, idAutre, 1)), FichierEquipements, "ne renvoie à aucune pièce", 2},
 		{"champ inconnu", piecesOK, eq(base + "\ncouleur: rouge"), FichierEquipements, "couleur", 0},
-		{"type inconnu", piecesOK, eq(strings.Replace(base, "type: lumiere", "type: thermostat", 1)), FichierEquipements, "type d'équipement inconnu", 2},
+		{"type inconnu", piecesOK, eq(strings.Replace(base, "type: lumiere", "type: inconnu", 1)), FichierEquipements, "type d'équipement inconnu", 2},
 		{"protocole inconnu", piecesOK, eq(strings.Replace(base, "zigbee2mqtt", "zwave", 1)), FichierEquipements, "protocole", 2},
 		{"adresse joker", piecesOK, eq(strings.Replace(base, "nom: lampe", "nom: lampe/#", 1)), FichierEquipements, "adresse.nom", 2},
 		{"adresse absente", piecesOK, eq(strings.Replace(base, "\nadresse: { nom: lampe }", "", 1)), FichierEquipements, "adresse.nom", 2},

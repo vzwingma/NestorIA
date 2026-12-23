@@ -1,0 +1,25 @@
+meta {
+  name: Lire le thermostat
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/v1/equipements/{{thermostat}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.type: eq thermostat
+  res.body.protocole: eq tydom
+  res.body.disponibilite: eq disponible
+  res.body.etat.temperature: isNumber
+  res.body.etat.consigne: isNumber
+  res.body.etat.regime: eq normal
+}

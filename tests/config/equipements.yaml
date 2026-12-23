@@ -92,3 +92,10 @@ equipements:
     type: volet
     protocole: tydom
     adresse: { endpoint: "1002/1001" }
+  - id: 01a29b0c-9000-7000-8000-000000000003
+    alias: chauffage
+    nom: Chauffage
+    pieceId: 01a28e1d-9f65-79de-990e-9a89139f2dbb
+    type: thermostat
+    protocole: tydom
+    adresse: { endpoint: "2001/2001" }

@@ -32,6 +32,7 @@ const (
 	chambre    = "01a29b0c-8a9e-7325-b547-1c3a9e966b65"
 	adrSalon   = "1001/1001"
 	adrChambre = "1002/1001"
+	chauffage  = "01a29b0c-8ab0-7000-8000-00000000c0f0"
 )
 
 var (
@@ -40,6 +41,7 @@ var (
 	declares = []modele.Equipement{
 		{ID: salon, Nom: "Volet Salon", Type: modele.Volet, Protocole: Protocole, Adresse: adrSalon},
 		{ID: chambre, Nom: "Volet Chambre", Type: modele.Volet, Protocole: Protocole, Adresse: adrChambre},
+		{ID: chauffage, Nom: "Chauffage", Type: modele.Thermostat, Protocole: Protocole, Adresse: faux.AdresseThermostat},
 	}
 )
 
@@ -469,10 +471,10 @@ func TestAccesEnregistreEnsuite(t *testing.T) {
 func TestHorsInventaire(t *testing.T) {
 	b := monter(t, nil).pret(t)
 	l := b.HorsInventaire()
-	if len(l) != 1 || l[0].UniqueID != "2001/2001" || l[0].NomPasserelle != "Thermostat Salon" || l[0].Protocole != Protocole {
+	if len(l) != 1 || l[0].UniqueID != faux.AdresseInconnue || l[0].NomPasserelle != "Lumière garage" || l[0].Protocole != Protocole {
 		t.Fatalf("hors inventaire : %+v", l)
 	}
-	if _, err := b.Commander(context.Background(), "2001/2001", modele.Position, 1); err == nil {
+	if _, err := b.Commander(context.Background(), faux.AdresseInconnue, modele.Position, 1); err == nil {
 		t.Fatal("commande acceptée hors inventaire")
 	}
 }
@@ -576,7 +578,7 @@ func TestVerifier(t *testing.T) {
 	b := monter(t, nil)
 	acces := Acces{Identifiant: faux.Identifiant, MotDePasse: faux.MotDePasse, Empreinte: b.box.Empreinte()}
 	l, err := Verifier(context.Background(), relais, b.hote, acces)
-	if err != nil || len(l) != 3 || l[2].Adresse != adrSalon || l[2].Nom != "Volet Salon" {
+	if err != nil || len(l) != 4 || l[3].Adresse != adrSalon || l[3].Nom != "Volet Salon" {
 		t.Fatalf("%+v, %v", l, err)
 	}
 	acces.MotDePasse = "faux-mot"
