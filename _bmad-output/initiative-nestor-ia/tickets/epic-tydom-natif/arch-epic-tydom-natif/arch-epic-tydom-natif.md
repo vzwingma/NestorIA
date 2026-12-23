@@ -535,7 +535,8 @@ Tests automatiques : fausse box avec un thermostat (consigne, régime, valeur p�
 - **Prevents:** un hors gel construit sur des champs que notre thermostat n'a pas.
 - **Rule:** Le lot 1 ne fait que lire. Il ajoute `nestor-ia-hub tydom decrire <appareil>/<endpoint>`, qui affiche les champs d'un équipement : droits, bornes, valeurs admises et valeur actuelle.
 - **Rule:** Cette commande appelle `GET /devices/meta` et `GET /devices/data`. Le hub en marche n'appelle jamais `/devices/meta`.
-- **Rule:** IF `setpoint` ou `hvacMode` manque, n'est pas modifiable ou a d'autres bornes, THEN le lot 2 attend un REPLAN validé par VinZ & Caro.
+- **Rule:** IF `setpoint` manque, n'est pas modifiable ou a d'autres bornes, THEN le lot 2 attend un REPLAN validé par VinZ & Caro.
+- **Rule:** IF `hvacMode` n'offre pas `ANTI_FROST` modifiable, THEN le repli d'AD-13 s'applique.
 - **Why:** d'autres thermostats Delta Dore nomment ce champ `localMode`, ou refusent une consigne sous 7 ou 10 °C.
 
 ### AD-13 — Le hors gel est un régime, pas une consigne
@@ -545,7 +546,8 @@ Tests automatiques : fausse box avec un thermostat (consigne, régime, valeur p�
 - **Rule:** Le hub ne commande jamais `arret` : il ne protège pas du gel.
 - **Rule:** Quitter le hors gel renvoie la dernière consigne connue. Une nouvelle consigne le fait aussi quitter.
 - **Rule:** `antifrostOn` n'est ni écrit ni lu.
-- **Écarté:** la consigne spéciale de Domoticz (0 = hors gel), qui oblige chaque client à connaître l'exception ; un simple oui/non, qui cacherait l'arrêt.
+- **Repli (demandé par VinZ & Caro le 23/12/2026):** si le thermostat ne permet pas le hors gel, une consigne de 0 vaut hors gel. Le hub envoie alors la plus basse consigne acceptée par le thermostat, qui refuserait sans doute 0. La capacité `regime` disparaît.
+- **Écarté en premier choix:** la consigne spéciale de Domoticz (0 = hors gel), qui oblige chaque client à connaître l'exception ; un simple oui/non, qui cacherait l'arrêt.
 
 ### AD-14 — Demande visible jusqu'à la confirmation
 - **Binds:** E02-REQ-22, 28, 29, E02 AD-5
