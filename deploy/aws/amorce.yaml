@@ -236,10 +236,21 @@ Resources:
                   - !Sub arn:aws:apigateway:${AWS::Region}::/apis
                   - !Sub arn:aws:apigateway:${AWS::Region}::/apis/*
                   - !Sub arn:aws:apigateway:${AWS::Region}::/tags/*
+              # Le compte AWS porte d'autres projets : un annuaire ne se crée
+              # qu'avec l'étiquette de NestorIA, et seuls ceux qui la portent
+              # sont modifiables (E05 AD-17).
               - Sid: CreerLesComptes
                 Effect: Allow
-                Action: ["cognito-idp:CreateUserPool", "cognito-idp:DescribeUserPoolDomain"]
-                Resource: "*" # NOSONAR : actions sans ressource, bornées à la région
+                Action: "cognito-idp:CreateUserPool"
+                Resource: "*" # NOSONAR : annuaire pas encore créé, étiquette exigée
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: !Ref AWS::Region
+                    aws:RequestTag/projet: nestor-ia
+              - Sid: LireLesDomaines
+                Effect: Allow
+                Action: "cognito-idp:DescribeUserPoolDomain"
+                Resource: "*" # NOSONAR : action sans ressource, lecture seule
                 Condition:
                   StringEquals:
                     aws:RequestedRegion: !Ref AWS::Region
@@ -269,7 +280,14 @@ Resources:
                   - cognito-idp:TagResource
                   - cognito-idp:UntagResource
                   - cognito-idp:ListTagsForResource
+                  - cognito-idp:CreateIdentityProvider
+                  - cognito-idp:DescribeIdentityProvider
+                  - cognito-idp:UpdateIdentityProvider
+                  - cognito-idp:DeleteIdentityProvider
                 Resource: !Sub arn:aws:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/projet: nestor-ia
               - Sid: Budget
                 Effect: Allow
                 Action: ["budgets:ModifyBudget", "budgets:ViewBudget", "budgets:TagResource", "budgets:ListTagsForResource"]
