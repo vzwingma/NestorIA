@@ -221,6 +221,7 @@ type vueEquipement struct {
 	Etat          modele.Etat          `json:"etat"`
 	MisAJour      *time.Time           `json:"misAJour,omitempty"`
 	Mouvement     *modele.Mouvement    `json:"mouvement,omitempty"` // volet en route (E02 AD-5)
+	Demande       *modele.Demande      `json:"demande,omitempty"`   // consigne non confirmée (E02 AD-14)
 }
 
 func (s *Serveur) vue(e modele.Equipement) vueEquipement {
@@ -228,7 +229,7 @@ func (s *Serveur) vue(e modele.Equipement) vueEquipement {
 	if inst.Etat == nil {
 		inst.Etat = modele.Etat{}
 	}
-	v := vueEquipement{e.ID, e.Alias, e.Nom, e.PieceID, e.Type, e.Protocole, e.Capacites, inst.Disponibilite, inst.Etat, nil, inst.Mouvement}
+	v := vueEquipement{e.ID, e.Alias, e.Nom, e.PieceID, e.Type, e.Protocole, e.Capacites, inst.Disponibilite, inst.Etat, nil, inst.Mouvement, inst.Demande}
 	if !inst.MisAJour.IsZero() {
 		t := inst.MisAJour.UTC()
 		v.MisAJour = &t

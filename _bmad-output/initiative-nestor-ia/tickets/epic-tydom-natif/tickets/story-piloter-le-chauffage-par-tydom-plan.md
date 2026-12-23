@@ -80,12 +80,15 @@ Non prouvé avant la recette : valeurs réelles du thermostat, écriture de la c
 
 ## Vérification de conception
 
+Lot 2 : voir le dernier point de cette section ; aucun module ni arête nouveaux.
+
 - Graphify (`graphify update .`) relancé ; `internal/tydom` garde les mêmes importateurs.
 - Archify, comparé à `45827f0` : 0 erreur ; 12 arêtes non déclarées et 6 modules non cartographiés avant et après.
 - Modèle de données : `erd-modele` et `docs/hub/` complétés comme validé avec la conception (`thermostat`, `regime`). Aucun écart de conception.
 
 ## Plan Change Log
 
+- 23/12/2026, REPLAN validé par VinZ & Caro (remplace le bloc figé sur ces points) : hors gel à 10 °C, consigne de 10 à 30 °C ; lot 2 (commande, `demande`, AD-14) construit sur la même PR.
 - 23/12/2026, demande de VinZ & Caro (dans le bloc figé, avec leur accord) : `tydom decrire` retirée ; aucun code de diagnostic. L'essai de 5 °C se fait par l'existant.
 
 ## Review Triage Log
@@ -93,6 +96,8 @@ Non prouvé avant la recette : valeurs réelles du thermostat, écriture de la c
 Revue rapide faite dans la session, sans relecteur à contexte vierge (aucun sous-agent demandé).
 
 ## Verification
+
+Lot 2 (23/12/2026) : `go vet` et `go test ./...` réussis, paquet `tydom` rejoué 15 fois ; configuration valide ; relecture par son auteur, sans relecteur indépendant. Playwright et Bruno : en CI.
 
 **Commands** (depuis `composants/hub/`) :
 - `go vet ./... && go test ./...` -- expected: succès

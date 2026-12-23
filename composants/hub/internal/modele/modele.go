@@ -19,7 +19,7 @@ const (
 	Niveau      Capacite = "niveau"      // entier 0-100 %, mémorisé
 	Ouvert      Capacite = "ouvert"      // booléen : ouvert / fermé
 	Position    Capacite = "position"    // entier 0-100 %, mémorisée, 100 = ouvert en grand
-	Consigne    Capacite = "consigne"    // décimal 5-30 °C
+	Consigne    Capacite = "consigne"    // décimal 10-30 °C
 	Temperature Capacite = "temperature" // décimal °C (lecture seule)
 	Humidite    Capacite = "humidite"    // décimal % (lecture seule)
 	// Regime : mode d'un thermostat, choisi hors du hub (lecture seule, E02 AD-13).
@@ -59,7 +59,7 @@ const (
 	// Bouton : sans capacité ni commande, seulement supervisé (AD-43).
 	Bouton Type = "bouton"
 	Volet  Type = "volet" // E02 AD-9
-	// Thermostat : lu et supervisé ; la consigne se commandera au lot 2 (E02 AD-12).
+	// Thermostat : seule la consigne se commande (E02 AD-13).
 	Thermostat Type = "thermostat"
 )
 
@@ -77,7 +77,7 @@ var types = map[Type]definition{
 	CapteurOuverture: {[]Capacite{Ouvert}, nil},
 	Bouton:           {nil, nil},
 	Volet:            {[]Capacite{Ouvert, Position}, []Capacite{Ouvert, Position}},
-	Thermostat:       {[]Capacite{Consigne, Temperature, Regime}, nil},
+	Thermostat:       {[]Capacite{Consigne, Temperature, Regime}, []Capacite{Consigne}},
 }
 
 // TypesConnus liste les types dans un ordre stable (messages d'erreur, documentation).
@@ -158,9 +158,19 @@ type Instantane struct {
 	MisAJour      time.Time // dernier message reçu de l'équipement ; zéro si aucun
 	// Mouvement en cours d'un volet, jamais conservé ; nil à l'arrêt (E02 AD-5).
 	Mouvement *Mouvement
+	// Demande en attente sur un thermostat, jamais conservée (E02 AD-14).
+	Demande *Demande
 	// PositionMemorisee d'un volet, rendue par « ouvrir » ; nil sans mémoire
 	// (E02 AD-7).
 	PositionMemorisee *int
+}
+
+// Demande : valeur acceptée par la passerelle, pas encore confirmée par
+// l'équipement (E02 AD-14).
+type Demande struct {
+	Capacite Capacite  `json:"capacite"`
+	Valeur   float64   `json:"valeur"`
+	Depuis   time.Time `json:"depuis"`
 }
 
 // Mouvement d'un volet : la position visée et l'heure à laquelle la passerelle

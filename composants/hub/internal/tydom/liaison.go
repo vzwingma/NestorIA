@@ -125,11 +125,12 @@ const (
 	cheminRafraichir = "/refresh/all"
 )
 
-// commander envoie la position d'un volet, seule écriture permise.
-func (l *liaison) commander(ctx context.Context, endpoint string, position int, repondu func(statut int)) error {
+// commander envoie la position d'un volet ou la consigne du thermostat, seules
+// écritures permises.
+func (l *liaison) commander(ctx context.Context, endpoint, nom string, valeur float64, repondu func(statut int)) error {
 	appareil, ep, _ := strings.Cut(endpoint, "/")
 	return l.envoyer(ctx, http.MethodPut, "/devices/"+appareil+"/endpoints/"+ep+"/data",
-		`[{"name":"position","value":`+strconv.Itoa(position)+`}]`, func(statut int, _ []byte) { repondu(statut) })
+		`[{"name":"`+nom+`","value":`+strconv.FormatFloat(valeur, 'f', -1, 64)+`}]`, func(statut int, _ []byte) { repondu(statut) })
 }
 
 // demander envoie une requête sans corps et attend sa réponse, au plus delai.
@@ -288,7 +289,7 @@ func (e *etatEndpoint) lire(nom string, valeur any) {
 			e.position = &p
 		}
 	case "setpoint":
-		e.consigne = nombre(valeur, 5, 30)
+		e.consigne = nombre(valeur, 10, 30)
 	case "temperature":
 		e.temperature = nombre(valeur, -20, 60)
 	case "hvacMode":

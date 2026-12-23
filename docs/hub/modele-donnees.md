@@ -2,7 +2,7 @@
 
 Validé par VinZ & Caro le 19/12/2026 (document de revue « NestorIA : API locale, modèle de données et déploiement »). Le hub connaît des **pièces**, des **équipements** et des **groupes**, déclarés dans des fichiers YAML versionnés dans [`config/`](../../config). Ces fichiers sont la **seule source de vérité** : l'application les affiche en lecture seule dans un écran technique (`GET /api/v1/configuration`) et ne peut pas les modifier.
 
-Deux configurations vivent dans le dépôt et dans l'image du hub (AD-7) : [`config/`](../../config), la maison réelle (6 pièces, 17 équipements Zigbee pilotés par deCONZ, 4 volets pilotés et 1 thermostat lu par la box Tydom, 6 groupes, repris de `ZIGBEE_DEVICES` et `TYDOM_DEVICES` de `global_data.lua`), utilisée sur le Pi ; [`tests/config/`](../../tests/config), la maison simulée (équipements `sim_`, équipements fictifs du faux deCONZ et de la fausse box Tydom), utilisée par les tests et la pile e2e. `NESTOR_IA_CONFIG` choisit le dossier.
+Deux configurations vivent dans le dépôt et dans l'image du hub (AD-7) : [`config/`](../../config), la maison réelle (6 pièces, 17 équipements Zigbee pilotés par deCONZ, 4 volets et 1 thermostat pilotés par la box Tydom, 6 groupes, repris de `ZIGBEE_DEVICES` et `TYDOM_DEVICES` de `global_data.lua`), utilisée sur le Pi ; [`tests/config/`](../../tests/config), la maison simulée (équipements `sim_`, équipements fictifs du faux deCONZ et de la fausse box Tydom), utilisée par les tests et la pile e2e. `NESTOR_IA_CONFIG` choisit le dossier.
 
 ## Identifiants
 
@@ -58,7 +58,7 @@ equipements:
 | `capteur_ouverture` | `ouvert` (lecture seule) | E01 |
 | `bouton` | aucune : seulement supervisé (pile, lien, silence de 7 jours) | E01 |
 | `volet` | `ouvert`, `position` | E02 |
-| `thermostat` | `consigne`, `temperature`, `regime` ; en lecture seule au lot 1 de la story 2.2 | E02 |
+| `thermostat` | `consigne`, `temperature`, `regime` ; seule la `consigne` se commande | E02 |
 
 | Capacité | Valeur | Bornes et unité | Commandable | Zigbee2MQTT | deCONZ | Tydom |
 |---|---|---|---|---|---|---|
@@ -66,7 +66,7 @@ equipements:
 | `niveau` | entier | 1 à 100 %, mémorisé (commande : 0 à 100) | oui | `brightness` 0 à 254 | `/lights` `state.bri` 1 à 254 : % = arrondi(bri × 100 / 254), au moins 1 | — |
 | `ouvert` | booléen | `true` ouvert, `false` fermé | volet oui, capteur non | `contact` inversé (capteur) | ZHAOpenClose `state.open` | `position` > 0 |
 | `position` | entier | 0 à 100 %, mémorisée, 100 = ouvert en grand | oui | `position` | — | `position` |
-| `consigne` | décimal | 5 à 30 °C, pas de 0,5 | lot 2 de la story 2.2 | `current_heating_setpoint` | — | `setpoint` |
+| `consigne` | décimal | 10 à 30 °C, pas de 0,5 | oui | `current_heating_setpoint` | — | `setpoint` |
 | `temperature` | décimal | °C | non | `temperature` | ZHATemperature `state.temperature` ÷ 100 | `temperature` |
 | `humidite` | décimal | 0 à 100 % | non | `humidity` | ZHAHumidity `state.humidity` ÷ 100 | — |
 | `regime` | énumération | `normal`, `hors_gel`, `arret` | non | — | — | `hvacMode` : `NORMAL`, `ANTI_FROST`, `STOP` |

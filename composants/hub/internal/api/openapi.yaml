@@ -792,6 +792,16 @@ components:
           format: date-time
           description: Heure du dernier message reçu de l'équipement ; absente si aucun
         mouvement: { $ref: "#/components/schemas/Mouvement" }
+        demande: { $ref: "#/components/schemas/Demande" }
+    Demande:
+      type: object
+      description: Consigne acceptée par la box, pas encore confirmée par le thermostat ; effacée à la confirmation ou au bout de 5 min
+      required: [capacite, valeur, depuis]
+      additionalProperties: false
+      properties:
+        capacite: { $ref: "#/components/schemas/Capacite" }
+        valeur: { type: number, minimum: 10, maximum: 30 }
+        depuis: { type: string, format: date-time }
     Mouvement:
       type: object
       description: Volet en route vers sa cible ; absent au repos, effacé à l'arrivée ou au bout de 90 s
@@ -807,7 +817,7 @@ components:
       properties:
         capacite: { $ref: "#/components/schemas/Capacite" }
         valeur:
-          description: booléen (marche, ouvert), entier 0-100 (niveau, position), nombre 5-30 par pas de 0,5 (consigne)
+          description: booléen (marche, ouvert), entier 0-100 (niveau, position), nombre 10-30 par pas de 0,5 (consigne)
           oneOf:
             - type: boolean
             - type: number

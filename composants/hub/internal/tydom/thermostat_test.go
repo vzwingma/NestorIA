@@ -2,6 +2,8 @@ package tydom
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -36,7 +38,7 @@ func TestLectureTydomHeatGetTempLua(t *testing.T) {
 func TestThermostatValeursNonSures(t *testing.T) {
 	b := monter(t, nil).pret(t)
 	b.thermostat(t, 19.5, 21, "normal")
-	b.box.ReglerThermostat(faux.ReglagesThermostat{Temperature: ptr(-99.9), Consigne: ptr(4.0), HvacMode: ptr("AUTO")})
+	b.box.ReglerThermostat(faux.ReglagesThermostat{Temperature: ptr(-99.9), Consigne: ptr(9.0), HvacMode: ptr("AUTO")})
 	b.box.ReglerThermostat(faux.ReglagesThermostat{Temperature: ptr(12.0), Consigne: ptr(12.0), Validite: ptr("expired")})
 	b.box.ReglerThermostat(faux.ReglagesThermostat{Temperature: ptr(20.0), Consigne: ptr(31.0), HvacMode: ptr("NORMAL"), Validite: ptr("upToDate")})
 	b.thermostat(t, 20, 21, "normal") // repère : tout ce qui précède est lu
@@ -45,16 +47,101 @@ func TestThermostatValeursNonSures(t *testing.T) {
 	}
 }
 
-// AD-12 : le lot 1 ne commande rien au thermostat.
-func TestThermostatSansCommande(t *testing.T) {
-	b := monter(t, nil).pret(t)
-	if _, err := b.Commander(context.Background(), chauffage, modele.Consigne, 19.0); err == nil {
-		t.Fatal("commande acceptée")
-	}
+func (b *banc) consignesEnvoyees() (out []string) {
 	for _, a := range b.box.Journal() {
 		if a.Methode == "PUT" {
-			t.Fatalf("écriture vers la box : %+v", a)
+			out = append(out, a.Corps)
 		}
+	}
+	return out
+}
+
+func (b *banc) confirmee(t *testing.T, consigne float64) {
+	t.Helper()
+	attendre(t, "consigne confirmée", func() bool {
+		i := b.Etat(chauffage)
+		return i.Demande == nil && i.Etat[modele.Consigne] == consigne
+	})
+}
+
+// Tydom_heat_setPoint.lua : la consigne va à la box, puis le thermostat la
+// confirme (E02-REQ-22, 25, 28).
+func TestConsigneTydomHeatSetPointLua(t *testing.T) {
+	b := monter(t, nil).pret(t)
+	b.thermostat(t, 19.5, 21, "normal")
+	b.commander(t, chauffage, modele.Consigne, 21.0) // déjà en place
+	if e := b.consignesEnvoyees(); e != nil {
+		t.Fatalf("rien à envoyer : %v", e)
+	}
+	b.commander(t, chauffage, modele.Consigne, 19.5)
+	if d := b.Etat(chauffage).Demande; d == nil || d.Valeur != 19.5 || b.Etat(chauffage).Etat[modele.Consigne] != 21.0 {
+		t.Fatalf("demande de 19,5 attendue : %+v", b.Etat(chauffage))
+	}
+	b.confirmee(t, 19.5)
+	b.commander(t, chauffage, modele.Consigne, 10.0) // hors gel
+	b.confirmee(t, 10)
+	attendu := `[[{"name":"setpoint","value":19.5}] [{"name":"setpoint","value":10}]]`
+	if e := fmt.Sprint(b.consignesEnvoyees()); e != attendu {
+		t.Fatalf("envoyé : %s", e)
+	}
+}
+
+// AD-14 : sans confirmation, la box est relancée une fois, puis la demande
+// s'efface.
+func TestConsigneNonConfirmee(t *testing.T) {
+	b := monter(t, func(o *Options, _ *Acces) {
+		o.durees.relance, o.durees.demande = 100*time.Millisecond, 400*time.Millisecond
+	}).pret(t)
+	b.thermostat(t, 19.5, 21, "normal")
+	relances := func() (n int) {
+		for _, a := range b.box.Journal() {
+			if a.Chemin == "/refresh/all" {
+				n++
+			}
+		}
+		return n
+	}
+	attendre(t, "première relecture", func() bool { return relances() == 1 })
+	b.box.ReglerThermostat(faux.ReglagesThermostat{Sourd: ptr(true)})
+	b.commander(t, chauffage, modele.Consigne, 18.0)
+	attendre(t, "demande abandonnée", func() bool { return b.Etat(chauffage).Demande == nil })
+	if b.Etat(chauffage).Etat[modele.Consigne] != 21.0 || relances() != 2 {
+		t.Fatalf("relances : %d, %+v", relances(), b.Etat(chauffage))
+	}
+	if !strings.Contains(b.logs.String(), "non confirmée") {
+		t.Error("ligne de log attendue")
+	}
+}
+
+// AD-5, AD-14 : refus, silence et coupure ne laissent aucune demande.
+func TestConsigneEnEchec(t *testing.T) {
+	b := monter(t, nil).pret(t)
+	b.thermostat(t, 19.5, 21, "normal")
+	envoyer := func() error {
+		_, err := b.Commander(context.Background(), chauffage, modele.Consigne, 18.0)
+		return err
+	}
+	b.box.Regler(faux.Reglages{RefuserCommandes: ptr(true)})
+	if err := envoyer(); !errors.Is(err, modele.ErrInjoignable) {
+		t.Fatalf("refus : %v", err)
+	}
+	b.box.Regler(faux.Reglages{RefuserCommandes: ptr(false), TaireCommandes: ptr(true)})
+	if err := envoyer(); !errors.Is(err, modele.ErrSansAccuse) {
+		t.Fatalf("silence : %v", err)
+	}
+	premiere := make(chan error, 1)
+	go func() { premiere <- envoyer() }()
+	attendre(t, "première consigne partie", func() bool { return len(b.consignesEnvoyees()) == 3 })
+	b.box.Regler(faux.Reglages{TaireCommandes: ptr(false)})
+	b.commander(t, chauffage, modele.Consigne, 17.0)
+	if err := <-premiere; !errors.Is(err, modele.ErrRemplacee) {
+		t.Fatalf("remplacée : %v", err)
+	}
+	b.confirmee(t, 17)
+	b.box.Regler(faux.Reglages{RefuserConnexions: ptr(true), Couper: true})
+	attendre(t, "thermostat injoignable", func() bool { return b.Etat(chauffage).Disponibilite == modele.Injoignable })
+	if err := envoyer(); !errors.Is(err, modele.ErrInjoignable) || b.Etat(chauffage).Demande != nil {
+		t.Fatalf("coupure : %v", err)
 	}
 }
 

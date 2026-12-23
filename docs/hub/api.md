@@ -103,7 +103,9 @@ Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `
 
 ### Chauffage
 
-Le thermostat (`type: thermostat`) se lit : `etat.consigne`, `etat.temperature` (°C) et `etat.regime` (`normal`, `hors_gel`, `arret`), qui signale un mode choisi depuis l'application Tydom. Toute commande répond 422 pour l'instant : la consigne se commandera après le relevé de la vraie box.
+Le thermostat (`type: thermostat`) donne `etat.consigne`, `etat.temperature` (°C) et `etat.regime` (`normal`, `hors_gel`, `arret`), qui signale un mode choisi depuis l'application Tydom.
+
+Seule la consigne se commande : `{ "capacite": "consigne", "valeur": 19.5 }`, de 10 à 30 °C par pas de 0,5. Le hors gel est une consigne de 10 °C. Réponse 202 avec `demande` (`capacite`, `valeur`, `depuis`) dès que la box accepte ; `etat.consigne` change à la confirmation du thermostat, et `demande` disparaît (au plus tard après 5 min). 200 si la consigne est déjà en place.
 
 ## Groupes
 

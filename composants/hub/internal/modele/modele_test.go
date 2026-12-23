@@ -15,7 +15,7 @@ func TestNormaliserValeur(t *testing.T) {
 	ko := []struct {
 		c Capacite
 		v any
-	}{{Marche, "on"}, {Niveau, 101.0}, {Niveau, 12.5}, {Niveau, -1.0}, {Consigne, 40.0}, {Temperature, 20.0}, {Humidite, 50.0}, {Ouvert, 1.0}, {Position, 100.5}, {Consigne, 19.3}}
+	}{{Marche, "on"}, {Niveau, 101.0}, {Niveau, 12.5}, {Niveau, -1.0}, {Consigne, 40.0}, {Consigne, 9.5}, {Temperature, 20.0}, {Humidite, 50.0}, {Ouvert, 1.0}, {Position, 100.5}, {Consigne, 19.3}}
 	for _, k := range ko {
 		if _, err := NormaliserValeur(k.c, k.v); err == nil {
 			t.Errorf("%s=%v accepté", k.c, k.v)

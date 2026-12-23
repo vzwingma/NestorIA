@@ -321,10 +321,22 @@ func TestTydomThermostatHeatGetTempLua(t *testing.T) {
 	lire(18.4, 17, "arret")
 	controlerTydom(t, "/thermostat", map[string]any{"temperature": 19.5, "consigne": 21, "hvacMode": "NORMAL"})
 	lire(19.5, 21, "normal")
+	// Tydom_heat_setPoint.lua : 202 avec la demande, puis la confirmation.
+	r := commander(t, thermostat, "consigne", 19.5)
+	if r.statut != http.StatusAccepted || !strings.Contains(string(r.corps), `"valeur":19.5`) {
+		t.Fatalf("%d %s", r.statut, r.corps)
+	}
+	attendre(t, chemin, func(e map[string]any) bool {
+		etat, _ := e["etat"].(map[string]any)
+		return etat["consigne"] == 19.5 && e["demande"] == nil
+	})
+	if r := commander(t, thermostat, "consigne", 19.5); r.statut != http.StatusOK {
+		t.Errorf("déjà en place : %d %s", r.statut, r.corps)
+	}
 	for _, c := range []struct {
 		capacite string
 		valeur   any
-	}{{"consigne", 19}, {"regime", "hors_gel"}, {"temperature", 20}} {
+	}{{"consigne", 9}, {"consigne", 19.3}, {"regime", "hors_gel"}, {"temperature", 20}} {
 		if r := commander(t, thermostat, c.capacite, c.valeur); r.statut != http.StatusUnprocessableEntity {
 			t.Errorf("%s : %d %s", c.capacite, r.statut, r.corps)
 		}

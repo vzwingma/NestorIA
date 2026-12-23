@@ -1,4 +1,4 @@
-// Package tydom pilote les volets et lit le thermostat par la box Tydom de la
+// Package tydom pilote les volets et le thermostat par la box Tydom de la
 // maison (E02) :
 // connexion locale gardée ouverte, position commandée, positions poussées par
 // la box. La box n'est ni configurée ni modifiée (AD-3), et ses messages sont
@@ -73,6 +73,7 @@ type durees struct {
 	accuse, connexion, ping, pingMax       time.Duration
 	rafraichir                             time.Duration // Tydom_refresh_values : 12 min
 	mouvement, repos                       time.Duration // AD-6, AD-7
+	demande, relance                       time.Duration // AD-14
 	attenteMin, attenteMax, reprise, acces time.Duration // AD-8, AD-4
 	entretien                              time.Duration
 }
@@ -80,6 +81,7 @@ type durees struct {
 var dureesDefaut = durees{
 	accuse: DelaiAccuse, connexion: 45 * time.Second, ping: 30 * time.Second, pingMax: 5 * time.Second,
 	rafraichir: 12 * time.Minute, mouvement: 90 * time.Second, repos: 10 * time.Second,
+	demande: 5 * time.Minute, relance: time.Minute,
 	attenteMin: time.Second, attenteMax: 30 * time.Second, reprise: 5 * time.Minute, acces: 5 * time.Second,
 	entretien: time.Second,
 }
@@ -246,6 +248,7 @@ func (a *Adaptateur) deconnecter(cause error) {
 	a.liaison, a.essaye, a.echec = nil, true, cause
 	for _, t := range a.thermostats {
 		t.joignable = false
+		t.abandonner(modele.ErrInjoignable)
 	}
 	for _, v := range a.volets {
 		v.joignable, v.mouvement = false, nil
@@ -266,14 +269,23 @@ func (a *Adaptateur) entretenir(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
-			a.appliquerTemps(time.Now())
+			if l := a.appliquerTemps(time.Now()); l != nil {
+				a.relancer(ctx, l)
+			}
 		}
 	}
 }
 
-func (a *Adaptateur) appliquerTemps(maintenant time.Time) {
+// appliquerTemps rend la liaison quand une demande attend trop : la box est à
+// relancer (AD-14).
+func (a *Adaptateur) appliquerTemps(maintenant time.Time) (relancer *liaison) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	for _, t := range a.thermostats {
+		if a.echoirDemande(t, maintenant) {
+			relancer = a.liaison
+		}
+	}
 	for _, v := range a.volets {
 		if m := v.mouvement; m != nil && maintenant.Sub(m.Depuis) >= a.d.mouvement {
 			v.mouvement = nil
@@ -283,6 +295,7 @@ func (a *Adaptateur) appliquerTemps(maintenant time.Time) {
 			v.memoriser(*v.position)
 		}
 	}
+	return relancer
 }
 
 // memoriser garde une position d'ouverture ; fermé, ou à 1 % près de la
@@ -331,7 +344,12 @@ func (a *Adaptateur) Etat(id string) modele.Instantane {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if t, ok := a.thermostats[id]; ok {
-		return modele.Instantane{Etat: t.etat(), Disponibilite: a.dispo(t.joignable), MisAJour: t.misAJour}
+		i := modele.Instantane{Etat: t.etat(), Disponibilite: a.dispo(t.joignable), MisAJour: t.misAJour}
+		if t.demande != nil {
+			d := *t.demande
+			i.Demande = &d
+		}
+		return i
 	}
 	v, ok := a.volets[id]
 	if !ok {
@@ -387,6 +405,9 @@ func (v *volet) cible(c modele.Capacite, valeur any) (int, error) {
 // Commander envoie la position et rend la main dès que la box l'accepte (AD-5) :
 // le mouvement se lit ensuite dans Etat. La valeur doit être normalisée.
 func (a *Adaptateur) Commander(ctx context.Context, id string, c modele.Capacite, valeur any) (modele.Etat, error) {
+	if t, ok := a.thermostats[id]; ok {
+		return a.commanderThermostat(ctx, t, c, valeur)
+	}
 	v, ok := a.volets[id]
 	if !ok {
 		return nil, fmt.Errorf("équipement %q inconnu", id)
@@ -421,7 +442,7 @@ func (a *Adaptateur) Commander(ctx context.Context, id string, c modele.Capacite
 	a.mu.Unlock()
 
 	reponse := make(chan error, 1)
-	err = l.commander(ctx, v.equipement.Adresse, cible, func(statut int) { reponse <- a.accepter(v, at, cible, statut) })
+	err = l.commander(ctx, v.equipement.Adresse, "position", float64(cible), func(statut int) { reponse <- a.accepter(v, at, cible, statut) })
 	v.envoi.Unlock()
 	defer func() {
 		a.mu.Lock()
