@@ -110,6 +110,14 @@ components:
 
 Une maison le soir : fond sombre, et la lumière là où une lampe est allumée. Le bandeau donne le moment de la journée ; le reste ne change pas.
 
+NestorIA est un majordome, gardien du nid. **Icône de l'application** (VinZ & Caro, 23/12/2026) : son visage et son nœud papillon, sur fond bleu nuit. Au build :
+
+- icône adaptative Android : une image carrée avec de la marge, que le téléphone découpe lui-même (carré arrondi sur les Samsung de la maison, rond ailleurs) ;
+- icône d'installation de la version web, tirée de la même image ;
+- icône des notifications : Android impose une silhouette d'une seule couleur, à dessiner et à valider.
+
+L'image est dans le design system, pas dans ce dépôt public : le personnage ressemble au Nestor de Tintin. VinZ & Caro décident avant le build si elle y entre.
+
 ## Colors
 
 - `{colors.accent-yellow}` ou `{colors.accent-blue}`, selon la personne, veut dire « lumière allumée ». Il sert aussi à l'action principale et à l'onglet actif.
