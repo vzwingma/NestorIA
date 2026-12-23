@@ -296,6 +296,16 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 - **Rule:** L'application l'affiche sous la forme « Hub 0.1.0 du 23/12/2026 ». Une version d'une autre forme, comme `dev`, s'affiche telle quelle.
 - **Rule:** « En ligne » ou « Hors ligne » vient des lectures de l'application (AD-3), jamais d'un champ du hub. La durée affichée est celle de la dernière lecture réussie.
 
+### AD-14 — L'icône suit le profil (demandé par VinZ & Caro le 23/12/2026, moyen proposé)
+- **Binds:** E06-REQ-45
+- **Prevents:** deux applications à construire et à installer, une par couleur.
+- **Rule:** Un seul APK embarque les deux icônes adaptatives, gilet jaune et gilet bleu. Le jaune est l'icône de départ : à l'installation, le téléphone ne connaît pas encore le profil.
+- **Rule:** L'application change d'icône seulement quand la couleur reçue par AD-10 diffère de l'icône active, jamais à chaque ouverture. Un échec est sans effet sur le reste et ne s'affiche pas.
+- **Rule:** Le portrait de la première connexion est jaune. Celui des réglages suit le profil.
+- **Rule:** La version web garde l'icône jaune : une icône installée par le navigateur ne se change pas à coup sûr. Son portrait, lui, suit le profil.
+- **Limite:** Android passe par un alias d'activité. Selon le lanceur, l'icône met quelques secondes à changer, et un raccourci déjà posé sur l'écran d'accueil peut être à replacer. À essayer sur les deux Samsung au début du build ; si le résultat est mauvais, une seule icône et le portrait par profil.
+- **Module envisagé:** `expo-alternate-app-icons` 11.0.0 (Expo 53 ou plus, icônes adaptatives Android). Il ne parle pas de l'icône monochrome.
+
 ## Déploiement
 
 | Emplacement | Contenu |
@@ -336,6 +346,7 @@ Coût : 0 €. L'offre gratuite d'Expo affiche 15 constructions Android. Retour 
 | `expo-secure-store` | 58.0.4 | Jeton chiffré |
 | `expo-camera` | 58.0.15 | Scan du QR code |
 | `react-native-svg` | 15.16.2 | Icônes |
+| `expo-alternate-app-icons` | 11.0.0 | Icône selon le profil (AD-14) |
 | `openapi-typescript` | 7.13.0 | Types de l'API, à la construction |
 
 Versions React Native et modules : celles qu'Expo SDK 58 impose, à vérifier au début du build. Bibliothèque Go du QR code : à choisir au build, une seule, sans dépendance.

@@ -110,13 +110,13 @@ components:
 
 Une maison le soir : fond sombre, et la lumière là où une lampe est allumée. Le bandeau donne le moment de la journée ; le reste ne change pas.
 
-NestorIA est un majordome, gardien du nid. **Icône de l'application** (VinZ & Caro, 23/12/2026) : son visage et son nœud papillon, sur fond bleu nuit. Au build :
+NestorIA est un majordome, gardien du nid. Il a deux versions, sur le même fond gris-bleu estompé (VinZ & Caro, 23/12/2026) : **gilet jaune** pour un profil jaune ou inconnu, **gilet bleu** pour un profil bleu. Le cadrage montre le visage, le nœud papillon, les revers et la pochette blanche. Usages :
 
-- icône adaptative Android : une image carrée avec de la marge, que le téléphone découpe lui-même (carré arrondi sur les Samsung de la maison, rond ailleurs) ;
-- icône d'installation de la version web, tirée de la même image ;
+- icône de l'application, qui suit le profil (E06 AD-14). Image carrée avec de la marge, que le téléphone découpe lui-même : carré arrondi sur les Samsung de la maison, rond ailleurs ;
+- portrait rond dans la première connexion, 96 px, toujours jaune, et dans la synthèse des réglages, 56 px, selon le profil ; en gris quand la maison ne répond pas ;
 - icône des notifications : Android impose une silhouette d'une seule couleur, à dessiner et à valider.
 
-L'image est dans le design system, pas dans ce dépôt public : le personnage ressemble au Nestor de Tintin. VinZ & Caro décident avant le build si elle y entre.
+Les images sont dans le design system, pas dans ce dépôt public : le personnage ressemble au Nestor de Tintin. VinZ & Caro décident avant le build si elles y entrent.
 
 ## Colors
 

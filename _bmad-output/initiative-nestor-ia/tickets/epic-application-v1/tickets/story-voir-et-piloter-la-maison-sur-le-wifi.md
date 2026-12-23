@@ -3,7 +3,7 @@ id: 1
 type: story
 title: "Voir et piloter la maison depuis son téléphone, sur le Wi-Fi"
 parent: epic-application-v1
-covers: [E06-REQ-01, E06-REQ-02, E06-REQ-03, E06-REQ-04, E06-REQ-05, E06-REQ-06, E06-REQ-07, E06-REQ-08, E06-REQ-09, E06-REQ-10, E06-REQ-11, E06-REQ-12, E06-REQ-13, E06-REQ-14, E06-REQ-15, E06-REQ-16, E06-REQ-17, E06-REQ-18, E06-REQ-35, E06-REQ-40, E06-REQ-43, E06-REQ-44]
+covers: [E06-REQ-01, E06-REQ-02, E06-REQ-03, E06-REQ-04, E06-REQ-05, E06-REQ-06, E06-REQ-07, E06-REQ-08, E06-REQ-09, E06-REQ-10, E06-REQ-11, E06-REQ-12, E06-REQ-13, E06-REQ-14, E06-REQ-15, E06-REQ-16, E06-REQ-17, E06-REQ-18, E06-REQ-35, E06-REQ-40, E06-REQ-43, E06-REQ-44, E06-REQ-45]
 okrs: [OKR-3, OKR-4]
 invariants: [INV-1, INV-3, INV-6]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/EXPERIENCE.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/DESIGN.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md, docs/architecture/adr/0014-application-expo-react-native.md, docs/hub/api.md]
@@ -38,6 +38,7 @@ Les deux administrateurs voient chaque pièce et commandent lumières, volets et
 - **E06-REQ-12 — Alertes lisibles :** L'application shall afficher les alertes ouvertes et résolues avec leur équipement et leur heure.
 - **E06-REQ-43 — Filtrer les alertes :** WHEN un administrateur choisit un filtre, l'application shall afficher seulement les erreurs, les alertes ou les alertes terminées, avec leur nombre.
 - **E06-REQ-44 — État de NestorIA :** L'application shall afficher en haut des réglages si le hub répond, sa version et la durée de sa dernière réponse.
+- **E06-REQ-45 — Icône du profil :** WHEN l'application apprend la couleur du profil de la personne, l'application shall prendre l'icône et le portrait de NestorIA de cette couleur.
 - **E06-REQ-13 — Connexion du téléphone :** WHEN un administrateur scanne le QR code d'accès affiché par le hub, l'application shall enregistrer l'accès de façon chiffrée.
 - **E06-REQ-14 — Accès refusé :** IF le hub refuse l'accès du téléphone, THEN l'application shall effacer l'accès enregistré et demander un nouveau QR code.
 - **E06-REQ-15 — Sans internet :** WHILE internet est coupé, l'application shall fonctionner sur le Wi-Fi de la maison.
@@ -71,6 +72,7 @@ Les deux administrateurs voient chaque pièce et commandent lumières, volets et
 | E06-REQ-12 | Panne simulée, puis réparée | Alerte ouverte, puis résolue | Playwright |
 | E06-REQ-43 | Une panne, une pile faible et une alerte résolue ; chaque filtre choisi | Seules les alertes du filtre, nombres justes | Playwright |
 | E06-REQ-44 | Hub joignable, puis arrêté | « En ligne » avec version et durée ; puis « Hors ligne » avec l'heure de la dernière réponse, mode et Été bloqués | Playwright, test du hub |
+| E06-REQ-45 | Profil jaune, bleu, puis aucun | Portrait et icône de la bonne couleur ; jaune sans profil ; aucun changement si la couleur est la même | Playwright pour le portrait, essai sur les deux Samsung pour l'icône |
 | E06-REQ-13 | QR code du hub ; QR code étranger | Accueil affiché ; code refusé, rien d'enregistré | Test unitaire, recette sur téléphone |
 | E06-REQ-14 | Jeton expiré | Écran « Relier ce téléphone », une seule requête refusée au journal | Test unitaire, Playwright |
 | E06-REQ-15 | Internet coupé à la Freebox | Application ouverte à froid et commandes confirmées | Recette sur téléphone |
@@ -85,7 +87,7 @@ Verify: internet coupé, un téléphone sur le Wi-Fi allume une vraie lumière e
 
 - parent — _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md, section Requirements
 - ergonomie — ux-epic-application-v1/EXPERIENCE.md, sections Component Patterns, State Patterns, Key Flows
-- conception — arch-epic-application-v1/arch-epic-application-v1.md (AD-1 à AD-13)
+- conception — arch-epic-application-v1/arch-epic-application-v1.md (AD-1 à AD-14)
 - adr — docs/architecture/adr/0014-application-expo-react-native.md
 
 ## Notes
