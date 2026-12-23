@@ -79,7 +79,8 @@ context:
 
 - Réussi : connexion du premier compte par Google et commande à distance ; même auteur au journal ; autre compte Google refusé.
 - Reporté à la story 4 (E05-REQ-41, 42) : le second compte, enrôlé par QR code et Google.
-- Non vérifié : la troisième ligne de journal, en local, avec un jeton réémis au `sub` Cognito ; la recette du second administrateur.
+- Réussi aussi : commande en local avec un jeton réémis au `sub` Cognito.
+- Non vérifié : la recette du second administrateur.
 
 ## Review Triage Log
 
