@@ -100,6 +100,8 @@ type passerelle struct {
 	muetteDepuis time.Time // zéro : elle répond
 	refusee      bool      // accès refusé, jusqu'à la prochaine réponse
 	relueLe      time.Time // dernière santé lue
+	repondu      bool      // a répondu au moins une fois depuis le démarrage
+	signalee     bool      // silence écrit dans les logs, pas encore son retour
 }
 
 // Superviseur tient l'état publié.
@@ -248,6 +250,11 @@ func (s *Superviseur) controlerPasserelle(ctx context.Context, protocole string,
 		st := s.passerelles[protocole]
 		if st.muetteDepuis.IsZero() {
 			st.muetteDepuis = maintenant
+		}
+		// Au démarrage, la liaison n'est pas encore ouverte : seul un second
+		// échec est écrit.
+		if !st.signalee && (st.repondu || maintenant.After(st.muetteDepuis)) {
+			st.signalee = true
 			s.log(protocole).Warn(nomPasserelle(protocole)+" : ne répond pas", "erreur", err)
 		}
 		muette := !st.refusee && maintenant.Sub(st.muetteDepuis) >= silenceMax
@@ -261,6 +268,10 @@ func (s *Superviseur) controlerPasserelle(ctx context.Context, protocole string,
 	s.mu.Lock()
 	st := s.passerelles[protocole]
 	st.muetteDepuis, st.refusee = time.Time{}, false
+	if st.signalee {
+		s.log(protocole).Info(nomPasserelle(protocole) + " : répond à nouveau")
+	}
+	st.repondu, st.signalee = true, false
 	if due {
 		st.relueLe = maintenant
 		if sante != nil { // le broker n'a pas d'équipement
