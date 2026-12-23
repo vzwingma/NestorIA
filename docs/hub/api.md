@@ -88,7 +88,7 @@ Accusé selon la passerelle : Zigbee2MQTT, le message d'état qui suit `/set` (j
 
 deCONZ n'émet rien quand l'état ne change pas. Le succès du `PUT` suffit si l'état était fiable et toutes les valeurs demandées étaient déjà atteintes au début de l'envoi, sans observation contraire depuis. Si un envoi précédent a rendu l'état incertain, la commande doit recevoir toutes les valeurs demandées par le flux après le début de son envoi. Une relecture peut rétablir la confiance pour les commandes suivantes, mais ne confirme pas la commande en cours.
 
-Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `position`, nombre 5 à 30 par pas de 0,5 pour `consigne`. Règle de la mémoire : [modele-donnees.md](modele-donnees.md#état-binaire-et-niveau-mémorisé).
+Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `position`, nombre 10 à 30 par pas de 0,5 pour `consigne`. Règle de la mémoire : [modele-donnees.md](modele-donnees.md#état-binaire-et-niveau-mémorisé).
 
 ### Volets
 
