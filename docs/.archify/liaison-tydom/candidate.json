@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Liaison Tydom : deux processus, un conteneur",
+    "locale": "fr",
+    "output": "docs/.archify/liaison-tydom/liaison-tydom.html",
+    "quality_profile": "showcase",
+    "parentHref": "architecture-hub.html",
+    "repository": {
+      "url": "https://github.com/vzwingma/NestorIA",
+      "revision": "a0f63a652aeff74f999b986d5d8bb4a205af8a89"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "Application",
+      "sublabel": "API v1, jeton d'appareil"
+    },
+    {
+      "id": "hub",
+      "type": "backend",
+      "label": "Processus nestor-ia-hub",
+      "sublabel": "réglages TLS stricts de Go",
+      "sources": [
+        {
+          "path": "composants/hub/internal/tydom/relais.go"
+        }
+      ],
+      "emphasis": true
+    },
+    {
+      "id": "donnees",
+      "type": "database",
+      "label": "Volume /donnees",
+      "sublabel": "tydom.acces chiffré",
+      "sources": [
+        {
+          "path": "composants/hub/internal/tydom/acces.go"
+        }
+      ]
+    },
+    {
+      "id": "relais",
+      "type": "security",
+      "label": "Processus nestor-ia-tydom-tls",
+      "sublabel": "seul à accepter le TLS ancien",
+      "sources": [
+        {
+          "path": "composants/hub/cmd/nestor-ia-tydom-tls/main.go"
+        }
+      ]
+    },
+    {
+      "id": "box",
+      "type": "external",
+      "label": "Box Tydom",
+      "sublabel": "volets, chauffage"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Raspberry Pi",
+      "wraps": [
+        "hub",
+        "relais",
+        "donnees"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Conteneur nestor-ia-hub (une image)",
+      "wraps": [
+        "hub",
+        "relais"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "apphub",
+      "from": "app",
+      "to": "hub",
+      "label": "Commandes",
+      "variant": "emphasis"
+    },
+    {
+      "id": "hubdonnees",
+      "from": "hub",
+      "to": "donnees",
+      "label": "Lit l'accès"
+    },
+    {
+      "id": "hubrelais",
+      "from": "hub",
+      "to": "relais",
+      "label": "Lance, canal privé",
+      "variant": "security"
+    },
+    {
+      "id": "relaisbox",
+      "from": "relais",
+      "to": "box",
+      "label": "TLS 1.2, clé 512 bits",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Une image, deux programmes",
+      "items": [
+        "Les deux programmes Go sont copiés dans la même image Docker.",
+        "Le hub lance le relais à chaque connexion à la box ; ils se parlent par un canal privé, sans port réseau."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Ce que le relais ignore",
+      "items": [
+        "Il démarre sans variable d'environnement et ne reçoit que l'adresse et l'empreinte de la box.",
+        "Il vérifie l'empreinte du certificat, puis transporte les échanges sans les interpréter."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Limite",
+      "items": [
+        "La séparation est entre processus, pas entre conteneurs : même utilisateur, même volume."
+      ]
+    }
+  ]
+}
