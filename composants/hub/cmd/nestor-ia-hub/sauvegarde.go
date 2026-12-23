@@ -11,14 +11,17 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/etats"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/sauvegarde"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/secrets"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/z2m"
 )
 
 // configurerSauvegarde lit les variables du NAS : absentes, aucune sauvegarde
@@ -46,11 +49,15 @@ func configurerSauvegarde(log *slog.Logger) (*sauvegarde.NAS, error) {
 	return nas, nil
 }
 
-func optionsSauvegarde(o *options, cfg *config.Config, cle secrets.Cle, nas *sauvegarde.NAS, registre *alertes.Registre, depot *etats.Depot, log *slog.Logger) sauvegarde.Options {
-	return sauvegarde.Options{
+func optionsSauvegarde(o *options, cfg *config.Config, cle secrets.Cle, nas *sauvegarde.NAS, zigbee *z2m.Adaptateur, registre *alertes.Registre, depot *etats.Depot, log *slog.Logger) sauvegarde.Options {
+	opts := sauvegarde.Options{
 		NAS: nas, Cle: cle, Donnees: o.donnees, Config: fichiersConfig(cfg), Heure: cfg.Supervision.HeureSauvegarde,
 		Alertes: registre, Depot: depot, Log: log,
 	}
+	if zigbee != nil {
+		opts.Zigbee = zigbee.Archive
+	}
+	return opts
 }
 
 func fichiersConfig(cfg *config.Config) map[string]string {
@@ -96,7 +103,16 @@ func testerSauvegarde(args []string, sortie, erreurs io.Writer) error {
 	if err != nil {
 		return err
 	}
-	s := sauvegarde.Creer(optionsSauvegarde(o, cfg, cle, nas, alertes.Nouveau(nil), etats.Ouvrir("", log), log))
+	// Sans l'archive de Zigbee2MQTT, l'essai remplacerait celle du jour par une
+	// archive sans réseau Zigbee.
+	var zigbee *z2m.Adaptateur
+	if eqs := slices.DeleteFunc(slices.Clone(cfg.Equipements), func(e modele.Equipement) bool { return e.Protocole != z2m.Protocole }); len(eqs) > 0 {
+		if zigbee, err = connecterZ2M(o, "nestor-ia-hub-"+o.hubID+"-sauvegarde", eqs, nil, log); err != nil {
+			return err
+		}
+		defer zigbee.Fermer()
+	}
+	s := sauvegarde.Creer(optionsSauvegarde(o, cfg, cle, nas, zigbee, alertes.Nouveau(nil), etats.Ouvrir("", log), log))
 	ctx, fin := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer fin()
 	if err := s.Envoyer(ctx, time.Now().UTC()); err != nil {
@@ -121,6 +137,9 @@ func restaurerSauvegarde(args []string, sortie, erreurs io.Writer) error {
 	}
 	fmt.Fprintf(sortie, "archive %s du %s restaurée dans %s : %s\n", b.Archive, b.Le.UTC().Format(time.RFC3339),
 		filepath.Clean(o.donnees), strings.Join(b.Fichiers, ", "))
+	if b.ArchiveZigbee != "" {
+		fmt.Fprintf(sortie, "attention : réseau Zigbee repris d'une archive plus ancienne, %s\n", b.ArchiveZigbee)
+	}
 	if len(b.Ecarts) > 0 {
 		fmt.Fprintf(sortie, "attention : configuration différente de celle de l'image pour %s (l'image fait foi)\n", strings.Join(b.Ecarts, ", "))
 	}

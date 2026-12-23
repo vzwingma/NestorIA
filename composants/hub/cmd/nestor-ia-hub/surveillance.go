@@ -30,6 +30,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/sauvegarde"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/secrets"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/supervision"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/z2m"
 )
 
 const fichierEtats = "etats.json"
@@ -188,6 +189,10 @@ func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, f
 			passerelles[protocole] = s
 		}
 	}
+	zigbee := adaptateurZ2M(pilote)
+	if zigbee != nil {
+		passerelles[z2m.CleBroker] = zigbee.Broker()
+	}
 	superviseur := supervision.Nouveau(supervision.Options{
 		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Seuils: cfg.Supervision.Zigbee,
 		Passerelles: passerelles, Pilote: pilote, Alertes: registre, Depot: depot, Log: log,
@@ -195,7 +200,7 @@ func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, f
 	releveur := machine.Nouveau(machine.Options{
 		Donnees: o.donnees, Seuils: cfg.Supervision.RaspberryPi, Alertes: registre, Log: log,
 	})
-	quotidienne := sauvegarde.Creer(optionsSauvegarde(o, cfg, fbx.cle, o.nas, registre, depot, log))
+	quotidienne := sauvegarde.Creer(optionsSauvegarde(o, cfg, fbx.cle, o.nas, zigbee, registre, depot, log))
 	calendrier := phases.Nouveau(phases.Options{
 		Calendrier: cfg.Calendrier, Position: o.position, Depot: depot, Log: log,
 		Synchronisee: horloge.Synchronisee,

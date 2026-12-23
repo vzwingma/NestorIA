@@ -15,6 +15,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/etats"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/pilotage"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/supervision"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/z2m"
 )
 
 func demarrerSupervision(cfg *config.Config, pilote *pilotage.Multi, registre *alertes.Registre, log *slog.Logger) (*supervision.Superviseur, func()) {
@@ -22,6 +23,9 @@ func demarrerSupervision(cfg *config.Config, pilote *pilotage.Multi, registre *a
 	for protocole, p := range pilote.Passerelles() {
 		if s, ok := p.(supervision.Passerelle); ok {
 			passerelles[protocole] = s
+		}
+		if a, ok := p.(*z2m.Adaptateur); ok {
+			passerelles[z2m.CleBroker] = a.Broker()
 		}
 	}
 	s := supervision.Nouveau(supervision.Options{

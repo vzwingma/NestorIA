@@ -100,7 +100,7 @@ func TestEtatDeGroupe(t *testing.T) {
 	groupes := appeler(t, "GET", "/api/v1/groupes", nil, jetonOK).json(t)["groupes"].([]any)
 	lumieres := 0
 	for _, v := range groupes {
-		if v.(map[string]any)["famille"] != "lumieres" {
+		if id := v.(map[string]any)["id"]; id != groupeSalon && id != groupeToutes {
 			continue
 		}
 		lumieres++

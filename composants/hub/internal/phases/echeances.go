@@ -46,7 +46,7 @@ func (m *Moteur) Echeances(d modele.Declencheur, de, a time.Time) []time.Time {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.actualiser(m.o.Maintenant())
-	if !m.sure || d.Presence != "" {
+	if !m.sure || d.Presence != "" || d.Bouton != "" {
 		return nil
 	}
 	var out []time.Time

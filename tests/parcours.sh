@@ -59,6 +59,8 @@ restauration="$(mktemp -d)"
 "$NESTOR_IA_BIN/nestor-ia-hub" sauvegarde restaurer --config tests/config --donnees "$restauration"
 cmp "$restauration/freebox.jeton" "$NESTOR_IA_DONNEES/freebox.jeton"
 cmp "$restauration/tydom.acces" "$NESTOR_IA_DONNEES/tydom.acces"
+# Archive de Zigbee2MQTT, un zip (E04-REQ-16).
+[[ "$(head -c 2 "$restauration/zigbee2mqtt.zip")" == PK ]] || { echo "archive de Zigbee2MQTT absente" >&2; exit 1; }
 if [[ -e "$restauration/cle-jetons.pem" ]]; then
   echo "clé des jetons sauvegardée" >&2
   exit 1
