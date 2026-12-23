@@ -28,7 +28,7 @@ sources:
 
 # Conception technique de l'epic E02 : Tydom natif
 
-Conception validée par VinZ & Caro le 22/12/2026. Révision du même jour, à leur demande et validée : chiffrement ancien isolé dans un relais (AD-2, AD-11). Story 1 (volets) construite. La [story 2 (chauffage)](#story-2--chauffage), avec AD-12 à AD-16, est proposée le 23/12/2026 et reste à valider.
+Conception validée par VinZ & Caro le 22/12/2026. Révision du même jour, à leur demande et validée : chiffrement ancien isolé dans un relais (AD-2, AD-11). Story 1 (volets) construite. La [story 2 (chauffage)](#story-2--chauffage), avec AD-12 à AD-16, est validée le 23/12/2026, pas encore construite.
 
 ## Table of Contents
 
@@ -37,7 +37,7 @@ Conception validée par VinZ & Caro le 22/12/2026. Révision du même jour, à l
 - [Story seam contracts](#story-seam-contracts) : API, échanges avec la box, commande en ligne
 - [Data schema and migrations](#data-schema-and-migrations) : volets, groupes, fichiers, déploiement
 - [Component and state flows](#component-and-state-flows) : commande, mouvement, connexion
-- [Story 2 : chauffage](#story-2--chauffage) : proposition à valider, API, hors gel, lots, recette
+- [Story 2 : chauffage](#story-2--chauffage) : API, hors gel, lots, recette
 - [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-16
 - [Recette](#recette) : essai préalable, étapes humaines, essais sur le Pi
 - [Stack](#stack)
@@ -291,7 +291,7 @@ flowchart TD
 
 ## Story 2 : chauffage
 
-Conception proposée le 23/12/2026, **à valider par VinZ & Caro**. Elle ajoute AD-12 à AD-16 et étend AD-3. Aucun code n'est écrit et la vraie box n'a reçu aucune commande. Le reste de ce document, validé le 22/12/2026, ne change pas.
+Conception validée par VinZ & Caro le 23/12/2026. Elle ajoute AD-12 à AD-16 et étend AD-3. Aucun code n'est écrit et la vraie box n'a reçu aucune commande. Le reste de ce document, validé le 22/12/2026, ne change pas.
 
 En bref : un équipement de type `thermostat`, par la connexion de la story 1. On règle sa consigne, dont 5 °C pour le hors gel ; on lit sa température. Pas de variable, de port ni de secret en plus.
 
@@ -443,7 +443,7 @@ Tests automatiques : fausse box avec un thermostat (consigne, régime, valeur p�
 - **Binds:** E02-REQ-19
 - **Prevents:** une box dont les scénarios ou les associations changent à cause du hub.
 - **Rule:** Le client n'offre que les appels du tableau [Échanges avec la box](#échanges-avec-la-box). La seule donnée écrite est `position`.
-- **Rule (story 2, à valider):** Pour le thermostat déclaré, le client écrit aussi `setpoint`, et rien d'autre.
+- **Rule (story 2):** Pour le thermostat déclaré, le client écrit aussi `setpoint`, et rien d'autre.
 - **Rule:** La fausse box enregistre chaque appel ; un test échoue si un autre appel apparaît.
 
 ### AD-4 — Accès saisi une fois, chiffré
@@ -612,4 +612,4 @@ Story 2, à vérifier au lot 1 ou à la recette :
 
 Story 1 : aucune. Validé par VinZ & Caro le 22/12/2026 : hub relié directement à la box, chiffrement ancien isolé dans un relais du même conteneur (AD-2, AD-11, ADR-0007) ; deux stories, volets puis chauffage ; réponse dès que la box accepte (AD-5) ; pas de bouton « stop ».
 
-Story 2 : la conception reste à valider par VinZ & Caro. Tranché le 23/12/2026 : hors gel par une consigne de 5 °C (AD-13) ; réponse dès que la box accepte, avec la demande visible 5 min au plus (AD-14) ; thermostat dans le Salon ; chauffe-eau piloté plus tard, hors d'E02, par un moyen à trouver.
+Story 2 : aucune. Validé par VinZ & Caro le 23/12/2026 : hors gel par une consigne de 5 °C (AD-13) ; réponse dès que la box accepte, avec la demande visible 5 min au plus (AD-14) ; thermostat dans le Salon ; chauffe-eau piloté plus tard, hors d'E02, par un moyen à trouver.

@@ -8,7 +8,7 @@ okrs: [OKR-1]
 invariants: [INV-1, INV-3, INV-6]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/epic-tydom-natif.md, _bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/arch-epic-tydom-natif/arch-epic-tydom-natif.md]
 after: [1]
-refined: false
+refined: true
 hitl: true
 risk: medium
 ---
@@ -17,7 +17,7 @@ risk: medium
 
 ## Description
 
-Un administrateur règle la consigne du thermostat depuis le hub, 5 °C pour le hors gel, et voit la température mesurée. La story reprend Tydom_heat_setPoint et Tydom_heat_getTemp, par la connexion à la box de la story 1. Étape humaine : lire la description du thermostat sur la vraie box avant les commandes, puis faire la recette. Conception : arch-epic d'E02, section « Story 2 : chauffage », AD-3 et AD-12 à AD-16, à valider par VinZ & Caro.
+Un administrateur règle la consigne du thermostat depuis le hub, 5 °C pour le hors gel, et voit la température mesurée. La story reprend Tydom_heat_setPoint et Tydom_heat_getTemp, par la connexion à la box de la story 1. Étape humaine : lire la description du thermostat sur la vraie box avant les commandes, puis faire la recette. Conception : arch-epic d'E02, section « Story 2 : chauffage », AD-3 et AD-12 à AD-16, validée par VinZ & Caro le 23/12/2026.
 
 ## Requirements
 
