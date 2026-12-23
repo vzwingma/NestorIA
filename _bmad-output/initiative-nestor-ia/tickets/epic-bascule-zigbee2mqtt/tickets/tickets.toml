@@ -1,5 +1,5 @@
 # Stories de l'epic E04, bascule Zigbee2MQTT. Ordre des tables = ordre de construction.
-# Découpage proposé le 23/12/2026, à valider par VinZ & Caro.
+# Découpage validé par VinZ & Caro le 23/12/2026 (fusion de la PR 100).
 
 [[entry]]
 id = 1
