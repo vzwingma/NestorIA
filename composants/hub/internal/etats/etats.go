@@ -38,6 +38,16 @@ type Sauvegarde struct {
 	Depuis   time.Time `json:"depuis"`
 }
 
+// Scenario : état choisi et dernier déclenchement d'un scénario (E03 AD-11,
+// AD-14).
+type Scenario struct {
+	Etat string `json:"etat"`
+	// VuDepuis : première apparition ou dernière réactivation ; aucune
+	// échéance antérieure n'est comptée manquée.
+	VuDepuis time.Time         `json:"vuDepuis"`
+	Derniere *modele.Execution `json:"derniere,omitempty"`
+}
+
 // Contenu du fichier.
 type Contenu struct {
 	Presence Valeur `json:"presence"`
@@ -48,6 +58,8 @@ type Contenu struct {
 	Mesures     map[string]Valeur     `json:"mesures"`
 	Alertes     []alertes.Alerte      `json:"alertes"`
 	Equipements map[string]Equipement `json:"equipements"`
+	// Scenarios n'est écrite que par le paquet scenarios (E03 AD-8).
+	Scenarios map[string]Scenario `json:"scenarios,omitempty"`
 	// Sauvegarde n'est écrite que par le paquet sauvegarde (AD-39).
 	Sauvegarde Sauvegarde `json:"sauvegarde"`
 }
@@ -83,6 +95,9 @@ func Ouvrir(chemin string, log *slog.Logger) *Depot {
 	}
 	if d.contenu.Equipements == nil {
 		d.contenu.Equipements = map[string]Equipement{}
+	}
+	if d.contenu.Scenarios == nil {
+		d.contenu.Scenarios = map[string]Scenario{}
 	}
 	normaliser(d.contenu.Equipements)
 	return d

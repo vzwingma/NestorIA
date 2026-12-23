@@ -14,6 +14,8 @@ Story 2.1 : **volets** par la box Tydom ([ADR-0007](../../docs/architecture/adr/
 
 Story 3.1 : **phase de la journée**, **mode** du domicile, réglage **Été** et jours fériés, sans commander d'équipement.
 
+Story 3.2 : **scénarios** d'éclairage déclarés (`config/scenarios.yaml`, [ADR-0011](../../docs/architecture/adr/0011-scenarios-declares-dans-la-configuration.md)), consultables et désactivables.
+
 Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API locale](../../docs/hub/api.md), [règles de déploiement](../../docs/exploitation/deploiement.md), [exploitation (wiki)](https://github.com/vzwingma/NestorIA/wiki/Exploitation).
 
 ## Arborescence
@@ -39,6 +41,7 @@ Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API lo
 | `internal/distant` | Liaison sortante avec AWS IoT Core : échéance, périmètre, réponses, reprise, mesure et alerte ; `faux` pour les tests |
 | `internal/presence` | Règles de présence, mesures techniques et alertes de la Freebox |
 | `internal/phases` | Jours fériés, coucher du soleil, calcul de la phase, mode et Été ; aucun lien vers le pilotage |
+| `internal/scenarios` | Moteur des scénarios : déclencheurs, conditions, actions par `commandes`, journal |
 | `internal/alertes`, `internal/horloge` | Registre des alertes (une par condition) ; surveillance de l'horloge |
 | `internal/etats`, `internal/secrets` | `etats.json` ; chiffrement des accès et écriture atomique |
 | `internal/jeton` | Clé Ed25519 du hub, émission et vérification JWT (`alg: EdDSA` seul, `kid`) |

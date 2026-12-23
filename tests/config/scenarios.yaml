@@ -1,0 +1,26 @@
+# Scénarios de la maison simulée des tests : ils ne visent que des lumières
+# qu'aucun autre parcours ne vérifie.
+scenarios:
+  - id: 01a2a300-0001-7000-8000-000000000001
+    alias: extinction-au-depart
+    nom: Extinction au départ
+    quand:
+      - { presence: absents }
+    actions:
+      - { equipementId: 01a2a300-0010-7000-8000-000000000010, marche: false } # Lampe de lecture
+  - id: 01a2a300-0002-7000-8000-000000000002
+    alias: lampes-du-soir
+    nom: Lampes du soir
+    quand:
+      - { phase: soiree }
+      - { presence: presents }
+    si: { presence: presents, phases: [soiree, nuit], avant: "01:00" }
+    actions:
+      - { equipementId: 01a2a300-0010-7000-8000-000000000010, niveau: 20 }
+  - id: 01a2a300-0003-7000-8000-000000000003
+    alias: extinction-de-1h
+    nom: Extinction de 1 h
+    quand:
+      - { heure: "01:00" }
+    actions:
+      - { equipementId: 01a2a300-0010-7000-8000-000000000010, marche: false }

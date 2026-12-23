@@ -1,6 +1,6 @@
 # ADR-0011 : Scénarios déclarés dans la configuration, repris à Domoticz story par story
 
-- Statut : Proposé
+- Statut : Accepté
 - Date : 2026-12-23
 - Remplace, sur un seul point, l'[ADR-0006](0006-deconz-transitoire.md) : « le hub ne porte aucune règle avant l'arrêt de Domoticz »
 
