@@ -38,6 +38,7 @@ import (
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/api"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/commandes"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/deconz"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/distant"
@@ -309,7 +310,7 @@ func servir(o *options) error {
 		Jetons: &jeton.Emetteur{HubID: o.hubID, Cle: cle}, Journal: jl, Log: log, Version: version,
 		Maison: maison, Phases: calendrier, Alertes: registre, Supervision: superviseur, Machine: releveur, Sauvegarde: quotidienne,
 	}
-	moteur, arreterScenarios := demarrerScenarios(ctx, cfg, maison, calendrier, depot, pilote, jl, log)
+	moteur, arreterScenarios := demarrerScenarios(ctx, cfg, maison, calendrier, depot, &commandes.Service{Pilote: pilote, Journal: jl, Log: log})
 	// Avant la fermeture des passerelles : la commande en cours se termine.
 	defer arreterScenarios()
 	srv.Scenarios = moteur

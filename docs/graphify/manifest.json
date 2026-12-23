@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/main.go": {
-    "mtime": 1798020713.756353,
-    "seen": 1798021789.015436,
-    "ast_hash": "4f857192c702b59e1368aa3ae70e1c83",
+    "mtime": 1798022091.5719197,
+    "seen": 1798022115.3106112,
+    "ast_hash": "3ef02d19c0b315d58bba6d30034bf0a9",
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/main_test.go": {
@@ -1560,9 +1560,9 @@
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/scenarios.go": {
-    "mtime": 1798020713.7565992,
-    "seen": 1798021789.0154412,
-    "ast_hash": "912ebbab70b0390b79e538c8f4dc84a5",
+    "mtime": 1798022091.5707884,
+    "seen": 1798022115.3106225,
+    "ast_hash": "5986cf0e280eb48044dd82b2a58fd175",
     "semantic_hash": ""
   },
   "composants/hub/internal/api/scenarios.go": {
