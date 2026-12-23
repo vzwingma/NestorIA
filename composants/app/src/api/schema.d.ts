@@ -91,7 +91,7 @@ export interface paths {
         };
         /**
          * Équipements vus par une passerelle mais absents de la configuration
-         * @description Chaque équipement présenté par une passerelle (deCONZ) sans entrée
+         * @description Chaque équipement présenté par une passerelle (deCONZ, Zigbee2MQTT) sans entrée
          *     dans equipements.yaml (E01-REQ-39), une fois par adresse (MAC et
          *     endpoint). Il ne se commande pas : le déclarer dans la configuration
          *     avec cette adresse. La pression des capteurs est ignorée (E01-REQ-52).
@@ -493,7 +493,7 @@ export interface components {
         Inconnu: {
             /** @enum {string} */
             protocole: "zigbee2mqtt" | "deconz" | "tydom";
-            /** @description Adresse à déclarer (deCONZ : MAC et endpoint, sans cluster ; Tydom : appareil/endpoint) */
+            /** @description Adresse à déclarer (deCONZ : MAC et endpoint, sans cluster ; Zigbee2MQTT : nom, qui est l'adresse IEEE ; Tydom : appareil/endpoint) */
             uniqueid: string;
             /** @description Nom donné dans la passerelle */
             nomPasserelle: string;
@@ -659,8 +659,11 @@ export interface components {
             nom: string;
             /** @enum {string} */
             etat: "actif" | "inactif";
-            /** @description Déclencheurs, un champ par élément */
+            /** @description Déclencheurs, un champ par élément, sauf bouton et appui qui vont ensemble */
             quand: {
+                bouton?: components["schemas"]["Uuid"];
+                /** @enum {string} */
+                appui?: "simple" | "double";
                 phase?: components["schemas"]["Phase"];
                 heure?: components["schemas"]["Heure"];
                 presence?: components["schemas"]["Presence"];
@@ -680,6 +683,8 @@ export interface components {
                 marche?: boolean;
                 niveau?: number;
                 seulementAllumees?: boolean;
+                /** @description Éteint la cible si une de ses lumières est allumée, sinon l'allume */
+                inverser?: boolean;
             }[];
             prochaine?: {
                 declencheur: string;
@@ -792,7 +797,7 @@ export interface components {
         /** @description État d'un appareil du réseau ; etat et misAJour absents s'il n'a jamais été lu */
         MesureTechnique: {
             /** @enum {string} */
-            cle: "freebox" | "player" | "nas" | "deconz" | "tydom" | "raspberry_pi" | "acces_distant";
+            cle: "freebox" | "player" | "nas" | "deconz" | "tydom" | "mosquitto" | "zigbee2mqtt" | "raspberry_pi" | "acces_distant";
             nom: string;
             /** @enum {string} */
             etat?: "normale" | "degradee" | "injoignable";
