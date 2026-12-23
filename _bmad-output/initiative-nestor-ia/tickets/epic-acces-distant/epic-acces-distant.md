@@ -153,6 +153,7 @@ Historique :
 - Assumption: découpage en six stories et leur ordre, proposés par Sofia et validés par VinZ & Caro le 22/12/2026 ; connexion Google en story 2. S1 prouve le chemin le plus risqué : la liaison AWS et le délai.
 - Assumption: Google arrive en S2 et non en S1. S1 a déjà deux étapes humaines sur AWS ; S2 ajoute celles de Google sans toucher à la liaison avec le hub.
 - Decision: 2026-12-23 (VinZ & Caro) — l'appairage doit être ergonomique : l'interface web ou la tablette affiche un QR code, puis propose d'associer un compte Google pour l'accès distant (E05-REQ-41, 42, story 4).
+- Decision: 2026-12-23 (VinZ & Caro) — le second compte administrateur n'est pas créé à la main en story 2 : la story 4 l'enrôle par QR code et connexion Google. À sa conception, revoir le rattachement manuel (AD-13).
 - Decision: partage avec E06 — S4 livre le code, son état, les routes du hub et du cloud, et l'association du compte Google ; les écrans, le parcours et les textes sont dans la story 4 d'E06, construite après.
 - Open question: à trancher à la conception de S4 :
   - Qui peut associer un compte Google depuis l'écran, et comment un administrateur confirme ? Cela remplacerait le rattachement à la main de S2 (E05 AD-13), qui n'autorise aucune fonction à le faire.

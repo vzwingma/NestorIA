@@ -3,7 +3,7 @@ title: 'Se connecter avec son compte Google'
 type: feature
 ticket: '2'
 created: '2026-12-23'
-status: built
+status: done
 baseline_revision: '1ae9e2650b652afec8a5fcbed934976cd7895cc1'
 route: full
 route_source: auto
@@ -74,6 +74,12 @@ context:
 - Google refuse la fenêtre intégrée de Bruno : la recette avec Google passe par le navigateur (wiki).
 
 ## Plan Change Log
+
+2026-12-23, recette sur le vrai compte (VinZ & Caro) :
+
+- Réussi : connexion du premier compte par Google et commande à distance ; même auteur au journal ; autre compte Google refusé.
+- Reporté à la story 4 (E05-REQ-41, 42) : le second compte, enrôlé par QR code et Google.
+- Non vérifié : la troisième ligne de journal, en local, avec un jeton réémis au `sub` Cognito ; la recette du second administrateur.
 
 ## Review Triage Log
 
