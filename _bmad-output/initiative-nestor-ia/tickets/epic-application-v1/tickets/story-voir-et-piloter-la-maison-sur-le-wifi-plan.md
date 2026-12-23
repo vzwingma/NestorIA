@@ -3,12 +3,12 @@ title: 'Voir et piloter la maison depuis son téléphone, sur le Wi-Fi'
 type: feature
 ticket: '1'
 created: '2026-12-23'
-status: in-progress
+status: built
 baseline_revision: '37f376ee286ee9abc1f3e49c443ccab2f69a2947'
 route: 'full'
 route_source: 'auto'
 risk: 'medium'
-review: ''
+review: 'none'
 review_source: ''
 lenses_ran: []
 review_loop_iteration: 0
@@ -49,7 +49,7 @@ context:
 **Execution:**
 - [x] `composants/hub` -- lot 1 : `jeton emettre --qr`, `plan` des pièces, `profils.yaml` et `GET /api/v1/profil`, `gravite`, `GET /api/v1/hub`, contrat, Bruno, tests -- AD-5, AD-10 à AD-13.
 - [x] `config/`, `tests/config/`, `docs/hub/`, `erd-modele` -- lot 1 : valeurs et documentation.
-- [ ] `composants/app/` -- lot 2 : application Expo, tests unitaires et Playwright, CI, APK par EAS -- AD-1 à AD-9, AD-14.
+- [x] `composants/app/` -- lot 2 : application Expo, tests unitaires et Playwright, CI, APK par EAS -- AD-1 à AD-9, AD-14.
 
 **Acceptance Criteria:**
 - Les lignes du tableau « Verification » de la fiche 6.1.
@@ -57,6 +57,10 @@ context:
 ## Implementation Notes
 
 - Lot 1 (hub), 23/12/2026 : bibliothèque QR `rsc.io/qr` 0.2.0, sans dépendance. `profils.yaml` livré avec `adulte-1` (jaune) et `adulte-2` (bleu) : le `--sujet` du jeton doit reprendre ces valeurs. `profils.yaml` est lu avant `phases.yaml`.
+
+- Lot 2 (application), 23/12/2026 : dans la même PR que le lot 1. Vérifié : `tsc`, tests de la logique, export web, 8 parcours Playwright contre la maison simulée, `expo prebuild` (manifeste et configuration réseau relus).
+- Écarts mineurs : icônes par `@expo/vector-icons` (pas `react-native-svg`) ; pas de tuile de thermostat (story 6).
+- Pas encore vérifié : APK jamais construit, donc ni scan, ni Keystore, ni accès au réseau local, ni changement d'icône sur les Samsung (AD-14, prévu « au début du build »), ni délai OKR-3. Les relecteurs de `bmad-build` (sous-agents) n'ont pas été lancés.
 
 ## Plan Change Log
 

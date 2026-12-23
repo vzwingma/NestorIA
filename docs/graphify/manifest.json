@@ -1,8 +1,8 @@
 {
   ".github/dependabot.yml": {
-    "mtime": 1797984076.4155612,
-    "seen": 1798057758.302236,
-    "ast_hash": "216526639adbef1953e6d1c66e3056b4",
+    "mtime": 1798058351.5886824,
+    "seen": 1798058425.1694674,
+    "ast_hash": "05943ad720f2c5ca64262b3728c9187b",
     "semantic_hash": ""
   },
   ".github/workflows/dependances.yml": {
@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/hub.yml": {
-    "mtime": 1798022434.134132,
-    "seen": 1798057758.3022509,
-    "ast_hash": "e88d5e17b6d0dd65d2d4d30db7e1db4f",
+    "mtime": 1798058351.5883787,
+    "seen": 1798058425.1694968,
+    "ast_hash": "52bc63b27b684cbcf26b9a9f3397a51a",
     "semantic_hash": ""
   },
   ".vscode/settings.json": {
@@ -996,9 +996,9 @@
     "semantic_hash": ""
   },
   "tests/playwright/playwright.config.ts": {
-    "mtime": 1797984076.4646478,
-    "seen": 1798057758.3025637,
-    "ast_hash": "4d4a7122fa315e01f2d06a211ad5830c",
+    "mtime": 1798058186.195879,
+    "seen": 1798058425.1703422,
+    "ast_hash": "c95ad407cedd5884bb0ecc69ebd815cc",
     "semantic_hash": ""
   },
   "tests/playwright/tests/deconz/piloter-equipement-deconz.spec.ts": {
@@ -1032,9 +1032,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1798042105.5451322,
-    "seen": 1798057758.3025758,
-    "ast_hash": "35169731a06da41bcef657308bb1e0dd",
+    "mtime": 1798058359.7344894,
+    "seen": 1798058425.1703837,
+    "ast_hash": "852122d72fd28f2577cad06a7d946d44",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -1344,9 +1344,9 @@
     "semantic_hash": ""
   },
   "docs/exploitation/deploiement.md": {
-    "mtime": 1798042105.553132,
-    "seen": 1798057758.3026693,
-    "ast_hash": "94b1fbb4612d00f8d9e860decaadc094",
+    "mtime": 1798058359.7298713,
+    "seen": 1798058425.1706214,
+    "ast_hash": "c5c5457c45b161fbdfd03e1ade123cf2",
     "semantic_hash": ""
   },
   "docs/hub/api.md": {
@@ -1920,15 +1920,261 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/tickets/story-voir-et-piloter-la-maison-sur-le-wifi-plan.md": {
-    "mtime": 1798057519.9304028,
-    "seen": 1798057758.3026009,
-    "ast_hash": "581c9fe948e9a5e846626c3b16b8bea2",
+    "mtime": 1798057783.4995878,
+    "seen": 1798058425.1704457,
+    "ast_hash": "324fb2104a1b42fb1dd9a959f527fc31",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/tickets/story-piloter-les-volets-et-le-chauffage-selon-la-phase-le-mode-et-la-presence.md": {
     "mtime": 1798057449.2464,
     "seen": 1798057758.3026168,
     "ast_hash": "5b0185cb398ac874a0822bd9188b279e",
+    "semantic_hash": ""
+  },
+  ".github/workflows/application.yml": {
+    "mtime": 1798058351.5859869,
+    "seen": 1798058425.1694815,
+    "ast_hash": "b743eea7a2d51937a2d9c000db585579",
+    "semantic_hash": ""
+  },
+  "composants/app/app.config.ts": {
+    "mtime": 1798058351.564349,
+    "seen": 1798058425.1695087,
+    "ast_hash": "dd55d153a1601eaca3032d816e122782",
+    "semantic_hash": ""
+  },
+  "composants/app/app.json": {
+    "mtime": 1798057868.7984154,
+    "seen": 1798058425.1695108,
+    "ast_hash": "7ecc6243c61e7f94d93ecf28b39a037c",
+    "semantic_hash": ""
+  },
+  "composants/app/app/_layout.tsx": {
+    "mtime": 1798058120.2429898,
+    "seen": 1798058425.1695137,
+    "ast_hash": "6078a3fe79eb99058192f9fe86d558b8",
+    "semantic_hash": ""
+  },
+  "composants/app/app/alertes.tsx": {
+    "mtime": 1798058317.4338584,
+    "seen": 1798058425.1695163,
+    "ast_hash": "bc75ca34f78d597a75fac7ec4f3879b6",
+    "semantic_hash": ""
+  },
+  "composants/app/app/index.tsx": {
+    "mtime": 1798058317.4346867,
+    "seen": 1798058425.169519,
+    "ast_hash": "62a9028e47c22f427240263b21b0fdf3",
+    "semantic_hash": ""
+  },
+  "composants/app/app/reglages.tsx": {
+    "mtime": 1798058120.2495248,
+    "seen": 1798058425.1695216,
+    "ast_hash": "0e55f652da570b2eb1f1b01959f89faf",
+    "semantic_hash": ""
+  },
+  "composants/app/eas.json": {
+    "mtime": 1798058351.585064,
+    "seen": 1798058425.169525,
+    "ast_hash": "87a84f79b3783faef299dda65e44e996",
+    "semantic_hash": ""
+  },
+  "composants/app/package.json": {
+    "mtime": 1798058351.5846255,
+    "seen": 1798058425.169528,
+    "ast_hash": "314e635eb7bd6f03e1c0cf9c0c97bef3",
+    "semantic_hash": ""
+  },
+  "composants/app/plugins/reseau-hub.js": {
+    "mtime": 1798058120.254378,
+    "seen": 1798058425.1695304,
+    "ast_hash": "36c5613829707da6c5a89237a970e51b",
+    "semantic_hash": ""
+  },
+  "composants/app/src/api/client.ts": {
+    "mtime": 1798057920.9942493,
+    "seen": 1798058425.169533,
+    "ast_hash": "a0ea0c9aa7bbff3564633666cb0368ba",
+    "semantic_hash": ""
+  },
+  "composants/app/src/api/schema.d.ts": {
+    "mtime": 1798057888.4064162,
+    "seen": 1798058425.1695354,
+    "ast_hash": "c286b77c5f24c7b3a62a87cb71ce2a30",
+    "semantic_hash": ""
+  },
+  "composants/app/src/domaine/acces.ts": {
+    "mtime": 1798057920.986609,
+    "seen": 1798058425.169538,
+    "ast_hash": "d842e8a352270bd052c593b1bbe16e5a",
+    "semantic_hash": ""
+  },
+  "composants/app/src/domaine/affichage.ts": {
+    "mtime": 1798058317.4285722,
+    "seen": 1798058425.169541,
+    "ast_hash": "380953a9dd8a4b1f84d8928857b11502",
+    "semantic_hash": ""
+  },
+  "composants/app/src/domaine/refus.ts": {
+    "mtime": 1798057920.9840097,
+    "seen": 1798058425.1695437,
+    "ast_hash": "29f27930899a79b4eaa36197531894d1",
+    "semantic_hash": ""
+  },
+  "composants/app/src/domaine/types.ts": {
+    "mtime": 1798057920.9813483,
+    "seen": 1798058425.1695466,
+    "ast_hash": "b2b8a983fc61f12abe50f536673c8961",
+    "semantic_hash": ""
+  },
+  "composants/app/src/domaine/volet.ts": {
+    "mtime": 1798057920.9890575,
+    "seen": 1798058425.1695485,
+    "ast_hash": "f36322200cf6e8852e9386a07b0b7bd5",
+    "semantic_hash": ""
+  },
+  "composants/app/src/donnees/icone.ts": {
+    "mtime": 1798057962.6463952,
+    "seen": 1798058425.1695514,
+    "ast_hash": "65efbb6bde81706b8369d420c2db24f4",
+    "semantic_hash": ""
+  },
+  "composants/app/src/donnees/icone.web.ts": {
+    "mtime": 1798057962.6481478,
+    "seen": 1798058425.1695542,
+    "ast_hash": "bf8d49e844b0e5e2755de5834c197fb1",
+    "semantic_hash": ""
+  },
+  "composants/app/src/donnees/maison.tsx": {
+    "mtime": 1798058317.4331567,
+    "seen": 1798058425.169557,
+    "ast_hash": "cb05636861894b0243385d2bac4d27cf",
+    "semantic_hash": ""
+  },
+  "composants/app/src/donnees/reseau.ts": {
+    "mtime": 1798057962.649758,
+    "seen": 1798058425.1695745,
+    "ast_hash": "f5d603df006b901c4fd4b8881a15dec1",
+    "semantic_hash": ""
+  },
+  "composants/app/src/donnees/stockage.ts": {
+    "mtime": 1798058317.429021,
+    "seen": 1798058425.1695764,
+    "ast_hash": "257d3545bb80d190b0c95c74a254547b",
+    "semantic_hash": ""
+  },
+  "composants/app/src/donnees/stockage.web.ts": {
+    "mtime": 1798057962.644768,
+    "seen": 1798058425.169579,
+    "ast_hash": "9e931c9f3c904c013b80387145167f3a",
+    "semantic_hash": ""
+  },
+  "composants/app/src/theme.ts": {
+    "mtime": 1798057962.6407657,
+    "seen": 1798058425.1695817,
+    "ast_hash": "73d2ab9e15e883e7056c222d3056353f",
+    "semantic_hash": ""
+  },
+  "composants/app/src/ui/Connexion.tsx": {
+    "mtime": 1798058120.2407405,
+    "seen": 1798058425.1695843,
+    "ast_hash": "57f123d481353a87ec343f316e7eb557",
+    "semantic_hash": ""
+  },
+  "composants/app/src/ui/Plan.tsx": {
+    "mtime": 1798058317.4351661,
+    "seen": 1798058425.169587,
+    "ast_hash": "d84db04fc925b9a7ecae1273e8178045",
+    "semantic_hash": ""
+  },
+  "composants/app/src/ui/Reglage.tsx": {
+    "mtime": 1798058120.2368002,
+    "seen": 1798058425.169589,
+    "ast_hash": "80b3b1e931045971604b4e034eb3b38f",
+    "semantic_hash": ""
+  },
+  "composants/app/src/ui/Tuile.tsx": {
+    "mtime": 1798058120.2324748,
+    "seen": 1798058425.169591,
+    "ast_hash": "8a7cef9778fa3a998fdcd9718c051e91",
+    "semantic_hash": ""
+  },
+  "composants/app/src/ui/base.tsx": {
+    "mtime": 1798058120.2264247,
+    "seen": 1798058425.169593,
+    "ast_hash": "29cd30e3a7a7547f328fdc9629f5ed65",
+    "semantic_hash": ""
+  },
+  "composants/app/src/ui/portraits.ts": {
+    "mtime": 1798058120.238972,
+    "seen": 1798058425.1695957,
+    "ast_hash": "eac8fb5db455f2cf046490aaecd84c5b",
+    "semantic_hash": ""
+  },
+  "composants/app/tests/domaine.test.ts": {
+    "mtime": 1798058317.4351661,
+    "seen": 1798058425.1695979,
+    "ast_hash": "adea942a74a99bfc1de813c8b0a08bf9",
+    "semantic_hash": ""
+  },
+  "composants/app/tests/reseau.test.ts": {
+    "mtime": 1798058317.4353797,
+    "seen": 1798058425.1696,
+    "ast_hash": "78fef95bc33ab519868f4d6c0e96f4d7",
+    "semantic_hash": ""
+  },
+  "composants/app/tsconfig.json": {
+    "mtime": 1798058120.2564764,
+    "seen": 1798058425.1696026,
+    "ast_hash": "ecbd1d0987e3303333bab34b3b0fae9e",
+    "semantic_hash": ""
+  },
+  "tests/playwright/relais.mjs": {
+    "mtime": 1798058186.134427,
+    "seen": 1798058425.1703453,
+    "ast_hash": "9aaeb074210176c7ccdf45b0b10c02b6",
+    "semantic_hash": ""
+  },
+  "tests/playwright/tests/application-web.spec.ts": {
+    "mtime": 1798058186.198427,
+    "seen": 1798058425.1703486,
+    "ast_hash": "d30704f3606d3d362c470f37ee2eadba",
+    "semantic_hash": ""
+  },
+  "composants/app/README.md": {
+    "mtime": 1798058351.5896974,
+    "seen": 1798058425.1705759,
+    "ast_hash": "8f5f628c38f850d666c496f582bbc5e3",
+    "semantic_hash": ""
+  },
+  "composants/app/assets/icone-bleu.png": {
+    "mtime": 1798057920.9104173,
+    "seen": 1798058425.1706765,
+    "ast_hash": "5857a0230fcd04fc8a34b5de0773c9a9",
+    "semantic_hash": ""
+  },
+  "composants/app/assets/icone-jaune.png": {
+    "mtime": 1798057920.4224174,
+    "seen": 1798058425.1706793,
+    "ast_hash": "436a9760f236ff37a65c71ea2ffc87c9",
+    "semantic_hash": ""
+  },
+  "composants/app/assets/portrait-bleu.png": {
+    "mtime": 1798057920.9504173,
+    "seen": 1798058425.170682,
+    "ast_hash": "0f3a11067011ac89741f432bbf3dfb0c",
+    "semantic_hash": ""
+  },
+  "composants/app/assets/portrait-jaune.png": {
+    "mtime": 1798057920.4624174,
+    "seen": 1798058425.1706839,
+    "ast_hash": "e7c93d592c4d847fcf32e187aa2cce6c",
+    "semantic_hash": ""
+  },
+  "composants/app/package-lock.json": {
+    "mtime": 1798057878.6624157,
+    "seen": 1798058425.1706862,
+    "ast_hash": "6082e73be6cf940c3e3e9a95cdf47b25",
     "semantic_hash": ""
   },
   "tests/playwright/package-lock.json": {
