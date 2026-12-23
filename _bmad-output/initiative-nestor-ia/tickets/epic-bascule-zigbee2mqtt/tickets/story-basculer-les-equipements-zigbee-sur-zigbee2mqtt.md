@@ -80,6 +80,7 @@ Verify: deCONZ et internet coupés, chaque lumière répond depuis le hub, chaqu
 
 ## Notes
 
-- Open question: répétition, date du jour J et prérequis (application 6.1, story 3.3) ; voir l'arch-epic, Open questions.
+- Decision: 2026-12-23 (VinZ & Caro) — une répétition, puis le jour J une fois l'application 6.1 sur les téléphones. Les lots 1 et 2 n'attendent pas la 6.1.
+- Open question: Domoticz gardé pour les volets pendant l'observation (AD-12).
 - Assumption: réinitialisation des lampes Hue et retour de la clé à deCONZ jamais essayés ; la répétition les vérifie.
 - Assumption: le moteur de scénarios (story 3.2), déjà en service sur le Pi, porte les appuis du bouton.

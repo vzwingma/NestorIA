@@ -57,7 +57,7 @@ sources:
 | Alertes d'ouverture de Domoticz | Notifications | **Perdues** jusqu'à la story 3.3 et aux notifications d'E06 |
 | Historique des températures dans Domoticz | Alimenté | Arrêté ; l'historique de NestorIA dépend d'E05 et d'E06 |
 
-Sans l'application 6.1, les lumières ne se piloteraient plus du téléphone que par l'API du hub. D'où le prérequis proposé dans les [questions ouvertes](#open-questions).
+Sans l'application 6.1, les lumières ne se piloteraient plus du téléphone que par l'API du hub. Le jour J attend donc cette application (VinZ & Caro, 23/12/2026).
 
 ## Codebase grounding
 
@@ -291,7 +291,7 @@ sequenceDiagram
 | --- | --- | --- |
 | 1. Hub prêt | AD-4 à AD-6, AD-9, AD-10, testés sur simulateur | Aucun |
 | 2. Répétition | PR de bascule prête mais non fusionnée, pile d'essai, fiches complétées | 1 à 2 h sans Zigbee |
-| 3. Jour J | Fusion, réappairage, recette, 2 semaines d'observation | Une demi-journée |
+| 3. Jour J, après la story 6.1 | Fusion, réappairage, recette, 2 semaines d'observation | Une demi-journée |
 
 ### Répétition, une semaine avant
 
@@ -391,7 +391,7 @@ Un administrateur ouvre l'appairage depuis le hub pour 4 min au plus (Zigbee2MQT
 
 ## Open questions
 
-1. **Répétition ou bascule directe ?** Recommandé : une répétition une semaine avant, un après-midi libre.
-2. **Quand faire le jour J ?** Recommandé : après la story 6.1, pour garder les lumières sur les téléphones. Attendre aussi la 3.3 garderait l'alerte de la porte, mais seulement avec les notifications d'E06.
-3. **Ajout d'un équipement (story 2) ?** Recommandé : une PR de configuration, préparée par le hub.
-4. **AD-12 :** acceptez-vous que Domoticz reste allumé pour les volets pendant l'observation ?
+Tranché par VinZ & Caro le 23/12/2026 : une répétition d'abord, puis le jour J une fois l'application 6.1 sur les téléphones.
+
+1. **Ajout d'un équipement (story 2) ?** Recommandé : une PR de configuration, préparée par le hub.
+2. **AD-12 :** acceptez-vous que Domoticz reste allumé pour les volets pendant l'observation ?
