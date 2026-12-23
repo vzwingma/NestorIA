@@ -3,7 +3,7 @@ title: 'Piloter le chauffage par Tydom'
 type: feature
 ticket: '2'
 created: '2026-12-23'
-status: built
+status: done
 baseline_revision: '45827f0e0fb8a4c2e2c8e89bb0b2bb3246834ba8'
 route: full
 route_source: auto
@@ -102,3 +102,6 @@ Lot 2 (23/12/2026) : `go vet` et `go test ./...` réussis, paquet `tydom` rejou�
 **Commands** (depuis `composants/hub/`) :
 - `go vet ./... && go test ./...` -- expected: succès
 - `go run ./cmd/nestor-ia-hub config verifier --config ../../config` et `../../tests/config` -- expected: succès
+
+
+Recette sur le Pi (23/12/2026, VinZ & Caro) : terminée, tout est OK.
