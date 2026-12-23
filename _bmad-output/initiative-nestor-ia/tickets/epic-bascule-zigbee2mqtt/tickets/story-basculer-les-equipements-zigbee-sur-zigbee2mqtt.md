@@ -17,7 +17,7 @@ risk: high
 
 ## Description
 
-Les 17 équipements Zigbee quittent deCONZ en une demi-journée et répondent par Zigbee2MQTT, avec les mêmes groupes et scénarios, le bouton de la veilleuse et la supervision. Trois lots : hub prêt et testé sur simulateur, pile et répétition, jour J puis observation. Étapes humaines : répétition, réappairage de chaque équipement, recette. Conception : arch-epic d'E04, AD-1 à AD-12, **à valider par VinZ & Caro avant tout code**.
+Les 17 équipements Zigbee quittent deCONZ en une demi-journée et répondent par Zigbee2MQTT, avec les mêmes groupes et scénarios, le bouton de la veilleuse et la supervision. Trois lots : hub prêt et testé sur simulateur, pile et répétition, jour J puis observation. Étapes humaines : répétition, réappairage de chaque équipement, recette. Conception : arch-epic d'E04, AD-1 à AD-12, validée par VinZ & Caro le 23/12/2026 (PR 100). Lot 1 livré par la PR 104 ; lots 2 et 3 à venir.
 
 ## Requirements
 
