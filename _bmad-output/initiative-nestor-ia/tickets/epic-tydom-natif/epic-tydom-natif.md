@@ -123,5 +123,5 @@ Chauffage :
 - Decision: 2026-12-22 (VinZ & Caro) — découpage en 2 stories. Les groupes de volets sont dans la story 1 : le moteur de groupes existe déjà (story 1.2), il ne manque que la famille `volets`.
 - Assumption: volets d'abord, car 4 volets et 3 groupes sur 5 en dépendent, et la connexion à la box, partie la plus risquée, est ainsi prouvée en premier.
 - Decision: 2026-12-19 (VinZ & Caro) — ouvrir ramène à la position mémorisée, fermer la garde, une nouvelle commande remplace l'ancienne ; un groupe mixte ouvert ramène chaque volet à sa position.
-- Open question: hors gel (S2) — proposé le 23/12/2026 : un régime à part, `normal` ou `hors_gel` (arch-epic, AD-13), avec E02-REQ-27 à 31. À valider par VinZ & Caro.
-- Open question: chauffe-eau (S2) — le PRD (OQ-4) prévoit « chauffe-eau seul en mode Été », mais ni l'inventaire ni Domoticz ne connaissent de chauffe-eau. La box n'en expose aucun (liste de `tydom autoriser`, 22/12/2026). Proposé : le retirer d'E02 ; à trancher par VinZ & Caro.
+- Decision: 2026-12-23 (VinZ & Caro) — hors gel (S2) du thermostat s'il le permet, sinon consigne à 0 (arch-epic, AD-13). E02-REQ-27 à 31 restent à valider avec la conception.
+- Decision: 2026-12-23 (VinZ & Caro) — chauffe-eau piloté plus tard, hors d'E02. Le PRD (OQ-4) prévoit « chauffe-eau seul en mode Été », mais ni l'inventaire ni Domoticz ne connaissent de chauffe-eau. La box n'en expose aucun (liste de `tydom autoriser`, 22/12/2026).

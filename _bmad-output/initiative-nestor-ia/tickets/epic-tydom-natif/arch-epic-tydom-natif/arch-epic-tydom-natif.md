@@ -349,13 +349,13 @@ Messages envoyés à la box, toujours par `PUT /devices/<appareil>/endpoints/<en
 | Hors gel | `[{"name":"hvacMode","value":"ANTI_FROST"}]` |
 | Retour au régime normal | `NORMAL` et la dernière consigne connue ; `NORMAL` seul sans consigne connue |
 
-Entrée proposée pour `config/equipements.yaml` ; la pièce est à confirmer :
+Entrée proposée pour `config/equipements.yaml` :
 
 ```yaml
   - id: 01a2a037-548c-75fd-9bab-bbd5fb4fed07
     alias: chauffage
     nom: Chauffage
-    pieceId: 01a29939-1dc5-79bf-8293-3be1eb23d8b9 # Salon, à confirmer
+    pieceId: 01a29939-1dc5-79bf-8293-3be1eb23d8b9 # Salon
     type: thermostat
     protocole: tydom
     adresse: { endpoint: "1612171197/1612171197" }
@@ -627,8 +627,4 @@ Story 2, à vérifier au lot 1 ou à la recette :
 
 Story 1 : aucune. Validé par VinZ & Caro le 22/12/2026 : hub relié directement à la box, chiffrement ancien isolé dans un relais du même conteneur (AD-2, AD-11, ADR-0007) ; deux stories, volets puis chauffage ; réponse dès que la box accepte (AD-5) ; pas de bouton « stop ».
 
-Story 2, à trancher par VinZ & Caro :
-
-1. Hors gel : régime à part (recommandé, AD-13) ou consigne spéciale comme dans Domoticz ?
-2. Dans quelle pièce est le thermostat ? Proposé : Salon.
-3. Chauffe-eau : absent de la box. Le laisser hors de NestorIA (recommandé), ou prévoir un autre moyen de le piloter ?
+Story 2 : la conception reste à valider par VinZ & Caro. Tranché le 23/12/2026 : hors gel du thermostat s'il le permet, sinon consigne à 0 (AD-13) ; thermostat dans le Salon ; chauffe-eau piloté plus tard, hors d'E02, par un moyen à trouver.

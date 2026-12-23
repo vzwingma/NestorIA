@@ -67,8 +67,8 @@ Verify: internet coupé, une consigne envoyée depuis le hub s'affiche sur le th
 
 ## Notes
 
-- Open question: hors gel — régime à part (proposé) ou consigne spéciale comme dans Domoticz ?
-- Open question: pièce du thermostat — Salon proposé.
-- Open question: chauffe-eau — absent de la box ; proposé hors de NestorIA.
+- Decision: 2026-12-23 (VinZ & Caro) — hors gel du thermostat s'il le permet, sinon consigne à 0 (repli d'AD-13).
+- Decision: 2026-12-23 (VinZ & Caro) — le thermostat est rangé dans le Salon.
+- Decision: 2026-12-23 (VinZ & Caro) — chauffe-eau piloté plus tard, hors de cette story : la box n'en expose aucun.
 - Assumption: notre thermostat expose `hvacMode` modifiable et une consigne de 5 à 30 °C ; vérifié au lot 1, en lecture seule.
 - Le build attend la fin de la recette de la story 1 (volets).

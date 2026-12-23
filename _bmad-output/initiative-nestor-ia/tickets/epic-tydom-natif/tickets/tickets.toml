@@ -30,4 +30,4 @@ after = [1]
 hitl = true
 risk = "medium"
 refine = true
-unknown = "Conception proposée le 23/12/2026, à valider : hors gel en régime à part, pièce du thermostat, chauffe-eau laissé hors de NestorIA."
+unknown = "Conception proposée le 23/12/2026, à valider. Le thermostat permet-il le hors gel ? À lire sur la vraie box."
