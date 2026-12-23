@@ -121,3 +121,12 @@ Commande d'une lumière, étape par étape :
 
 1. Le bandeau « La maison ne répond pas » s'affiche avec le dernier état connu et son heure.
 2. Aucune commande n'est possible. La story 3 apportera l'accès distant.
+
+**5. Caro appaire un nouveau téléphone** (story 4, E06-REQ-26, 36, 37 ; à détailler avec la story 5.4)
+
+1. Sur la tablette ou le web, Caro ouvre Réglages et touche « Ajouter un téléphone ».
+2. Un QR code s'affiche, avec le temps restant.
+3. Sur le Wi-Fi de la maison, le nouveau téléphone scanne le code. L'écran d'origine confirme : « Téléphone ajouté ».
+4. Le téléphone propose « Associer un compte Google pour l'utiliser hors de la maison », avec « Plus tard ».
+
+Échecs : code expiré, un bouton en affiche un nouveau ; téléphone hors du Wi-Fi, une phrase le demande ; compte Google refusé, l'accès à la maison reste actif.

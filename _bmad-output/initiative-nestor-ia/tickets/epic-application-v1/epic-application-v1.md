@@ -88,7 +88,9 @@ De l'extérieur et sur le web :
 
 Téléphones :
 
-- **E06-REQ-26 — Appairage :** WHEN un administrateur appaire son téléphone, l'application shall utiliser l'appairage et le HTTPS du hub à la place du QR code provisoire.
+- **E06-REQ-26 — Appairage :** WHEN un téléphone scanne le QR code d'appairage, l'application shall l'appairer au hub en HTTPS, à la place de l'accès provisoire.
+- **E06-REQ-36 — QR code à l'écran :** WHEN un administrateur choisit d'ajouter un téléphone sur le web ou sur la tablette, l'application shall afficher un QR code d'appairage et son temps restant.
+- **E06-REQ-37 — Compte Google proposé :** WHEN un téléphone vient d'être appairé, l'application shall proposer d'y associer un compte Google pour l'accès distant, sans l'imposer.
 - **E06-REQ-27 — Téléphones autorisés :** L'application shall lister les téléphones autorisés et permettre à un administrateur d'en révoquer un.
 
 Notifications :
@@ -111,7 +113,7 @@ Chauffage, scénarios et historique :
 | **S1** | Voir et piloter la maison depuis son téléphone, sur le Wi-Fi | E06-REQ-01 à 18, 35 | INV-1, INV-3, INV-6 | OKR-3, OKR-4 |
 | **S2** | Voir ce qui ne va pas : synoptiques, cartes Zigbee, configuration | E06-REQ-19 à 22 | INV-3 | OKR-5 |
 | **S3** | Piloter la maison de l'extérieur, sur téléphone et sur le web | E06-REQ-23 à 25 | INV-2, INV-3, INV-6 | OKR-3 |
-| **S4** | Appairer son téléphone et révoquer un téléphone perdu | E06-REQ-26, 27 | INV-1, INV-3 | — |
+| **S4** | Appairer son téléphone et révoquer un téléphone perdu | E06-REQ-26, 27, 36, 37 | INV-1, INV-3 | — |
 | **S5** | Être prévenu d'une alerte sur son téléphone | E06-REQ-28 à 30 | INV-1, INV-3 | OKR-5 |
 | **S6** | Régler le chauffage et lancer les scénarios | E06-REQ-31 à 33 | INV-1, INV-6 | OKR-4 |
 | **S7** | Consulter l'historique des mesures en graphes | E06-REQ-34 | INV-3 | OKR-4 |
@@ -147,6 +149,8 @@ Chauffage, scénarios et historique :
 
 - Decision: 2026-12-22 (VinZ & Caro) — deux synoptiques, « maison » et « technique » (S2).
 - Decision: 2026-12-23 (VinZ & Caro) — bandeau coloré selon la phase, reste en fond nuit, accent jaune ou bleu selon la personne connectée.
+- Decision: 2026-12-23 (VinZ & Caro) — appairage ergonomique : l'interface web ou tablette affiche le QR code et propose d'associer un compte Google pour l'accès distant. Écrans en S4 ; code et rattachement côté hub et AWS en story 5.4.
+- Question: la tablette est partagée. À qui appartient son accès, et quel auteur montre le journal ? À trancher avec la story 5.4.
 - Assumption: découpage en sept stories proposé par Sofia, à valider. S1 n'attend que des stories déjà construites. S2 vient ensuite car elle ne dépend de rien d'autre ; les autres suivent l'ordre où E02, E03 et E05 livrent.
 - Assumption: S2 à S7 restent des entrées courtes. Chacune reçoit sa fiche et sa conception avant d'être construite.
 - Decision: 2026-12-23 (VinZ & Caro) — S1 commence avec un QR code provisoire, sans attendre l'appairage (story 5.4). S4 le remplace : écart temporaire avec l'ADR-0005.

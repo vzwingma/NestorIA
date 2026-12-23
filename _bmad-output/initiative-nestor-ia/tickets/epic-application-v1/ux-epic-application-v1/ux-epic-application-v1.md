@@ -82,7 +82,7 @@ Sans écran : E06-REQ-15, 16 et 18, portées par la [conception technique](../ar
 
 ## Flows and journeys
 
-Quatre parcours, décrits dans [EXPERIENCE.md](EXPERIENCE.md#key-flows) : relier un téléphone, éteindre une lumière oubliée, tout fermer le soir, ouvrir l'application hors de la maison.
+Cinq parcours, dont l'appairage de la story 4, décrits dans [EXPERIENCE.md](EXPERIENCE.md#key-flows) : relier un téléphone, éteindre une lumière oubliée, tout fermer le soir, ouvrir l'application hors de la maison.
 
 ## States and edge cases
 
@@ -109,7 +109,7 @@ Les autres écrans (relier, volet, alertes, maison injoignable) sont dans les ma
 
 ## System impact and deferred
 
-- Tablette en paysage (deux colonnes, comme l'application actuelle) : reportée. En story 1, la même page s'affiche, avec plus de tuiles par ligne.
+- Tablette : elle servira notamment à afficher le QR code d'appairage (VinZ & Caro, 23/12/2026), en story 4. En story 1, la même page s'y affiche, avec plus de tuiles par ligne ; les deux colonnes de l'application actuelle viennent plus tard.
 - Synoptiques et cartes Zigbee : story 2. Scénarios et chauffage : story 6. Graphes : story 7.
 - Raccourcis triés par usage : non repris en story 1. À rajouter en haut de l'accueil si le défilement gêne à l'usage.
 
@@ -119,4 +119,3 @@ Les autres écrans (relier, volet, alertes, maison injoignable) sont dans les ma
 | --- | --- |
 | Quel accueil ? | A, pièce par pièce |
 | « Fermer les volets » doit-il demander confirmation ? Quelqu'un peut être sur le balcon. | Oui, une confirmation ; « Tout éteindre » part sans question |
-| Utilisez-vous encore la tablette pour la domotique ? | Pas d'écran dédié en story 1 |

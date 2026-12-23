@@ -279,7 +279,7 @@ Mis à jour au build, pas dans cette PR : `docs/architecture/architecture.md`, l
 | --- | --- |
 | 2 | Formes des deux synoptiques ; plan réel de la maison, si voulu |
 | 3 | Bascule entre local et distant ; hébergement du web sur AWS ; connexion Google (E05, story 5.2) ; adresses de retour à déclarer |
-| 4 | Certificat de l'autorité privée NestorIA dans l'application (ADR-0005) |
+| 4 | QR code demandé au hub par le web ou la tablette, échangé sur le Wi-Fi ; compte Google facultatif (routes conçues en story 5.4) ; certificat de l'autorité privée NestorIA dans l'application (ADR-0005) |
 | 5 | Envoi par Firebase ou par le service d'Expo ; notification sans internet ; tri des alertes à notifier |
 | 6 | Route de lancement d'un scénario, si E03 l'expose |
 | 7 | Bibliothèque de graphes ; périodes et résumés de l'historique |
