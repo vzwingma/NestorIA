@@ -1,8 +1,8 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: >-
-  NestorIA, accès distant (E05) : certificat du hub, comptes, API et fonction.
-  Déployé par le workflow Hub, pile « nestor-ia-distant ».
+  NestorIA, acces distant (E05) : certificat du hub, comptes, API et fonction.
+  Deploye par le workflow Hub, pile 'nestor-ia-distant'.
 
 Parameters:
   HubId:
@@ -11,25 +11,25 @@ Parameters:
     AllowedPattern: "[A-Za-z0-9-]{1,64}"
   EndpointIoT:
     Type: String
-    Description: Adresse des données IoT Core du compte (iot:Data-ATS), sans « https:// ».
+    Description: Adresse des donnees IoT Core du compte (iot:Data-ATS), sans 'https://'.
   DemandeCertificat:
     Type: String
-    Description: Demande de certificat affichée par « nestor-ia-hub distant preparer ».
+    Description: Demande de certificat affichee par 'nestor-ia-hub distant preparer'.
   CourrielAlertes:
     Type: String
     NoEcho: true
-    Description: Adresse prévenue par le budget.
+    Description: Adresse prevenue par le budget.
   RetourConnexion:
     Type: String
     Default: http://localhost:8888/callback
-    Description: Adresse de retour après connexion (Bruno ; l'application en E06).
+    Description: Adresse de retour apres connexion (Bruno ; l'application en E06).
   Empreinte:
     Type: String
-    Description: Empreinte des sources déployées, comparée à chaque fusion.
+    Description: Empreinte des sources deployees, comparee a chaque fusion.
   Limite:
     Type: String
     Default: nestor-ia-limite
-    Description: Plafond des droits du rôle de la fonction (pile d'amorçage).
+    Description: Plafond des droits du role de la fonction (pile d'amorcage).
 
 Resources:
   CertificatHub:
@@ -251,5 +251,5 @@ Outputs:
     Description: Valeur de NESTOR_IA_DISTANT_URL dans Portainer.
     Value: !Sub ssl://${EndpointIoT}:8883
   Certificat:
-    Description: Identifiant du certificat du hub, à télécharger dans la console IoT Core.
+    Description: Identifiant du certificat du hub, a telecharger dans la console IoT Core.
     Value: !Ref CertificatHub
