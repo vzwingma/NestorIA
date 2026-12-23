@@ -3,7 +3,7 @@ title: 'Piloter le chauffage par Tydom'
 type: feature
 ticket: '2'
 created: '2026-12-23'
-status: in-progress
+status: built
 baseline_revision: '45827f0e0fb8a4c2e2c8e89bb0b2bb3246834ba8'
 route: full
 route_source: auto
