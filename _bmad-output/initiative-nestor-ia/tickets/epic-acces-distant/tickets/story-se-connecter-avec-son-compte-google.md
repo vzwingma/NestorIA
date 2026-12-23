@@ -62,3 +62,4 @@ Verify: sur le réseau mobile, chaque administrateur se connecte avec Google et 
 
 - Assumption: à construire après la fusion de la PR 83, qui modifie aussi `deploy/aws/amorce.yaml`.
 - Decision: 2026-12-23 (VinZ & Caro) — Google seul, sans mot de passe de secours ; l'accès local n'en dépend pas (AD-15).
+- Decision: 2026-12-23 (VinZ & Caro) — recette réussie avec un seul compte ; le second compte est enrôlé par QR code et Google en story 4, qui reprend sa part de E05-REQ-20 et 22.
