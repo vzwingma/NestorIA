@@ -40,7 +40,7 @@ sources:
 
 ## Context and inherited spine
 
-- Epic : [La famille voit et pilote la maison](../epic-application-v1.md) (E06, CAP-5, CAP-7, CAP-8). Story détaillée : [Voir et piloter la maison sur le Wi-Fi](../tickets/story-voir-et-piloter-la-maison-sur-le-wifi.md), E06-REQ-01 à 18 et 35. Les stories 2 à 7 auront leur section avant leur build.
+- Epic : [La famille voit et pilote la maison](../epic-application-v1.md) (E06, CAP-5, CAP-7, CAP-8). Story détaillée : [Voir et piloter la maison sur le Wi-Fi](../tickets/story-voir-et-piloter-la-maison-sur-le-wifi.md), E06-REQ-01 à 18 et 35. Les stories 2 à 8 auront leur section avant leur build.
 - Ergonomie : [EXPERIENCE.md](../ux-epic-application-v1/EXPERIENCE.md) et [DESIGN.md](../ux-epic-application-v1/DESIGN.md).
 - Invariants : local d'abord (INV-1), identité obligatoire (INV-3), journal complet (INV-6).
 - Les décisions se citent « E06 AD-1 ». Celles du hub se citent « E01 AD-n ».
@@ -281,7 +281,8 @@ Mis à jour au build, pas dans cette PR : `docs/architecture/architecture.md`, l
 | 3 | Bascule entre local et distant ; hébergement du web sur AWS ; connexion Google (E05, story 5.2) ; adresses de retour à déclarer |
 | 4 | QR code demandé au hub par le web ou la tablette, échangé sur le Wi-Fi ; compte Google facultatif (routes conçues en story 5.4) ; certificat de l'autorité privée NestorIA dans l'application (ADR-0005) |
 | 5 | Envoi par Firebase ou par le service d'Expo ; notification sans internet ; tri des alertes à notifier |
-| 6 | Route de lancement d'un scénario, si E03 l'expose |
+| 6 | Réglage de la consigne et du hors gel (E02) ; « Laisser ouvert » (E03) |
+| 8 | Frise des phases, scénarios et actions, sur grand écran d'abord ; routes `scenarios` d'E03 (PR 86) ; leur passage par l'accès distant (E05, story 5.3) pour le web |
 | 7 | Bibliothèque de graphes ; périodes et résumés de l'historique |
 
 ## Assumptions

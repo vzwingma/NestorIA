@@ -37,7 +37,7 @@ Les deux administrateurs n'ouvrent plus Domoticz pour voir ou commander la maiso
 | ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Stories |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | OKR-3 | Délai appui → action (p95), local / distant | 161 ms local avec Domoticz | < 500 ms / < 2 s | ≤ 160 ms / < 1 s | < 150 ms / < 500 ms | `delaiMs` du hub, et délai appui → état affiché relevé par l'application, 100 commandes à la recette | S1, S3 |
-| OKR-4 | Réouvertures de Domoticz après la bascule | — | ≤ 2 en 2 semaines | 0 | Domoticz supprimé 1 mois après | Constat de la famille | S1, S6, S7 |
+| OKR-4 | Réouvertures de Domoticz après la bascule | — | ≤ 2 en 2 semaines | 0 | Domoticz supprimé 1 mois après | Constat de la famille | S1, S6, S7, S8 |
 | OKR-5 | Délai de signalement d'une panne d'équipement | Contrôle quotidien | 100 % sous 24 h | 100 % sous 1 h | Annoncée avant la panne | Pannes provoquées, heure de la notification | S2, S5 |
 
 Contre-mesure : au plus 3 notifications non sollicitées par jour en moyenne.
@@ -99,10 +99,15 @@ Notifications :
 - **E06-REQ-29 — Notifications regroupées :** NestorIA shall envoyer une seule notification par alerte ouverte, hors rappels d'ouverture oubliée.
 - **E06-REQ-30 — Notification sans internet :** WHILE internet est coupé, l'application shall signaler les alertes sur un téléphone connecté au Wi-Fi de la maison.
 
-Chauffage, scénarios et historique :
+Scénarios :
+
+- **E06-REQ-32 — Synoptique des scénarios :** L'application web shall montrer sur un même écran les phases du jour, les scénarios et les actions de chacun.
+- **E06-REQ-38 — Suivre un scénario :** L'application shall afficher pour chaque scénario son état, son prochain déclenchement et le résultat du dernier.
+- **E06-REQ-39 — Activer ou désactiver :** WHEN un administrateur active ou désactive un scénario, l'application shall l'enregistrer par le hub et afficher l'état confirmé.
+
+Chauffage et historique :
 
 - **E06-REQ-31 — Chauffage :** WHEN un administrateur règle la consigne ou le hors gel, l'application shall afficher la valeur confirmée par le hub.
-- **E06-REQ-32 — Scénarios :** L'application shall afficher les scénarios du hub et permettre à un administrateur de lancer ceux qui sont commandables.
 - **E06-REQ-33 — Laisser ouvert :** WHEN un administrateur choisit « Laisser ouvert » sur une ouverture oubliée, l'application shall faire taire ses rappels.
 - **E06-REQ-34 — Graphes :** WHEN un administrateur choisit une mesure et une période, l'application shall afficher son historique et signaler les périodes sans donnée.
 
@@ -114,8 +119,9 @@ Chauffage, scénarios et historique :
 | **S2** | Voir ce qui ne va pas : synoptiques, cartes Zigbee, configuration | E06-REQ-19 à 22 | INV-3 | OKR-5 |
 | **S3** | Piloter la maison de l'extérieur, sur téléphone et sur le web | E06-REQ-23 à 25 | INV-2, INV-3, INV-6 | OKR-3 |
 | **S4** | Appairer son téléphone et révoquer un téléphone perdu | E06-REQ-26, 27, 36, 37 | INV-1, INV-3 | — |
+| **S8** | Suivre les scénarios et les activer ou désactiver | E06-REQ-32, 38, 39 | INV-3, INV-6 | OKR-4 |
 | **S5** | Être prévenu d'une alerte sur son téléphone | E06-REQ-28 à 30 | INV-1, INV-3 | OKR-5 |
-| **S6** | Régler le chauffage et lancer les scénarios | E06-REQ-31 à 33 | INV-1, INV-6 | OKR-4 |
+| **S6** | Régler le chauffage et faire taire une ouverture oubliée | E06-REQ-31, 33 | INV-1, INV-6 | OKR-4 |
 | **S7** | Consulter l'historique des mesures en graphes | E06-REQ-34 | INV-3 | OKR-4 |
 
 ## Done when
@@ -151,8 +157,10 @@ Chauffage, scénarios et historique :
 - Decision: 2026-12-23 (VinZ & Caro) — bandeau coloré selon la phase, reste en fond nuit, accent jaune ou bleu selon la personne connectée.
 - Decision: 2026-12-23 (VinZ & Caro) — appairage ergonomique : l'interface web ou tablette affiche le QR code et propose d'associer un compte Google pour l'accès distant. Écrans en S4 ; code et rattachement côté hub et AWS en story 5.4.
 - Question: la tablette est partagée. À qui appartient son accès, et quel auteur montre le journal ? À trancher avec la story 5.4.
-- Assumption: découpage en sept stories proposé par Sofia, à valider. S1 n'attend que des stories déjà construites. S2 vient ensuite car elle ne dépend de rien d'autre ; les autres suivent l'ordre où E02, E03 et E05 livrent.
-- Assumption: S2 à S7 restent des entrées courtes. Chacune reçoit sa fiche et sa conception avant d'être construite.
+- Decision: 2026-12-23 (VinZ & Caro) — un synoptique clair, dans l'interface web, des scénarios, des phases et des actions, pour suivre un scénario et l'activer ou le désactiver. Story à part (S8), placée avant S5 : elle n'attend que l'éclairage (story 3.2) et le web (S3), pas les volets ni le chauffage.
+- Assumption: aucun lancement manuel d'un scénario ; la conception d'E03 (PR 86) n'en prévoit pas la route.
+- Assumption: découpage en huit stories proposé par Sofia, à valider. S1 n'attend que des stories déjà construites. S2 vient ensuite car elle ne dépend de rien d'autre ; les autres suivent l'ordre où E02, E03 et E05 livrent.
+- Assumption: S2 à S8 restent des entrées courtes. Chacune reçoit sa fiche et sa conception avant d'être construite.
 - Decision: 2026-12-23 (VinZ & Caro) — S1 commence avec un QR code provisoire, sans attendre l'appairage (story 5.4). S4 le remplace : écart temporaire avec l'ADR-0005.
 - Question: une notification sans internet (E06-REQ-30) demande à Android de garder l'application active en arrière-plan. Coût en batterie et fiabilité à essayer avant de concevoir S5.
 - Parked: rôle `enfant`, reporté d'E01 : aucun écran dédié tant que l'enfant n'utilise pas l'application.

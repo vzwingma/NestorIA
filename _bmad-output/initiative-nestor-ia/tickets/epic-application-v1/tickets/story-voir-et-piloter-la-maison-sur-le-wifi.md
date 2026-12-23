@@ -48,7 +48,7 @@ Les deux administrateurs voient chaque pièce et commandent lumières, volets et
 - Binding invariants : `INV-1` (local d'abord), `INV-3` (identité obligatoire), `INV-6` (journal complet)
 - Must not change : l'API locale et ses réponses. Le hub gagne seulement l'affichage du QR code dans `jeton emettre`.
 - Must not change : l'application actuelle et Domoticz, qui restent utilisables à côté.
-- Non-goal : accès de l'extérieur et version web pour la famille (story 3) ; appairage et HTTPS (story 4) ; notifications (story 5) ; chauffage et scénarios (story 6).
+- Non-goal : accès de l'extérieur et version web pour la famille (story 3) ; appairage et HTTPS (story 4) ; notifications (story 5) ; scénarios (story 8) ; chauffage (story 6).
 - Non-goal : écran dédié à la tablette.
 
 ## Verification

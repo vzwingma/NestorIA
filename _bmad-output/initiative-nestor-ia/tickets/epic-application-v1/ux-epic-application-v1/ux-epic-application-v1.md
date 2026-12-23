@@ -110,7 +110,7 @@ Les autres écrans (relier, volet, alertes, maison injoignable) sont dans les ma
 ## System impact and deferred
 
 - Tablette : elle servira notamment à afficher le QR code d'appairage (VinZ & Caro, 23/12/2026), en story 4. En story 1, la même page s'y affiche, avec plus de tuiles par ligne ; les deux colonnes de l'application actuelle viennent plus tard.
-- Synoptiques et cartes Zigbee : story 2. Scénarios et chauffage : story 6. Graphes : story 7.
+- Synoptiques et cartes Zigbee : story 2. Synoptique des scénarios, des phases et des actions : story 8, sur le web d'abord. Chauffage : story 6. Graphes : story 7.
 - Raccourcis triés par usage : non repris en story 1. À rajouter en haut de l'accueil si le défilement gêne à l'usage.
 
 ## Open questions
