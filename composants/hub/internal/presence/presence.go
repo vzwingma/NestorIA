@@ -102,7 +102,7 @@ func Nouveau(o Options) *Moniteur {
 	if o.DelaiPlayer <= 0 {
 		o.DelaiPlayer = delaiPlayer
 	}
-	if m := o.LogPresence; m == nil {
+	if o.LogPresence == nil {
 		o.LogPresence = o.Log
 	}
 	m := &Moniteur{o: o, mesures: map[string]etats.Valeur{}, complet: time.Now(), introuvable: map[string]bool{}}
