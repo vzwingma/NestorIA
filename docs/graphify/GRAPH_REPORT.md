@@ -1,31 +1,31 @@
 # Graph Report - nestoria  (2026-12-23)
 
 ## Corpus Check
-- 278 files · ~238,455 words
+- 279 files · ~239,307 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 75 file(s) not represented in the graph (top: .bru 60, (none) 7, .toml 5)
-- WARNING: 75 of 353 files seen (21%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- WARNING: 75 of 354 files seen (21%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 3278 nodes · 9512 edges · 206 communities (191 shown, 15 thin omitted)
-- Extraction: 85% EXTRACTED · 15% INFERRED · 0% AMBIGUOUS · INFERRED: 1390 edges (avg confidence: 0.85)
+- 3280 nodes · 9515 edges · 209 communities (196 shown, 13 thin omitted)
+- Extraction: 85% EXTRACTED · 15% INFERRED · 0% AMBIGUOUS · INFERRED: 1393 edges (avg confidence: 0.85)
 - Token cost: 415,041 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `dacf75b8`
+- Built from commit: `e69b6ca8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- harnais_test.go
+- go_pkg_time
 - Serveur
-- monter
+- Journal
 - tydom/tydom_test.go
 - deconz/deconz_test.go
 - testing.T
 - fusionner
-- net/http.ResponseWriter
-- context.Context
+- monter
+- Moteur
 - Moteur
 - Adaptateur
 - with
@@ -36,25 +36,25 @@
 - environment
 - mesure_latence_domoticz.py
 - updates
-- Invariants and decisions
+- Conception technique de l'epic E02 : Tydom natif
 - Parameters
-- Capacite
+- Equipement
 - Conception technique de l'epic E03 : scénarios, mode et présence
-- .Executer
+- attendreDispo
 - Client
-- Adaptateur
+- Capacite
 - Adaptateur
 - lancer
 - Le hub pilote les volets et le chauffage par la box Tydom
 - Outputs
 - Properties
-- Registre
+- Moniteur
 - Liaison
 - nouvelleMaison
 - Properties
 - environment
-- time.Duration
-- Calendrier
+- Simulateur
+- net/http.ResponseWriter
 - Budget
 - Properties
 - Properties
@@ -63,17 +63,17 @@
 - steps
 - supervision/supervision_test.go
 - context.Context
-- Entree
+- sync.Mutex
 - Statement
-- Moteur
-- nouveauBanc
+- Calendrier
+- Lire
 - Charger
-- Journal
+- integration/groupes_test.go
 - API locale du hub
 - Statut
 - ecrire
 - jobs
-- Emetteur
+- emetteur
 - Properties
 - Canal
 - time.Time
@@ -87,18 +87,18 @@
 - Story 2 : piloter des groupes
 - Décisions
 - story-commander-une-lumiere-a-distance-plan.md
-- Equipement
+- time.Duration
 - soleil.go
 - Cle
 - Inconnu
 - plan-1-5-corrections-revue.md
-- story-piloter-des-groupes-natifs-plan.md
-- nestor-ia-tydom-tls/main_test.go
+- scenarios
+- Registre
 - Type
 - equipements
 - NestorIA : cahier des besoins (PRD)
 - Les administrateurs pilotent la maison de l'extérieur, sans port ouvert
-- banc
+- Mesure
 - La maison suit la journée, le mode et la présence
 - Conception technique de l'epic E01 : socle du hub
 - Le hub pilote en local des équipements simulés et la Freebox
@@ -110,27 +110,27 @@
 - Invariants and decisions
 - Décisions
 - Story 3 : présence, Freebox et alertes
-- servir
-- Box
-- Generer
+- NAS
+- Releveur
+- demarrer
 - CreerFournisseur
 - publication
 - forcer
 - AGENTS.md
 - Story 4 : supervision, cartes Zigbee, Raspberry Pi et NAS
-- Box
+- scenarios
 - amorce.yaml
 - deconz
 - Commander une lumière à distance
-- time.Time
+- Invariants and decisions
 - Connaître la présence et la connexion par la Freebox
 - Fiabiliser la confirmation des commandes deCONZ
 - Fiabiliser le pilotage local du hub
 - Piloter en local un équipement simulé
 - Piloter les vrais équipements Zigbee par deCONZ
 - Superviser les équipements, la carte Zigbee et le Raspberry Pi
-- tydom/tydom_test.go
-- demarrerTydom
+- demande
+- log/slog.Logger
 - Properties
 - groupes
 - api/api_test.go
@@ -158,38 +158,38 @@
 - perimetre
 - pieces
 - mesures
-- Restaurer
-- envoyer
+- .Traiter
+- probleme
 - Properties
 - Resources
 - arch-epic-socle-du-hub.md
 - ADR-0007 : connexion native à la box Tydom, chiffrement ancien isolé dans un relais
 - story-piloter-les-vrais-equipements-zigbee-par-deconz-plan.md
-- story-piloter-le-chauffage-par-tydom-plan.md
+- story-connaitre-la-presence-et-la-connexion-par-la-freebox-plan.md
 - tydom
 - mesures
 - story-fiabiliser-le-pilotage-local-du-hub-plan.md
 - ADR-0009 : Commandes distantes par message direct IoT Core
 - Erreur
-- Piloter le chauffage par Tydom
+- demarrerSurveillance
 - CLAUDE.md
 - github.com/vzwingma/NestorIA/composants/cloud
 - github.com/vzwingma/NestorIA/composants/hub
 - story-fiabiliser-la-confirmation-des-commandes-deconz-plan.md
 - nas
 - story-se-connecter-avec-son-compte-google-plan.md
-- arch-epic-scenarios-mode-presence.md
-- Nouveau
+- Connaître la phase de la journée et le mode du domicile
+- story-superviser-les-equipements-la-carte-zigbee-et-le-raspberry-pi-plan.md
 - faux
-- story-piloter-le-chauffage-par-tydom-plan.md
+- Groupe
 - ADR-0004 : Hub local + AWS comme plan de contrôle
 - ADR-0001 : Go pour le hub et les services cloud
 - Inventaire de parité Domoticz
 - Décisions
 - Se connecter avec son compte Google
 - Story 6 : fiabiliser le pilotage local
-- Generer
-- lireConditions
+- Éclairer la maison selon la phase et la présence
+- lireAction
 - Deploiement
 - erreurMasquee
 - distant.yaml
@@ -206,21 +206,24 @@
 - AdresseHub
 - Empreinte
 - Google
-- demarrerTydom
-- Hub NestorIA
-- relayer
+- story-eclairer-la-maison-selon-la-phase-et-la-presence-plan.md
+- Piloter le chauffage par Tydom
 - nestor-ia-tydom-tls/main_test.go
+- portier.go
 - NestorIA
 - ADR-0011 : Scénarios déclarés dans la configuration, repris à Domoticz story par story
 - EstUUID
 - ADR-0006 : pilotage transitoire des équipements Zigbee par l'API REST de deCONZ
 - EnregistrerProtocole
-- Commander
+- Nouveau
+- .commanderGroupe
+- story-piloter-des-groupes-natifs-plan.md
+- Piece
 
 ## God Nodes (most connected - your core abstractions)
 1. `Serveur` - 51 edges
-2. `Capacite` - 49 edges
-3. `Equipement` - 49 edges
+2. `Equipement` - 49 edges
+3. `Capacite` - 49 edges
 4. `appeler()` - 49 edges
 5. `Adaptateur` - 44 edges
 6. `Charger()` - 41 edges
@@ -230,65 +233,65 @@
 10. `Box` - 33 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Constats dans l'existant` --references--> `Service`  [INFERRED]
-  _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence.md → composants/hub/internal/commandes/commandes.go
-- `Codebase grounding` --references--> `Instantane`  [INFERRED]
-  _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/arch-epic-socle-du-hub/arch-epic-socle-du-hub.md → composants/hub/internal/modele/modele.go
+- `Design Notes` --references--> `VersZ2M()`  [INFERRED]
+  _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-piloter-les-vrais-equipements-zigbee-par-deconz-plan.md → composants/hub/internal/z2m/z2m.go
 - `Chauffage` --references--> `demande`  [INFERRED]
   docs/hub/api.md → composants/cloud/internal/api/api.go
-- `Entrée du journal` --references--> `appareil`  [INFERRED]
-  docs/hub/api.md → composants/hub/internal/simulateur/simulateur.go
+- `Code Map` --references--> `Mouvement`  [INFERRED]
+  _bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/tickets/story-piloter-les-volets-par-tydom-plan.md → composants/hub/internal/modele/modele.go
 - `AD-8 — Statuts : une forme commune, compatible avec la story 1.4` --references--> `Statut`  [INFERRED]
+  _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence.md → composants/hub/internal/modele/statut.go
+- `Codebase grounding` --references--> `Statut`  [INFERRED]
   _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence.md → composants/hub/internal/modele/statut.go
 
 ## Import Cycles
 - 2-file cycle: `composants/hub/internal/distant/distant_test.go -> composants/hub/internal/distant/messages_test.go -> composants/hub/internal/distant/distant_test.go`
 
-## Communities (206 total, 15 thin omitted)
+## Communities (209 total, 13 thin omitted)
 
-### Community 0 - "harnais_test.go"
-Cohesion: 0.08
-Nodes (8): cleRecu, demandeValeur, fichierEquipements, fichierGroupes, fichierMesures, fichierPieces, refusCommandeDeconz, Erreur
+### Community 0 - "go_pkg_time"
+Cohesion: 0.07
+Nodes (14): cleRecu, demandeValeur, TestValiderAdresse(), ValiderAdresse(), estDeconz(), TestIsolation(), estTydom(), TestIsolation() (+6 more)
 
 ### Community 1 - "Serveur"
-Cohesion: 0.05
-Nodes (52): demandeCommande, Machine, Route, Serveur, Supervision, Surveillance, vueGroupe, vueMesure (+44 more)
+Cohesion: 0.24
+Nodes (5): Route, Sauvegarde, Serveur, ecrireJSON(), Revendications
 
-### Community 2 - "monter"
-Cohesion: 0.12
-Nodes (23): Boundaries & Constraints, Code Map, Design Notes, I/O & Edge-Case Matrix, Implementation Notes, Intent, Plan Change Log, Review Triage Log (+15 more)
+### Community 2 - "Journal"
+Cohesion: 0.06
+Nodes (57): Boundaries & Constraints, Code Map, Design Notes, I/O & Edge-Case Matrix, Implementation Notes, Intent, Plan Change Log, Review Triage Log (+49 more)
 
 ### Community 3 - "tydom/tydom_test.go"
-Cohesion: 0.21
-Nodes (29): TestConsigneEnEchec(), TestConsigneNonConfirmee(), TestConsigneTydomHeatSetPointLua(), TestLectureTydomHeatGetTempLua(), TestThermostatSante(), TestThermostatValeursNonSures(), attendre(), dureesTest() (+21 more)
+Cohesion: 0.06
+Nodes (48): enOctets(), repondre(), TestAutoriserTydom(), surveiller(), demarrerTydom(), ecrire(), Reglages, morceaux() (+40 more)
 
 ### Community 4 - "deconz/deconz_test.go"
-Cohesion: 0.11
-Nodes (51): fauxDeconz(), attendre(), commanderEnFond(), connecter(), demarrer(), demarrerSur(), evenementLumiere(), non() (+43 more)
+Cohesion: 0.12
+Nodes (46): attendre(), commanderEnFond(), connecter(), demarrer(), demarrerSur(), evenementLumiere(), non(), oui() (+38 more)
 
 ### Community 5 - "testing.T"
 Cohesion: 0.07
-Nodes (50): commander(), demarrer(), TestCommandeEtReponse(), TestHubAbsent(), TestHubMuet(), TestIoTInjoignable(), TestExemples(), executer() (+42 more)
+Nodes (54): Review Triage Log, commander(), demarrer(), TestCommandeEtReponse(), TestHubAbsent(), TestHubMuet(), TestIoTInjoignable(), TestExemples() (+46 more)
 
 ### Community 6 - "fusionner"
 Cohesion: 0.06
 Nodes (36): BRANCHE, GH_TOKEN, PR, SHA, concurrency, if, name, permissions (+28 more)
 
-### Community 7 - "net/http.ResponseWriter"
-Cohesion: 0.21
-Nodes (17): attendre(), commande(), monter(), TestCertificatOuAutoriteInconnus(), TestCommandeDistanteConfirmeeEtJournalisee(), TestCommandeDistanteRefusee(), TestEchecDEquipement(), TestHubArreteNAttendRien() (+9 more)
+### Community 7 - "monter"
+Cohesion: 0.19
+Nodes (18): attendre(), commande(), monter(), TestCertificatOuAutoriteInconnus(), TestCommandeDistanteConfirmeeEtJournalisee(), TestCommandeDistanteRefusee(), TestEchecDEquipement(), TestHubArreteNAttendRien() (+10 more)
 
-### Community 8 - "context.Context"
-Cohesion: 0.10
-Nodes (32): demarrerScenarios(), lireAction(), connue(), motifScenario(), Nouveau(), le(), nouveauBanc(), TestCommandeManuelleConservee() (+24 more)
+### Community 8 - "Moteur"
+Cohesion: 0.16
+Nodes (12): demarrerScenarios(), connue(), Nouveau(), Scenario, Declenchement, Execution, Scenario, du (+4 more)
 
 ### Community 9 - "Moteur"
-Cohesion: 0.27
-Nodes (3): instant(), PhaseDuCycle, Moteur
+Cohesion: 0.23
+Nodes (5): instant(), Nouveau(), PhaseDuCycle, Moteur, Options
 
 ### Community 10 - "Adaptateur"
 Cohesion: 0.09
-Nodes (23): adresseDe(), heureDeconz(), ignoree(), joignable(), rattachee(), satisfait(), TestRattachement(), copie() (+15 more)
+Nodes (22): adresseDe(), heureDeconz(), joignable(), rattachee(), satisfait(), TestRattachement(), copie(), numero() (+14 more)
 
 ### Community 11 - "with"
 Cohesion: 0.06
@@ -303,8 +306,8 @@ Cohesion: 0.05
 Nodes (43): AD-10 — Dépense bornée, AD-11 — Liaison suivie comme une mesure, AD-12 — Google passe par Cognito, AD-13 — Chaque compte Google est rattaché avant d'entrer, AD-14 — Un portier refuse tout compte inconnu, AD-15 — Google seul, sans mot de passe NestorIA, AD-16 — Le secret Google reste dans GitHub et Cognito, AD-17 — La CI ne touche qu'à l'annuaire de NestorIA (+35 more)
 
 ### Community 14 - "appeler"
-Cohesion: 0.13
-Nodes (34): attendreMesureMQTT(), commander(), mesuresParPiece(), signer(), TestAllumerLumiere(), TestCapaciteAbsente(), TestCapteurOuverture(), TestCommandeRemplacee() (+26 more)
+Cohesion: 0.10
+Nodes (42): attendreMesureMQTT(), commander(), mesuresParPiece(), signer(), TestCapaciteAbsente(), TestCapteurOuverture(), TestEquipementInjoignable(), TestJournalDesCommandes() (+34 more)
 
 ### Community 15 - "@playwright/test"
 Cohesion: 0.06
@@ -322,7 +325,7 @@ Nodes (8): appel(), etat(), main(), commander(), main(), p95(), hote_local(), _h
 Cohesion: 0.07
 Nodes (26): update-types, update-types, prefix, update-types, update-types, actions-mineures, cloud-mineures, docker-mineures (+18 more)
 
-### Community 19 - "Invariants and decisions"
+### Community 19 - "Conception technique de l'epic E02 : Tydom natif"
 Cohesion: 0.15
 Nodes (13): API locale, Assumptions, Commande en ligne, Component and state flows, Conception technique de l'epic E02 : Tydom natif, Context and inherited spine, Data schema and migrations, Open questions (+5 more)
 
@@ -330,33 +333,33 @@ Nodes (13): API locale, Assumptions, Commande en ligne, Component and state flow
 Cohesion: 0.18
 Nodes (11): Description, Type, Description, Type, Parameters, DemandeCertificat, EndpointIoT, RetoursConnexion (+3 more)
 
-### Community 21 - "Capacite"
-Cohesion: 0.10
-Nodes (21): vueEquipement, Constats dans l'existant, depuisDeconz(), TestConversions(), versDeconz(), versLuminosite(), versNiveau(), TestNormaliserValeur() (+13 more)
+### Community 21 - "Equipement"
+Cohesion: 0.11
+Nodes (25): depuisDeconz(), TestConversions(), versDeconz(), versLuminosite(), versNiveau(), equipement(), CapacitesDe(), TestCapacitesParType() (+17 more)
 
 ### Community 22 - "Conception technique de l'epic E03 : scénarios, mode et présence"
 Cohesion: 0.04
 Nodes (47): AD-10 — Un paquet `scenarios`, un seul chemin de commande, AD-11 — Un déclenchement part une fois, jamais en rattrapage, AD-12 — Un scénario agit, puis laisse la main, AD-13 — La vérification de 3 h se fie au dernier état connu, AD-14 — Un administrateur désactive un scénario sans mise à jour, AD-15 — L'exécution se mesure dans le journal, AD-16 — Sans heure sûre, seule la présence compte, AD-17 — Domoticz cède l'éclairage, et lui seul (+39 more)
 
-### Community 23 - ".Executer"
-Cohesion: 0.28
-Nodes (19): Code Map, etatDe(), attendrePutDeconz(), controlerDeconz(), journalDeconz(), TestDeconzAjoutAChaud(), TestDeconzAllumerLumiere(), TestDeconzChangementExterne() (+11 more)
+### Community 23 - "attendreDispo"
+Cohesion: 0.18
+Nodes (26): Code Map, etatDe(), TestAllumerLumiere(), TestCommandeRemplacee(), TestNiveauMemorise(), attendrePutDeconz(), controlerDeconz(), init() (+18 more)
 
 ### Community 24 - "Client"
-Cohesion: 0.15
-Nodes (10): code(), Nouveau(), TestAutorisationEtReleve(), TestCertificats(), ValiderURL(), source, Acces, Client (+2 more)
-
-### Community 25 - "Adaptateur"
 Cohesion: 0.16
-Nodes (12): TestAbonnementNonConfirme(), TestAccusePosterieurALEnvoi(), TestPerteSignaleeApresReconnexion(), TestRestaurer(), copie(), lireDispo(), Nouveau(), nouvelAdaptateur() (+4 more)
+Nodes (9): code(), Nouveau(), TestAutorisationEtReleve(), TestCertificats(), ValiderURL(), Source, source, Acces (+1 more)
+
+### Community 25 - "Capacite"
+Cohesion: 0.11
+Nodes (20): vueEquipement, TestAbonnementNonConfirme(), TestAccusePosterieurALEnvoi(), TestPerteSignaleeApresReconnexion(), copie(), lireDispo(), nouvelAdaptateur(), commande() (+12 more)
 
 ### Community 26 - "Adaptateur"
-Cohesion: 0.11
-Nodes (12): borner(), lireEtats(), lireNoms(), nombre(), ValiderAdresse(), Adaptateur, attenteTh, durees (+4 more)
+Cohesion: 0.10
+Nodes (14): borner(), lireCorps(), lireEtats(), lireNoms(), nombre(), Verifier(), ValiderAdresse(), Adaptateur (+6 more)
 
 ### Community 27 - "lancer"
-Cohesion: 0.12
-Nodes (29): Code Map, Code Map, configurerDistant(), preparerDistant(), drapeaux(), emettreJeton(), env(), lancer() (+21 more)
+Cohesion: 0.26
+Nodes (13): preparerDistant(), drapeaux(), emettreJeton(), env(), lancer(), preparerSauvegarde(), restaurerSauvegarde(), testerSauvegarde() (+5 more)
 
 ### Community 28 - "Le hub pilote les volets et le chauffage par la box Tydom"
 Cohesion: 0.10
@@ -370,13 +373,13 @@ Nodes (14): Value, Description, Value, Value, Value, Value, Outputs, AdresseApi 
 Cohesion: 0.11
 Nodes (18): DeletionPolicy, Properties, Type, UpdateReplacePolicy, Properties, Type, Properties, Type (+10 more)
 
-### Community 31 - "Registre"
-Cohesion: 0.07
-Nodes (41): Alerte, Cible, Registre, presenceDe(), meme(), Nouveau(), TestElagage(), TestUneAlerteParCondition() (+33 more)
+### Community 31 - "Moniteur"
+Cohesion: 0.14
+Nodes (18): presenceDe(), demarrerSurveillance(), instant(), majeure(), Nouveau(), nouveau(), TestAlertes(), TestLogPresence() (+10 more)
 
 ### Community 32 - "Liaison"
-Cohesion: 0.16
-Nodes (6): demarrerDistant(), Nouvelle(), SujetCommandes(), SujetReponses(), Liaison, Options
+Cohesion: 0.13
+Nodes (8): configurerDistant(), demarrerDistant(), Nouvelle(), SujetCommandes(), SujetReponses(), Liaison, Options, reglagesDistant
 
 ### Community 33 - "nouvelleMaison"
 Cohesion: 0.27
@@ -390,13 +393,13 @@ Nodes (17): Properties, Authorizers, Cognito, IdentitySource, JwtConfiguration, 
 Cohesion: 0.10
 Nodes (25): CI, NESTOR_IA_BIN, NESTOR_IA_BROKER, NESTOR_IA_CHIFFREMENT_CLE, NESTOR_IA_CONFIG, NESTOR_IA_DECONZ_URL, NESTOR_IA_DISTANT_AUTORITE, NESTOR_IA_DISTANT_CERTIFICAT (+17 more)
 
-### Community 36 - "time.Duration"
-Cohesion: 0.22
-Nodes (10): env(), simulateurZ2M(), arrondi(), borne(), Demarrer(), etatInitial(), TestArretRepete(), appareil (+2 more)
+### Community 36 - "Simulateur"
+Cohesion: 0.30
+Nodes (7): arrondi(), borne(), Demarrer(), etatInitial(), appareil, Equipement, Simulateur
 
-### Community 37 - "Calendrier"
-Cohesion: 0.27
-Nodes (10): lirePhase(), lireSoiree(), TestPhasesDuDepot(), calendrierMaison(), h(), fichierPhases, phaseYAML, Calendrier (+2 more)
+### Community 37 - "net/http.ResponseWriter"
+Cohesion: 0.20
+Nodes (10): TestCommandesFreebox(), ecrire(), erreur(), aleatoire(), Nouvelle(), refus(), repondre(), succes() (+2 more)
 
 ### Community 38 - "Budget"
 Cohesion: 0.11
@@ -427,50 +430,50 @@ Cohesion: 0.21
 Nodes (19): Nouveau(), bancTydom(), pilote, maillage(), nouveauBanc(), TestBouton(), TestBoxTydomMuette(), TestBoxTydomNonAutorisee() (+11 more)
 
 ### Community 45 - "context.Context"
-Cohesion: 0.13
-Nodes (8): surveiller(), lireCorps(), Verifier(), boxTydom, faussePasserelle, Passerelle, Endpoint, liaison
+Cohesion: 0.15
+Nodes (10): premiereErreur(), succesDeconz(), ignoree(), client, erreurDeconz, ressource, Sante, boxTydom (+2 more)
 
-### Community 46 - "Entree"
-Cohesion: 0.09
-Nodes (27): vueResultat, Codebase grounding, Boundaries & Constraints, Code Map, Implementation Notes, Intent, Tasks & Acceptance, Verification (+19 more)
+### Community 46 - "sync.Mutex"
+Cohesion: 0.11
+Nodes (14): vueResultat, Codebase grounding, Pilote, Diffuser(), Ordres(), TestOrdres(), proche(), pilote (+6 more)
 
 ### Community 47 - "Statement"
 Cohesion: 0.28
 Nodes (9): Statement, PolicyDocument, Statement, Version, PolicyDocument, Action, Effect, Principal (+1 more)
 
-### Community 48 - "Moteur"
-Cohesion: 0.21
-Nodes (5): Declencheur, Lever, calendrier, reglages, Calendrier
+### Community 48 - "Calendrier"
+Cohesion: 0.16
+Nodes (11): TestPhasesDuDepot(), calendrierMaison(), h(), Calendrier, Declencheur, Heure, Horaire, Lever (+3 more)
 
-### Community 49 - "nouveauBanc"
-Cohesion: 0.14
-Nodes (13): attendreArret(), fauxNas(), Certificat(), Nouveau(), nouveauBanc(), TestCertificatEtReglages(), TestRestauration(), TestSauvegardeEnEchec() (+5 more)
+### Community 49 - "Lire"
+Cohesion: 0.15
+Nodes (13): Nouveau(), nouveauBanc(), TestCertificatEtReglages(), TestRestauration(), TestSauvegardeEnEchec(), TestSauvegardeQuotidienne(), Generer(), Lire() (+5 more)
 
 ### Community 50 - "Charger"
 Cohesion: 0.34
 Nodes (14): Charger(), ligne(), lire(), nomsProtocoles(), TestFichierAbsent(), verifierIdentite(), chargerGroupes(), chargerMesures() (+6 more)
 
-### Community 51 - "Journal"
-Cohesion: 0.37
-Nodes (12): attendreGroupeDisponible(), commanderGroupe(), couper(), resultats(), TestCommandeDeGroupe(), TestEtatDeGroupe(), TestLumiereCoupeeAuMur(), TestMembreEnEchec() (+4 more)
+### Community 51 - "integration/groupes_test.go"
+Cohesion: 0.47
+Nodes (11): attendreGroupeDisponible(), commanderGroupe(), couper(), resultats(), TestCommandeDeGroupe(), TestEtatDeGroupe(), TestLumiereCoupeeAuMur(), TestMembreEnEchec() (+3 more)
 
 ### Community 52 - "API locale du hub"
-Cohesion: 0.13
-Nodes (15): API distante (AWS), API locale du hub, Configuration (écran technique), Entrée du journal, Erreurs, Groupes, Hors inventaire, Phase, mode et Été (+7 more)
+Cohesion: 0.11
+Nodes (18): API distante (AWS), API locale du hub, Chauffage, Commander, Configuration (écran technique), Entrée du journal, Erreurs, Groupes (+10 more)
 
 ### Community 53 - "Statut"
 Cohesion: 0.15
 Nodes (14): Boundaries & Constraints, Code Map, Design Notes, Implementation Notes, Intent, Plan Change Log, Review Triage Log, Tasks & Acceptance (+6 more)
 
 ### Community 54 - "ecrire"
-Cohesion: 0.23
-Nodes (14): ecrire(), ecrireGroupes(), ecrireMesures(), TestEmpreinte(), groupe(), TestGroupesFichierObligatoire(), TestGroupesImbriques(), TestGroupesInvalides() (+6 more)
+Cohesion: 0.21
+Nodes (15): ecrire(), ecrireGroupes(), ecrireMesures(), TestConfigurationInvalide(), TestEmpreinte(), groupe(), TestGroupesFichierObligatoire(), TestGroupesImbriques() (+7 more)
 
 ### Community 55 - "jobs"
 Cohesion: 0.13
 Nodes (16): defaults, name, runs-on, run, jobs, cloud, qualite, tests (+8 more)
 
-### Community 56 - "Emetteur"
+### Community 56 - "emetteur"
 Cohesion: 0.25
 Nodes (12): TestJetonHorlogeEnRetard(), emetteur(), revOK(), signer(), TestEmettreRefuse(), TestEmettreVerifier(), TestJetonsRefuses(), TestRevendicationsObligatoires() (+4 more)
 
@@ -480,11 +483,11 @@ Nodes (14): email, email_verified, username, Condition, Properties, Type, Attrib
 
 ### Community 58 - "Canal"
 Cohesion: 0.19
-Nodes (5): main(), attendre(), Nouveau(), reste(), Canal
+Nodes (6): main(), Nouveau(), reste(), SujetCommandes(), SujetReponse(), Canal
 
 ### Community 59 - "time.Time"
-Cohesion: 0.08
-Nodes (24): Sauvegarde, deRepos(), JoursFeries(), paques(), TestJoursFeriesJoursFeriesAPILua(), echeance(), meilleursLiens(), prochain() (+16 more)
+Cohesion: 0.11
+Nodes (23): normaliser(), deRepos(), JoursFeries(), paques(), TestJoursFeriesJoursFeriesAPILua(), meilleursLiens(), prochain(), suivieDe() (+15 more)
 
 ### Community 60 - "zigbee"
 Cohesion: 0.14
@@ -511,52 +514,52 @@ Cohesion: 0.14
 Nodes (13): raspberryPi, disquePct, memoirePct, processeurPct, temperatureC, sauvegarde, heureUtc, zigbee (+5 more)
 
 ### Community 66 - "Instantane"
-Cohesion: 0.29
-Nodes (3): pilote, Instantane, maison
+Cohesion: 0.16
+Nodes (13): TestRestaurer(), adresseLibre(), attendreQue(), demarrerBroker(), equipementReel(), TestCoupureEtRetourDuBroker(), TestEtatAnterieurSansAccuse(), TestReconnexionApresBrokerMuet() (+5 more)
 
 ### Community 67 - "Story 2 : piloter des groupes"
-Cohesion: 0.15
-Nodes (13): AD-18 — Une prise qui alimente une lumière est une `lumiere_switch` [ADOPTED], AD-19 — État calculé à la lecture, sur les équipements disponibles, AD-20 — Une commande par équipement final, toutes en même temps, AD-21 — Lumière coupée au mur : signalée, pas en échec [ADOPTED], AD-22 — `commandeId` rattache les membres au groupe, API, Commande d'un groupe, Décisions (+5 more)
+Cohesion: 0.14
+Nodes (14): AD-18 — Une prise qui alimente une lumière est une `lumiere_switch` [ADOPTED], AD-19 — État calculé à la lecture, sur les équipements disponibles, AD-20 — Une commande par équipement final, toutes en même temps, AD-21 — Lumière coupée au mur : signalée, pas en échec [ADOPTED], AD-22 — `commandeId` rattache les membres au groupe, API, Commande d'un groupe, Constats dans l'existant (+6 more)
 
 ### Community 68 - "Décisions"
 Cohesion: 0.15
 Nodes (13): AD-32 — Une santé commune, lue par la passerelle, AD-33 — Pas d'alertes en cascade, AD-34 — Une route pour les deux cartes, le maillage en option, AD-35 — Raspberry Pi lu sans privilège, AD-36 — NAS suivi par la Freebox, AD-37 — Sauvegarde poussée par WebDAV [ADOPTED], AD-38 — Archive chiffrée, sans la clé des jetons, AD-39 — Statuts, mesures et alertes : une forme, plusieurs producteurs (+5 more)
 
 ### Community 69 - "story-commander-une-lumiere-a-distance-plan.md"
-Cohesion: 0.18
-Nodes (10): Boundaries & Constraints, Design Notes, I/O & Edge-Case Matrix, Implementation Notes, Intent, Plan Change Log, Review Triage Log, Tasks & Acceptance (+2 more)
+Cohesion: 0.17
+Nodes (11): Boundaries & Constraints, Code Map, Design Notes, I/O & Edge-Case Matrix, Implementation Notes, Intent, Plan Change Log, Review Triage Log (+3 more)
 
-### Community 70 - "Equipement"
-Cohesion: 0.11
-Nodes (24): delaiArret(), demarrerPasserelles(), servirJusquALArret(), lirePeriodeFreebox(), TestDelaiArret(), Nouveau(), deconzSeuls(), TestReleveReel() (+16 more)
+### Community 70 - "time.Duration"
+Cohesion: 0.13
+Nodes (20): Vérification de conception, Vérification de conception, delaiArret(), demarrerPasserelles(), servir(), servirJusquALArret(), configurerFreebox(), lirePeriodeFreebox() (+12 more)
 
 ### Community 71 - "soleil.go"
 Cohesion: 0.31
 Nodes (13): Code Map, lirePosition(), LirePosition(), coucher(), deg(), demiJour(), dureeDuJour(), leverSoleil() (+5 more)
 
 ### Community 72 - "Cle"
-Cohesion: 0.24
-Nodes (9): lireCle(), Preparer(), TestPreparerGardeLaCle(), archiver(), extraire(), TestChiffrement(), LireAcces(), Cle (+1 more)
+Cohesion: 0.17
+Nodes (13): lireCle(), Preparer(), TestPreparerGardeLaCle(), archiver(), extraire(), plusRecente(), Restaurer(), nomMois() (+5 more)
 
 ### Community 73 - "Inconnu"
-Cohesion: 0.20
-Nodes (12): Pilote, AD-1 — Une passerelle, un adaptateur, Story seam contracts, demarrerSupervision(), Nouveau(), TestAiguillageParProtocole(), TestProtocoleSansAdaptateur(), passerelleTransitoire (+4 more)
+Cohesion: 0.22
+Nodes (11): Pilote, AD-1 — Une passerelle, un adaptateur, Story seam contracts, demarrerSupervision(), Nouveau(), TestAiguillageParProtocole(), TestProtocoleSansAdaptateur(), Inconnu (+3 more)
 
 ### Community 74 - "plan-1-5-corrections-revue.md"
-Cohesion: 0.17
-Nodes (11): Boundaries & Constraints, Code Map, Design Notes, I/O & Edge-Case Matrix, Implementation Notes, Intent, Plan Change Log, Review Triage Log (+3 more)
+Cohesion: 0.18
+Nodes (10): Boundaries & Constraints, Code Map, Design Notes, I/O & Edge-Case Matrix, Implementation Notes, Intent, Plan Change Log, Review Triage Log (+2 more)
 
-### Community 75 - "story-piloter-des-groupes-natifs-plan.md"
+### Community 75 - "scenarios"
 Cohesion: 0.09
 Nodes (21): equipementId, groupeId, marche, niveau, seulementAllumees, ete, hiver, heure (+13 more)
 
-### Community 76 - "nestor-ia-tydom-tls/main_test.go"
-Cohesion: 0.36
-Nodes (5): premiereErreur(), succesDeconz(), TestCleMasquee(), client, erreurDeconz
+### Community 76 - "Registre"
+Cohesion: 0.26
+Nodes (11): Alerte, Cible, Registre, meme(), Nouveau(), TestElagage(), TestUneAlerteParCondition(), Surveiller() (+3 more)
 
 ### Community 77 - "Type"
-Cohesion: 0.16
-Nodes (10): lireAdresse(), protocole(), equipement(), CapacitesDe(), TestCapacitesParType(), capteur(), deLaBox(), Protocole (+2 more)
+Cohesion: 0.20
+Nodes (7): lireAdresse(), protocole(), capteur(), deLaBox(), Protocole, Famille, Type
 
 ### Community 78 - "equipements"
 Cohesion: 0.15
@@ -569,6 +572,10 @@ Nodes (11): Carte des epics, Décisions reportées et risques, Invariants, Matri
 ### Community 80 - "Les administrateurs pilotent la maison de l'extérieur, sans port ouvert"
 Cohesion: 0.18
 Nodes (11): Boundaries, Description, Done when, Invariants, Les administrateurs pilotent la maison de l'extérieur, sans port ouvert, Notes, OKRs, Outcome (+3 more)
+
+### Community 81 - "Mesure"
+Cohesion: 0.13
+Nodes (5): Machine, Supervision, Surveillance, Mesure, MesuresPi
 
 ### Community 82 - "La maison suit la journée, le mode et la présence"
 Cohesion: 0.17
@@ -614,17 +621,17 @@ Nodes (10): AD-23 — Présence lue sur les associations Wi-Fi, AD-24 — Deux r
 Cohesion: 0.20
 Nodes (10): API, Constats dans l'existant, Déploiement, Lecture de la Freebox, Modèle de données, Passage en Absents, Recette sur le Pi, Sans décision à prendre (+2 more)
 
-### Community 93 - "servir"
+### Community 93 - "NAS"
 Cohesion: 0.27
 Nodes (7): configurerSauvegarde(), empreinte(), fermer(), lireEmpreinte(), Nouveau(), Acces, NAS
 
-### Community 94 - "Box"
-Cohesion: 0.16
-Nodes (8): ecrire(), morceaux(), Appel, Box, ReglagesThermostat, ReglagesVolet, thermostat, volet
+### Community 94 - "Releveur"
+Cohesion: 0.22
+Nodes (10): Nouveau(), pourcent(), ecrire(), releveur(), TestMesures(), TestSeuils(), Options, Releveur (+2 more)
 
-### Community 95 - "Generer"
-Cohesion: 0.29
-Nodes (9): chargerOuCreerCle(), demarrer(), envOu(), portLibre(), Charger(), Generer(), KIDDe(), TestCleFichier() (+1 more)
+### Community 95 - "demarrer"
+Cohesion: 0.24
+Nodes (11): chargerOuCreerCle(), demarrer(), envOu(), portLibre(), Charger(), Generer(), KIDDe(), poser() (+3 more)
 
 ### Community 96 - "CreerFournisseur"
 Cohesion: 0.20
@@ -646,7 +653,7 @@ Nodes (8): Conventions that differ from defaults, Diagrammes et analyse de code,
 Cohesion: 0.22
 Nodes (9): API, Constats dans l'existant, Contrôle Zigbee, Déploiement, Modèle de données, Recette sur le Pi, Règles d'alerte, Story 4 : supervision, cartes Zigbee, Raspberry Pi et NAS (+1 more)
 
-### Community 101 - "Box"
+### Community 101 - "scenarios"
 Cohesion: 0.12
 Nodes (16): equipementId, marche, niveau, heure, phase, presence, scenarios, actions (+8 more)
 
@@ -662,7 +669,7 @@ Nodes (9): cap_drop, command, environment, image, networks, read_only, security_
 Cohesion: 0.25
 Nodes (7): Commander une lumière à distance, Description, Invariants & Boundaries, Notes, References, Requirements, Verification
 
-### Community 105 - "time.Time"
+### Community 105 - "Invariants and decisions"
 Cohesion: 0.12
 Nodes (16): AD-10 — Supervision commune, dans les deux ordres de build, AD-11 — Box traitée comme non sûre, AD-12 — Essayer la consigne avant de la commander, AD-13 — Le hors gel est une consigne de 10 °C, AD-15 — Seules des valeurs plausibles et à jour, AD-16 — Thermostat supervisé comme un capteur climat, AD-1 — Adaptateur natif, essayé d'abord sur la vraie box, AD-2 — Chiffrement ancien enfermé dans un relais (+8 more)
 
@@ -690,13 +697,13 @@ Nodes (7): Description, Invariants & Boundaries, Notes, Piloter les vrais équip
 Cohesion: 0.25
 Nodes (7): Description, Invariants & Boundaries, Notes, References, Requirements, Superviser les équipements, la carte Zigbee et le Raspberry Pi, Verification
 
-### Community 112 - "tydom/tydom_test.go"
-Cohesion: 0.20
-Nodes (12): demande, AD-14 — Demande visible jusqu'à la confirmation, API et modèle, Ce qui existe, Ce qui reste hors de cette story, Construction en deux lots, Déroulé d'une commande, Recette du chauffage (+4 more)
+### Community 112 - "demande"
+Cohesion: 0.12
+Nodes (19): demande, AD-14 — Demande visible jusqu'à la confirmation, API et modèle, Ce qui existe, Ce qui reste hors de cette story, Construction en deux lots, Déroulé d'une commande, Recette du chauffage (+11 more)
 
-### Community 113 - "demarrerTydom"
-Cohesion: 0.24
-Nodes (9): enOctets(), repondre(), TestAutoriserTydom(), fausseTydom(), demarrerTydom(), Reglages, Nouvelle(), servirBox() (+1 more)
+### Community 113 - "log/slog.Logger"
+Cohesion: 0.35
+Nodes (10): attendreArret(), env(), fausseFreebox(), fauxDeconz(), fauxNas(), main(), simulateurZ2M(), fausseTydom() (+2 more)
 
 ### Community 114 - "Properties"
 Cohesion: 0.15
@@ -707,8 +714,8 @@ Cohesion: 0.25
 Nodes (7): groupes, alias, famille, id, membres, nom, pieceId
 
 ### Community 116 - "api/api_test.go"
-Cohesion: 0.08
-Nodes (30): Handler, refus, main(), auteur(), Canal, lire(), millisecondes(), repondre() (+22 more)
+Cohesion: 0.21
+Nodes (12): canal, requete(), succes(), TestCommandeConfirmee(), TestCorpsEnBase64(), TestEchecs(), TestRefusSansEnvoi(), traiter() (+4 more)
 
 ### Community 117 - "Properties"
 Cohesion: 0.11
@@ -767,8 +774,8 @@ Cohesion: 0.29
 Nodes (7): tests, command, depends_on, image, networks, volumes, working_dir
 
 ### Community 132 - "connecter"
-Cohesion: 0.18
-Nodes (13): lireHoteTydom(), NormaliserIdentifiant(), aleatoire(), connecter(), repondreDefi(), lancerRelais(), joindre(), lancerRelais() (+5 more)
+Cohesion: 0.20
+Nodes (12): lireHoteTydom(), NormaliserIdentifiant(), aleatoire(), connecter(), repondreDefi(), lancerRelais(), joindre(), lancerRelais() (+4 more)
 
 ### Community 133 - "pieces"
 Cohesion: 0.33
@@ -783,7 +790,7 @@ Cohesion: 0.33
 Nodes (6): ADR-0002 : Zigbee2MQTT, bascule en une fois sur la ConBee III, Alternatives, Conséquences, Contexte, Décision, Plan de migration
 
 ### Community 136 - "Autorite"
-Cohesion: 0.27
+Cohesion: 0.31
 Nodes (6): fauxAWS(), preparerFauxAWS(), ChargerAutorite(), modele(), NouvelleAutorite(), Autorite
 
 ### Community 137 - "aws"
@@ -802,13 +809,13 @@ Nodes (5): pieces, alias, id, nom, ordre
 Cohesion: 0.40
 Nodes (4): mesures, cle, nom, nomFreebox
 
-### Community 141 - "Restaurer"
-Cohesion: 0.29
-Nodes (6): plusRecente(), Restaurer(), nomJour(), nomMois(), EcrireAtomique(), Bilan
+### Community 141 - ".Traiter"
+Cohesion: 0.26
+Nodes (8): Handler, refus, auteur(), Canal, lire(), millisecondes(), repondre(), conforme()
 
-### Community 142 - "envoyer"
-Cohesion: 0.12
-Nodes (23): Review Triage Log, TestAide(), commanderDeconzEnFond(), TestGroupeClientParti(), TestGroupeJournalIndisponible(), appelerBrut(), ecouterSet(), verifierContrat() (+15 more)
+### Community 142 - "probleme"
+Cohesion: 0.35
+Nodes (5): Vérification de conception, lireObjet(), methodeNonPrevue(), origine(), probleme()
 
 ### Community 143 - "Properties"
 Cohesion: 0.40
@@ -827,10 +834,10 @@ Cohesion: 0.40
 Nodes (5): ADR-0007 : connexion native à la box Tydom, chiffrement ancien isolé dans un relais, Alternatives, Conséquences, Contexte, Décision
 
 ### Community 147 - "story-piloter-les-vrais-equipements-zigbee-par-deconz-plan.md"
-Cohesion: 0.08
-Nodes (31): Boundaries & Constraints, Code Map, Design Notes, I/O & Edge-Case Matrix, Implementation Notes, Intent, Plan Change Log, Review Triage Log (+23 more)
+Cohesion: 0.14
+Nodes (13): Boundaries & Constraints, Code Map, Design Notes, I/O & Edge-Case Matrix, Implementation Notes, Intent, Plan Change Log, Review Triage Log (+5 more)
 
-### Community 148 - "story-piloter-le-chauffage-par-tydom-plan.md"
+### Community 148 - "story-connaitre-la-presence-et-la-connexion-par-la-freebox-plan.md"
 Cohesion: 0.20
 Nodes (9): Boundaries & Constraints, Code Map, I/O & Edge-Case Matrix, Implementation Notes, Intent, Plan Change Log, Review Triage Log, Verification (+1 more)
 
@@ -843,20 +850,20 @@ Cohesion: 0.40
 Nodes (4): mesures, cle, nom, nomFreebox
 
 ### Community 151 - "story-fiabiliser-le-pilotage-local-du-hub-plan.md"
-Cohesion: 0.22
-Nodes (8): Boundaries & Constraints, I/O & Edge-Case Matrix, Implementation Notes, Intent, Plan Change Log, Tasks & Acceptance, Verification, Vérification de conception
+Cohesion: 0.20
+Nodes (9): Boundaries & Constraints, Code Map, I/O & Edge-Case Matrix, Implementation Notes, Intent, Plan Change Log, Tasks & Acceptance, Verification (+1 more)
 
 ### Community 152 - "ADR-0009 : Commandes distantes par message direct IoT Core"
 Cohesion: 0.33
 Nodes (6): ADR-0009 : Commandes distantes par message direct IoT Core, Alternatives, Conséquences, Contexte, Décision, Références
 
-### Community 154 - "Piloter le chauffage par Tydom"
-Cohesion: 0.21
-Nodes (16): demarrerSurveillance(), enregistrerEtats(), etatsConserves(), TestEtatsConserves(), TestPositionMemoriseeConservee(), normaliser(), Ouvrir(), TestFichierIllisible() (+8 more)
+### Community 154 - "demarrerSurveillance"
+Cohesion: 0.14
+Nodes (17): fichiersConfig(), optionsSauvegarde(), demarrerSurveillance(), enregistrerEtats(), etatsConserves(), TestEtatsConserves(), TestPositionMemoriseeConservee(), Ouvrir() (+9 more)
 
 ### Community 165 - "story-fiabiliser-la-confirmation-des-commandes-deconz-plan.md"
-Cohesion: 0.13
-Nodes (14): Boundaries & Constraints, Design Notes, I/O & Edge-Case Matrix, Implementation Notes, Intent, Plan Change Log, Review Triage Log, Tasks & Acceptance (+6 more)
+Cohesion: 0.14
+Nodes (13): Boundaries & Constraints, Design Notes, I/O & Edge-Case Matrix, Implementation Notes, Intent, Plan Change Log, Review Triage Log, Tasks & Acceptance (+5 more)
 
 ### Community 166 - "nas"
 Cohesion: 0.29
@@ -866,21 +873,21 @@ Nodes (7): cap_drop, command, image, networks, read_only, security_opt, nas
 Cohesion: 0.17
 Nodes (11): Boundaries & Constraints, Code Map, Design Notes, I/O & Edge-Case Matrix, Implementation Notes, Intent, Plan Change Log, Review Triage Log (+3 more)
 
-### Community 168 - "arch-epic-scenarios-mode-presence.md"
+### Community 168 - "Connaître la phase de la journée et le mode du domicile"
 Cohesion: 0.25
 Nodes (7): Connaître la phase de la journée et le mode du domicile, Description, Invariants & Boundaries, Notes, References, Requirements, Verification
 
-### Community 169 - "Nouveau"
-Cohesion: 0.15
-Nodes (12): Boundaries & Constraints, Code Map, Implementation Notes, Intent, Tasks & Acceptance, Verification, Vérification de conception, Étapes humaines (+4 more)
+### Community 169 - "story-superviser-les-equipements-la-carte-zigbee-et-le-raspberry-pi-plan.md"
+Cohesion: 0.22
+Nodes (8): Boundaries & Constraints, Code Map, Intent, Relevé mémoire (AD-40), Tasks & Acceptance, Verification, Vérification de conception, Étapes humaines
 
 ### Community 170 - "faux"
-Cohesion: 0.40
-Nodes (3): Tasks & Acceptance, Tasks & Acceptance, faux
+Cohesion: 0.18
+Nodes (9): Tasks & Acceptance, Tasks & Acceptance, Arborescence, Hors périmètre de la story 1.1, Hub NestorIA, Lancer en local, Règles de développement (toutes les stories), Tests (+1 more)
 
-### Community 171 - "story-piloter-le-chauffage-par-tydom-plan.md"
-Cohesion: 0.25
-Nodes (7): Code Map, I/O & Edge-Case Matrix, Implementation Notes, Intent, Review Triage Log, Verification, Vérification de conception
+### Community 171 - "Groupe"
+Cohesion: 0.23
+Nodes (10): vueGroupe, CalculerEtatGroupe(), etatBinaire(), etatEntier(), TestCalculerEtatGroupe(), TestCalculerEtatGroupeVolets(), EtatGroupe, EtatMarche (+2 more)
 
 ### Community 172 - "ADR-0004 : Hub local + AWS comme plan de contrôle"
 Cohesion: 0.40
@@ -906,13 +913,13 @@ Nodes (7): Description, Invariants & Boundaries, Notes, References, Requirements
 Cohesion: 0.29
 Nodes (7): API, Commande et arrêt, Constats dans le code livré, Déploiement, Modèle de données, Sans décision à prendre, Story 6 : fiabiliser le pilotage local
 
-### Community 178 - "Generer"
+### Community 178 - "Éclairer la maison selon la phase et la présence"
 Cohesion: 0.25
 Nodes (7): Description, Invariants & Boundaries, Notes, References, Requirements, Verification, Éclairer la maison selon la phase et la présence
 
-### Community 179 - "lireConditions"
-Cohesion: 0.31
-Nodes (9): lireHeure(), lireConditions(), lireDeclencheur(), verifierPhase(), verifierPresence(), conditionsYAML, declencheurYAML, fichierScenarios (+1 more)
+### Community 179 - "lireAction"
+Cohesion: 0.12
+Nodes (19): lireHeure(), lirePhase(), lireSoiree(), lireAction(), lireConditions(), lireDeclencheur(), verifierPhase(), verifierPresence() (+11 more)
 
 ### Community 180 - "Deploiement"
 Cohesion: 0.33
@@ -942,6 +949,10 @@ Nodes (5): Default, Description, NoEcho, Type, GoogleSecret
 Cohesion: 0.40
 Nodes (5): if, name, needs, runs-on, e2e
 
+### Community 188 - "jetonAbonnement"
+Cohesion: 0.20
+Nodes (4): attendre(), attendreAbonnement(), clientAbonnement, jetonAbonnement
+
 ### Community 189 - "CourrielAlertes"
 Cohesion: 0.50
 Nodes (4): Description, NoEcho, Type, CourrielAlertes
@@ -970,21 +981,21 @@ Nodes (3): Description, Type, Empreinte
 Cohesion: 0.67
 Nodes (3): Description, Value, Google
 
-### Community 196 - "demarrerTydom"
+### Community 196 - "story-eclairer-la-maison-selon-la-phase-et-la-presence-plan.md"
 Cohesion: 0.25
 Nodes (7): Boundaries & Constraints, Design Notes, Implementation Notes, Intent, Review Triage Log, Tasks & Acceptance, Vérification de conception
 
-### Community 197 - "Hub NestorIA"
+### Community 197 - "Piloter le chauffage par Tydom"
 Cohesion: 0.25
 Nodes (7): Description, Invariants & Boundaries, Notes, Piloter le chauffage par Tydom, References, Requirements, Verification
 
-### Community 198 - "relayer"
-Cohesion: 0.33
-Nodes (5): configuration(), lireArguments(), main(), relayer(), TestArguments()
+### Community 198 - "nestor-ia-tydom-tls/main_test.go"
+Cohesion: 0.24
+Nodes (9): configuration(), lireArguments(), main(), relayer(), goCmd(), suffixe(), TestArguments(), TestDependances() (+1 more)
 
-### Community 199 - "nestor-ia-tydom-tls/main_test.go"
-Cohesion: 0.70
-Nodes (4): goCmd(), suffixe(), TestDependances(), TestReglageDesProgrammes()
+### Community 199 - "portier.go"
+Cohesion: 0.24
+Nodes (8): main(), identifiant(), masquer(), evenement(), TestIdentifiantEtMasque(), TestRefusNeJournaliseNiNomNiAdresse(), TestSeulUnAdministrateurCreeUnProfil(), Handler
 
 ### Community 200 - "NestorIA"
 Cohesion: 0.50
@@ -1003,17 +1014,29 @@ Cohesion: 0.40
 Nodes (5): ADR-0006 : pilotage transitoire des équipements Zigbee par l'API REST de deCONZ, Alternatives, Conséquences, Contexte, Décision
 
 ### Community 204 - "EnregistrerProtocole"
-Cohesion: 0.20
-Nodes (13): enregistrerProtocoles(), main(), TestMain(), main(), EnregistrerProtocole(), TestMain(), TestRegistreDesProtocoles(), TestInventaireReel() (+5 more)
+Cohesion: 0.21
+Nodes (12): enregistrerProtocoles(), main(), TestMain(), EnregistrerProtocole(), TestMain(), TestRegistreDesProtocoles(), TestInventaireReel(), init() (+4 more)
 
-### Community 205 - "Commander"
-Cohesion: 0.67
-Nodes (3): Chauffage, Commander, Volets
+### Community 205 - "Nouveau"
+Cohesion: 0.25
+Nodes (9): Implementation Notes, Nouveau(), deconzSeuls(), passerelleDuReleve(), passerelleReelle(), TestReleveReel(), TestTopologieReelle(), TestTopologieReelleComplete() (+1 more)
+
+### Community 206 - ".commanderGroupe"
+Cohesion: 0.36
+Nodes (5): demandeCommande, Codebase grounding, Code Map, lireDemande(), repondreRefus()
+
+### Community 207 - "story-piloter-des-groupes-natifs-plan.md"
+Cohesion: 0.20
+Nodes (9): Boundaries & Constraints, I/O & Edge-Case Matrix, Implementation Notes, Intent, Plan Change Log, Review Triage Log, Tasks & Acceptance, Verification (+1 more)
+
+### Community 208 - "Piece"
+Cohesion: 0.50
+Nodes (3): vueMesure, vuePiece, Piece
 
 ## Knowledge Gaps
 - **2 isolated node(s):** `github.com/vzwingma/NestorIA/composants/cloud`, `github.com/vzwingma/NestorIA/composants/hub`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1207 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1208 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
@@ -1022,13 +1045,13 @@ _Questions this graph is uniquely positioned to answer:_
   _High betweenness centrality (0.060) - this node is a cross-community bridge._
 - **What connects `github.com/vzwingma/NestorIA/composants/cloud`, `github.com/vzwingma/NestorIA/composants/hub` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `harnais_test.go` be split into smaller, more focused modules?**
-  _Cohesion score 0.07545705997436417 - nodes in this community are weakly interconnected._
-- **Why does `services` connect `services` to `deconz`, `aws`, `sim`, `docker-compose.e2e.yml`, `freebox`, `tests`, `tydom`, `nas`?**
-  _High betweenness centrality (0.057) - this node is a cross-community bridge._
-- **Should `Serveur` be split into smaller, more focused modules?**
-  _Cohesion score 0.0515596068936049 - nodes in this community are weakly interconnected._
-- **Why does `Code Map` connect `.Executer` to `Adaptateur`, `Capacite`, `story-fiabiliser-la-confirmation-des-commandes-deconz-plan.md`?**
-  _High betweenness centrality (0.032) - this node is a cross-community bridge._
-- **Should `monter` be split into smaller, more focused modules?**
-  _Cohesion score 0.12299465240641712 - nodes in this community are weakly interconnected._
+- **Should `go_pkg_time` be split into smaller, more focused modules?**
+  _Cohesion score 0.07061296191730974 - nodes in this community are weakly interconnected._
+- **Why does `Conception technique de l'epic E03 : scénarios, mode et présence` connect `Conception technique de l'epic E03 : scénarios, mode et présence` to `arch-epic-socle-du-hub.md`?**
+  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+- **Should `Journal` be split into smaller, more focused modules?**
+  _Cohesion score 0.058002735978112174 - nodes in this community are weakly interconnected._
+- **Why does `Conception technique de l'epic E05 : accès distant` connect `Conception technique de l'epic E05 : accès distant` to `arch-epic-socle-du-hub.md`, `.commanderGroupe`?**
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
+- **Should `tydom/tydom_test.go` be split into smaller, more focused modules?**
+  _Cohesion score 0.060828680575962385 - nodes in this community are weakly interconnected._
