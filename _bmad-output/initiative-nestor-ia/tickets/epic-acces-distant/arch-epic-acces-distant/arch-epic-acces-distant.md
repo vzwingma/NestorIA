@@ -1,7 +1,7 @@
 ---
 title: "Conception technique de l'epic E05 : accès distant (stories 1 et 2)"
 template: arch-epic
-status: draft
+status: final
 created: "2026-12-22"
 updated: "2026-12-23"
 sources:
@@ -26,7 +26,7 @@ sources:
 
 # Conception technique de l'epic E05 : accès distant
 
-> **Story 1 : conception validée par VinZ & Caro le 22/12/2026, en service.** Story 2 (compte Google) : [conception à valider](#story-2--se-connecter-avec-son-compte-google).
+> **Story 1 : conception validée par VinZ & Caro le 22/12/2026, en service.** Story 2 (compte Google) : [conception validée le 23/12/2026](#story-2--se-connecter-avec-son-compte-google).
 
 ## Table of Contents
 
@@ -42,7 +42,7 @@ sources:
 - [Tests et recette](#tests-et-recette)
 - [Stack](#stack)
 - [Vérification de conception](#vérification-de-conception) : modules et diagrammes à venir
-- [Story 2 : se connecter avec son compte Google](#story-2--se-connecter-avec-son-compte-google) : AD-12 à AD-18, étapes humaines, questions
+- [Story 2 : se connecter avec son compte Google](#story-2--se-connecter-avec-son-compte-google) : AD-12 à AD-18, étapes humaines, choix
 - [Spine impact and deferred](#spine-impact-and-deferred) : documents touchés, suite de l'epic
 - [Assumptions](#assumptions)
 - [Open questions](#open-questions)
@@ -381,11 +381,11 @@ Go 1.27 comme le hub. Dependabot, `govulncheck` et Sonar s'étendent à `composa
 
 ## Story 2 : se connecter avec son compte Google
 
-> **À valider par VinZ & Caro.** Rien n'est construit. Décisions AD-12 à AD-18, [ADR-0013](../../../../../docs/architecture/adr/0013-connexion-google-comptes-rattaches.md). Fiche : [Se connecter avec son compte Google](../tickets/story-se-connecter-avec-son-compte-google.md), E05-REQ-20 à 22.
+> **Conception validée par VinZ & Caro le 23/12/2026.** Rien n'est construit. Décisions AD-12 à AD-18, [ADR-0013](../../../../../docs/architecture/adr/0013-connexion-google-comptes-rattaches.md). Fiche : [Se connecter avec son compte Google](../tickets/story-se-connecter-avec-son-compte-google.md), E05-REQ-20 à 22.
 
 ### Ce qui change, ce qui ne change pas
 
-La page de connexion d'AWS propose un bouton Google. L'API distante, les messages et le hub ne changent pas : ils reçoivent le même jeton, avec le même `sujet`.
+La connexion passe par Google au lieu du mot de passe. L'API distante, les messages et le hub ne changent pas : ils reçoivent le même jeton, avec le même `sujet`.
 
 | Constat (commit `1076ad6`) | Conséquence |
 | --- | --- |
@@ -446,12 +446,16 @@ sequenceDiagram
 - **Rule:** Le portier a son propre rôle, `nestor-ia-api-portier`, qui permet seulement d'écrire ses journaux. Il est écrit en Go dans `composants/cloud/cmd/portier`.
 - **Limite:** le pass invité (E07) ne passe pas par là : il n'a pas de compte (ADR-0005). Un futur compte enfant devra être créé puis rattaché, dans un autre groupe.
 
-### AD-15 — Un seul mot de passe, gardé en secours
+### AD-15 — Google seul, sans mot de passe NestorIA
 - **Binds:** E05-REQ-20, AD-6
-- **Prevents:** l'accès distant perdu le jour où Google bloque un compte, ou deux mots de passe oubliés.
-- **Rule:** Le premier compte garde son mot de passe et son code temporaire. Le second est créé sans envoi d'invitation : son mot de passe provisoire n'est communiqué à personne et expire.
-- **Rule:** La double authentification obligatoire de l'annuaire reste active pour ce mot de passe. Pour Google, elle dépend du compte Google : les deux comptes doivent avoir la validation en deux étapes.
-- **Choix :** Google seul, sans secours, supprime une porte d'entrée ; mais une panne de Google ou un compte bloqué coupe alors l'accès distant. L'accès local n'est jamais touché.
+- **Prevents:** une seconde porte d'entrée à protéger, ou un mot de passe oublié.
+- **Rule:** Une fois Google réglé, le client Cognito n'accepte plus que Google. Le mot de passe de la story 1 ne sert plus. Le compte reste, avec son `sujet`.
+- **Rule:** Tant que Google n'est pas réglé (AD-16), le mot de passe et le code temporaire de la story 1 marchent comme aujourd'hui.
+- **Rule:** Le second compte est créé sans invitation : son mot de passe provisoire n'est communiqué à personne.
+- **Rule:** La double authentification dépend du compte Google : les deux comptes doivent avoir la validation en deux étapes.
+- **Limite:** si Google est en panne ou bloque les deux comptes, l'accès à distance est perdu. Dépannage : retirer Google (retour arrière plus bas) rend la connexion par mot de passe au premier compte.
+- **Accès local :** il n'utilise pas Google. Le hub vérifie ses propres jetons, sans internet (ADR-0005). En story 4, la connexion Google pourra servir une fois à appairer un téléphone ; un code affiché à la maison le permettra aussi, sans elle.
+- **Choix :** VinZ & Caro, 23/12/2026. Écarté : garder un mot de passe de secours sur le premier compte.
 
 ### AD-16 — Le secret Google reste dans GitHub et Cognito
 - **Binds:** E05-REQ-16, AD-9, AD-10
@@ -489,7 +493,7 @@ sequenceDiagram
 5. **Chacun** : essayer Google une fois (refus attendu). Une personne lit l'identifiant dans le journal du portier et lance la commande de rattachement dans CloudShell.
 6. **Sur le Pi** : réémettre les jetons locaux avec le `sub` Cognito de chacun.
 
-Retour arrière : vider la variable `NESTOR_IA_GOOGLE_CLIENT` et relancer le workflow retire Google. Le mot de passe de secours marche toujours. Pour retirer une personne : `admin-disable-user`.
+Retour arrière : vider la variable `NESTOR_IA_GOOGLE_CLIENT` et relancer le workflow retire Google. La connexion par mot de passe revient pour le premier compte. Pour retirer une personne : `admin-disable-user`.
 
 ### Tests, coût et vérification
 
@@ -507,11 +511,13 @@ Retour arrière : vider la variable `NESTOR_IA_GOOGLE_CLIENT` et relancer le wor
 - Un compte Cognito jamais utilisé peut être rattaché.
 - `aws:ResourceTag` suffit à la CI pour chaque action de CloudFormation sur l'annuaire.
 
-### Questions pour VinZ & Caro
+### Questions tranchées
 
-| Question | Proposé |
+Par VinZ & Caro, le 23/12/2026.
+
+| Question | Retenu |
 | --- | --- |
-| Garder un mot de passe de secours, ou Google seul ? | Un seul, sur le premier compte (AD-15) |
+| Garder un mot de passe de secours, ou Google seul ? | Google seul (AD-15) |
 | Rattacher les comptes à la main ou automatiquement ? | À la main : deux commandes, une fois (AD-13) |
 
 Sources lues le 23/12/2026 : [Google dans Cognito](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-social-idp-google.html), [rattachement](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-identity-federation-consolidate-users.html), [`AdminLinkProviderForUser`](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_AdminLinkProviderForUser.html), [« pre sign-up »](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-lambda-pre-sign-up.html), [droits Cognito](https://docs.aws.amazon.com/service-authorization/latest/reference/list_cognito-idp.html), [public d'une application Google](https://support.google.com/cloud/answer/15549945?hl=en), [erreur du rattachement automatique](https://repost.aws/questions/QUgWVkIodQS1W3Yj8MYjInbA/cognito-auth-flow-fails-with-already-found-an-entry-for-username-username).

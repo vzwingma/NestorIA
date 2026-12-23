@@ -1,6 +1,6 @@
 # ADR-0013 : Connexion Google par Cognito, comptes rattachés à l'avance
 
-- Statut : Proposé
+- Statut : Accepté (validé par VinZ & Caro le 2026-12-23)
 - Date : 2026-12-23
 
 ## Contexte
@@ -13,6 +13,7 @@ Contraintes : deux administrateurs ; aucun autre compte Google admis ; une seule
 
 - Google est un fournisseur d'identité de l'annuaire Cognito. Tout NestorIA ne connaît que les jetons Cognito.
 - Chaque compte Google est rattaché à la main, par son identifiant Google, à un compte Cognito existant.
+- Google est la seule façon de se connecter à distance, sans mot de passe de secours. L'accès local n'en dépend pas.
 - Une fonction appelée par Cognito refuse la création de tout autre profil.
 
 ## Alternatives
@@ -21,14 +22,14 @@ Contraintes : deux administrateurs ; aucun autre compte Google admis ; une seule
 |---|---|---|---|
 | Une identité par personne | Oui | Non : un second `sub` avec Google | Oui, mais différente du compte actuel |
 | Inconnu refusé | Avant tout profil et tout jeton | Au contrôle du groupe seulement | Liste à tenir dans l'API |
-| Mot de passe de secours, même auteur | Oui | Non | Non |
+| Changer de moyen de connexion sans changer d'auteur | Oui | Non | Non |
 | Autorisation `nestor-ia/commander` | Conservée | Conservée | Perdue |
 | Code à écrire | Une petite fonction | Aucun | Vérification et renouvellement des jetons |
 
 ## Conséquences
 
 - Positives : l'API distante et le hub ne changent pas ; changer de fournisseur ne change pas l'auteur du journal ; aucun coût de plus.
-- Négatives : ajouter une personne demande un essai refusé puis une commande ; la double authentification dépend du compte Google.
+- Négatives : ajouter une personne demande un essai refusé puis une commande ; la double authentification dépend du compte Google ; une panne de Google coupe l'accès à distance.
 - L'annuaire Cognito devient une donnée à protéger : le perdre change les auteurs du journal.
 
 ## Références
