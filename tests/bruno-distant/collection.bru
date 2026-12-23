@@ -11,11 +11,17 @@ auth:oauth2 {
   callback_url: {{retourConnexion}}
   authorization_url: {{pageDeConnexion}}/oauth2/authorize
   access_token_url: {{pageDeConnexion}}/oauth2/token
+  refresh_token_url: 
   client_id: {{clientId}}
+  client_secret: 
   scope: openid nestor-ia/commander
+  state: 
   pkce: true
   credentials_placement: body
+  credentials_id: credentials
   token_source: access_token
   token_placement: header
   token_header_prefix: Bearer
+  auto_fetch_token: true
+  auto_refresh_token: false
 }

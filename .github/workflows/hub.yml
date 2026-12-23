@@ -380,6 +380,9 @@ jobs:
       HUB_ID: ${{ vars.NESTOR_IA_HUB_ID || 'hub-maison' }}
       DEMANDE_CERTIFICAT: ${{ vars.NESTOR_IA_DISTANT_DEMANDE }}
       COURRIEL_ALERTES: ${{ secrets.NESTOR_IA_COURRIEL_ALERTES }}
+      # Facultatifs : sans eux, la pile se déploie sans Google (E05 AD-16).
+      GOOGLE_CLIENT: ${{ vars.NESTOR_IA_GOOGLE_CLIENT }}
+      GOOGLE_SECRET: ${{ secrets.NESTOR_IA_GOOGLE_SECRET }}
       ROLE: ${{ secrets.AWS_ROLE_DEPLOIEMENT }}
       FORCER: ${{ inputs.forcer }}
     steps:
@@ -406,7 +409,7 @@ jobs:
         if: steps.amorce.outputs.pret == 'oui'
         run: |
           empreinte=$({ git ls-files -z composants/cloud deploy/aws/distant.yaml | xargs -0 sha256sum
-            printf '%s\n' "$HUB_ID" "$DEMANDE_CERTIFICAT" "$COURRIEL_ALERTES"; } | sha256sum | cut -d' ' -f1)
+            printf '%s\n' "$HUB_ID" "$DEMANDE_CERTIFICAT" "$COURRIEL_ALERTES" "$GOOGLE_CLIENT" "$GOOGLE_SECRET"; } | sha256sum | cut -d' ' -f1)
           deployee=$(aws cloudformation describe-stacks --stack-name "$PILE" \
             --query "Stacks[0].Outputs[?OutputKey=='Empreinte'].OutputValue" --output text 2> /dev/null) || deployee=
           echo "valeur=$empreinte" >> "$GITHUB_OUTPUT"
@@ -421,10 +424,13 @@ jobs:
           go-version-file: composants/cloud/go.mod
           check-latest: true
           cache-dependency-path: composants/cloud/go.sum
-      - name: Fonction
+      - name: Fonctions
         if: steps.empreinte.outputs.deployer == 'oui'
         working-directory: composants/cloud
-        run: GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -tags lambda.norpc -ldflags "-s -w" -o build/bootstrap ./cmd/api-distante
+        run: |
+          export GOOS=linux GOARCH=arm64 CGO_ENABLED=0
+          go build -trimpath -tags lambda.norpc -ldflags "-s -w" -o build/bootstrap ./cmd/api-distante
+          go build -trimpath -tags lambda.norpc -ldflags "-s -w" -o build-portier/bootstrap ./cmd/portier
       - name: Déploiement
         if: steps.empreinte.outputs.deployer == 'oui'
         env:
@@ -438,5 +444,6 @@ jobs:
             --capabilities CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND --no-fail-on-empty-changeset \
             --tags projet=nestor-ia \
             --parameter-overrides "HubId=$HUB_ID" "EndpointIoT=$endpoint" "DemandeCertificat=$DEMANDE_CERTIFICAT" \
-              "CourrielAlertes=$COURRIEL_ALERTES" "Empreinte=$EMPREINTE"
+              "CourrielAlertes=$COURRIEL_ALERTES" "Empreinte=$EMPREINTE" \
+              "GoogleClient=${GOOGLE_CLIENT:-aucun}" "GoogleSecret=${GOOGLE_SECRET:-aucun}"
           echo "Partie AWS déployée." >> "$GITHUB_STEP_SUMMARY"

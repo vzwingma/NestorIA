@@ -57,6 +57,20 @@ func coucher(p Position, annee int, mois time.Month, jour int) time.Time {
 	return t
 }
 
+// leverSoleil renvoie l'instant du lever du soleil, en métropole, à la date
+// donnée.
+func leverSoleil(p Position, annee int, mois time.Month, jour int) time.Time {
+	minuit := time.Date(annee, mois, jour, 0, 0, 0, 0, time.UTC)
+	t := minuit.Add(6 * time.Hour)
+	// Deux passes : la position du soleil est reprise à l'heure du lever.
+	for range 2 {
+		declinaison, equation := soleil(t)
+		minutes := 720 - 4*p.Longitude - equation - 4*demiJour(p.Latitude, declinaison)
+		t = minuit.Add(time.Duration(minutes * float64(time.Minute)))
+	}
+	return t
+}
+
 // dureeDuJour en minutes.
 func dureeDuJour(p Position, annee int, mois time.Month, jour int) float64 {
 	declinaison, _ := soleil(time.Date(annee, mois, jour, 12, 0, 0, 0, time.UTC))

@@ -17,6 +17,7 @@ const (
 	lumiereSalon  = "01a28e1d-9f6a-7b74-b2cd-02d7616c5602"
 	priseSalon    = "01a28e1d-9f6c-7d51-97db-840de01d761f"
 	plafonnier    = "01a28e1d-9f72-7aa7-8de4-5fcfa35e9aaa"
+	lampeLecture  = "01a2a300-0010-7000-8000-000000000010"
 	climatChambre = "01a28e1d-9f6e-7649-a1cf-fb8613b9df11"
 	fenetre       = "01a28e1d-9f70-783d-b9af-ab2a44c4abb2"
 	inconnu       = "01a28e1d-0000-7000-8000-000000000000"
@@ -24,7 +25,7 @@ const (
 
 // capacitesAttendues : capacités de chaque équipement de tests/config/. Les
 // passerelles transitoires y ajoutent les leurs dans leur init().
-var capacitesAttendues = map[string]string{lumiereSalon: "marche,niveau", priseSalon: "marche", plafonnier: "marche", climatChambre: "temperature,humidite", fenetre: "ouvert"}
+var capacitesAttendues = map[string]string{lumiereSalon: "marche,niveau", priseSalon: "marche", plafonnier: "marche", lampeLecture: "marche,niveau", climatChambre: "temperature,humidite", fenetre: "ouvert"}
 
 // E01-REQ-01, E01-REQ-51 : les pièces déclarées sont servies, chacune avec
 // la mesure de son capteur climat (simulé Zigbee2MQTT dans la chambre).
@@ -103,7 +104,7 @@ func TestListerEquipements(t *testing.T) {
 	}
 	// Filtre par pièce.
 	r = appeler(t, "GET", "/api/v1/equipements?pieceId="+chambre, nil, jetonOK)
-	if n := len(r.json(t)["equipements"].([]any)); r.statut != 200 || n != 4 {
+	if n := len(r.json(t)["equipements"].([]any)); r.statut != 200 || n != 5 {
 		t.Fatalf("chambre : statut %d, %d équipements", r.statut, n)
 	}
 	if r := appeler(t, "GET", "/api/v1/equipements?pieceId=chambre", nil, jetonOK); r.statut != 400 {
@@ -388,7 +389,7 @@ func TestLireConfiguration(t *testing.T) {
 	}
 	m := r.json(t)
 	fichiers := m["fichiers"].([]any)
-	if len(fichiers) != 6 || len(m["empreinte"].(string)) != 64 {
+	if len(fichiers) != 7 || len(m["empreinte"].(string)) != 64 {
 		t.Fatalf("configuration %v", m)
 	}
 	eqs := fichiers[1].(map[string]any)

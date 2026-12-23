@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  NestorIA, amorçage d'AWS (E05 AD-9). À créer une fois à la main dans la
-  console, pile « nestor-ia-amorce » : droits donnés à la CI, sans clé AWS
+  NestorIA, amorcage d'AWS (E05 AD-9). A creer une fois a la main dans la
+  console, pile 'nestor-ia-amorce' : droits donnes a la CI, sans cle AWS
   permanente dans GitHub.
 
 Parameters:
@@ -10,12 +10,12 @@ Parameters:
     # Dépôt créé après le 15/07/2026 : GitHub écrit les identifiants numériques
     # dans le sujet du jeton, « propriétaire@id/dépôt@id ».
     Default: vzwingma@10505762/NestorIA@1502614093
-    Description: Dépôt autorisé, tel que GitHub l'écrit dans le sujet de ses jetons.
+    Description: Depot autorise, tel que GitHub l'ecrit dans le sujet de ses jetons.
   CreerFournisseur:
     Type: String
     AllowedValues: ["oui", "non"]
     Default: "oui"
-    Description: « non » si le compte a déjà le fournisseur OIDC de GitHub (un seul par compte).
+    Description: Repondre non si le compte a deja le fournisseur OIDC de GitHub (un seul par compte).
 
 Conditions:
   CreerFournisseur: !Equals [!Ref CreerFournisseur, "oui"]
@@ -236,10 +236,21 @@ Resources:
                   - !Sub arn:aws:apigateway:${AWS::Region}::/apis
                   - !Sub arn:aws:apigateway:${AWS::Region}::/apis/*
                   - !Sub arn:aws:apigateway:${AWS::Region}::/tags/*
+              # Le compte AWS porte d'autres projets : un annuaire ne se crée
+              # qu'avec l'étiquette de NestorIA, et seuls ceux qui la portent
+              # sont modifiables (E05 AD-17).
               - Sid: CreerLesComptes
                 Effect: Allow
-                Action: ["cognito-idp:CreateUserPool", "cognito-idp:DescribeUserPoolDomain"]
-                Resource: "*" # NOSONAR : actions sans ressource, bornées à la région
+                Action: "cognito-idp:CreateUserPool"
+                Resource: "*" # NOSONAR : annuaire pas encore créé, étiquette exigée
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: !Ref AWS::Region
+                    aws:RequestTag/projet: nestor-ia
+              - Sid: LireLesDomaines
+                Effect: Allow
+                Action: "cognito-idp:DescribeUserPoolDomain"
+                Resource: "*" # NOSONAR : action sans ressource, lecture seule
                 Condition:
                   StringEquals:
                     aws:RequestedRegion: !Ref AWS::Region
@@ -269,7 +280,14 @@ Resources:
                   - cognito-idp:TagResource
                   - cognito-idp:UntagResource
                   - cognito-idp:ListTagsForResource
+                  - cognito-idp:CreateIdentityProvider
+                  - cognito-idp:DescribeIdentityProvider
+                  - cognito-idp:UpdateIdentityProvider
+                  - cognito-idp:DeleteIdentityProvider
                 Resource: !Sub arn:aws:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/projet: nestor-ia
               - Sid: Budget
                 Effect: Allow
                 Action: ["budgets:ModifyBudget", "budgets:ViewBudget", "budgets:TagResource", "budgets:ListTagsForResource"]
@@ -277,5 +295,5 @@ Resources:
 
 Outputs:
   RoleDeDeploiement:
-    Description: À mettre dans le secret AWS_ROLE_DEPLOIEMENT de l'environnement GitHub « aws ».
+    Description: A mettre dans le secret AWS_ROLE_DEPLOIEMENT de l'environnement GitHub 'aws'.
     Value: !GetAtt Deploiement.Arn
