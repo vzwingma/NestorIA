@@ -3,7 +3,7 @@ title: 'Éclairer la maison selon la phase et la présence'
 type: feature
 ticket: '2'
 created: '2026-12-23'
-status: built
+status: done
 baseline_revision: '1ae9e2650b652afec8a5fcbed934976cd7895cc1'
 route: full
 route_source: auto
@@ -92,3 +92,7 @@ context:
 | Pas de requête Bruno pour `?type=` | low | corrigé |
 | Vérifications de la fiche moins profondes (coupée au mur, membre nommé) | low | assertions ajoutées ; cas 28 et 54 couverts par les tests du moteur |
 | Wiki et bascule Domoticz non tracés | medium | commit de wiki préparé ; étapes dans la PR |
+
+## Recette sur le Pi (2026-12-23)
+
+Confirmée par VinZ & Caro : six scénarios `actif`, lampes du soir à la Soirée, extinction de 23 h. Ils clôturent la story sans attendre la semaine d'essai de la fiche ; les extinctions de 1 h, 3 h, du matin et au départ n'ont pas encore été constatées sur le Pi.
