@@ -140,8 +140,22 @@ func (m *Moteur) actualiser(maintenant time.Time) (change bool) {
 	}
 	m.phase = etats.Valeur{Valeur: modele.Phases[rang], Depuis: cy.debuts[rang].UTC(), MisAJour: maintenant.UTC()}
 	m.o.Depot.Modifier(func(c *etats.Contenu) { c.Phase = m.phase })
-	m.o.Log.Info("phase", "valeur", m.phase.Valeur, "prevueLe", m.phase.Depuis, "heure", maintenant.UTC())
+	m.o.Log.Info(m.phrasePhase(maintenant))
 	return true
+}
+
+var libelles = map[string]string{
+	modele.PhasePetitMatin: "Petit matin", modele.PhaseReveil: "Réveil", modele.PhaseJournee: "Journée",
+	modele.PhaseSoiree: "Soirée", modele.PhaseNuit: "Nuit",
+}
+
+// phrasePhase donne la phase, et son heure prévue si la ligne arrive en retard.
+func (m *Moteur) phrasePhase(maintenant time.Time) string {
+	phrase := libelles[m.phase.Valeur]
+	if maintenant.Sub(m.phase.Depuis) > time.Minute {
+		phrase += " (prévue à " + m.phase.Depuis.In(m.cal.Fuseau).Format("15:04") + ")"
+	}
+	return phrase
 }
 
 // Choisir applique un mode ou le réglage Été (E03-REQ-14, 49). Redemander la
@@ -163,7 +177,11 @@ func (m *Moteur) Choisir(cle, valeur string) (modele.Statut, error) {
 	if v.Valeur != valeur {
 		*v = etats.Valeur{Valeur: valeur, Depuis: maintenant.UTC(), MisAJour: maintenant.UTC()}
 		m.o.Depot.Modifier(func(c *etats.Contenu) { c.Mode, c.Ete = m.mode, m.ete })
-		m.o.Log.Info("réglage", "cle", cle, "valeur", valeur)
+		reglage := "mode"
+		if cle == CleEte {
+			reglage = "Été"
+		}
+		m.o.Log.Info(reglage + " : " + valeur)
 		if m.actualiser(maintenant) {
 			// C'est le choix qui fait avancer la phase : elle date de lui.
 			m.phase.Depuis = maintenant.UTC()

@@ -72,10 +72,17 @@ type Service struct {
 	Pilote  Pilote
 	Journal *journal.Journal
 	Log     *slog.Logger
+	Noms    modele.Noms
 }
 
-// Journaliser écrit une entrée ; une panne est signalée sans bloquer.
+// Journaliser écrit une entrée et l'annonce dans les logs.
 func (s *Service) Journaliser(e journal.Entree) {
+	s.ecrire(e)
+	Annoncer(s.Log, s.Noms, e)
+}
+
+// ecrire écrit une entrée ; une panne est signalée sans bloquer.
+func (s *Service) ecrire(e journal.Entree) {
 	if err := s.Journal.Ecrire(e); err != nil {
 		s.Log.Error("écriture du journal impossible", "erreur", err, "action", e.Action)
 	}
@@ -109,11 +116,11 @@ func (s *Service) Controler(entree *journal.Entree, capacite modele.Capacite, br
 	}
 	entree.Valeur = v
 	if err := s.Journal.Pret(); err != nil {
-		cible, id := "equipement", entree.EquipementID
+		id := entree.EquipementID
 		if entree.GroupeID != "" {
-			cible, id = "groupe", entree.GroupeID
+			id = entree.GroupeID
 		}
-		s.Log.Error("journal indisponible : commande refusée", cible, id, "capacite", capacite, "erreur", err)
+		s.Log.Error("journal indisponible : commande refusée", "cible", s.Noms.De(id), "capacite", capacite, "erreur", err)
 		return nil, &Refus{JournalIndisponible, "Le journal ne peut pas être écrit ; commande non envoyée."}
 	}
 	return v, nil
@@ -138,7 +145,7 @@ func (s *Service) Executer(ctx context.Context, entree *journal.Entree, e modele
 		refus = s.Refuser(entree, SansAccuse, "L'équipement n'a pas confirmé la commande.")
 	default:
 		refus = s.Refuser(entree, Injoignable, "Commande impossible.")
-		s.Log.Error("commande en échec", "equipement", e.ID, "erreur", err)
+		s.Log.Error("commande en échec : "+e.Nom, "erreur", err)
 	}
 	if refus != nil {
 		return nil, "", 0, refus
@@ -194,7 +201,11 @@ func (s *Service) ExecuterGroupe(ctx context.Context, entree *journal.Entree, eq
 		ligne.Action, ligne.GroupeID, ligne.EquipementID = "commande", "", m.EquipementID
 		ligne.Capacite, ligne.Valeur = string(res.Capacite), res.Valeur
 		ligne.Resultat, ligne.Motif, ligne.DelaiMs = m.Resultat, m.Motif, m.DelaiMs
-		s.Journaliser(ligne)
+		s.ecrire(ligne)
+		// Seuls les membres en échec ont leur ligne dans les logs (AD-47).
+		if m.Resultat == journal.ResultatEchec {
+			Annoncer(s.Log, s.Noms, ligne)
+		}
 	}
 	g.DelaiMs = Millisecondes(time.Since(recu))
 	delai := g.DelaiMs
@@ -227,7 +238,7 @@ func (s *Service) membre(res pilotage.Resultat, recu time.Time) Membre {
 	default:
 		m.Motif = Injoignable
 		if !errors.Is(res.Err, modele.ErrInjoignable) {
-			s.Log.Error("commande en échec", "equipement", res.Equipement.ID, "erreur", res.Err)
+			s.Log.Error("commande en échec : "+res.Equipement.Nom, "erreur", res.Err)
 		}
 	}
 	return m

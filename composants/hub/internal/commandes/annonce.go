@@ -1,0 +1,100 @@
+package commandes
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"strconv"
+
+	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
+)
+
+// longueurAnnonce borne un texte venu d'un client dans les logs.
+const longueurAnnonce = 200
+
+var canaux = map[string]string{"locale": "en local", "distante": "à distance", "regle": "par un scénario"}
+
+var motifs = map[string]string{
+	Introuvable: "cible inconnue", RequeteInvalide: "requête invalide", CapaciteAbsente: "capacité absente",
+	ValeurInvalide: "valeur invalide", Injoignable: "injoignable", Annulee: "requête annulée",
+	Remplacee: "remplacée par une commande plus récente", SansAccuse: "sans confirmation",
+	ErreurInterne: "erreur interne", CoupeeAuMur: "coupée au mur", MembresEnEchec: "au moins un membre en échec",
+	"role_insuffisant": "rôle insuffisant",
+}
+
+// Annoncer écrit dans les logs la commande que le journal vient de recevoir
+// (AD-47) : le journal reste la référence, les autres entrées sont ignorées.
+func Annoncer(log *slog.Logger, noms modele.Noms, e journal.Entree) {
+	if log == nil || e.Type != "commande" {
+		return
+	}
+	phrase := couper(sujet(noms, e))
+	if canal, ok := canaux[e.Origine.Canal]; ok {
+		phrase += ", " + canal
+	}
+	niveau := slog.LevelInfo
+	if e.Resultat != journal.ResultatSucces {
+		motif, connu := motifs[e.Motif]
+		if !connu {
+			motif = e.Motif
+		}
+		issue := "échec"
+		if e.Resultat == journal.ResultatRefus {
+			issue = "refusée"
+		}
+		phrase += ", " + issue + " (" + motif + ")"
+		if e.Motif != Remplacee && e.Motif != CoupeeAuMur {
+			niveau = slog.LevelWarn
+		}
+	}
+	log.Log(context.Background(), niveau, phrase)
+}
+
+// sujet : « cible : capacité = valeur », « réglage = valeur » ou l'action seule.
+func sujet(noms modele.Noms, e journal.Entree) string {
+	cible := e.GroupeID
+	for _, id := range []string{e.EquipementID, e.ScenarioID} {
+		if cible == "" {
+			cible = id
+		}
+	}
+	quoi := e.Capacite
+	switch {
+	case quoi != "":
+	case cible != "":
+		quoi = "état"
+	default:
+		quoi = e.Action
+	}
+	if v := texte(e.Valeur); v != "" {
+		quoi += " = " + v
+	}
+	if cible == "" {
+		return quoi
+	}
+	return noms.De(cible) + " : " + quoi
+}
+
+func texte(v any) string {
+	switch x := v.(type) {
+	case nil:
+		return ""
+	case bool:
+		if x {
+			return "oui"
+		}
+		return "non"
+	case float64:
+		return strconv.FormatFloat(x, 'f', -1, 64)
+	default:
+		return couper(fmt.Sprint(x))
+	}
+}
+
+func couper(s string) string {
+	if r := []rune(s); len(r) > longueurAnnonce {
+		return string(r[:longueurAnnonce]) + "…"
+	}
+	return s
+}

@@ -81,12 +81,15 @@ type Serveur struct {
 	Jetons      *jeton.Emetteur
 	Journal     *journal.Journal
 	Log         *slog.Logger
-	Version     string
-	Maison      Surveillance
-	Alertes     *alertes.Registre
-	Phases      *phases.Moteur
-	Scenarios   *scenarios.Moteur
-	Supervision Supervision
+	// LogCommandes et Noms : les lignes de commande des logs (AD-47).
+	LogCommandes *slog.Logger
+	Noms         modele.Noms
+	Version      string
+	Maison       Surveillance
+	Alertes      *alertes.Registre
+	Phases       *phases.Moteur
+	Scenarios    *scenarios.Moteur
+	Supervision  Supervision
 	// Distant : mesure de la liaison avec AWS ; nil si elle n'est pas réglée.
 	Distant    interface{ Mesures() []modele.Mesure }
 	Machine    Machine
@@ -205,6 +208,7 @@ func (s *Serveur) journaliser(e journal.Entree) {
 	if err := s.Journal.Ecrire(e); err != nil {
 		s.Log.Error("écriture du journal impossible", "erreur", err, "action", e.Action)
 	}
+	commandes.Annoncer(s.LogCommandes, s.Noms, e)
 }
 
 // Vues JSON.
@@ -396,7 +400,11 @@ func (s *Serveur) commander(w http.ResponseWriter, r *http.Request, rev *jeton.R
 
 // commandes est le chemin de commande commun aux deux canaux (E05 AD-4).
 func (s *Serveur) commandes() *commandes.Service {
-	return &commandes.Service{Pilote: s.Pilote, Journal: s.Journal, Log: s.Log}
+	log := s.LogCommandes
+	if log == nil {
+		log = s.Log
+	}
+	return &commandes.Service{Pilote: s.Pilote, Journal: s.Journal, Log: log, Noms: s.Noms}
 }
 
 // statuts HTTP des motifs de commande.

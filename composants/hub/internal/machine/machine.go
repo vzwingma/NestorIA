@@ -112,7 +112,7 @@ func (r *Releveur) Relever(maintenant time.Time) {
 	var actions []func()
 	noter := func(cle string, err error) bool {
 		if err != nil && !r.illisibles[cle] {
-			r.o.Log.Warn("mesure du Raspberry Pi illisible", "mesure", cle, "erreur", err)
+			r.o.Log.Warn("mesure du Raspberry Pi illisible : "+cle, "erreur", err)
 		}
 		r.illisibles[cle] = err != nil
 		return err == nil
@@ -183,7 +183,7 @@ func (r *Releveur) Relever(maintenant time.Time) {
 	if etat != r.mesure.Etat {
 		depuis := maintenant
 		r.mesure.Etat, r.mesure.Depuis = etat, &depuis
-		r.o.Log.Info("mesure technique", "cle", modele.MesurePi, "etat", etat)
+		r.o.Log.Info("Raspberry Pi : " + etat)
 	}
 	releveLe := maintenant
 	r.mesure.MisAJour, r.mesure.Pi = &releveLe, &p

@@ -241,6 +241,21 @@ type issue struct {
 	delaiMs         *float64
 }
 
+// annoncer écrit l'issue d'un déclenchement ; des conditions non remplies sont
+// un cas normal, seul un échec est à voir.
+func (m *Moteur) annoncer(nom string, i issue) {
+	switch {
+	case i.resultat == journal.ResultatSucces:
+		m.o.Log.Info(nom + " : succès")
+	case i.motif == ConditionsNonTenues:
+		m.o.Log.Info(nom + " : conditions non remplies")
+	case i.motif == Manque:
+		m.o.Log.Warn(nom + " : manqué")
+	default:
+		m.o.Log.Warn(nom + " : échec (" + i.motif + ")")
+	}
+}
+
 // noter écrit la ligne « scenario » et le dernier déclenchement (AD-15).
 func (m *Moteur) noter(d du, i issue) {
 	heure := m.o.Maintenant().UTC()
@@ -254,6 +269,7 @@ func (m *Moteur) noter(d du, i issue) {
 		e.Valeur = *i.commandes
 	}
 	m.o.Commandes.Journaliser(e)
+	m.annoncer(d.s.Nom, i)
 	m.modifier(d.s.ID, func(s *etats.Scenario) {
 		s.Derniere = &modele.Execution{Declencheur: d.libelle, PrevueLe: prevue, Heure: heure, Resultat: i.resultat, Motif: i.motif}
 	})
@@ -286,7 +302,7 @@ func (m *Moteur) declencher(ctx context.Context, d du) {
 		return
 	case !m.remplies(d.s.Si, debut):
 		if d.presence { // un retour en pleine journée n'est pas un déclenchement
-			m.o.Log.Info("scénario sans objet", "scenario", d.s.Nom, "declencheur", d.libelle)
+			m.o.Log.Info(d.s.Nom + " : sans objet (" + d.libelle + ")")
 			return
 		}
 		m.noter(d, issue{resultat: journal.ResultatRefus, motif: ConditionsNonTenues})
@@ -466,7 +482,11 @@ func (m *Moteur) Choisir(id, valeur string) (Vue, error) {
 			}
 			e.Etat = valeur
 		})
-		m.o.Log.Info("scénario", "scenario", m.o.Scenarios[i].Nom, "etat", valeur)
+		etat := "activé"
+		if valeur == modele.ScenarioInactif {
+			etat = "désactivé"
+		}
+		m.o.Log.Info(m.o.Scenarios[i].Nom + " : " + etat)
 	}
 	return m.vue(m.o.Scenarios[i], maintenant), nil
 }

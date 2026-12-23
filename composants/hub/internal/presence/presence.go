@@ -10,6 +10,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -63,8 +64,10 @@ type Options struct {
 	Alertes    *alertes.Registre
 	Depot      *etats.Depot
 	Log        *slog.Logger
-	Periode    time.Duration // 10 s par défaut
-	Silence    time.Duration // 30 s par défaut
+	// LogPresence : lignes de présence ; Log par défaut.
+	LogPresence *slog.Logger
+	Periode     time.Duration // 10 s par défaut
+	Silence     time.Duration // 30 s par défaut
 	// DelaiPlayer : inactivité du Player avant « injoignable », 15 min par défaut.
 	DelaiPlayer time.Duration
 }
@@ -98,6 +101,9 @@ func Nouveau(o Options) *Moniteur {
 	}
 	if o.DelaiPlayer <= 0 {
 		o.DelaiPlayer = delaiPlayer
+	}
+	if m := o.LogPresence; m == nil {
+		o.LogPresence = o.Log
 	}
 	m := &Moniteur{o: o, mesures: map[string]etats.Valeur{}, complet: time.Now(), introuvable: map[string]bool{}}
 	o.Depot.Lire(func(c *etats.Contenu) {
@@ -190,7 +196,7 @@ func (m *Moniteur) Appliquer(r freebox.Releve, err error, maintenant time.Time) 
 		v := m.mesures[cle]
 		if v.Valeur != valeur {
 			v.Valeur, v.Depuis, change = valeur, maintenant, true
-			m.o.Log.Info("mesure technique", "cle", cle, "etat", valeur)
+			m.o.Log.Info(m.nomMesure(cle) + " : " + valeur)
 		}
 		v.MisAJour = maintenant
 		m.mesures[cle] = v
@@ -295,8 +301,7 @@ func (m *Moniteur) presenter(r freebox.Releve, maintenant time.Time) bool {
 	// Une ligne à chaque changement de valeur ou de téléphones connectés.
 	if change || !slices.Equal(noms, m.noms) {
 		m.noms = noms
-		m.o.Log.Info("présence", "valeur", valeur, "connectes", m.connectes,
-			"declares", len(m.o.Telephones), "telephones", strings.Join(noms, ", "))
+		m.o.LogPresence.Info(phrasePresence(valeur, noms, m.connectes, len(m.o.Telephones)))
 	}
 	if valeur != Inconnue {
 		m.presence.MisAJour = maintenant
@@ -304,12 +309,37 @@ func (m *Moniteur) presenter(r freebox.Releve, maintenant time.Time) bool {
 	return change
 }
 
+// nomMesure : le nom déclaré d'un appareil suivi.
+func (m *Moniteur) nomMesure(cle string) string {
+	for _, d := range m.o.Mesures {
+		if d.Cle == cle {
+			return d.Nom
+		}
+	}
+	return "Freebox"
+}
+
+// phrasePresence : les noms annoncés par la Freebox, jamais les adresses (AD-24).
+func phrasePresence(valeur string, noms []string, connectes, declares int) string {
+	phrase := "présence inconnue"
+	switch valeur {
+	case Presents:
+		phrase = "présents"
+	case Absents:
+		phrase = "absents"
+	}
+	if len(noms) > 0 {
+		phrase += " : " + strings.Join(noms, ", ")
+	}
+	return phrase + " (" + strconv.Itoa(connectes) + " sur " + strconv.Itoa(declares) + ")"
+}
+
 // suivre met à jour les appareils déclarés (AD-30) : aucune alerte.
 func (m *Moniteur) suivre(r freebox.Releve, maintenant time.Time, poser func(cle, valeur string)) {
 	for _, d := range m.o.Mesures {
 		actif, liste := r.Appareils[d.NomFreebox]
 		if !liste && !m.introuvable[d.Cle] {
-			m.o.Log.Warn("appareil déclaré absent du réseau de la Freebox", "cle", d.Cle, "nomFreebox", d.NomFreebox)
+			m.o.Log.Warn(d.Nom+" : appareil déclaré absent du réseau de la Freebox", "nomFreebox", d.NomFreebox)
 		}
 		m.introuvable[d.Cle] = !liste
 		valeur := Injoignable
