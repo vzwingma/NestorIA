@@ -186,7 +186,7 @@ Lecture seule ; les valeurs possibles sont dans [modele-donnees.md](modele-donne
 
 ## API distante (AWS)
 
-Commander une lumière de l'extérieur (E05 story 5.1). La fonction [`composants/cloud`](../../composants/cloud) sert la même route et le même corps que l'API locale, derrière API Gateway ; contrat : [`contrat-distant.yaml`](../../composants/cloud/contrat-distant.yaml). Le jeton est un jeton d'accès Cognito (scope `nestor-ia/commander`, groupe `administrateurs`). Recette avec Bruno : [`tests/bruno-distant`](../../tests/bruno-distant), sur le vrai compte, hors CI.
+Commander une lumière de l'extérieur (E05 story 5.1). La fonction [`composants/cloud`](../../composants/cloud) sert la même route et le même corps que l'API locale, derrière API Gateway ; contrat : [`contrat-distant.yaml`](../../composants/cloud/contrat-distant.yaml). Le jeton est un jeton d'accès Cognito (scope `nestor-ia/commander`, groupe `administrateurs`). Une fois Google réglé, c'est la seule façon de se connecter à distance ([ADR-0013](../architecture/adr/0013-connexion-google-comptes-rattaches.md)) : un compte Google non rattaché n'obtient aucun jeton. L'auteur au journal reste le `sub` du compte Cognito, que les jetons locaux doivent aussi porter en `sujet`. Recette avec Bruno : [`tests/bruno-distant`](../../tests/bruno-distant), sur le vrai compte, hors CI.
 
 Seuls `marche` et `niveau` des équipements `lumiere` et `lumiere_switch` sont permis. La réponse ajoute `commandeId` et `delaiHubMs`, et ne porte ni nom ni pièce. Motifs propres au canal distant :
 

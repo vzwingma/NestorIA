@@ -8,7 +8,7 @@
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/vzwingma/NestorIA",
-      "revision": "d900b42498321da456c48cb3cadf80ec7d7b8485"
+      "revision": "1ae9e2650b652afec8a5fcbed934976cd7895cc1"
     },
     "legend": {
       "entries": {
@@ -19,7 +19,7 @@
           "label": "Services NestorIA"
         },
         "external": {
-          "label": "Équipements et passerelles"
+          "label": "Équipements, passerelles et services tiers"
         },
         "messagebus": {
           "label": "MQTT"
@@ -239,6 +239,19 @@
           "line": 87
         }
       ]
+    },
+    {
+      "id": "google",
+      "type": "external",
+      "label": "Google",
+      "sublabel": "connexion des comptes",
+      "tag": "E05",
+      "sources": [
+        {
+          "path": "docs/architecture/adr/0013-connexion-google-comptes-rattaches.md",
+          "line": 14
+        }
+      ]
     }
   ],
   "boundaries": [
@@ -277,6 +290,18 @@
     }
   ],
   "connections": [
+    {
+      "id": "api-google",
+      "from": "api",
+      "to": "google",
+      "label": "Connexion",
+      "citations": [
+        {
+          "path": "docs/architecture/adr/0013-connexion-google-comptes-rattaches.md",
+          "line": 14
+        }
+      ]
+    },
     {
       "id": "app-api",
       "from": "app",
