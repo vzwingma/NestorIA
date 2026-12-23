@@ -1,0 +1,292 @@
+---
+title: "Conception technique de l'epic E06 : application v1 (story 1 d'abord)"
+template: arch-epic
+status: draft
+created: "2026-12-23"
+updated: "2026-12-23"
+sources:
+  - _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md
+  - _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/EXPERIENCE.md
+  - docs/architecture/architecture.md
+  - docs/architecture/adr/0005-jetons-identite-emis-par-le-hub.md
+  - docs/hub/api.md
+  - composants/hub/internal/api/openapi.yaml
+  - https://github.com/vzwingma/domotique-mobile
+  - https://expo.dev/changelog/sdk-58
+  - https://expo.dev/pricing
+  - https://developer.android.com/privacy-and-security/local-network-permission
+---
+
+# Conception technique de l'epic E06 : application v1
+
+> **Proposé, à valider par VinZ & Caro.** Aucun code écrit.
+
+## Table of Contents
+
+- [Context and inherited spine](#context-and-inherited-spine)
+- [Codebase grounding](#codebase-grounding)
+- [Vue d'ensemble](#vue-densemble)
+- [Story seam contracts](#story-seam-contracts)
+- [Data schema and migrations](#data-schema-and-migrations)
+- [Component and state flows](#component-and-state-flows)
+- [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-9
+- [Déploiement](#déploiement)
+- [Tests et recette](#tests-et-recette)
+- [Stack](#stack)
+- [Vérification de conception](#vérification-de-conception)
+- [Spine impact and deferred](#spine-impact-and-deferred)
+- [Assumptions](#assumptions)
+- [Open questions](#open-questions)
+
+## Context and inherited spine
+
+- Epic : [La famille voit et pilote la maison](../epic-application-v1.md) (E06, CAP-5, CAP-7, CAP-8). Story détaillée : [Voir et piloter la maison sur le Wi-Fi](../tickets/story-voir-et-piloter-la-maison-sur-le-wifi.md), E06-REQ-01 à 18. Les stories 2 à 7 auront leur section avant leur build.
+- Ergonomie : [EXPERIENCE.md](../ux-epic-application-v1/EXPERIENCE.md) et [DESIGN.md](../ux-epic-application-v1/DESIGN.md).
+- Invariants : local d'abord (INV-1), identité obligatoire (INV-3), journal complet (INV-6).
+- Les décisions se citent « E06 AD-1 ». Celles du hub se citent « E01 AD-n ».
+
+## Codebase grounding
+
+| Constat | Conséquence |
+| --- | --- |
+| L'API locale donne déjà pièces, équipements, groupes, statuts, mesures techniques, alertes, supervision et configuration | La story 1 n'ajoute aucune route |
+| Le contrat `openapi.yaml` est vérifié par la CI | Les types de l'application en sont générés (AD-2) |
+| Une commande de lumière répond quand l'état est confirmé, celle d'un volet quand il part, avec `mouvement` | L'écran n'a pas à deviner un état (AD-4) |
+| Le hub n'a pas de flux d'événements pour un client | L'application interroge le hub (AD-3) |
+| « Coupée au mur » n'est donné que par `/api/v1/supervision/zigbee` | L'application le lit là (AD-3) |
+| Un refus 401 est écrit au journal, sur la carte SD | L'application arrête d'interroger après un 401 (AD-5) |
+| `nestor-ia-hub jeton emettre` crée un jeton de 90 jours, sans registre d'appareils | Base de l'accès provisoire, non révocable seul (AD-5) |
+| L'API locale est en HTTP jusqu'à la story 5.4 | HTTP permis vers le hub seulement (AD-6) |
+| `domotique-mobile` est en Expo, avec volets par paliers, tablette et EAS | Même famille technique (AD-1) ; ses réglages utiles sont repris, pas son lien avec Domoticz |
+
+## Vue d'ensemble
+
+```mermaid
+flowchart LR
+  subgraph Tel["Téléphone Android"]
+    E[Écrans]
+    C[Client de l'API<br/>types générés]
+    S[Accès chiffré<br/>Keystore Android]
+    D[Dernier état connu]
+  end
+  H[Hub<br/>API locale]
+  E --> C
+  C --> S
+  C --> D
+  C -->|Wi-Fi, HTTP + jeton| H
+```
+
+L'application ne parle qu'au hub. Elle ne contient ni règle de la maison, ni liste d'équipements, ni accès à deCONZ ou à Tydom.
+
+## Story seam contracts
+
+### Ce que l'application lit et envoie
+
+| Route | Quand | Délai au plus |
+| --- | --- | --- |
+| `GET /equipements`, `/groupes`, `/pieces`, `/statuts`, `/alertes?etat=ouverte` | Ouverture, puis toutes les 5 s à l'écran | 3 s |
+| `GET /equipements` | Chaque seconde pendant un `mouvement` de volet | 3 s |
+| `GET /supervision/zigbee` | Ouverture, puis toutes les 30 s | 3 s |
+| `GET /alertes?etat=resolue` | Ouverture de l'onglet Alertes | 3 s |
+| `POST /equipements/{id}/commandes`, `POST /groupes/{id}/commandes` | Un appui | 8 s |
+| `PUT /statuts/mode`, `PUT /statuts/ete` | Un choix dans Réglages | 3 s |
+
+Les 8 s couvrent les 5 s laissées à la box Tydom (E02 AD-5). Rien n'est demandé quand l'application est en arrière-plan.
+
+### QR code d'accès provisoire
+
+`nestor-ia-hub jeton emettre … --qr` affiche dans le terminal le jeton sous forme de QR code. Contenu : `nestor-ia:1:<jeton>`. Tout autre contenu est refusé. Sans `--qr`, la commande garde sa sortie actuelle, que l'on peut coller à la main.
+
+### Refus traduits à l'écran
+
+| Réponse | Ce que fait l'application |
+| --- | --- |
+| 401 | Efface l'accès, arrête toute requête, affiche « Relier ce téléphone » |
+| 403 `role_insuffisant` | Phrase « Ce compte ne peut pas changer ce réglage. » |
+| 409 `remplacee` | Relit l'état, sans message : une commande plus récente a gagné |
+| 503, 504 | Relit l'état, affiche la cause |
+| 207 | Affiche les membres qui n'ont pas suivi |
+| Aucune réponse à une commande | Relit l'état ; dit que l'effet n'est pas connu |
+| Deux lectures de suite sans réponse | État « maison injoignable » |
+
+Un `motif` inconnu s'affiche avec une phrase générale. L'application accepte un champ nouveau, un type d'équipement nouveau et une valeur nouvelle sans planter.
+
+## Data schema and migrations
+
+| Donnée sur le téléphone | Où | Durée |
+| --- | --- | --- |
+| Jeton d'accès | Stockage chiffré par le Keystore Android (`expo-secure-store`) | Jusqu'à 90 jours, ou un 401 |
+| Dernier état connu et son heure | Fichier privé de l'application | Remplacé à chaque lecture |
+| 100 derniers délais mesurés | Fichier privé de l'application | Glissant |
+
+Aucune donnée ne part vers un tiers : ni statistiques, ni rapport de plantage. La sauvegarde Android est désactivée pour l'application. Le hub, ses fichiers et son modèle ne changent pas.
+
+## Component and state flows
+
+```mermaid
+stateDiagram-v2
+  [*] --> SansAcces
+  SansAcces --> Lecture: code scanné
+  Lecture --> Connectee: réponse du hub
+  Lecture --> Injoignable: pas de réponse
+  Connectee --> Injoignable: 2 lectures sans réponse
+  Injoignable --> Connectee: une lecture réussit
+  Connectee --> SansAcces: 401
+  Lecture --> SansAcces: 401
+```
+
+Une commande : appui, attente affichée, réponse du hub, état confirmé affiché. Une lecture partie avant la commande et arrivée après elle est ignorée, pour ne pas réafficher l'ancien état.
+
+## Invariants and decisions
+
+### AD-1 — Expo et React Native, pour Android et le web
+- **Binds:** E06-REQ-01, 17, 25
+- **Prevents:** deux applications à écrire et à maintenir, une par support.
+- **Rule:** Une seule base TypeScript, dans `composants/app/`, produit l'APK et la version web.
+
+| Critère | **A. Expo / React Native** | B. Site web installable (PWA) | C. Kotlin natif + site web |
+| --- | --- | --- | --- |
+| Android et web | Une base | Une base | Deux bases |
+| HTTP vers le hub sur le Wi-Fi | Oui | Bloqué depuis un site en HTTPS | Oui |
+| Jeton chiffré par Android | Oui | Non | Oui |
+| Notifications (story 5) | Oui | Oui, moins maîtrisées | Oui |
+| Déjà connu de vous | Oui, `domotique-mobile` | Non | Non |
+| Entretien | Une montée de version Expo par an au moins | Faible | Fort |
+
+Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-react-native.md).
+
+### AD-2 — Le contrat du hub est la seule source des types
+- **Binds:** E06-REQ-01, 16
+- **Prevents:** une application qui casse sans bruit quand l'API change.
+- **Rule:** Les types sont générés depuis `composants/hub/internal/api/openapi.yaml` et versionnés. La CI les régénère et échoue s'ils diffèrent.
+- **Rule:** Aucune règle de la maison dans l'application. « Tout éteindre » et « Fermer les volets » sont les groupes d'alias `toutes-lumieres` et `tous-volets`. Sans le groupe, pas de bouton.
+
+### AD-3 — Interroger le hub, pas de flux permanent
+- **Binds:** E06-REQ-02, 05, 09
+- **Prevents:** un nouveau canal à sécuriser et à maintenir dans le hub pour deux téléphones.
+- **Rule:** Le rythme est celui du tableau ci-dessus. Une seule lecture de chaque route à la fois.
+- **Limite:** un changement fait ailleurs se voit en 6 s au plus, pas à l'instant. Un flux d'événements reste possible plus tard, sans refaire les écrans.
+- **Limite:** une lumière qui vient d'être coupée au mur peut s'afficher « Injoignable » 30 s avant « Coupée au mur ».
+
+### AD-4 — Ne montrer que ce que le hub confirme
+- **Binds:** E06-REQ-03, 05, 06, 07, 18, OKR-3
+- **Prevents:** une tuile « éteinte » alors que la lampe est restée allumée.
+- **Rule:** Pas d'affichage anticipé. Pendant l'attente, la tuile garde l'ancien état avec un indicateur.
+- **Rule:** L'application ne renvoie jamais une commande d'elle-même.
+- **Why:** la confirmation prend 18 ms au p95 sur le Pi : l'attente ne se voit pas dans le cas normal.
+
+### AD-5 — Accès provisoire par QR code (à valider)
+- **Binds:** E06-REQ-13, 14, INV-3
+- **Prevents:** attendre la story 5.4 pour essayer l'application chez vous.
+- **Rule:** Une personne lance `jeton emettre --qr` sur le hub, une fois par téléphone et par période de 90 jours. Le QR code ne s'affiche que dans ce terminal, jamais dans un journal.
+- **Rule:** L'application n'enregistre l'accès qu'après une lecture réussie du hub. Après un 401, elle n'envoie plus rien avant un nouveau code.
+- **Écart avec l'ADR-0005 :** ni registre d'appareils, ni renouvellement automatique, ni révocation d'un seul téléphone. Un téléphone perdu oblige à recréer la clé du hub, puis à relier les deux téléphones.
+- **Fin :** la story 4 (après 5.4 et 5.5) supprime ce chemin de l'application.
+
+| Critère | **A. QR code provisoire (recommandé)** | B. Attendre l'appairage (5.4) |
+| --- | --- | --- |
+| Premier essai chez vous | Dès cette story | Après la conception et la construction de 5.4 |
+| Échanges sur le Wi-Fi | En clair, comme l'API locale aujourd'hui | Chiffrés |
+| Téléphone perdu | Nouvelle clé pour tous | Un seul téléphone retiré, après 5.5 |
+| Travail jeté | Écran de scan gardé ; option `--qr` et règle HTTP retirées | Aucun |
+
+### AD-6 — HTTP permis vers le hub, et vers lui seul
+- **Binds:** E06-REQ-13, 15, INV-3
+- **Prevents:** un jeton envoyé en clair à une autre adresse.
+- **Rule:** L'adresse du hub est fixée à la construction de l'APK. La configuration réseau d'Android n'autorise le HTTP que vers cette adresse. Le QR code ne contient pas d'adresse et ne peut pas en changer.
+- **Rule:** Sur Android 17, l'application demande l'accès au réseau local avant la première requête. Un refus a son propre message, distinct de « maison injoignable ».
+- **Limite:** si l'adresse du hub change, il faut un nouvel APK. Elle doit donc être réservée dans la Freebox.
+- **Limite:** quelqu'un déjà connecté à votre Wi-Fi pourrait lire le jeton. Même risque qu'aujourd'hui avec l'API locale ; la story 5.4 le supprime.
+
+### AD-7 — Aucune dépendance à internet pour fonctionner
+- **Binds:** E06-REQ-15, INV-1
+- **Prevents:** un écran blanc quand la box perd internet.
+- **Rule:** L'APK embarque tout : code, icônes, polices. Pas de mise à jour du code à distance (EAS Update) : une version installée est exactement celle qui a été construite.
+
+### AD-8 — L'interface est testée dans un navigateur, contre la maison simulée
+- **Binds:** E06-REQ-16
+- **Prevents:** un parcours cassé découvert sur le téléphone.
+- **Rule:** La CI exporte la version web et la sert dans la pile sans internet, avec un relais de `/api` vers le hub. Playwright y joue chaque parcours. Le hub ne change pas et n'autorise aucune autre origine.
+- **Rule:** Ce relais et cette version web ne sont pas publiés en story 1.
+- **Limite:** le scan, le Keystore, la règle HTTP et l'accès au réseau local n'existent pas dans un navigateur. Ils se vérifient sur un vrai téléphone, à la recette.
+
+### AD-9 — APK construit et signé par EAS, à la demande
+- **Binds:** E06-REQ-17
+- **Prevents:** une clé de signature à garder dans GitHub ou sur un PC.
+- **Rule:** Un workflow GitHub lancé à la main sur `main` demande l'APK à EAS. L'APK s'installe par son lien, comme aujourd'hui.
+- **Rule:** L'identifiant Android est `io.github.vzwingma.nestor.ia`, différent de l'application actuelle : les deux cohabitent. Il ne change plus ensuite.
+- **Alternative :** construire avec Gradle dans GitHub Actions. Sans service tiers, mais la clé de signature passe dans les secrets GitHub et la construction est à entretenir.
+
+## Déploiement
+
+| Emplacement | Contenu |
+| --- | --- |
+| `composants/app/` | Application Expo |
+| `composants/hub/cmd/nestor-ia-hub/` | Option `--qr` de `jeton emettre` |
+| `tests/playwright/` | Parcours de l'interface et relais de test |
+| `.github/workflows/hub.yml` | Contrôles de l'application à chaque PR |
+| `.github/workflows/application.yml` | Construction de l'APK, à la main |
+
+**Étapes humaines**, à écrire dans le wiki au build :
+
+1. Chez Expo : créer le projet NestorIA et un jeton d'accès ; le mettre dans les secrets GitHub (`EXPO_TOKEN`).
+2. Dans la Freebox : réserver l'adresse du Pi, si ce n'est pas fait.
+3. Lancer le workflow Application, puis installer l'APK sur chaque téléphone.
+4. Sur le Pi : lancer `jeton emettre --qr` et scanner le code, une fois par téléphone.
+
+Coût : 0 €. L'offre gratuite d'Expo affiche 15 constructions Android. Retour arrière : installer l'APK précédent, ou rouvrir l'application actuelle.
+
+## Tests et recette
+
+- **Unitaires :** traduction des refus, paliers du curseur de volet, lecture du QR code, lecture tardive ignorée, champs inconnus acceptés.
+- **Playwright :** les cas de la [fiche](../tickets/story-voir-et-piloter-la-maison-sur-le-wifi.md#verification), contre la maison simulée.
+- **CI :** format, types, tests, vulnérabilités npm, types de l'API à jour. Sonar et Dependabot s'étendent à `composants/app`.
+- **Recette sur les deux téléphones :** scan, internet coupé, Wi-Fi coupé, refus de l'accès au réseau local, 100 commandes mesurées.
+
+## Stack
+
+| Nom | Version (npm, 23/12/2026) | Usage |
+| --- | --- | --- |
+| `expo` | 58.1.5, React Native 0.88 | Base |
+| `expo-router` | 58.1.2 | Écrans et onglets |
+| `@tanstack/react-query` | 5.108.9 | Lecture périodique, une requête à la fois |
+| `expo-secure-store` | 58.0.4 | Jeton chiffré |
+| `expo-camera` | 58.0.15 | Scan du QR code |
+| `react-native-svg` | 15.16.2 | Icônes |
+| `openapi-typescript` | 7.13.0 | Types de l'API, à la construction |
+
+Versions React Native et modules : celles qu'Expo SDK 58 impose, à vérifier au début du build. Bibliothèque Go du QR code : à choisir au build, une seule, sans dépendance.
+
+## Vérification de conception
+
+- Archify, à modifier après validation : `architecture-globale` montre déjà l'application cible ; y préciser le lien local en HTTP provisoire. `architecture-hub` et `erd-modele` : aucun changement, l'option `--qr` reste dans la commande.
+- Graphify : `composants/app` entre dans le graphe au build.
+- Contrôle d'écart non lancé : aucun code n'est modifié.
+
+## Spine impact and deferred
+
+Mis à jour au build, pas dans cette PR : `docs/architecture/architecture.md`, l'index des ADR, `docs/exploitation/deploiement.md`, `AGENTS.md` (commandes de `composants/app`, déploiement de l'APK), `sonar-project.properties`, `dependabot.yml`, les diagrammes et le wiki. Le `tickets.toml` de l'initiative doit aussi dire qu'E06 attend E02 (volets, chauffage) et E03 (phase, scénarios).
+
+| Story | Point à concevoir |
+| --- | --- |
+| 2 | Formes des deux synoptiques ; plan réel de la maison, si voulu |
+| 3 | Bascule entre local et distant ; hébergement du web sur AWS ; connexion Google (E05, story 5.2) ; adresses de retour à déclarer |
+| 4 | Certificat de l'autorité privée NestorIA dans l'application (ADR-0005) |
+| 5 | Envoi par Firebase ou par le service d'Expo ; notification sans internet ; tri des alertes à notifier |
+| 6 | Route de lancement d'un scénario, si E03 l'expose |
+| 7 | Bibliothèque de graphes ; périodes et résumés de l'historique |
+
+## Assumptions
+
+- Les deux téléphones acceptent un APK installé hors du Play Store, comme aujourd'hui.
+- Interroger le hub toutes les 5 s depuis deux téléphones ne gêne pas le Pi 3 ; à mesurer à la recette.
+- L'export web d'Expo rend les écrans de la même façon que sur Android, à quelques détails près.
+
+## Open questions
+
+| Question | Retenu en attendant |
+| --- | --- |
+| Commencer avec un QR code provisoire, ou attendre l'appairage (5.4) ? | QR code provisoire (AD-5) |
+| Construire l'APK chez Expo (EAS) ou dans GitHub ? | EAS, déjà utilisé (AD-9) |
+| Garder l'application dans ce dépôt ? | Oui, `composants/app/` : l'API et l'application changent dans la même PR |
+| Quelles versions d'Android sur vos deux téléphones ? | À vérifier avant le build : SDK 58 fixe une version minimale |

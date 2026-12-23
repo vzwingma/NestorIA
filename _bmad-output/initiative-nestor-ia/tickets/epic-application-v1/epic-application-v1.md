@@ -1,0 +1,152 @@
+---
+type: epic
+title: "La famille voit et pilote la maison depuis l'application NestorIA"
+parent: initiative-nestor-ia
+covers: [E06, CAP-5, CAP-7, CAP-8]
+okrs: [OKR-3, OKR-4, OKR-5]
+invariants: [INV-1, INV-2, INV-3, INV-6]
+sources:
+  - _bmad-output/initiative-nestor-ia/initiative-nestor-ia.md
+  - _bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md
+  - docs/hub/api.md
+  - docs/architecture/adr/0005-jetons-identite-emis-par-le-hub.md
+companions:
+  - ux-epic-application-v1/ux-epic-application-v1.md
+  - ux-epic-application-v1/EXPERIENCE.md
+  - ux-epic-application-v1/DESIGN.md
+  - arch-epic-application-v1/arch-epic-application-v1.md
+after: []
+refined: false
+risk: medium
+---
+
+# La famille voit et pilote la maison depuis l'application NestorIA
+
+> **Proposé, à valider par VinZ & Caro.** Aucun code écrit.
+
+## Description
+
+Les deux administrateurs ouvrent l'application sur leur téléphone Android et voient la maison pièce par pièce : lumières, volets, températures, ouvertures, alertes. Ils commandent d'un appui et l'écran montre l'état confirmé par le hub. L'application remplace celle de Domoticz, d'abord sur le Wi-Fi de la maison, puis de l'extérieur et sur le web.
+
+## Outcome
+
+Les deux administrateurs n'ouvrent plus Domoticz pour voir ou commander la maison (OKR-4, Bien : 0 réouverture en 2 semaines après la bascule).
+
+## OKRs
+
+| ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Stories |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| OKR-3 | Délai appui → action (p95), local / distant | 161 ms local avec Domoticz | < 500 ms / < 2 s | ≤ 160 ms / < 1 s | < 150 ms / < 500 ms | `delaiMs` du hub, et délai appui → état affiché relevé par l'application, 100 commandes à la recette | S1, S3 |
+| OKR-4 | Réouvertures de Domoticz après la bascule | — | ≤ 2 en 2 semaines | 0 | Domoticz supprimé 1 mois après | Constat de la famille | S1, S6, S7 |
+| OKR-5 | Délai de signalement d'une panne d'équipement | Contrôle quotidien | 100 % sous 24 h | 100 % sous 1 h | Annoncée avant la panne | Pannes provoquées, heure de la notification | S2, S5 |
+
+Contre-mesure : au plus 3 notifications non sollicitées par jour en moyenne.
+
+## Invariants
+
+- **INV-1 — Local d'abord :** Le hub shall exécuter chaque commande locale, chaque règle et chaque scénario sans accès à internet.
+- **INV-2 — Aucun port entrant :** Le domicile shall n'exposer aucun port entrant sur internet.
+- **INV-3 — Identité obligatoire :** IF une requête arrive au hub ou au cloud sans identité valide, THEN NestorIA shall refuser la requête.
+- **INV-6 — Journal complet :** Le hub shall journaliser chaque commande avec son auteur, son origine et sa nature (humain ou IA).
+
+## Requirements
+
+Voir et piloter la maison :
+
+- **E06-REQ-01 — Maison par pièce :** WHEN un administrateur ouvre l'application, l'application shall afficher les pièces avec leurs lumières, volets, ouvertures, température et humidité.
+- **E06-REQ-02 — Nouvelle valeur visible :** WHILE l'application est à l'écran et le hub joignable, l'application shall afficher un changement d'état en 6 secondes au plus.
+- **E06-REQ-03 — Commander une lumière :** WHEN un administrateur appuie sur une lumière, l'application shall envoyer la commande au hub et afficher l'état confirmé.
+- **E06-REQ-04 — Régler l'intensité :** WHEN un administrateur règle une lumière à intensité variable, l'application shall envoyer un niveau de 0 à 100 %.
+- **E06-REQ-05 — Piloter un volet :** WHEN un administrateur ouvre, ferme ou place un volet, l'application shall afficher sa cible et sa dernière position reçue jusqu'à la fin du mouvement.
+- **E06-REQ-06 — Piloter un groupe :** WHEN un administrateur commande un groupe du hub, l'application shall afficher le nombre d'équipements qui n'ont pas suivi.
+- **E06-REQ-07 — Commande non confirmée :** IF le hub ne confirme pas une commande, THEN l'application shall afficher la cause et ne pas afficher l'état demandé comme acquis.
+- **E06-REQ-08 — Équipement indisponible :** WHILE un équipement est injoignable ou coupé au mur, l'application shall l'indiquer et bloquer sa commande individuelle.
+- **E06-REQ-09 — Maison injoignable :** WHILE le hub est injoignable, l'application shall afficher le dernier état connu avec son heure et bloquer les commandes.
+- **E06-REQ-10 — Phase et présence :** L'application shall afficher la phase de la journée et la présence publiées par le hub.
+- **E06-REQ-11 — Mode et Été :** WHEN un administrateur change le mode ou l'Été, l'application shall l'enregistrer par le hub et afficher la valeur confirmée.
+- **E06-REQ-12 — Alertes lisibles :** L'application shall afficher les alertes ouvertes et résolues avec leur équipement et leur heure.
+- **E06-REQ-13 — Connexion du téléphone :** WHEN un administrateur scanne le QR code d'accès affiché par le hub, l'application shall enregistrer l'accès de façon chiffrée.
+- **E06-REQ-14 — Accès refusé :** IF le hub refuse l'accès du téléphone, THEN l'application shall effacer l'accès enregistré et demander un nouveau QR code.
+- **E06-REQ-15 — Sans internet :** WHILE internet est coupé, l'application shall fonctionner sur le Wi-Fi de la maison.
+- **E06-REQ-16 — Interface testée :** La CI shall vérifier chaque parcours de l'application avec Playwright contre la maison simulée.
+- **E06-REQ-17 — Application installable :** Le projet shall produire un APK signé, avec sa version visible dans l'application.
+- **E06-REQ-18 (OKR-3) — Délai ressenti :** L'application shall relever le délai entre l'appui et l'état confirmé affiché.
+
+Supervision :
+
+- **E06-REQ-19 — Synoptique maison :** L'application shall montrer l'état des équipements Zigbee et Tydom et du Player Freebox sur un même écran.
+- **E06-REQ-20 — Synoptique technique :** L'application shall montrer l'état des composants de NestorIA, du NAS, de la Freebox et des services AWS supervisés.
+- **E06-REQ-21 — Cartes Zigbee :** L'application shall afficher la carte par pièce et le maillage avec la qualité des liens.
+- **E06-REQ-22 — Configuration en lecture seule :** L'application shall afficher les fichiers de configuration chargés par le hub sans permettre de les modifier.
+
+De l'extérieur et sur le web :
+
+- **E06-REQ-23 — À la maison ou dehors :** WHEN le hub n'est pas joignable en local, l'application shall utiliser l'accès distant sans demander de choix.
+- **E06-REQ-24 — Compte Google :** WHEN un administrateur se connecte pour l'accès distant, l'application shall utiliser son compte Google dans le navigateur du téléphone.
+- **E06-REQ-25 — Version web :** WHEN un administrateur ouvre la version web, NestorIA shall lui donner les écrans de l'application par l'accès distant.
+
+Téléphones :
+
+- **E06-REQ-26 — Appairage :** WHEN un administrateur appaire son téléphone, l'application shall utiliser l'appairage et le HTTPS du hub à la place du QR code provisoire.
+- **E06-REQ-27 — Téléphones autorisés :** L'application shall lister les téléphones autorisés et permettre à un administrateur d'en révoquer un.
+
+Notifications :
+
+- **E06-REQ-28 — Notification d'alerte :** WHEN le hub ouvre une alerte à notifier, NestorIA shall prévenir les téléphones des administrateurs.
+- **E06-REQ-29 — Notifications regroupées :** NestorIA shall envoyer une seule notification par alerte ouverte, hors rappels d'ouverture oubliée.
+- **E06-REQ-30 — Notification sans internet :** WHILE internet est coupé, l'application shall signaler les alertes sur un téléphone connecté au Wi-Fi de la maison.
+
+Chauffage, scénarios et historique :
+
+- **E06-REQ-31 — Chauffage :** WHEN un administrateur règle la consigne ou le hors gel, l'application shall afficher la valeur confirmée par le hub.
+- **E06-REQ-32 — Scénarios :** L'application shall afficher les scénarios du hub et permettre à un administrateur de lancer ceux qui sont commandables.
+- **E06-REQ-33 — Laisser ouvert :** WHEN un administrateur choisit « Laisser ouvert » sur une ouverture oubliée, l'application shall faire taire ses rappels.
+- **E06-REQ-34 — Graphes :** WHEN un administrateur choisit une mesure et une période, l'application shall afficher son historique et signaler les périodes sans donnée.
+
+## Story Coverage Matrix
+
+| Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
+| --- | --- | --- | --- | --- |
+| **S1** | Voir et piloter la maison depuis son téléphone, sur le Wi-Fi | E06-REQ-01 à 18 | INV-1, INV-3, INV-6 | OKR-3, OKR-4 |
+| **S2** | Voir ce qui ne va pas : synoptiques, cartes Zigbee, configuration | E06-REQ-19 à 22 | INV-3 | OKR-5 |
+| **S3** | Piloter la maison de l'extérieur, sur téléphone et sur le web | E06-REQ-23 à 25 | INV-2, INV-3, INV-6 | OKR-3 |
+| **S4** | Appairer son téléphone et révoquer un téléphone perdu | E06-REQ-26, 27 | INV-1, INV-3 | — |
+| **S5** | Être prévenu d'une alerte sur son téléphone | E06-REQ-28 à 30 | INV-1, INV-3 | OKR-5 |
+| **S6** | Régler le chauffage et lancer les scénarios | E06-REQ-31 à 33 | INV-1, INV-6 | OKR-4 |
+| **S7** | Consulter l'historique des mesures en graphes | E06-REQ-34 | INV-3 | OKR-4 |
+
+## Done when
+
+- Internet coupé, les deux téléphones voient et commandent toute la maison sur le Wi-Fi (INV-1).
+- Depuis le réseau mobile, les deux administrateurs voient et commandent la maison sur téléphone et sur le web.
+- 100 commandes de lumière à la recette : état confirmé affiché avec un p95 < 500 ms en local (OKR-3, Passable au minimum).
+- Une panne provoquée sur chaque type d'équipement arrive en notification sous 1 h (OKR-5, Bien).
+- Un téléphone révoqué ne voit et ne commande plus rien (INV-3).
+- Pendant 2 semaines, personne n'ouvre Domoticz pour consulter ou commander (OKR-4), constat fait avec E12.
+
+## Boundaries
+
+- Non-goal : modifier la configuration, les pièces ou les groupes depuis l'application ; les fichiers YAML restent la source de vérité.
+- Non-goal : iPhone. Android et web seulement.
+- Non-goal : publication sur le Play Store.
+- Non-goal : écran d'ajout d'un équipement Zigbee, à étudier à la conception d'E04 ; owner: epic-bascule-zigbee2mqtt.
+- Touch point : moteur de scénarios et « laisser ouvert » ; owner: epic-scenarios-mode-presence.
+- Touch point : appairage, révocation, historique et accès distant côté hub et AWS ; owner: epic-acces-distant.
+- Touch point : interface du pass invité ; owner: epic-pass-invite. Graphes Linky ; owner: epic-energie-linky.
+
+## References
+
+- parent — _bmad-output/initiative-nestor-ia/initiative-nestor-ia.md, sections Capabilities, Invariants
+- prd — _bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md, parcours UJ-3 à UJ-5, OQ-7, OQ-15
+- ergonomie — ux-epic-application-v1/ux-epic-application-v1.md
+- conception — arch-epic-application-v1/arch-epic-application-v1.md
+- adr — docs/architecture/adr/0014-application-expo-react-native.md
+
+## Notes
+
+- Decision: 2026-12-22 (VinZ & Caro) — deux synoptiques, « maison » et « technique » (S2).
+- Assumption: découpage en sept stories proposé par Sofia, à valider. S1 n'attend que des stories déjà construites. S2 vient ensuite car elle ne dépend de rien d'autre ; les autres suivent l'ordre où E02, E03 et E05 livrent.
+- Assumption: S2 à S7 restent des entrées courtes. Chacune reçoit sa fiche et sa conception avant d'être construite.
+- Assumption: S1 se connecte par un QR code provisoire si VinZ & Caro acceptent de ne pas attendre l'appairage (story 5.4). Sinon S1 attend 5.4 et absorbe E06-REQ-26.
+- Question: une notification sans internet (E06-REQ-30) demande à Android de garder l'application active en arrière-plan. Coût en batterie et fiabilité à essayer avant de concevoir S5.
+- Parked: rôle `enfant`, reporté d'E01 : aucun écran dédié tant que l'enfant n'utilise pas l'application.
