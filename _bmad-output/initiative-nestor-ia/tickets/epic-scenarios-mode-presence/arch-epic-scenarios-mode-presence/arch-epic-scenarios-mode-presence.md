@@ -711,10 +711,9 @@ En Vacances, présents : comme en mode Normal, sauf la pré-ouverture du Réveil
 
 | Question | Proposition | Autre choix |
 | --- | --- | --- |
-| Simple absence, hors Vacances | 17 °C, comme Domoticz ; 10 °C seulement en Vacances | 10 °C à chaque absence |
 | Vacances ou Été activé en cours de phase | Effet immédiat, dans les deux sens | Effet à la phase suivante, comme Domoticz ; seul le retour en Normal agit tout de suite |
 
-Tranché le 23/12/2026 par VinZ & Caro : un retour pendant la Soirée applique 19 °C, comme Domoticz, car « on va se coucher rapidement ». Sans départ, la consigne du jour reste jusqu'à la Nuit.
+Tranché le 23/12/2026 par VinZ & Caro : un retour pendant la Soirée applique 19 °C, comme Domoticz, car « on va se coucher rapidement ». Sans départ, la consigne du jour reste jusqu'à la Nuit. Une simple absence, hors Vacances, garde 17 °C.
 
 ### Constats dans Domoticz
 
@@ -976,4 +975,4 @@ Story 3.4 : pas d'ADR, elle applique l'ADR-0011.
 
 ## Open questions
 
-Aucune pour la story 3.1. Aucune pour la story 3.2 : voir [Points tranchés](#points-tranchés). Deux pour la story 3.4 : voir [À trancher](#à-trancher).
+Aucune pour la story 3.1. Aucune pour la story 3.2 : voir [Points tranchés](#points-tranchés). Une pour la story 3.4 : voir [À trancher](#à-trancher).
