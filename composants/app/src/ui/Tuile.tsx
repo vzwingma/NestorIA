@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { c } from '../theme';
-import { Icone, type NomIcone } from './base';
+import { Icone, relief, type NomIcone } from './base';
 
 export function Tuile({
   nom, etat, icone, fond = c.surface, encre = c.encre, attente, bloquee, onPress, onLongPress,
@@ -30,7 +30,7 @@ export function Tuile({
         onPress();
       }}
       onLongPress={onLongPress}
-      style={[s.tuile, { backgroundColor: fond }]}
+      style={[s.tuile, relief, { backgroundColor: fond }]}
     >
       {attente ? <ActivityIndicator color={encre} /> : <Icone name={icone} size={24} color={encre} />}
       <Text numberOfLines={2} style={[s.nom, { color: encre }]}>{nom}</Text>

@@ -7,6 +7,9 @@ import { c } from '../theme';
 export type NomIcone = ComponentProps<typeof Icone>['name'];
 export { MaterialCommunityIcons as Icone } from '@expo/vector-icons';
 
+/** Relief de ce qui se touche ; ce qui se lit seulement reste à plat, sans fond. */
+export const relief = { borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', elevation: 4 } as const;
+
 export function Bouton({
   titre,
   onPress,
@@ -21,7 +24,7 @@ export function Bouton({
       accessibilityState={{ disabled: desactive }}
       disabled={desactive}
       onPress={onPress}
-      style={[s.bouton, large && s.large, { backgroundColor: fond, opacity: desactive ? 0.45 : 1 }]}
+      style={[s.bouton, relief, large && s.large, { backgroundColor: fond, opacity: desactive ? 0.45 : 1 }]}
     >
       <Text style={[s.texteBouton, { color: encre }]}>{titre}</Text>
     </Pressable>

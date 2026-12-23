@@ -10,7 +10,7 @@ import type { Equipement, Groupe } from '../src/domaine/types';
 import { useMaison } from '../src/donnees/maison';
 import * as stockage from '../src/donnees/stockage';
 import { accents, c, phases } from '../src/theme';
-import { Bouton, Feuille, s } from '../src/ui/base';
+import { Bouton, Feuille, Icone, s } from '../src/ui/base';
 import { Plan } from '../src/ui/Plan';
 import { ReglageLumiere, ReglageVolet } from '../src/ui/Reglage';
 import { Tuile } from '../src/ui/Tuile';
@@ -164,19 +164,24 @@ export default function EcranMaison() {
         <View style={s.ecran}>
           <Plan maison={maison} choisie={piece.id} choisir={choisir} accent={accent} injoignable={m.injoignable} />
           <Text style={s.section}>{piece.nom}</Text>
+          {/* Mesures et ouvertures : à plat, pour ne pas les prendre pour des boutons. */}
           {(temperature !== undefined || humidite !== undefined) && (
-            <View testID="releves" accessible style={[s.carte, { gap: 0, paddingVertical: 10 }]}>
-              {temperature !== undefined && (
-                <Text style={[s.texte, { fontSize: 22, fontWeight: '700' }]}>{`${nombre(temperature)}°`}</Text>
-              )}
-              {humidite !== undefined && <Text style={[s.doux, { fontSize: 13 }]}>{`Humidité ${nombre(Math.round(humidite))} %`}</Text>}
+            <View testID="releves" accessible style={[s.ligne, { flexWrap: 'nowrap' }]}>
+              <Icone name="thermometer" size={26} color={c.encreDouce} />
+              <View>
+                {temperature !== undefined && (
+                  <Text style={[s.texte, { fontSize: 22, fontWeight: '700' }]}>{`${nombre(temperature)}°`}</Text>
+                )}
+                {humidite !== undefined && <Text style={[s.doux, { fontSize: 13 }]}>{`Humidité ${nombre(Math.round(humidite))} %`}</Text>}
+              </View>
             </View>
           )}
           {ouvertures.length > 0 && (
-            <View testID="ouvertures" style={[s.carte, { gap: 6 }]}>
+            <View testID="ouvertures" style={{ gap: 6 }}>
               {ouvertures.map((o) => (
-                <View key={o.id} accessible style={[s.ligne, { justifyContent: 'space-between' }]}>
-                  <Text style={s.texte}>{o.nom}</Text>
+                <View key={o.id} accessible style={[s.ligne, { flexWrap: 'nowrap' }]}>
+                  <Icone name={o.etat.ouvert ? 'window-open-variant' : 'window-closed-variant'} size={20} color={o.etat.ouvert ? c.attention : c.encreDouce} />
+                  <Text style={s.doux}>{o.nom}</Text>
                   <Text style={o.etat.ouvert ? [s.texte, { color: c.attention, fontWeight: '700' }] : s.doux}>{ouverture(o.etat.ouvert)}</Text>
                 </View>
               ))}
