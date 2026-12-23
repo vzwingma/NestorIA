@@ -29,7 +29,7 @@ L'ADR-0006 laissait toutes les règles à Domoticz jusqu'à son arrêt. Attendre
 | Souplesse | Limitée au vocabulaire | Totale | Grande |
 | Dépendance de plus | Aucune | Aucune | Un interpréteur à maintenir |
 
-- **B** : plus court pour cinq scénarios, mais chaque réglage deviendrait un changement de code.
+- **B** : plus court pour six scénarios, mais chaque réglage deviendrait un changement de code.
 - **C** : reproduit ce que l'on quitte.
 - **Tout basculer à l'arrêt de Domoticz** : écarté, car un problème toucherait lumières, volets et chauffage en même temps.
 
@@ -42,5 +42,5 @@ L'ADR-0006 laissait toutes les règles à Domoticz jusqu'à son arrêt. Attendre
 
 ## Références
 
-- Conception : [arch-epic d'E03](../../../_bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence.md), AD-9 à AD-17.
+- Conception : [arch-epic d'E03](../../../_bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence.md), AD-9 à AD-18.
 - Scripts repris : [dzVents](https://github.com/vzwingma/domotique/tree/master/domoticz/scripts/dzVents).
