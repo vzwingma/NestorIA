@@ -337,15 +337,15 @@ Pendant la cohabitation, le mode de Domoticz et celui de NestorIA sont indépend
 
 **En bref.** Un nouveau fichier, `config/scenarios.yaml`, déclare cinq scénarios d'éclairage. Un nouveau paquet, `scenarios`, les lance à l'heure et passe par le chemin de commande existant. Un administrateur peut désactiver un scénario sans nouvelle version du hub. Domoticz garde les volets et le chauffage jusqu'à la story 4.
 
-### Points à trancher
+### Points tranchés
 
-| Question | Option écrite ici (recommandée) | Autres options | Ce que ça change |
-| --- | --- | --- | --- |
-| Retour à la maison entre 23 h et 1 h | Allumer les lampes du salon jusqu'à 1 h | Soirée seulement, comme Domoticz | `phases` et `avant` du scénario « Lampes du soir » |
-| Veilleuse de l'enfant à 1 h et à 3 h | Éteinte avec le reste | Épargnée à 3 h, ou toute la nuit | Cible des deux extinctions de nuit |
-| Niveau de la lampe TV G. | 20 %, la valeur de Domoticz | 40 %, ou le dernier niveau utilisé | Une valeur du fichier |
+Réponses de VinZ & Caro le 23/12/2026. Elles ne changent que le fichier de scénarios, pas le moteur.
 
-Aucune de ces réponses ne change le moteur.
+| Question | Décision |
+| --- | --- |
+| Retour à la maison entre 23 h et 1 h | Les lampes du salon s'allument, jusqu'à 1 h. Écart voulu avec Domoticz, qui n'allume qu'en Soirée |
+| Veilleuse de l'enfant à 1 h et à 3 h | Éteinte avec le reste, aux deux passages |
+| Niveau de la lampe TV G. | 20 %, comme dans Domoticz |
 
 ### Constats dans l'existant
 
@@ -356,7 +356,7 @@ Aucune de ces réponses ne change le moteur.
 | Il allume TV G. à 20 % et TV D. au début de la Soirée si quelqu'un est là, et au retour pendant la Soirée | `Scene_3_Soiree.lua`, `Devices_Lampes.lua` | Repris dans un seul scénario à deux déclencheurs |
 | « Lampes du salon » désigne ici TV G. et TV D., pas le groupe « Lumières Salon », qui contient aussi la cuisine et le plafonnier | Mêmes scripts | Le scénario vise les deux lampes, pas le groupe |
 | TV D. est une prise : elle n'a pas de niveau | `config/equipements.yaml` | `marche: true` pour elle, `niveau: 20` pour TV G. |
-| « Toutes lumières » comprend la lampe et la veilleuse de l'enfant | `Groupes_Lampes.lua`, `config/groupes.yaml` | Point à trancher |
+| « Toutes lumières » comprend la lampe et la veilleuse de l'enfant | `Groupes_Lampes.lua`, `config/groupes.yaml` | Elles s'éteignent avec le reste (décision du 23/12/2026) |
 | `Scene_3_Soiree.lua` allume les lampes **et** ferme les volets | Script | Il ne peut pas être coupé en entier avant la story 4 (AD-17) |
 | Le journal connaît déjà la nature et le canal `regle` | `journal.go`, `openapi.yaml` | Rien à inventer pour l'auteur : une règle n'en a pas |
 | `commandes.Service` est le chemin unique d'une commande : contrôle, journal, envoi, résultat par membre | `commandes.go` (E05 AD-4) | Le moteur l'appelle, sans deuxième chemin |
@@ -663,4 +663,4 @@ Laissé aux stories suivantes : actions sur les équipements, rejeu de la phase,
 
 ## Open questions
 
-Aucune pour la story 3.1. Pour la story 3.2, voir [Points à trancher](#points-à-trancher).
+Aucune pour la story 3.1. Aucune pour la story 3.2 : voir [Points tranchés](#points-tranchés).

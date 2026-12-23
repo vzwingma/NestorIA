@@ -145,11 +145,11 @@ Volets et chauffage :
 - Decision: 2026-12-22 — pas d'epic PRD séparé : usage familial, le PRD et ses parcours suffisent (Sofia, comme pour E01).
 - Decision: 2026-12-22 (VinZ & Caro) — conception de la story 1 et découpage en 4 stories validés. L'éclairage passe avant les volets, car il n'attend pas Tydom (E02) ; seule la story 4 l'attend.
 - Decision: 2026-12-19 (PRD, OQ-13) — une commande manuelle ou IA tient jusqu'à la phase planifiée suivante. « Vacances prime sur Été » est remplacé le 2026-12-22.
-- Open question: OQ-2, valeurs des paramètres (niveaux, consignes) : à fixer par VinZ & Caro avant les stories 2 et 4. La story 1 n'en a pas besoin.
+- Open question: OQ-2, valeurs des paramètres (niveaux, consignes) : à fixer par VinZ & Caro avant la story 4. L'éclairage (story 2) est tranché le 2026-12-23.
 - Decision: 2026-12-22 (VinZ & Caro) — « 23h et 23h59 le weekend pour le chauffage. et 1h pour les lumières. Et une vérification à 3h pour vérifier que tout est bien coupé ». La phase Nuit commence donc à 23 h, ou 23 h 59 les jours de repos, et règle le chauffage ; les lumières s'éteignent à 1 h et sont vérifiées à 3 h, tous les jours. Remplace les 1 h et 3 h du PRD pour la phase Nuit.
 - Assumption: la vérification de 3 h porte sur les lumières et l'emporte sur une commande manuelle, comme l'extinction de 1 h (exception à OQ-13).
-- Open question: story 2, retour entre 23 h et 1 h : E03-REQ-25 est écrite avec l'option recommandée (allumer jusqu'à 1 h), posée à VinZ & Caro le 23/12/2026. Domoticz n'allume qu'en Soirée.
-- Open question: story 2, la veilleuse de la chambre de l'enfant s'éteint-elle à 1 h et à 3 h avec le reste, comme aujourd'hui (option écrite) ? Posée le 23/12/2026.
+- Decision: 2026-12-23 (VinZ & Caro) — story 2 : un retour entre 23 h et 1 h allume les lampes du salon (E03-REQ-25), contrairement à Domoticz.
+- Decision: 2026-12-23 (VinZ & Caro) — story 2 : la veilleuse de l'enfant s'éteint avec le reste, à 1 h et à 3 h. La lampe TV G. s'allume à 20 % le soir (OQ-2, éclairage).
 - Proposal: 2026-12-23 (Sofia, REPLAN de la story 2, à valider) — E03-REQ-26 parle du prochain scénario qui vise l'équipement, car l'éclairage a ses propres heures en plus des phases. E03-REQ-27 couvre aussi les scénarios à heure fixe. E03-REQ-50 à 55 s'ajoutent : consulter, désactiver, déclenchement manqué, fichier invalide.
 - Proposal: 2026-12-23 — ADR-0011 : scénarios déclarés dans la configuration, et reprise des règles de Domoticz story par story. Il remplace, sur ce point, la phrase d'ADR-0006 « le hub ne porte aucune règle avant l'arrêt de Domoticz ».
 - Open question: chauffe-eau (story 4) : le PRD veut préparer « le chauffe-eau seul » en Été, mais aucun chauffe-eau ne figure dans l'inventaire des équipements. Est-il pilotable, et par quoi ?

@@ -80,5 +80,5 @@ Verify: une semaine sans l'éclairage automatique de Domoticz : lampes allumées
 ## Notes
 
 - Conception proposée le 2026-12-23, à valider par VinZ & Caro. Aucun code avant leur accord.
-- Open question: niveau de la lampe TV G. le soir (20 % écrit), retour entre 23 h et 1 h (allumer, écrit), veilleuse de l'enfant à 1 h et 3 h (éteinte, écrit).
+- Decision: 2026-12-23 (VinZ & Caro) — lampe TV G. à 20 % le soir ; retour entre 23 h et 1 h : lampes du salon allumées ; veilleuse de l'enfant éteinte à 1 h et à 3 h.
 - Changement visible à la mise en service : les lumières ne s'éteignent plus à 23 h ou 23 h 59 mais à 1 h (décision du 2026-12-22).
