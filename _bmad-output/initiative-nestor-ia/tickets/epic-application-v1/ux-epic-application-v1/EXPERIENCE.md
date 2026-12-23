@@ -17,20 +17,21 @@ Application Android en portrait, utilisée debout, d'une main, souvent le soir. 
 
 | Écran | Accès | Contenu, de haut en bas |
 | --- | --- | --- |
-| Maison | Onglet, ouverture | Bandeau de la phase : phase et présence, résumé, frise des cinq phases, « Tout éteindre », « Fermer les volets » ; pièces dans l'ordre de la configuration ; groupes sans pièce |
-| Réglage d'une lumière | Appui long | Nom, état, curseur 0 à 100 %, Allumer, Éteindre |
-| Réglage d'un volet | Appui long | Nom, position, curseur, Ouvrir, Mi-ouvert, Fermer |
+| Maison | Onglet, ouverture | Bandeau de la phase : phase, résumé, frise des cinq phases, « Tout éteindre », « Fermer les volets » ; plan de l'appartement avec son contour de présence ; pièce choisie et ses tuiles ; groupes à cheval sur plusieurs pièces |
+| Réglage d'une lumière | Appui long | Nom, état, curseur d'intensité si la lumière en a une, Éteindre, Allumer |
+| Réglage d'un volet | Appui long | Nom, position, curseur, Fermer, 5 %, Ouvrir |
+| Réglage du chauffage (story 6) | Appui sur la tuile du thermostat | Température mesurée, température demandée par demi-degré, état de la demande, « Hors gel, 5° » |
 | Alertes | Onglet | Alertes ouvertes, puis résolues |
 | Réglages | Onglet | Mode, Été, votre couleur, accès de ce téléphone, version de l'application et du hub |
 | Relier ce téléphone | Premier lancement | Explication, Scanner le code, Coller le code à la main |
 
-Une pièce montre son nom, ses ouvertures, sa température et son humidité, puis ses tuiles : lumières, volets, groupes rattachés à la pièce. Les capteurs et les boutons n'ont pas de tuile. Une pièce sans rien à montrer n'apparaît pas.
+Sur le plan, une pièce montre son nom, sa température, ses lumières allumées et ses volets. Choisie, elle montre sous le plan son nom, ses ouvertures, sa température et son humidité, puis ses tuiles : lumières, volets, groupes dont tous les membres sont dans la pièce. Les capteurs et les boutons n'ont pas de tuile. Le couloir, les WC et les rangements, absents de la configuration, restent un fond sans nom.
 
 ## Voice and Tone
 
 | Écrire | Ne pas écrire |
 | --- | --- |
-| « Soirée, vous êtes là » | « Phase : soiree / Présence : presents » |
+| « Soirée », « Absents » | « Phase : soiree / Présence : presents » |
 | « La lumière n'a pas répondu. Elle est peut-être coupée. » | « Erreur 504 sans_accuse » |
 | « La maison ne répond pas » | « Network request failed » |
 | « 2 volets sur 4 n'ont pas suivi » | « Succès partiel (207) » |
@@ -42,7 +43,10 @@ Les noms des pièces, équipements et groupes viennent du hub, sans être modifi
 
 | Élément | Règle |
 | --- | --- |
-| Tuile de lumière | Un appui allume ou éteint. Un appui long ouvre le réglage, seulement si la lumière a un `niveau`. |
+| Plan | Un appui sur une pièce la choisit ; il ne commande rien. À l'ouverture : la dernière pièce choisie, sinon la première de la configuration. |
+| Pièce du plan | Fond à la couleur d'accent si une lumière y est allumée. Une barre en bas par volet : claire pour la part ouverte, grise pour la part fermée. La pièce choisie a un contour blanc. |
+| Contour de présence | Vert et continu : présents. Gris, pointillé, avec le mot « Absents » : maison vide. Gris et continu : maison injoignable. |
+| Tuile de lumière | Un appui allume ou éteint. Un appui long ouvre le réglage, avec un curseur seulement si la lumière a un `niveau`. |
 | Tuile de volet | Un appui ouvre un volet fermé, ou ferme un volet ouvert. Pendant un mouvement, un appui ouvre le réglage. |
 | Tuile de groupe | Même règle que son type. État mixte : un appui éteint ou ferme. |
 | Tout éteindre | Commande le groupe `toutes-lumieres`. Pas de confirmation. |
@@ -57,7 +61,7 @@ Les noms des pièces, équipements et groupes viennent du hub, sans être modifi
 
 | État | Ce que montre l'écran |
 | --- | --- |
-| Premier chargement | Emplacements gris des pièces, sans fausse valeur |
+| Premier chargement | Plan gris, sans fausse valeur |
 | Commande en attente | Ancien état, avec un indicateur d'attente sur la tuile ; un second appui est ignoré |
 | Commande confirmée | Nouvel état |
 | Volet en mouvement | « Vers 40 % », dernière position reçue, jusqu'à l'arrivée ou 90 s |
@@ -70,6 +74,8 @@ Les noms des pièces, équipements et groupes viennent du hub, sans être modifi
 | Maison injoignable | Bandeau, dernier état connu grisé avec son heure, aucune commande, nouvel essai automatique |
 | Réseau local interdit à l'application | « Autorisez l'accès au réseau local », avec un bouton vers les réglages Android |
 | Accès refusé ou expiré | Écran « Relier ce téléphone », avec la raison |
+| Présence inconnue | Contour gris continu, avec « Présence inconnue » |
+| Pièce sans position | Listée sous le plan, avec les mêmes règles. Sans aucune position, l'accueil est une liste des pièces |
 | Phase inconnue | Bandeau aux couleurs du fond nuit, sans frise |
 | Aucune alerte | « Rien à signaler. » |
 
@@ -90,7 +96,7 @@ Commande d'une lumière, étape par étape :
 - Zone d'appui de 48 dp au moins.
 - Un état se lit toujours en toutes lettres, jamais par la couleur seule.
 - La taille de texte d'Android est respectée ; les tuiles s'agrandissent au lieu de couper le nom.
-- TalkBack lit « Lumière Salon, éteinte, bouton ».
+- TalkBack lit « Lumière Salon, éteinte, bouton », et sur le plan « Salon, 21,5 degrés, 2 lumières allumées, choisi ». Il lit la présence avant le plan.
 
 ## Key Flows
 
@@ -106,7 +112,7 @@ Commande d'une lumière, étape par étape :
 **2. VinZ éteint une lumière oubliée** (E06-REQ-01, 03, 07)
 
 1. L'accueil montre « 1 lumière allumée ».
-2. VinZ touche la tuile colorée. Elle passe à « Éteinte » dès la confirmation.
+2. VinZ touche la pièce colorée du plan, puis la tuile colorée. Elle passe à « Éteinte » dès la confirmation.
 
 Échec : la lumière ne répond pas ; la tuile reste colorée et une phrase l'explique.
 

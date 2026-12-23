@@ -26,7 +26,7 @@ risk: medium
 
 ## Description
 
-Les deux administrateurs ouvrent l'application sur leur téléphone Android et voient la maison pièce par pièce : lumières, volets, températures, ouvertures, alertes. Ils commandent d'un appui et l'écran montre l'état confirmé par le hub. L'application remplace celle de Domoticz, d'abord sur le Wi-Fi de la maison, puis de l'extérieur et sur le web.
+Les deux administrateurs ouvrent l'application sur leur téléphone Android et voient le plan de la maison : lumières, volets, températures, ouvertures, alertes. Ils commandent d'un appui et l'écran montre l'état confirmé par le hub. L'application remplace celle de Domoticz, d'abord sur le Wi-Fi de la maison, puis de l'extérieur et sur le web.
 
 ## Outcome
 
@@ -53,16 +53,17 @@ Contre-mesure : au plus 3 notifications non sollicitées par jour en moyenne.
 
 Voir et piloter la maison :
 
-- **E06-REQ-01 — Maison par pièce :** WHEN un administrateur ouvre l'application, l'application shall afficher les pièces avec leurs lumières, volets, ouvertures, température et humidité.
+- **E06-REQ-01 — Plan de la maison :** WHEN un administrateur ouvre l'application, l'application shall afficher le plan de l'appartement et, pour la pièce choisie, ses lumières, volets, ouvertures, température et humidité.
 - **E06-REQ-02 — Nouvelle valeur visible :** WHILE l'application est à l'écran et le hub joignable, l'application shall afficher un changement d'état en 6 secondes au plus.
 - **E06-REQ-03 — Commander une lumière :** WHEN un administrateur appuie sur une lumière, l'application shall envoyer la commande au hub et afficher l'état confirmé.
 - **E06-REQ-04 — Régler l'intensité :** WHEN un administrateur règle une lumière à intensité variable, l'application shall envoyer un niveau de 0 à 100 %.
 - **E06-REQ-05 — Piloter un volet :** WHEN un administrateur ouvre, ferme ou place un volet, l'application shall afficher sa cible et sa dernière position reçue jusqu'à la fin du mouvement.
 - **E06-REQ-06 — Piloter un groupe :** WHEN un administrateur commande un groupe du hub, l'application shall afficher le nombre d'équipements qui n'ont pas suivi.
+- **E06-REQ-40 — Toute la maison d'un coup :** WHEN un administrateur choisit « Tout éteindre » ou « Fermer les volets » sur l'accueil, l'application shall commander le groupe du hub qui réunit ces équipements.
 - **E06-REQ-07 — Commande non confirmée :** IF le hub ne confirme pas une commande, THEN l'application shall afficher la cause et ne pas afficher l'état demandé comme acquis.
 - **E06-REQ-08 — Équipement indisponible :** WHILE un équipement est injoignable ou coupé au mur, l'application shall l'indiquer et bloquer sa commande individuelle.
 - **E06-REQ-09 — Maison injoignable :** WHILE le hub est injoignable, l'application shall afficher le dernier état connu avec son heure et bloquer les commandes.
-- **E06-REQ-10 — Phase et présence :** L'application shall afficher la phase de la journée et la présence publiées par le hub.
+- **E06-REQ-10 — Phase et présence :** L'application shall afficher la phase de la journée dans son bandeau et la présence, présents ou absents, par le contour du plan.
 - **E06-REQ-11 — Mode et Été :** WHEN un administrateur change le mode ou l'Été, l'application shall l'enregistrer par le hub et afficher la valeur confirmée.
 - **E06-REQ-12 — Alertes lisibles :** L'application shall afficher les alertes ouvertes et résolues avec leur équipement et leur heure.
 - **E06-REQ-13 — Connexion du téléphone :** WHEN un administrateur scanne le QR code d'accès affiché par le hub, l'application shall enregistrer l'accès de façon chiffrée.
@@ -115,7 +116,7 @@ Chauffage et historique :
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
-| **S1** | Voir et piloter la maison depuis son téléphone, sur le Wi-Fi | E06-REQ-01 à 18, 35 | INV-1, INV-3, INV-6 | OKR-3, OKR-4 |
+| **S1** | Voir et piloter la maison depuis son téléphone, sur le Wi-Fi | E06-REQ-01 à 18, 35, 40 | INV-1, INV-3, INV-6 | OKR-3, OKR-4 |
 | **S2** | Voir ce qui ne va pas : synoptiques, cartes Zigbee, configuration | E06-REQ-19 à 22 | INV-3 | OKR-5 |
 | **S3** | Piloter la maison de l'extérieur, sur téléphone et sur le web | E06-REQ-23 à 25 | INV-2, INV-3, INV-6 | OKR-3 |
 | **S4** | Appairer son téléphone et révoquer un téléphone perdu | E06-REQ-26, 27, 36, 37 | INV-1, INV-3 | — |
@@ -155,6 +156,8 @@ Chauffage et historique :
 
 - Decision: 2026-12-22 (VinZ & Caro) — deux synoptiques, « maison » et « technique » (S2).
 - Decision: 2026-12-23 (VinZ & Caro) — bandeau coloré selon la phase, reste en fond nuit, accent jaune ou bleu selon la personne connectée.
+- Decision: 2026-12-23 (VinZ & Caro) — accueil : le plan de la maison, agencé comme le vrai appartement, avec « Tout éteindre » et « Fermer les volets » au-dessus ; un contour global montre présents ou absents, sans le texte « vous êtes là ». Première connexion et réglage d'un volet validés.
+- Question: laquelle des deux chambres du plan est « Chambre Nous » ? Retenu en attendant : celle de gauche.
 - Decision: 2026-12-23 (VinZ & Caro) — appairage ergonomique : l'interface web ou tablette affiche le QR code et propose d'associer un compte Google pour l'accès distant. Écrans en S4 ; code et rattachement côté hub et AWS en story 5.4.
 - Question: la tablette est partagée. À qui appartient son accès, et quel auteur montre le journal ? À trancher avec la story 5.4.
 - Decision: 2026-12-23 (VinZ & Caro) — un synoptique clair, dans l'interface web, des scénarios, des phases et des actions, pour suivre un scénario et l'activer ou le désactiver. Story à part (S8), placée avant S5 : elle n'attend que l'éclairage (story 3.2) et le web (S3), pas les volets ni le chauffage.

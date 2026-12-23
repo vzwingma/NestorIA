@@ -26,6 +26,8 @@ colors:
   phase-nuit-ink: '#C9CEDA'
   shutter-open: '#56647F'
   shutter-open-ink: '#FFFFFF'
+  presence-home: '#7FD6A4'
+  presence-away: '#7D879A'
   fault: '#382132'
   fault-ink: '#FFD7D7'
 typography:
@@ -77,6 +79,7 @@ Une maison le soir : fond sombre, et la lumière là où une lampe est allumée.
 - `{colors.accent-yellow}` ou `{colors.accent-blue}`, selon la personne, veut dire « lumière allumée ». Il sert aussi à l'action principale et à l'onglet actif.
 - Les couleurs `phase-…` ne servent qu'au bandeau. Ses boutons inversent le fond et le texte ; de nuit, ils restent sombres.
 - `{colors.shutter-open}` veut dire « volet ouvert, même en partie », pour les deux personnes.
+- `{colors.presence-home}`, trait continu, et `{colors.presence-away}`, trait pointillé, ne servent qu'au contour du plan. Le mot « Absents » double la couleur.
 - `{colors.fault}` est réservé aux pannes et à la maison injoignable. Une lumière coupée au mur garde `{colors.surface}`.
 
 ## Typography
@@ -88,6 +91,8 @@ Roboto, la police d'Android, déjà sur le téléphone. Cinq rôles suffisent.
 Trois tuiles par ligne à 390 px de large, séparées par `{spacing.tile-gap}` ; deux si le texte est agrandi, davantage sur une tablette.
 
 ## Components
+
+Le plan occupe la largeur de l'écran et garde les proportions de l'appartement. Une pièce fait au moins 48 dp de côté ; son nom passe à la ligne au lieu d'être coupé. Une lumière allumée colore la pièce comme sa tuile.
 
 `{components.tile}` porte une icône, un nom et un état. Son fond change avec l'état, son texte aussi.
 

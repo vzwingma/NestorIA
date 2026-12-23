@@ -11,12 +11,12 @@ sources:
 
 # Ergonomie de l'epic E06 : application v1
 
-> **Proposé, à valider par VinZ & Caro.** L'ambiance est décidée. L'accueil ne l'est pas : ce document suit la liste des pièces, à titre de proposition.
+> **Proposé, à valider par VinZ & Caro.** L'accueil, l'ambiance, la première connexion et le réglage d'un volet sont décidés. Restent à valider les réglages des lumières et du chauffage, et la place exacte des pièces.
 
 ## Table of Contents
 
 - [Context and inherited system](#context-and-inherited-system)
-- [Accueil : trois options](#accueil--trois-options)
+- [Accueil retenu](#accueil-retenu)
 - [Ambiance retenue](#ambiance-retenue)
 - [Screens and IA](#screens-and-ia)
 - [Flows and journeys](#flows-and-journeys)
@@ -32,11 +32,19 @@ sources:
 - Epic : [La famille voit et pilote la maison](../epic-application-v1.md). Écrans détaillés ici : ceux de la [story 1](../tickets/story-voir-et-piloter-la-maison-sur-le-wifi.md).
 - Il n'existe pas encore de système visuel NestorIA. [DESIGN.md](DESIGN.md) le crée ; les stories suivantes en héritent.
 - Point de départ : votre application actuelle, `domotique-mobile` (cinq onglets, thème sombre, accent jaune, volet réglé par paliers). Elle fonctionne ; ce qui est bon est gardé.
-- Maquettes cliquables : [premiers écrans de l'application](https://claude.ai/artifact/5VLitr2gLjTCAt8VnB4YJB). Les noms sont ceux de vos équipements ; les états, les températures et le plan de la maison sont inventés.
+- Maquettes cliquables : [premiers écrans de l'application](https://claude.ai/artifact/5VLitr2gLjTCAt8VnB4YJB). Les noms sont ceux de vos équipements ; les états et les températures sont inventés ; le plan suit celui de votre wiki domotique.
 
-## Accueil : trois options
+## Accueil retenu
 
-| Critère | **A. Pièce par pièce (recommandé)** | B. Raccourcis et onglets par type | C. Plan de la maison |
+Décision de VinZ & Caro, le 23/12/2026 : **le plan de la maison (C), avec les raccourcis « Tout éteindre » et « Fermer les volets » de B**. Les pièces sont placées comme dans le vrai appartement. Un contour autour du plan montre présents ou absents ; le texte « vous êtes là » disparaît.
+
+Images : [soirée, présents](mockups/plan-presents.png), [journée, absents](mockups/plan-absents.png).
+
+Le plan reprend la vue 3D `clamart.png` du [wiki domotique](https://github.com/vzwingma/domotique/wiki). À confirmer : quelle chambre est « Chambre Nous » ; à gauche dans les maquettes.
+
+Options comparées :
+
+| Critère | A. Pièce par pièce | B. Raccourcis et onglets par type | **C. Plan de la maison (retenu, avec les raccourcis de B)** |
 | --- | --- | --- | --- |
 | Principe | Une page : les pièces à la suite, avec tout leur contenu | Les commandes les plus utilisées, puis un onglet par type | Un plan coloré ; toucher une pièce ouvre ses commandes |
 | Voir toute la maison | Un défilement | Trois onglets à parcourir | Un coup d'œil |
@@ -46,7 +54,7 @@ sources:
 | Ce qu'il faut de vous | Rien | Rien | Le vrai plan |
 | Image | [accueil-pieces](mockups/accueil-pieces.png) | [accueil-raccourcis](mockups/accueil-raccourcis.png) | [accueil-plan](mockups/accueil-plan.png) |
 
-A est recommandé car il montre et commande tout au même endroit. Le plan (C) garde de l'intérêt comme synoptique « maison » de la story 2.
+Le coût du plan, un appui de plus pour une lumière d'une autre pièce, est réduit : la dernière pièce choisie reste ouverte et les raccourcis commandent toute la maison.
 
 ## Ambiance retenue
 
@@ -59,7 +67,7 @@ Décision de VinZ & Caro, le 23/12/2026 : **seul le bandeau suit la phase de la 
 | Accent | Jaune ou bleu : lumières allumées, action principale, onglet actif |
 | Volet ouvert | Gris-bleu pour tous, pour ne pas se confondre avec l'accent bleu |
 
-Images : [accent jaune, en soirée](mockups/bandeau-accent-jaune.png), [accent bleu, en journée](mockups/bandeau-accent-bleu.png).
+Images : [accent jaune, en soirée](mockups/bandeau-accent-jaune.png), [accent bleu, en journée](mockups/bandeau-accent-bleu.png), sur l'ancien accueil en liste.
 
 Options présentées et non retenues telles quelles : tout l'écran en [blanc et jaune](mockups/ambiance-claire.png), ou tout l'écran [selon la phase](mockups/ambiance-phase.png).
 
@@ -72,8 +80,8 @@ Trois onglets : **Maison**, **Alertes**, **Réglages**. Détail dans [EXPERIENCE
 | Écran | Accès | But | Exigences |
 | --- | --- | --- | --- |
 | Relier ce téléphone | Premier lancement, accès refusé | Scanner ou coller l'accès | E06-REQ-13, 14 |
-| Maison | Ouverture de l'application | Voir et commander chaque pièce | E06-REQ-01 à 10 |
-| Réglage d'une lumière | Appui long sur une tuile de lumière | Choisir l'intensité | E06-REQ-04 |
+| Maison | Ouverture de l'application | Voir et commander chaque pièce, ou toute la maison | E06-REQ-01 à 10, 40 |
+| Réglage d'une lumière | Appui long sur une tuile de lumière | Allumer, éteindre, choisir l'intensité si possible | E06-REQ-04 |
 | Réglage d'un volet | Appui long sur une tuile de volet | Choisir la position | E06-REQ-05 |
 | Alertes | Onglet, avec le nombre d'alertes ouvertes | Lire les alertes | E06-REQ-12 |
 | Réglages | Onglet | Mode, Été, couleur, accès du téléphone, version | E06-REQ-11, 13, 17, 35 |
@@ -92,6 +100,12 @@ Tous les états sont dans [EXPERIENCE.md](EXPERIENCE.md#state-patterns). Une rè
 
 Comportement des tuiles et des réglages : [EXPERIENCE.md](EXPERIENCE.md#component-patterns). Couleurs, tailles et formes : [DESIGN.md](DESIGN.md).
 
+| Réglage | Image | Construit en |
+| --- | --- | --- |
+| Lumière à intensité variable | [reglage-lumiere](mockups/reglage-lumiere.png) | Story 1 |
+| Lumière simple, sans curseur | [reglage-lumiere-simple](mockups/reglage-lumiere-simple.png) | Story 1 |
+| Chauffage : consigne et hors gel à 5 °C | [reglage-chauffage](mockups/reglage-chauffage.png) | Story 6 |
+
 ## Microcopy and accessibility
 
 Textes : [EXPERIENCE.md](EXPERIENCE.md#voice-and-tone). Lisibilité : [EXPERIENCE.md](EXPERIENCE.md#accessibility-floor).
@@ -100,22 +114,23 @@ Textes : [EXPERIENCE.md](EXPERIENCE.md#voice-and-tone). Lisibilité : [EXPERIENC
 
 | Image | Montre |
 | --- | --- |
-| [accueil-pieces](mockups/accueil-pieces.png) | Accueil A, avant le choix du bandeau selon la phase |
-| [accueil-raccourcis](mockups/accueil-raccourcis.png) | Accueil B |
-| [accueil-plan](mockups/accueil-plan.png) | Accueil C, plan inventé |
+| [accueil-pieces](mockups/accueil-pieces.png) | Accueil A, non retenu |
+| [accueil-raccourcis](mockups/accueil-raccourcis.png) | Accueil B, dont les deux raccourcis sont repris |
+| [accueil-plan](mockups/accueil-plan.png) | Accueil C, premier dessin, plan inventé |
+| [plan-presents](mockups/plan-presents.png), [plan-absents](mockups/plan-absents.png) | Accueil retenu |
 | [bandeau-accent-jaune](mockups/bandeau-accent-jaune.png), [bandeau-accent-bleu](mockups/bandeau-accent-bleu.png) | Ambiance retenue, sur l'accueil A |
 
-Les autres écrans (relier, volet, alertes, maison injoignable) sont dans les maquettes cliquables. En cas d'écart avec une image, [EXPERIENCE.md](EXPERIENCE.md) et [DESIGN.md](DESIGN.md) font foi. Écart connu : les images ne montrent pas la section « Groupes ».
+Les autres écrans (relier, volet, alertes, maison injoignable) sont dans les maquettes cliquables. En cas d'écart avec une image, [EXPERIENCE.md](EXPERIENCE.md) et [DESIGN.md](DESIGN.md) font foi. Écart connu : les images ne montrent pas les groupes à cheval sur plusieurs pièces, comme « volets des chambres ».
 
 ## System impact and deferred
 
 - Tablette : elle servira notamment à afficher le QR code d'appairage (VinZ & Caro, 23/12/2026), en story 4. En story 1, la même page s'y affiche, avec plus de tuiles par ligne ; les deux colonnes de l'application actuelle viennent plus tard.
 - Synoptiques et cartes Zigbee : story 2. Synoptique des scénarios, des phases et des actions : story 8, sur le web d'abord. Chauffage : story 6. Graphes : story 7.
-- Raccourcis triés par usage : non repris en story 1. À rajouter en haut de l'accueil si le défilement gêne à l'usage.
+- Raccourcis triés par usage : non repris en story 1.
 
 ## Open questions
 
 | Question | Retenu en attendant |
 | --- | --- |
-| Quel accueil ? | A, pièce par pièce |
+| Quelle chambre du plan est « Chambre Nous » ? | Celle de gauche |
 | « Fermer les volets » doit-il demander confirmation ? Quelqu'un peut être sur le balcon. | Oui, une confirmation ; « Tout éteindre » part sans question |

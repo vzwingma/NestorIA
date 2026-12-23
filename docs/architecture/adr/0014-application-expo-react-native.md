@@ -37,4 +37,4 @@ L'epic E06 livre une application pour deux téléphones Android, puis les mêmes
 ## Références
 
 - [Expo SDK 58](https://expo.dev/changelog/sdk-58), [tarifs d'Expo](https://expo.dev/pricing), [accès au réseau local sur Android](https://developer.android.com/privacy-and-security/local-network-permission), lus le 23/12/2026.
-- Conception : [arch-epic d'E06](../../../_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md), AD-1 à AD-10.
+- Conception : [arch-epic d'E06](../../../_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md), AD-1 à AD-11.

@@ -29,7 +29,7 @@ sources:
 - [Story seam contracts](#story-seam-contracts)
 - [Data schema and migrations](#data-schema-and-migrations)
 - [Component and state flows](#component-and-state-flows)
-- [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-10
+- [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-11
 - [Déploiement](#déploiement)
 - [Tests et recette](#tests-et-recette)
 - [Stack](#stack)
@@ -40,7 +40,7 @@ sources:
 
 ## Context and inherited spine
 
-- Epic : [La famille voit et pilote la maison](../epic-application-v1.md) (E06, CAP-5, CAP-7, CAP-8). Story détaillée : [Voir et piloter la maison sur le Wi-Fi](../tickets/story-voir-et-piloter-la-maison-sur-le-wifi.md), E06-REQ-01 à 18 et 35. Les stories 2 à 8 auront leur section avant leur build.
+- Epic : [La famille voit et pilote la maison](../epic-application-v1.md) (E06, CAP-5, CAP-7, CAP-8). Story détaillée : [Voir et piloter la maison sur le Wi-Fi](../tickets/story-voir-et-piloter-la-maison-sur-le-wifi.md), E06-REQ-01 à 18, 35 et 40. Les stories 2 à 8 auront leur section avant leur build.
 - Ergonomie : [EXPERIENCE.md](../ux-epic-application-v1/EXPERIENCE.md) et [DESIGN.md](../ux-epic-application-v1/DESIGN.md).
 - Invariants : local d'abord (INV-1), identité obligatoire (INV-3), journal complet (INV-6).
 - Les décisions se citent « E06 AD-1 ». Celles du hub se citent « E01 AD-n ».
@@ -49,7 +49,8 @@ sources:
 
 | Constat | Conséquence |
 | --- | --- |
-| L'API locale donne déjà pièces, équipements, groupes, statuts, mesures techniques, alertes, supervision et configuration | La story 1 n'ajoute aucune route |
+| L'API locale donne déjà pièces, équipements, groupes, statuts, mesures techniques, alertes, supervision et configuration | La story 1 n'ajoute aucune route, seulement un champ aux pièces (AD-11) |
+| Une pièce a un `ordre`, aucune position ; un champ inconnu dans `pieces.yaml` fait refuser la configuration | Le champ `plan` s'ajoute au hub avant la configuration (AD-11) |
 | Le contrat `openapi.yaml` est vérifié par la CI | Les types de l'application en sont générés (AD-2) |
 | Une commande de lumière répond quand l'état est confirmé, celle d'un volet quand il part, avec `mouvement` | L'écran n'a pas à deviner un état (AD-4) |
 | Le hub n'a pas de flux d'événements pour un client | L'application interroge le hub (AD-3) |
@@ -120,7 +121,16 @@ Un `motif` inconnu s'affiche avec une phrase générale. L'application accepte u
 | Couleur d'accent, `jaune` ou `bleu` | Fichier privé de l'application | Jusqu'au prochain choix |
 | 100 derniers délais mesurés | Fichier privé de l'application | Glissant |
 
-Aucune donnée ne part vers un tiers : ni statistiques, ni rapport de plantage. La sauvegarde Android est désactivée pour l'application. Le hub, ses fichiers et son modèle ne changent pas.
+Aucune donnée ne part vers un tiers : ni statistiques, ni rapport de plantage. La sauvegarde Android est désactivée pour l'application.
+
+Côté hub, une seule évolution : la position des pièces.
+
+| Champ de `pieces.yaml` et de `GET /pieces` | Valeurs | Obligatoire |
+| --- | --- | --- |
+| `plan.x`, `plan.y` | Coin haut gauche, entier de 0 à 100, en % de la largeur et de la hauteur du plan | Non, mais les quatre ensemble |
+| `plan.largeur`, `plan.hauteur` | Entier de 1 à 100 ; la pièce ne sort pas du plan | Idem |
+
+Exemple : `plan: { x: 58, y: 42, largeur: 42, hauteur: 58 }` pour le Salon. Aucune donnée en base, aucune migration.
 
 ## Component and state flows
 
@@ -207,7 +217,7 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 ### AD-8 — L'interface est testée dans un navigateur, contre la maison simulée
 - **Binds:** E06-REQ-16
 - **Prevents:** un parcours cassé découvert sur le téléphone.
-- **Rule:** La CI exporte la version web et la sert dans la pile sans internet, avec un relais de `/api` vers le hub. Playwright y joue chaque parcours. Le hub ne change pas et n'autorise aucune autre origine.
+- **Rule:** La CI exporte la version web et la sert dans la pile sans internet, avec un relais de `/api` vers le hub. Playwright y joue chaque parcours. Le hub n'autorise aucune autre origine.
 - **Rule:** Ce relais et cette version web ne sont pas publiés en story 1.
 - **Limite:** le scan, le Keystore, la règle HTTP et l'accès au réseau local n'existent pas dans un navigateur. Ils se vérifient sur un vrai téléphone, à la recette.
 
@@ -225,12 +235,30 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 - **Rule:** La couleur du bandeau vient de la phase lue dans `/api/v1/statuts`.
 - **Limite:** la couleur ne suit pas la personne sur un autre appareil. À revoir en story 3, quand le compte Google identifie la personne sur le web.
 
+### AD-11 — Le plan de l'appartement vient de la configuration du hub
+- **Binds:** E06-REQ-01, 16
+- **Prevents:** un plan écrit dans l'application, à reconstruire et réinstaller sur chaque téléphone pour déplacer une pièce.
+- **Rule:** La position de chaque pièce est dans `config/pieces.yaml`, champ facultatif `plan`. `GET /api/v1/pieces` la renvoie. L'application dessine des rectangles ; elle n'embarque ni image, ni nom de pièce.
+- **Rule:** Le champ est un ajout : un client qui l'ignore marche comme avant. Le hub refuse au démarrage une position incomplète ou hors du plan.
+- **Rule:** Une pièce sans `plan` reste visible, sous le plan.
+
+| Critère | **A. Dans `config/pieces.yaml` (proposé)** | B. Écrit dans l'application | C. Image du plan |
+| --- | --- | --- | --- |
+| Déplacer une pièce | Une PR de configuration | Un nouvel APK par téléphone | Une nouvelle image et ses zones d'appui |
+| Changement du hub | Un champ facultatif | Aucun | Aucun |
+| Pièces colorées selon l'état | Oui | Oui | Difficile |
+| Version web et synoptique « maison » | Même plan | À recopier | À recopier |
+
+- **À savoir :** le dépôt est public, donc l'agencement des pièces le devient aussi, sans adresse ni dimension. La vue 3D de l'appartement est déjà publique dans le wiki domotique.
+- **Limite :** des rectangles seulement ; le couloir et les rangements restent un fond vide.
+
 ## Déploiement
 
 | Emplacement | Contenu |
 | --- | --- |
 | `composants/app/` | Application Expo |
 | `composants/hub/cmd/nestor-ia-hub/` | Option `--qr` de `jeton emettre` |
+| `composants/hub/internal/`, `config/pieces.yaml`, `tests/config/` | Champ `plan` : lecture, contrôle, `GET /pieces`, `openapi.yaml`, Bruno, test d'intégration |
 | `tests/playwright/` | Parcours de l'interface et relais de test |
 | `.github/workflows/hub.yml` | Contrôles de l'application à chaque PR |
 | `.github/workflows/application.yml` | Construction de l'APK, à la main |
@@ -267,7 +295,7 @@ Versions React Native et modules : celles qu'Expo SDK 58 impose, à vérifier au
 
 ## Vérification de conception
 
-- Archify, à modifier après validation : `architecture-globale` montre déjà l'application cible ; y préciser le lien local en HTTP provisoire. `architecture-hub` et `erd-modele` : aucun changement, l'option `--qr` reste dans la commande.
+- Archify, à modifier après validation : `architecture-globale` montre déjà l'application cible ; y préciser le lien local en HTTP provisoire. `architecture-hub` : aucun changement, l'option `--qr` reste dans la commande. `erd-modele` : champ `plan` à ajouter à la pièce.
 - Graphify : `composants/app` entre dans le graphe au build.
 - Contrôle d'écart non lancé : aucun code n'est modifié.
 
@@ -277,12 +305,12 @@ Mis à jour au build, pas dans cette PR : `docs/architecture/architecture.md`, l
 
 | Story | Point à concevoir |
 | --- | --- |
-| 2 | Formes des deux synoptiques ; plan réel de la maison, si voulu |
+| 2 | Formes des deux synoptiques ; le synoptique « maison » reprend le plan de l'accueil (AD-11) |
 | 3 | Bascule entre local et distant ; hébergement du web sur AWS ; connexion Google (E05, story 5.2) ; adresses de retour à déclarer |
 | 4 | QR code demandé au hub par le web ou la tablette, échangé sur le Wi-Fi ; compte Google facultatif (routes conçues en story 5.4) ; certificat de l'autorité privée NestorIA dans l'application (ADR-0005) |
 | 5 | Envoi par Firebase ou par le service d'Expo ; notification sans internet ; tri des alertes à notifier |
-| 6 | Réglage de la consigne et du hors gel (E02) ; « Laisser ouvert » (E03) |
-| 8 | Frise des phases, scénarios et actions, sur grand écran d'abord ; routes `scenarios` d'E03 (PR 86) ; leur passage par l'accès distant (E05, story 5.3) pour le web |
+| 6 | Réglage de la consigne et du hors gel à 5 °C (E02, story 2.2 ; maquette dessinée) ; « Laisser ouvert » (E03) |
+| 8 | Frise des phases, scénarios et actions, sur grand écran d'abord ; routes `scenarios` d'E03, livrées par la story 3.2 ; leur passage par l'accès distant (E05, story 5.3) pour le web |
 | 7 | Bibliothèque de graphes ; périodes et résumés de l'historique |
 
 ## Assumptions
@@ -296,5 +324,6 @@ Mis à jour au build, pas dans cette PR : `docs/architecture/architecture.md`, l
 | Question | Retenu en attendant |
 | --- | --- |
 | Construire l'APK chez Expo (EAS) ou dans GitHub ? | EAS, déjà utilisé (AD-9) |
+| Mettre la position des pièces dans la configuration du dépôt, qui est public ? | Oui (AD-11) |
 | Garder l'application dans ce dépôt ? | Oui, `composants/app/` : l'API et l'application changent dans la même PR |
 | Quelles versions d'Android sur vos deux téléphones ? | À vérifier avant le build : SDK 58 fixe une version minimale |
