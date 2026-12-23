@@ -165,9 +165,12 @@ Elle ne concerne que l'accès à distance : à la maison, rien ne change. Une fo
 
 Avant : les deux comptes Google ont la validation en deux étapes.
 
-1. [Console Google](https://console.cloud.google.com/) : créer un projet `nestor-ia`, puis dans « Google Auth Platform » une application externe et un client « Application Web ». Adresse de retour : `<PageDeConnexion>/oauth2/idpresponse`. Le secret ne s'affiche qu'une fois ; ne le mettre ni dans un fichier versionné ni dans une conversation.
+1. [Console Google](https://console.cloud.google.com/) : créer un projet `nestor-ia`, puis dans « Google Auth Platform » une application externe et un client « Application Web ». Adresse de retour : `<PageDeConnexion>/oauth2/idpresponse`. Le secret ne s'affiche qu'une fois ; ne le mettre ni dans un fichier versionné ni dans une conversation. `<PageDeConnexion>` est la sortie du même nom de la pile `nestor-ia-distant` (CloudFormation → *Outputs*), par exemple `https://nestor-ia-<numéro du compte AWS>.auth.eu-west-3.amazoncognito.com`. Coller l'adresse de retour complète, avec `/oauth2/idpresponse`, dans « URI de redirection autorisés » et laisser « Origines JavaScript autorisées » vide. Si Google demande un domaine autorisé dans *Branding* : `amazoncognito.com`.
 2. AWS → CloudFormation : mettre à jour la pile d'amorçage (`Nestor-IA-deploy-stack`) avec le `deploy/aws/amorce.yaml` de `main`. **À faire avant l'étape 3.**
 3. GitHub → Settings → Environments → `aws` : variable `NESTOR_IA_GOOGLE_CLIENT` et secret `NESTOR_IA_GOOGLE_SECRET`. Puis Actions → Hub → *Run workflow* sur `main`, en cochant « forcer ». La sortie `Google` de la pile `nestor-ia-distant` doit dire `actif`.
+
+**Second compte : en attente.** VinZ & Caro (23/12/2026) l'enrôleront avec le QR code et la connexion Google (story 5.4). Une fois l'étape 3 faite, Google est la seule connexion à distance : tant que le premier compte n'est pas rattaché (étapes 5 et 6), personne ne peut se connecter à distance.
+
 4. AWS → Cognito → annuaire `nestor-ia` : créer le second compte **sans invitation** et l'ajouter au groupe `administrateurs`.
 5. Chacun essaie Google une fois (voir « Se connecter » ci-dessous) : le refus est attendu. Lire son identifiant Google dans CloudWatch → *Log groups* → `/aws/lambda/nestor-ia-portier` (champ `identifiant`, gardé 30 jours).
 6. CloudShell, pour chaque personne (`<sub>` = *User name* du compte dans Cognito) :
