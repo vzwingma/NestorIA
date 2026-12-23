@@ -25,7 +25,7 @@ Application Android en portrait, utilisée debout, d'une main, souvent le soir. 
 | Réglages | Onglet | Mode, Été, votre couleur, accès de ce téléphone, version de l'application et du hub |
 | Relier ce téléphone | Premier lancement | Explication, Scanner le code, Coller le code à la main |
 
-Sur le plan, une pièce montre son nom, sa température, ses lumières allumées et ses volets. Choisie, elle montre sous le plan son nom, ses ouvertures, sa température et son humidité, puis ses tuiles : lumières, volets, groupes dont tous les membres sont dans la pièce. Les capteurs et les boutons n'ont pas de tuile. Le couloir, les WC et les rangements, absents de la configuration, ne sont pas dessinés.
+Sur le plan, une pièce montre son nom, sa température, ses lumières allumées et ses volets, en toutes lettres. Choisie, elle montre sous le plan son nom, ses ouvertures, sa température et son humidité, puis ses tuiles : lumières, volets, groupes dont tous les membres sont dans la pièce. Les capteurs et les boutons n'ont pas de tuile. Le couloir, les WC et les rangements, absents de la configuration, ne sont pas dessinés.
 
 ## Voice and Tone
 
@@ -44,13 +44,13 @@ Les noms des pièces, équipements et groupes viennent du hub, sans être modifi
 | Élément | Règle |
 | --- | --- |
 | Plan | Un appui sur une pièce la choisit ; il ne commande rien. À l'ouverture : la dernière pièce choisie, sinon la première de la configuration. |
-| Pièce du plan | Fond à la couleur d'accent si une lumière y est allumée. Une barre en haut, côté fenêtre, par volet : claire pour la part ouverte, grise pour la part fermée. La pièce choisie a un contour blanc. |
+| Pièce du plan | Fond à la couleur d'accent si une lumière y est allumée. Une barre en haut, côté fenêtre, par volet : claire pour la part ouverte, grise pour la part fermée. La pièce choisie a un contour blanc, doublé d'un trait sombre. Un équipement en panne ajoute « 1 en panne ». |
 | Contour de présence | Vert et continu : présents. Gris, pointillé, avec le mot « Absents » : maison vide. Gris et continu : maison injoignable. |
 | Tuile de lumière | Un appui allume ou éteint. Un appui long ouvre le réglage, avec un curseur seulement si la lumière a un `niveau`. |
 | Tuile de volet | Un appui ouvre un volet fermé, ou ferme un volet ouvert. Pendant un mouvement, un appui ouvre le réglage. |
 | Tuile de groupe | Même règle que son type. État mixte : un appui éteint ou ferme. |
-| Tout éteindre | Commande le groupe `toutes-lumieres`. Pas de confirmation. |
-| Fermer les volets | Commande le groupe `tous-volets`. Demande confirmation : quelqu'un peut être sur le balcon. |
+| Tout éteindre | Commande le groupe `toutes-lumieres`. Pas de confirmation. Sans lumière allumée, un appui ne fait rien. |
+| Fermer les volets | Commande le groupe `tous-volets`. Demande confirmation : « Fermer tous les volets ? », « 2 volets sont ouverts. Vérifiez que personne n'est sur le balcon. », Annuler, Fermer. Volets tous fermés : aucune question, aucune commande. |
 | Curseur | La commande part quand le doigt se lève, pas pendant le geste. |
 | Curseur de volet | Paliers 0, 10, 50 et 100 %, à distance égale, comme dans l'application actuelle. |
 | Bandeau | Sa couleur suit la phase publiée par le hub, jamais l'heure du téléphone. Il nomme la phase en cours, sans fil des phases : elle est calculée et ne se change pas ici. |
@@ -88,7 +88,7 @@ Commande d'une lumière, étape par étape :
 ## Interaction Primitives
 
 - Appui : commander. Appui long : régler. Tirer vers le bas : relire la maison.
-- L'appui long a un équivalent visible : le réglage s'ouvre aussi par le bouton « Régler » lu par TalkBack.
+- L'appui long s'apprend : « Appui long sur une tuile pour régler » s'affiche sous les tuiles jusqu'à la première utilisation. TalkBack propose l'action « Régler ».
 - Le retour Android ferme un réglage sans annuler une commande partie.
 
 ## Accessibility Floor

@@ -50,7 +50,7 @@ Les deux administrateurs voient chaque pièce et commandent lumières, volets et
 - Must not change : les routes et les réponses actuelles de l'API locale. Le hub gagne deux ajouts : l'affichage du QR code dans `jeton emettre`, et le champ facultatif `plan` des pièces (E06 AD-11).
 - Must not change : l'application actuelle et Domoticz, qui restent utilisables à côté.
 - Non-goal : accès de l'extérieur et version web pour la famille (story 3) ; appairage et HTTPS (story 4) ; notifications (story 5) ; scénarios (story 8) ; chauffage (story 6).
-- Non-goal : écran dédié à la tablette.
+- Non-goal : tablette. Elle aura la version web installée, en story 3.
 
 ## Verification
 

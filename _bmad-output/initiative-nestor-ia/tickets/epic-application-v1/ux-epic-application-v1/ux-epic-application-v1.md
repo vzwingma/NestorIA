@@ -11,7 +11,7 @@ sources:
 
 # Ergonomie de l'epic E06 : application v1
 
-> **Proposé, à valider par VinZ & Caro.** L'accueil, l'ambiance, la première connexion et les réglages des volets et des lumières sont décidés. Le cadran du thermostat, demandé par VinZ & Caro, est à relire.
+> **Proposé, à valider par VinZ & Caro.** L'accueil, l'ambiance, la première connexion et les réglages des volets, des lumières et du thermostat sont décidés. L'écran Réglages et la confirmation des volets sont à relire.
 
 ## Table of Contents
 
@@ -31,6 +31,7 @@ sources:
 
 - Epic : [La famille voit et pilote la maison](../epic-application-v1.md). Écrans détaillés ici : ceux de la [story 1](../tickets/story-voir-et-piloter-la-maison-sur-le-wifi.md).
 - Il n'existe pas encore de système visuel NestorIA. [DESIGN.md](DESIGN.md) le crée ; les stories suivantes en héritent.
+- Méthode : modèle « Epic UX Design » et consignes de Sally, l'agent UX de BMAD ; choix faits avec VinZ & Caro dans leurs échanges et sur les maquettes, sans la séance guidée de l'agent. Relu le 23/12/2026 avec la grille UX de BMAD.
 - Point de départ : votre application actuelle, `domotique-mobile` (cinq onglets, thème sombre, accent jaune, volet réglé par paliers). Elle fonctionne ; ce qui est bon est gardé.
 - Maquettes cliquables : [premiers écrans de l'application](https://claude.ai/artifact/5VLitr2gLjTCAt8VnB4YJB). Les noms sont ceux de vos équipements ; les états et les températures sont inventés ; le plan suit celui de votre wiki domotique.
 
@@ -125,13 +126,15 @@ Textes : [EXPERIENCE.md](EXPERIENCE.md#voice-and-tone). Lisibilité : [EXPERIENC
 | [accueil-raccourcis](mockups/accueil-raccourcis.png) | Accueil B, dont les deux raccourcis sont repris |
 | [accueil-plan](mockups/accueil-plan.png) | Accueil C, premier dessin, plan inventé |
 | [plan-presents](mockups/plan-presents.png), [plan-absents](mockups/plan-absents.png) | Accueil retenu |
+| [confirmer-volets](mockups/confirmer-volets.png) | Confirmation avant « Fermer les volets » |
+| [reglages](mockups/reglages.png) | Mode, Été, couleur, accès, versions |
 | [bandeau-accent-jaune](mockups/bandeau-accent-jaune.png), [bandeau-accent-bleu](mockups/bandeau-accent-bleu.png) | Ambiance retenue, sur l'accueil A |
 
 Les autres écrans (relier, volet, alertes, maison injoignable) sont dans les maquettes cliquables. En cas d'écart avec une image, [EXPERIENCE.md](EXPERIENCE.md) et [DESIGN.md](DESIGN.md) font foi. Écart connu : les images ne montrent pas les groupes à cheval sur plusieurs pièces, comme « volets des chambres ».
 
 ## System impact and deferred
 
-- Tablette : elle servira notamment à afficher le QR code d'appairage (VinZ & Caro, 23/12/2026), en story 4. En story 1, la même page s'y affiche, avec plus de tuiles par ligne ; les deux colonnes de l'application actuelle viennent plus tard.
+- Tablette : elle servira notamment à afficher le QR code d'appairage (VinZ & Caro, 23/12/2026), en story 4. Elle n'aura pas l'APK mais la version web installée, en story 3 (VinZ & Caro, 23/12/2026) : plein écran, deux colonnes, à dessiner avec cette story.
 - Synoptiques et cartes Zigbee : story 2. Synoptique des scénarios, des phases et des actions : story 8, sur le web d'abord. Chauffage : story 6. Graphes : story 7.
 - Raccourcis triés par usage : non repris en story 1.
 - Chaleur du blanc et couleur des lumières : au backlog de l'initiative (VinZ & Caro, 23/12/2026).
@@ -140,4 +143,4 @@ Les autres écrans (relier, volet, alertes, maison injoignable) sont dans les ma
 
 | Question | Retenu en attendant |
 | --- | --- |
-| Le cadran du thermostat convient-il ? | Oui ; de 10 à 30 °C, hors gel à 10 °C (story 2.2) |
+| Les écrans Réglages et « Fermer tous les volets ? » conviennent-ils ? | Oui, tels que dessinés |

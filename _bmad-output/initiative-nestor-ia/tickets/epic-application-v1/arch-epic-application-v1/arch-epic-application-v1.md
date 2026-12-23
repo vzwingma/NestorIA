@@ -317,7 +317,7 @@ Mis à jour au build, pas dans cette PR : `docs/architecture/architecture.md`, l
 | Story | Point à concevoir |
 | --- | --- |
 | 2 | Formes des deux synoptiques ; le synoptique « maison » reprend le plan de l'accueil (AD-11) |
-| 3 | Bascule entre local et distant ; hébergement du web sur AWS ; connexion Google (E05, story 5.2) ; adresses de retour à déclarer |
+| 3 | Tablette : version web installée en plein écran (E06-REQ-41), son fonctionnement sans internet et son accès partagé ; bascule entre local et distant ; hébergement du web sur AWS ; connexion Google (E05, story 5.2) ; adresses de retour à déclarer |
 | 4 | QR code demandé au hub par le web ou la tablette, échangé sur le Wi-Fi ; compte Google facultatif (routes conçues en story 5.4) ; certificat de l'autorité privée NestorIA dans l'application (ADR-0005) |
 | 5 | Envoi par Firebase ou par le service d'Expo ; notification sans internet ; tri des alertes à notifier |
 | 6 | Réglage de la consigne et du hors gel (E02, story 2.2 ; maquette dessinée) ; consigne de 10 à 30 °C, hors gel à 10 °C : valeurs à lire dans le hub, jamais écrites dans l'application ; « Laisser ouvert » (E03) |
@@ -326,6 +326,7 @@ Mis à jour au build, pas dans cette PR : `docs/architecture/architecture.md`, l
 
 ## Assumptions
 
+- Versions d'Android compatibles : téléphones en 17, pour un minimum de 7 imposé par React Native 0.88. La tablette, en 12, n'a pas l'APK.
 - Les deux téléphones acceptent un APK installé hors du Play Store, comme aujourd'hui.
 - Interroger le hub toutes les 5 s depuis deux téléphones ne gêne pas le Pi 3 ; à mesurer à la recette.
 - L'export web d'Expo rend les écrans de la même façon que sur Android, à quelques détails près.
@@ -336,4 +337,3 @@ Mis à jour au build, pas dans cette PR : `docs/architecture/architecture.md`, l
 | --- | --- |
 | Construire l'APK chez Expo (EAS) ou dans GitHub ? | EAS, déjà utilisé (AD-9) |
 | Garder l'application dans ce dépôt ? | Oui, `composants/app/` : l'API et l'application changent dans la même PR |
-| Quelles versions d'Android sur vos deux téléphones ? | À vérifier avant le build : SDK 58 fixe une version minimale |
