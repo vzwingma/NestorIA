@@ -57,7 +57,7 @@ Les volets et la consigne du chauffage suivent la journée sans Domoticz : chauf
 | E03-REQ-42 | Soirée, volet en course vers 0 % ; volet de position inconnue | Non commandé ; commandé à 0 % | Test |
 | E03-REQ-43, 59, 30 | Nuit, Présents ; Absents ; Vacances et Absents | 19 ; 17 ; 10 °C | Test citant `Scene_4_Nuit.lua` |
 | E03-REQ-44, 58, 30 | Normal, Journée, un volet fermé à la main ; départ, puis retour | Aucun volet commandé ; 17 °C, puis 21 °C | Test citant `Device_Presence_Domicile.lua` |
-| E03-REQ-44 | Retour en Soirée, puis retour en Nuit | 21 °C ; 19 °C | Test |
+| E03-REQ-44, 30 | Soirée sans départ ; départ puis retour en Soirée ; retour en Nuit | Aucune commande ; 17, puis 19 °C ; 19 °C | Test citant `Device_Presence_Domicile.lua` |
 | E03-REQ-45, 30 | Journée : Été activé, puis désactivé ; Vacances maison vide, puis Normal | 10 %, puis 100 % ; 20 % et 10 °C, puis 100 % et 17 °C | Test citant `Device_Mode_Domicile.lua` |
 | E03-REQ-45 | Retour en Normal à 9 h, qui fait commencer la Journée | Une seule commande par volet | Test |
 | E03-REQ-26 | Volet rouvert à 21 h ; consigne réglée à 20 h | Aucun volet commandé avant la Journée ; consigne tenue jusqu'à la Nuit | Test |
@@ -82,5 +82,6 @@ Verify: une semaine sans les scènes de Domoticz : volets et consignes suivent c
 
 - Decision: 2026-12-23 (VinZ & Caro) — cette story passe avant la bascule Zigbee2MQTT.
 - Decision: 2026-12-23 (VinZ & Caro) — hors gel à 10 °C, « notamment en Vacances & Absents ». 2026-12-22 — le volet de l'enfant suit les mêmes règles que les autres.
-- Open question: retour pendant la Soirée (21 ou 19 °C), simple absence (17 ou 10 °C), effet immédiat de Vacances et de l'Été. Le tableau Verification suit les propositions.
+- Decision: 2026-12-23 (VinZ & Caro) — retour pendant la Soirée : 19 °C, comme Domoticz.
+- Open question: simple absence (17 ou 10 °C), effet immédiat de Vacances et de l'Été. Le tableau Verification suit les propositions.
 - Aucun code avant la validation de la conception par VinZ & Caro ; `refined` passe alors à `true`.

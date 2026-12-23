@@ -695,7 +695,7 @@ Voir [Story 4](#story-4--volets-et-chauffage). Le moteur, le journal et les rout
 | Réveil | Les deux chambres à 5 %, présents et hors Vacances ; un volet plus ouvert ne bouge pas | — |
 | Journée | Tous au niveau du jour | — |
 | Soirée | Tous au niveau du soir ; aucun ne se rouvre | — |
-| Nuit | — | Consigne de nuit |
+| Nuit | — | Consigne du soir |
 
 | Valeur | Présents | Absents | Vacances et absents | Été actif |
 | --- | --- | --- | --- | --- |
@@ -703,7 +703,7 @@ Voir [Story 4](#story-4--volets-et-chauffage). Le moteur, le journal et les rout
 | Volets, Journée | 100 % | 100 % | 20 % | 10 % dans tous les cas |
 | Volets, Soirée | 0 % | 0 % | 0 % | 10 % dans tous les cas |
 | Consigne du jour | 21 °C | 17 °C | 10 °C | Non modifiée |
-| Consigne de nuit | 19 °C | 17 °C | 10 °C | Comme sans l'Été |
+| Consigne du soir : à la Nuit, et au départ ou au retour dès la Soirée | 19 °C | 17 °C | 10 °C | Comme sans l'Été |
 
 En Vacances, présents : comme en mode Normal, sauf la pré-ouverture du Réveil. Les valeurs viennent des [variables de Domoticz](../../../prd-nestor-ia/inventaire-parite.md#paramètres-actuels-des-scénarios), sauf deux : 10 °C (décision du 23/12/2026) et Vacances avec Été, où l'Été l'emporte (proposition). Changer une valeur = modifier le fichier et publier une image.
 
@@ -711,16 +711,17 @@ En Vacances, présents : comme en mode Normal, sauf la pré-ouverture du Réveil
 
 | Question | Proposition | Autre choix |
 | --- | --- | --- |
-| Retour à la maison pendant la Soirée | 21 °C, comme si l'on n'était pas parti : la consigne du jour vaut jusqu'à la Nuit | 19 °C, comme Domoticz, qui applique au retour la consigne du soir |
 | Simple absence, hors Vacances | 17 °C, comme Domoticz ; 10 °C seulement en Vacances | 10 °C à chaque absence |
 | Vacances ou Été activé en cours de phase | Effet immédiat, dans les deux sens | Effet à la phase suivante, comme Domoticz ; seul le retour en Normal agit tout de suite |
+
+Tranché le 23/12/2026 par VinZ & Caro : un retour pendant la Soirée applique 19 °C, comme Domoticz, car « on va se coucher rapidement ». Sans départ, la consigne du jour reste jusqu'à la Nuit.
 
 ### Constats dans Domoticz
 
 | Constat | Source | Conséquence |
 | --- | --- | --- |
 | Au départ comme au retour, toute la phase est rejouée, volets compris | `Device_Presence_Domicile.lua` | **Un volet fermé pour une sieste se rouvrirait** si le dernier téléphone perd le Wi-Fi. Le volet de l'enfant y échappait, limité à 5 % ; il suit maintenant les autres. Le hub n'envoie que ce qui change (AD-21) |
-| Au retour en Soirée, la consigne passe à 19 °C ; sans départ, elle reste à 21 °C jusqu'à 23 h | `getMomentJournee`, `Scene_4_Nuit.lua` | À trancher ci-dessus |
+| Au retour en Soirée, la consigne passe à 19 °C ; sans départ, elle reste à 21 °C jusqu'à 23 h | `getMomentJournee`, `Scene_4_Nuit.lua` | Repris (décision du 23/12/2026) |
 | Au retour en mode Normal, la consigne du matin des présents part toujours, même la nuit ou maison vide | `Device_Mode_Domicile.lua` | Non repris : la valeur suit la phase et la présence |
 | La consigne du matin est renvoyée au début de la Journée | `Scene_2a_Journee.lua` | Non repris : elle est déjà en place, et le renvoi écraserait un réglage fait à 7 h 30 |
 | En Été, la préparation du matin change quand même la consigne | `Scene_0_PreparationChauffage.lua` | Écart déjà validé (E03-REQ-36) |
@@ -766,7 +767,7 @@ Ajouts à `config/scenarios.yaml` ; les six scénarios d'éclairage ne changent 
     alias: chauffage-du-jour
     nom: Chauffage du jour
     quand: [ { phase: petit_matin } ]
-    rejeu: [petit_matin, reveil, journee, soiree]
+    rejeu: [petit_matin, reveil, journee]
     si: { ete: inactif }
     actions:
       - equipementId: 01a2a037-548c-75fd-9bab-bbd5fb4fed07  # Chauffage
@@ -775,10 +776,10 @@ Ajouts à `config/scenarios.yaml` ; les six scénarios d'éclairage ne changent 
           - { si: { mode: vacances, presence: absents }, consigne: 10 }
           - { si: { presence: absents }, consigne: 17 }
   - id: 01a2a47b-1bda-753c-84ec-5d83ead008c3
-    alias: chauffage-de-la-nuit
-    nom: Chauffage de la nuit
+    alias: chauffage-du-soir
+    nom: Chauffage du soir
     quand: [ { phase: nuit } ]
-    rejeu: [nuit]
+    rejeu: [soiree, nuit]                                 # dès la Soirée, un retour donne 19 °C
     actions:
       - equipementId: 01a2a037-548c-75fd-9bab-bbd5fb4fed07
         consigne: 19
@@ -843,12 +844,13 @@ sequenceDiagram
 | --- | --- | --- |
 | Mode Normal, départ à 14 h | Ne bougent pas : 100 % dans les deux cas | 21 → 17 °C |
 | Volet de l'enfant fermé pour la sieste, téléphone hors du Wi-Fi puis revenu | Ne bouge pas | 17 °C, puis 21 °C |
-| Retour à 19 h, en Soirée | Ne bougent pas | 21 °C |
+| Retour à 19 h, en Soirée | Ne bougent pas | 19 °C |
+| Présents toute la Soirée | — | 21 °C jusqu'à la Nuit, puis 19 °C |
 | Retour à 0 h 30 | Ne bougent pas | 19 °C |
 | Vacances activées à 9 h, puis départ à 11 h | 100 % à 10 h, 20 % au départ | 21 °C, puis 10 °C |
 | Retour de vacances à 15 h | 20 → 100 % | 10 → 21 °C : la maison se réchauffe à partir de là |
 | Été activé à 13 h | 100 → 10 % | Inchangée jusqu'à la Nuit |
-| Été désactivé en Soirée | 10 → 0 % | 21 °C |
+| Été désactivé en Soirée | 10 → 0 % | Inchangée jusqu'à la Nuit |
 | Volet rouvert à la main à 21 h | Reste ouvert jusqu'à la Journée | — |
 | Consigne réglée à la main à 20 h | — | Tenue jusqu'à la Nuit, ou jusqu'au prochain départ |
 | Hub redémarré en Soirée | Aucune commande | Aucune commande |
@@ -974,4 +976,4 @@ Story 3.4 : pas d'ADR, elle applique l'ADR-0011.
 
 ## Open questions
 
-Aucune pour la story 3.1. Aucune pour la story 3.2 : voir [Points tranchés](#points-tranchés). Trois pour la story 3.4 : voir [À trancher](#à-trancher).
+Aucune pour la story 3.1. Aucune pour la story 3.2 : voir [Points tranchés](#points-tranchés). Deux pour la story 3.4 : voir [À trancher](#à-trancher).

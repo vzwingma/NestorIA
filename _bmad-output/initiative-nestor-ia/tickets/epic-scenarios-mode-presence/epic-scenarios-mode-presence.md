@@ -173,4 +173,5 @@ Volets et chauffage :
 - Decision: 2026-12-23 (VinZ & Caro) — « dans ce cas, il faudrait faire la story 3.4 avant » : la story 4 passe avant la bascule Zigbee2MQTT (E04), donc avant la story 3. La story 3 numérote à partir d'E03-REQ-62 et d'AD-26.
 - Decision: 2026-12-23 (VinZ & Caro) — hors gel par une consigne de 10 °C, minimum du thermostat, « notamment en Vacances & Absents » (E03-REQ-59).
 - Proposal: 2026-12-23 (Sofia, REPLAN de la story 4) — E03-REQ-44 et 45 reformulées : le hub n'applique que les valeurs qui changent, pour ne pas défaire un réglage manuel. E03-REQ-45 vaut aussi à l'activation de Vacances et de l'Été. E03-REQ-58 à 61 s'ajoutent. À valider.
-- Open question: story 4, retour pendant la Soirée (21 ou 19 °C), simple absence (17 ou 10 °C), effet immédiat de Vacances et de l'Été ; voir l'arch-epic, À trancher.
+- Decision: 2026-12-23 (VinZ & Caro) — story 4 : un retour pendant la Soirée applique la consigne du soir, 19 °C, comme Domoticz.
+- Open question: story 4, simple absence (17 ou 10 °C), effet immédiat de Vacances et de l'Été ; voir l'arch-epic, À trancher.
