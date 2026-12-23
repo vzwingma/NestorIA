@@ -222,6 +222,17 @@ Sans ces réglages le hub démarre quand même : seuls les volets manquent. `NES
 
 Relancer `tydom autoriser` si le mot de passe ou le certificat de la box change. Couper le pilotage : vider `NESTOR_IA_TYDOM_HOTE` dans Portainer, puis *Update the stack*.
 
+## Passer l'éclairage de Domoticz à NestorIA (une fois)
+
+À faire **avant** de déployer la version qui contient les scénarios, pour que les deux ne commandent pas les mêmes lampes. Dans le dépôt [domotique](https://github.com/vzwingma/domotique) :
+
+1. `Devices_Lampes.lua` : passer `active = false`.
+2. `Scene_3_Soiree.lua` : retirer l'appel à `activationLampeSalon` (la scène continue de fermer les volets).
+3. Publier ces changements dans Domoticz, puis mettre à jour la pile dans Portainer.
+4. `GET /api/v1/scenarios` doit montrer les six scénarios `actif`.
+
+Retour arrière : passer les six scénarios à `inactif`, puis annuler les deux changements dans Domoticz.
+
 ## Tests de bout en bout
 
 Avant chaque publication, la CI démarre la même pile sur un réseau Docker sans sortie vers internet et y lance les parcours (intégration Go, Bruno, Playwright). Pour les lancer en local : [docs/exploitation/deploiement.md](https://github.com/vzwingma/NestorIA/blob/main/docs/exploitation/deploiement.md#tests-de-bout-en-bout).
