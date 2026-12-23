@@ -428,6 +428,7 @@ sequenceDiagram
 - **Rule:** Le rattachement est une commande lancée par une personne dans CloudShell. La console AWS ne le propose pas. Ni la CI ni aucune fonction n'a ce droit.
 - **Rule:** L'identifiant Google se lit dans le journal du portier, après un premier essai refusé.
 - **Rule:** Un jeton local porte le même `sujet`, le `sub` Cognito. Les jetons de test émis avec un autre texte sont réémis. Les anciennes lignes du journal ne changent pas.
+- **Suite:** en story 4, VinZ & Caro veulent associer le compte Google depuis l'écran d'appairage (E05-REQ-42). Cette règle sera alors revue ; elle suffit aux deux premiers comptes.
 - **Limite:** l'adresse du compte Cognito devient celle du compte Google à la première connexion.
 
 | Critère | **A. À la main, une fois** | B. Automatique, par liste d'adresses |
