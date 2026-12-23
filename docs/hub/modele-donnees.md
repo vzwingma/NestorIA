@@ -220,6 +220,40 @@ Jour de repos : samedi, dimanche ou jour férié de métropole (8 dates fixes, e
 
 La position de la maison vient de `NESTOR_IA_POS_LONG_LAT` (`longitude,latitude`, métropole, arrondie à 0,1°), jamais publiée ni journalisée ; absente, le centre de la France.
 
+## Scénarios (`scenarios.yaml`)
+
+Fichier obligatoire (`scenarios: []` si aucun). Il déclare les règles d'éclairage que le hub exécute seul, sans internet ([ADR-0011](../architecture/adr/0011-scenarios-declares-dans-la-configuration.md)).
+
+| Champ | Obligatoire | Valeurs possibles |
+| --- | --- | --- |
+| `id` | oui | UUID, unique parmi tous les objets |
+| `alias` | non | unique parmi tous les objets |
+| `nom` | oui | 1 à 64 caractères, unique parmi les scénarios |
+| `quand` | oui | au moins un déclencheur, un champ chacun ; un seul suffit à lancer le scénario |
+| `si` | non | conditions, toutes vraies au moment du lancement |
+| `actions` | oui | au moins une, exécutées dans l'ordre |
+
+| Déclencheur | Valeurs | Se produit |
+| --- | --- | --- |
+| `phase` | une des cinq phases | au début de cette phase |
+| `heure` | `"HH:MM"`, hors de 02:00 à 02:59 | tous les jours à cette heure locale |
+| `lever` | `{ hiver, ete }`, de −120 à 120 minutes | après le lever du soleil, même règle progressive que `coucher` |
+| `presence` | `presents`, `absents` | quand la présence change et prend cette valeur |
+
+| Condition | Valeurs | Vraie si |
+| --- | --- | --- |
+| `presence` | `presents`, `absents` | la présence publiée a cette valeur |
+| `phases` | liste de phases | la phase en cours est dans la liste |
+| `avant` | `"HH:MM"`, hors de 02:00 à 02:59 | cette heure n'est pas passée dans le cycle en cours, d'un Petit matin au suivant |
+
+| Action | Règle |
+| --- | --- |
+| `equipementId` ou `groupeId` | un seul des deux ; lumière, ou groupe de la famille `lumieres` |
+| `marche` ou `niveau` | un seul des deux, que la cible sait commander |
+| `seulementAllumees: true` | avec `marche: false` : seules les lumières qui ne sont pas connues éteintes sont commandées |
+
+Exécution : le hub examine les déclencheurs chaque seconde et lance un scénario à la fois. Entre deux déclenchements il ne corrige rien : une commande manuelle tient. Une heure passée pendant un arrêt, ou avec plus de 5 min de retard, est journalisée `manque` et jamais rattrapée ; au redémarrage, seules les dernières 24 h sont comptées. Sans heure sûre, seuls les déclencheurs de présence partent. Un scénario nouveau est `actif`.
+
 ## Supervision des équipements (`supervision.yaml`)
 
 Fichier obligatoire. Tous les champs sont requis, aucun autre n'est admis.
@@ -267,13 +301,13 @@ Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée,
 | `freebox.jeton` | Jeton de la Freebox, chiffré (AES-256-GCM) avec `NESTOR_IA_CHIFFREMENT_CLE` |
 | `tydom.acces` | Identifiant, mot de passe et empreinte du certificat de la box Tydom, chiffrés avec la même clé ; créé par `tydom autoriser` |
 | `distant.cle` | Clé privée de la liaison AWS (P-256), créée par `distant preparer`, chiffrée avec la même clé ; non sauvegardée |
-| `etats.json` | Présence, mesures, alertes, phase, mode, Été et dernière sauvegarde (à chaque changement) et états des équipements (au plus une fois par minute et à l'arrêt) ; illisible, il est renommé `etats.json.illisible` |
+| `etats.json` | Présence, mesures, alertes, phase, mode, Été, état et dernier déclenchement des scénarios, et dernière sauvegarde (à chaque changement) et états des équipements (au plus une fois par minute et à l'arrêt) ; illisible, il est renommé `etats.json.illisible` |
 
 Au redémarrage, un équipement reprend son dernier état (niveau mémorisé compris) sans qu'aucune commande soit envoyée.
 
 ## Validation
 
-Le hub refuse de démarrer (et `nestor-ia-hub config verifier` échoue) en nommant le fichier, la ligne et l'erreur si un champ est inconnu ou manquant, si une valeur sort de ses valeurs possibles, si un `id`, un `alias`, un nom de pièce, d'équipement ou de groupe, ou une adresse est en double, si aucune pièce ou aucun équipement n'est déclaré, ou si une référence ne renvoie à rien. Exemple :
+Le hub refuse de démarrer (et `nestor-ia-hub config verifier` échoue) en nommant le fichier, la ligne et l'erreur si un champ est inconnu ou manquant, si une valeur sort de ses valeurs possibles, si un `id`, un `alias`, un nom de pièce, d'équipement, de groupe ou de scénario, ou une adresse est en double, si aucune pièce ou aucun équipement n'est déclaré, ou si une référence ne renvoie à rien. Exemple :
 
 ```
 configuration invalide : config/equipements.yaml, ligne 9 : équipement n°2 : pieceId "…" ne renvoie à aucune pièce

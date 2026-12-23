@@ -87,13 +87,18 @@
         { "name": "ete", "type": "HH:MM?" },
         { "name": "coucher", "type": "objet?" }
       ]
-    }
+    },
+    {"id": "scenario", "label": "scenario", "tag": "scenarios.yaml", "row": 4, "col": 0, "attributes": [{"name": "id", "type": "uuid", "key": "pk"}, {"name": "alias", "type": "texte?", "key": "uk"}, {"name": "nom", "type": "texte(64)", "key": "uk"}, {"name": "quand", "type": "liste de déclencheurs"}, {"name": "si", "type": "conditions?"}, {"name": "etat", "type": "enum (etats.json)"}]},
+    {"id": "action", "label": "scenario.actions", "tag": "scenarios.yaml", "row": 4, "col": 1, "width": 270, "attributes": [{"name": "scenarioId", "type": "uuid", "key": "fk", "references": "scenario.id"}, {"name": "equipementId", "type": "uuid?", "key": "fk", "references": "equipement.id"}, {"name": "groupeId", "type": "uuid?", "key": "fk", "references": "groupe.id"}, {"name": "marche", "type": "booleen?"}, {"name": "niveau", "type": "entier?"}, {"name": "seulementAllumees", "type": "booleen?"}]}
   ],
   "relationships": [
     { "id": "equipement_piece", "from": "equipement", "to": "piece", "label": "dans", "fromCardinality": "many", "toCardinality": "one" },
     { "id": "groupe_piece", "from": "groupe", "to": "piece", "label": "dans (facultatif)", "fromCardinality": "many", "fromOptional": true, "toCardinality": "one", "identifying": false },
     { "id": "membre_groupe", "from": "membre", "to": "groupe", "label": "membres", "fromCardinality": "many", "toCardinality": "one" },
-    { "id": "membre_equipement", "from": "membre", "to": "equipement", "label": "référence logique", "fromCardinality": "many", "toCardinality": "one", "identifying": false }
+    { "id": "membre_equipement", "from": "membre", "to": "equipement", "label": "référence logique", "fromCardinality": "many", "toCardinality": "one", "identifying": false },
+    {"id": "action_scenario", "from": "action", "to": "scenario", "label": "actions", "fromCardinality": "many", "toCardinality": "one"},
+    {"id": "action_equipement", "from": "action", "to": "equipement", "label": "vise", "fromCardinality": "many", "fromOptional": true, "toCardinality": "one", "identifying": false},
+    {"id": "action_groupe", "from": "action", "to": "groupe", "label": "ou vise", "fromCardinality": "many", "fromOptional": true, "toCardinality": "one", "identifying": false}
   ],
   "cards": [
     { "dot": "cyan", "title": "Références", "items": ["Tout renvoi se fait par UUID, jamais par nom ni alias.", "Un id est unique parmi pièces, équipements et groupes."] },

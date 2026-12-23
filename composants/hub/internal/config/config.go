@@ -32,6 +32,7 @@ const (
 	FichierGroupes     = "groupes.yaml"
 	FichierMesures     = "mesures.yaml"
 	FichierPhases      = "phases.yaml"
+	FichierScenarios   = "scenarios.yaml"
 )
 
 // Protocole d'équipement accepté dans equipements.yaml. Chaque adaptateur de
@@ -98,6 +99,7 @@ type Config struct {
 	Groupes     []modele.Groupe
 	Mesures     []modele.MesureDeclaree
 	Calendrier  modele.Calendrier
+	Scenarios   []modele.Scenario
 	Supervision modele.Reglages
 	Fichiers    []Fichier
 	Empreinte   string // SHA-256 des fichiers, dans l'ordre de lecture
@@ -234,6 +236,9 @@ func Charger(dir string) (*Config, error) {
 		return nil, err
 	}
 	if err := chargerSupervision(dir, cfg, h); err != nil {
+		return nil, err
+	}
+	if err := chargerScenarios(dir, cfg, h, ids, alias); err != nil {
 		return nil, err
 	}
 	cfg.Empreinte = hex.EncodeToString(h.Sum(nil))

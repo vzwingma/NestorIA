@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: NestorIA, API locale du hub
-  version: 0.8.0
+  version: 0.9.0
   description: |
     API REST locale du hub NestorIA, servie sur le réseau de la maison et
     utilisable sans internet (INV-1). Toute route exige un jeton d'appareil
@@ -34,6 +34,7 @@ tags:
   - name: configuration
   - name: journal
   - name: surveillance
+  - name: scenarios
   - name: contrat
 paths:
   /api/v1/pieces:
@@ -318,7 +319,7 @@ paths:
                       required: [nom, contenu]
                       additionalProperties: false
                       properties:
-                        nom: { type: string, enum: [pieces.yaml, equipements.yaml, groupes.yaml, mesures.yaml, supervision.yaml, phases.yaml] }
+                        nom: { type: string, enum: [pieces.yaml, equipements.yaml, groupes.yaml, mesures.yaml, supervision.yaml, phases.yaml, scenarios.yaml] }
                         contenu: { type: string, description: "Contenu YAML brut" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
   /api/v1/configuration/jours-feries:
@@ -471,6 +472,87 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/scenarios:
+    get:
+      tags: [scenarios]
+      operationId: listerScenarios
+      summary: Phases du cycle et scénarios, avec leur état et leurs déclenchements (E03-REQ-50, 57)
+      responses:
+        "200":
+          description: Phases et scénarios, dans l'ordre du fichier
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [phases, scenarios]
+                additionalProperties: false
+                properties:
+                  phases:
+                    type: array
+                    description: Les cinq phases du cycle en cours ; vide tant que la phase est inconnue
+                    items:
+                      type: object
+                      required: [valeur, debut]
+                      additionalProperties: false
+                      properties:
+                        valeur: { $ref: "#/components/schemas/Phase" }
+                        debut: { type: string, format: date-time }
+                  scenarios:
+                    type: array
+                    items: { $ref: "#/components/schemas/Scenario" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+  /api/v1/scenarios/{id}/etat:
+    put:
+      tags: [scenarios]
+      operationId: choisirEtatScenario
+      summary: Active ou désactive un scénario (E03-REQ-51)
+      description: |
+        Rôle admin seulement. Chaque demande est journalisée, refus compris.
+        Réactiver un scénario ne rejoue rien.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Uuid" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [valeur]
+              additionalProperties: false
+              properties:
+                valeur: { type: string, enum: [actif, inactif] }
+      responses:
+        "200":
+          description: Le scénario
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Scenario" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403":
+          description: Rôle autre que admin (motif role_insuffisant)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "404": { $ref: "#/components/responses/Probleme" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "422":
+          description: Valeur inconnue (motif valeur_invalide)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Journal impossible à écrire, rien ne change (motif journal_indisponible)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
   /api/v1/mesures-techniques:
     get:
       tags: [surveillance]
@@ -558,6 +640,11 @@ paths:
           in: query
           required: false
           schema: { type: integer, minimum: 1, maximum: 500, default: 50 }
+        - name: type
+          in: query
+          required: false
+          description: Ne garde que ce type, avant de borner
+          schema: { type: string, enum: [commande, securite, scenario] }
       responses:
         "200":
           description: Entrées
@@ -811,7 +898,7 @@ components:
       additionalProperties: false
       properties:
         heure: { type: string, format: date-time }
-        type: { type: string, enum: [commande, securite] }
+        type: { type: string, enum: [commande, securite, scenario] }
         auteur:
           type: object
           required: [sujet, role]
@@ -832,11 +919,88 @@ components:
         equipementId: { $ref: "#/components/schemas/Uuid" }
         groupeId: { $ref: "#/components/schemas/Uuid" }
         commandeId: { $ref: "#/components/schemas/Uuid" }
+        scenarioId: { type: string, description: "Scénario à l'origine de la ligne, ou visé par la demande" }
+        declencheur: { type: string }
+        prevueLe: { type: string, format: date-time }
         capacite: { type: string }
         valeur: {}
         resultat: { type: string, enum: [succes, refus, echec] }
         motif: { type: string }
         delaiMs: { type: number }
+    Phase:
+      type: string
+      enum: [petit_matin, reveil, journee, soiree, nuit]
+    Presence:
+      type: string
+      enum: [presents, absents]
+    Heure:
+      type: string
+      pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+    Scenario:
+      type: object
+      required: [id, nom, etat, quand, actions]
+      additionalProperties: false
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        alias: { $ref: "#/components/schemas/Alias" }
+        nom: { type: string, minLength: 1, maxLength: 64 }
+        etat: { type: string, enum: [actif, inactif] }
+        quand:
+          type: array
+          description: Déclencheurs, un champ par élément
+          items:
+            type: object
+            minProperties: 1
+            maxProperties: 1
+            additionalProperties: false
+            properties:
+              phase: { $ref: "#/components/schemas/Phase" }
+              heure: { $ref: "#/components/schemas/Heure" }
+              presence: { $ref: "#/components/schemas/Presence" }
+              lever:
+                type: object
+                required: [hiver, ete]
+                additionalProperties: false
+                properties:
+                  hiver: { type: integer, minimum: -120, maximum: 120 }
+                  ete: { type: integer, minimum: -120, maximum: 120 }
+        si:
+          type: object
+          additionalProperties: false
+          properties:
+            presence: { $ref: "#/components/schemas/Presence" }
+            phases:
+              type: array
+              items: { $ref: "#/components/schemas/Phase" }
+            avant: { $ref: "#/components/schemas/Heure" }
+        actions:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              equipementId: { $ref: "#/components/schemas/Uuid" }
+              groupeId: { $ref: "#/components/schemas/Uuid" }
+              marche: { type: boolean }
+              niveau: { type: integer, minimum: 0, maximum: 100 }
+              seulementAllumees: { type: boolean }
+        prochaine:
+          type: object
+          required: [declencheur, prevueLe]
+          additionalProperties: false
+          properties:
+            declencheur: { type: string }
+            prevueLe: { type: string, format: date-time }
+        derniere:
+          type: object
+          required: [declencheur, prevueLe, heure, resultat]
+          additionalProperties: false
+          properties:
+            declencheur: { type: string }
+            prevueLe: { type: string, format: date-time }
+            heure: { type: string, format: date-time }
+            resultat: { type: string, enum: [succes, refus, echec] }
+            motif: { type: string }
     Probleme:
       type: object
       required: [type, title, status, motif, detail]

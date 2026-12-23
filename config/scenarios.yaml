@@ -1,0 +1,48 @@
+# Scénarios d’éclairage (E03 AD-9, ADR-0011). Valeurs possibles : docs/hub/modele-donnees.md.
+# Repris de Devices_Lampes.lua, Scene_3_Soiree.lua et Scene_4_Nuit.lua de Domoticz.
+scenarios:
+  - id: 01a2a039-1c7b-7ba9-b385-e6f803a7f6f4
+    alias: lampes-du-soir
+    nom: Lampes du soir
+    quand:
+      - { phase: soiree }                              # début de la Soirée
+      - { presence: presents }                         # retour à la maison
+    si: { presence: presents, phases: [soiree, nuit], avant: "01:00" }
+    actions:
+      - { equipementId: 01a29939-1fb5-70e7-9123-6dc433b1ca2f, niveau: 20 }    # Lumière TV G.
+      - { equipementId: 01a29939-2004-7478-96f6-7f44d47eda0f, marche: true }  # Prise Lumière TV D.
+  - id: 01a2a039-1ce0-7ad1-88c0-e4802691daa5
+    alias: extinction-du-matin
+    nom: Extinction du matin
+    quand:
+      - { lever: { hiver: 30, ete: 30 } }              # minutes après le lever du soleil
+    actions:
+      - { groupeId: 01a29a8d-3214-7493-a25f-c2b0016f1578, marche: false }     # Toutes lumières
+  - id: 01a2a253-27ef-7a81-8c55-c064f4688f1e
+    alias: extinction-du-soir
+    nom: Extinction du soir
+    quand:
+      - { phase: nuit }                                # 23 h, ou 23 h 59 les jours de repos
+    actions:
+      - { groupeId: 01a29a8d-3214-7493-a25f-c2b0016f1578, marche: false }
+  - id: 01a2a039-1d2f-73fa-812e-1070de6531c2
+    alias: extinction-de-1h
+    nom: Extinction de 1 h
+    quand:
+      - { heure: "01:00" }
+    actions:
+      - { groupeId: 01a29a8d-3214-7493-a25f-c2b0016f1578, marche: false }
+  - id: 01a2a039-1d79-719f-90e9-a09497b4723f
+    alias: verification-de-la-nuit
+    nom: Vérification de la nuit
+    quand:
+      - { heure: "03:00" }
+    actions:
+      - { groupeId: 01a29a8d-3214-7493-a25f-c2b0016f1578, marche: false, seulementAllumees: true }
+  - id: 01a2a039-1dc1-7119-bd62-f37fc609538d
+    alias: extinction-au-depart
+    nom: Extinction au départ
+    quand:
+      - { presence: absents }
+    actions:
+      - { groupeId: 01a29a8d-3214-7493-a25f-c2b0016f1578, marche: false }

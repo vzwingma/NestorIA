@@ -7,7 +7,7 @@
     "output": "docs/.archify/architecture-hub/architecture-hub.html",
     "quality_profile": "showcase",
     "parentHref": "architecture-globale.html",
-    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "b0034228a5de0f218c8f804672e7539e39988275" }
+    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "ab72e7aca386644e3fda21b0cfbea595f647004d" }
   },
   "layout": { "mode": "auto" },
   "components": [
@@ -39,8 +39,9 @@
     { "id": "mqtt", "type": "messagebus", "label": "Broker MQTT", "sublabel": "Zigbee2MQTT" },
     { "id": "machine", "type": "backend", "label": "Raspberry Pi", "sublabel": "mémoire, processeur, disque", "sources": [{ "path": "composants/hub/internal/machine/machine.go" }] },
     { "id": "presence", "type": "backend", "label": "Présence", "sublabel": "règles, mesures techniques", "sources": [{ "path": "composants/hub/internal/presence/presence.go" }] },
-    { "id": "yaml", "type": "database", "label": "config/*.yaml", "sublabel": "pièces, équipements, groupes, mesures, seuils, phases" },
+    { "id": "yaml", "type": "database", "label": "config/*.yaml", "sublabel": "pièces, équipements, groupes, mesures, seuils, phases, scénarios" },
     { "id": "phases", "type": "backend", "label": "Phases", "sublabel": "calendrier, soleil, mode, Été", "sources": [{ "path": "composants/hub/internal/phases/moteur.go" }] },
+    { "id": "scenarios", "type": "backend", "label": "Scénarios", "sublabel": "déclencheurs, conditions, actions", "sources": [{ "path": "composants/hub/internal/scenarios/scenarios.go" }] },
     { "id": "secrets", "type": "security", "label": "Secrets", "sublabel": "jeton chiffré", "sources": [{ "path": "composants/hub/internal/secrets/secrets.go" }] },
     { "id": "deconz", "type": "backend", "label": "Adaptateur deCONZ", "sublabel": "REST + WebSocket", "sources": [{ "path": "composants/hub/internal/deconz/deconz.go" }] },
     { "id": "passerelle", "type": "external", "label": "Passerelle deCONZ", "sublabel": "équipements Zigbee" },
@@ -68,9 +69,14 @@
     { "id": "types", "from": "api", "to": "modele", "label": "Instantané et types" },
     { "id": "apipres", "from": "api", "to": "presence", "label": "Statuts, mesures" },
     { "id": "apial", "from": "api", "to": "alertes", "label": "Alertes" },
-    { "id": "apiphases", "from": "api", "to": "phases", "label": "Statuts, mode, Été, fériés" },
+    { "id": "apiphases", "from": "api", "to": "phases", "label": "Statuts, mode, Été, fériés, cycle" },
     { "id": "phasesetat", "from": "phases", "to": "etats", "label": "Conserve" },
     { "id": "phasesmod", "from": "phases", "to": "modele", "label": "Calendrier, statuts" },
+    { "id": "apisc", "from": "api", "to": "scenarios", "label": "Liste, active" },
+    { "id": "sccmd", "from": "scenarios", "to": "commandes", "label": "Commande « regle »", "variant": "emphasis" },
+    { "id": "scetat", "from": "scenarios", "to": "etats", "label": "Conserve" },
+    { "id": "scjournal", "from": "scenarios", "to": "journal", "label": "Exécutions" },
+    { "id": "scmod", "from": "scenarios", "to": "modele", "label": "Déclaration" },
     {
       "id": "apisup",
       "from": "api",

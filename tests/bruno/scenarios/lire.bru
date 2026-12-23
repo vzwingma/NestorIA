@@ -1,0 +1,21 @@
+meta {
+  name: Lire les phases du cycle et les scénarios
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/scenarios
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.scenarios[0].nom: isDefined
+  res.body.scenarios[0].etat: isDefined
+}
