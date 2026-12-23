@@ -12,6 +12,8 @@ const config: ExpoConfig = {
   android: {
     // Ne change plus : différent de l'application actuelle (E06 AD-9).
     package: 'io.github.vzwingma.nestor.ia',
+    // Croît à chaque construction, pour que l'APK remplace le précédent.
+    versionCode: Number(process.env.GITHUB_RUN_NUMBER ?? 1),
     // Ni jeton ni dernier état dans la sauvegarde Android.
     allowBackup: false,
     adaptiveIcon: { foregroundImage: './assets/icone-jaune.png', backgroundColor: '#172430' },

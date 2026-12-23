@@ -95,4 +95,5 @@ Verify: internet coupé, un téléphone sur le Wi-Fi allume une vraie lumière e
 - Decision: 2026-12-23 (VinZ & Caro) — accès provisoire par QR code, sans attendre l'appairage (story 5.4).
 - Decision: 2026-12-23 (VinZ & Caro) — accueil sur le plan réel de l'appartement, raccourcis au-dessus, contour pour la présence.
 - Decision: 2026-12-23 (VinZ & Caro) — conception validée, avec AD-10 à AD-14, l'ADR-0014, l'APK construit par EAS et la police Roboto.
+- Decision: 2026-12-23 (VinZ & Caro) — l'APK se construit sur GitHub Actions, sans Expo ni son quota (AD-9 révisé).
 - Assumption: le code des stories 1.4 et 2.1 est sur `main` ; leur recette sur la vraie maison peut se terminer pendant la construction de celle-ci. La 3.1 est terminée.

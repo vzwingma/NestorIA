@@ -1,10 +1,19 @@
 name: Application
 
-# Construit et signe l'APK chez Expo (EAS), à la demande (E06 AD-9).
-# À régler dans le dépôt : secret EXPO_TOKEN, variables NESTOR_IA_HUB_URL
-# (adresse du hub sur le Wi-Fi, fixée dans l'APK) et NESTOR_IA_EAS_PROJET.
+# Construit l'APK ici, avec Gradle, sans le service d'Expo (E06 AD-9).
+# Sur main, à la demande. Sur une PR qui touche à la construction, pour la vérifier.
+# Réglages facultatifs du dépôt :
+# - variable NESTOR_IA_HUB_URL : adresse du hub sur le Wi-Fi, fixée dans l'APK ;
+# - secrets NESTOR_IA_ANDROID_CLES (magasin de clés en base64, alias « nestor-ia »)
+#   et NESTOR_IA_ANDROID_MOT_DE_PASSE. Sans eux, l'APK est signé avec la clé de
+#   test d'Android (voir docs/exploitation/deploiement.md).
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/application.yml
+      - composants/app/app.config.ts
+      - composants/app/plugins/**
 
 permissions:
   contents: read
@@ -13,14 +22,12 @@ jobs:
   apk:
     name: APK Android
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     defaults:
       run:
         working-directory: composants/app
     env:
-      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-      EXPO_PUBLIC_HUB_URL: ${{ vars.NESTOR_IA_HUB_URL }}
-      EAS_PROJECT_ID: ${{ vars.NESTOR_IA_EAS_PROJET }}
+      EXPO_PUBLIC_HUB_URL: ${{ vars.NESTOR_IA_HUB_URL || 'http://192.168.1.83:8080' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -28,16 +35,34 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: composants/app/package-lock.json
-      - name: Réglages présents
-        run: |
-          for v in EXPO_TOKEN EXPO_PUBLIC_HUB_URL EAS_PROJECT_ID; do
-            [ -n "${!v}" ] || { echo "réglage absent : $v (docs/exploitation/deploiement.md)" >&2; exit 1; }
-          done
+      - name: Java 17
+        run: echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
       - run: npm ci
-      # La construction se fait chez Expo : les valeurs passent par eas.json.
-      - name: Valeurs de construction
-        run: |
-          jq '.build.production.env = {EXPO_PUBLIC_HUB_URL: env.EXPO_PUBLIC_HUB_URL, EAS_PROJECT_ID: env.EAS_PROJECT_ID}' eas.json > eas.tmp
-          mv eas.tmp eas.json
+      - name: Projet Android
+        run: npx expo prebuild --platform android --no-install
       - name: Construction
-        run: npx --yes eas-cli@28.5.0 build --platform android --profile production --non-interactive --wait
+        env:
+          # Jamais transmis à une construction de PR.
+          CLES: ${{ github.ref == 'refs/heads/main' && secrets.NESTOR_IA_ANDROID_CLES || '' }}
+          MOT_DE_PASSE: ${{ github.ref == 'refs/heads/main' && secrets.NESTOR_IA_ANDROID_MOT_DE_PASSE || '' }}
+        working-directory: composants/app/android
+        run: |
+          signature=()
+          if [ -n "$CLES" ]; then
+            base64 --decode <<< "$CLES" > "$RUNNER_TEMP/cles.p12"
+            signature=(
+              "-Pandroid.injected.signing.store.file=$RUNNER_TEMP/cles.p12"
+              "-Pandroid.injected.signing.store.password=$MOT_DE_PASSE"
+              "-Pandroid.injected.signing.key.alias=nestor-ia"
+              "-Pandroid.injected.signing.key.password=$MOT_DE_PASSE")
+          else
+            echo "::warning::APK signé avec la clé de test d'Android (docs/exploitation/deploiement.md)"
+          fi
+          # Téléphones de la maison : 64 bits seulement.
+          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a "${signature[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nestor-ia-apk
+          path: composants/app/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 90
