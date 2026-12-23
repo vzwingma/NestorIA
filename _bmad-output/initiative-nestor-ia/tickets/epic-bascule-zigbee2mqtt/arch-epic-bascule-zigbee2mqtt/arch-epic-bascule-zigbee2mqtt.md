@@ -50,14 +50,14 @@ sources:
 
 | Sujet | Avant | Après |
 | --- | --- | --- |
-| Lumières, prises et capteurs | Hub et Domoticz | **Hub seulement.** Domoticz et son application ne les voient plus |
+| Lumières, prises et capteurs | Hub et Domoticz | **Hub seulement.** Domoticz est arrêté |
 | Scénarios d'éclairage | Hub (story 3.2) | Inchangés |
-| Volets et chauffage | Hub et Domoticz | Inchangés |
+| Volets et chauffage | Hub et Domoticz | Hub seulement, automatismes compris (story 3.4) |
 | Bouton de la veilleuse | deCONZ | Hub, mêmes appuis. Hub arrêté, le bouton ne fait plus rien |
 | Alertes d'ouverture de Domoticz | Notifications | **Perdues** jusqu'à la story 3.3 et aux notifications d'E06 |
 | Historique des températures dans Domoticz | Alimenté | Arrêté ; l'historique de NestorIA dépend d'E05 et d'E06 |
 
-Sans l'application 6.1, les lumières ne se piloteraient plus du téléphone que par l'API du hub. Le jour J attend donc cette application (VinZ & Caro, 23/12/2026).
+Sans l'application 6.1, les lumières ne se piloteraient plus du téléphone que par l'API du hub. Le jour J attend donc cette application, et la story 3.4 pour arrêter Domoticz (VinZ & Caro, 23/12/2026).
 
 ## Codebase grounding
 
@@ -276,12 +276,11 @@ sequenceDiagram
 - **Prevents:** un repli impossible, ou deux programmes sur la même clé.
 - **Rule:** deCONZ et Zigbee2MQTT ne tournent jamais ensemble. Le conteneur, ses données et la variable `NESTOR_IA_DECONZ_CLE` restent en place jusqu'à l'arrêt de Domoticz (E12).
 
-### AD-12 — Domoticz garde les volets pendant l'observation
+### AD-12 — Domoticz s'arrête à la bascule, après la story 3.4
 
 - **Binds:** ADR-0002, étape 5
 - **Prevents:** perdre les automatismes des volets et du chauffage, encore dans Domoticz jusqu'à la story 3.4.
-- **Rule:** Le jour J, seule la passerelle Zigbee de Domoticz est désactivée.
-- **Écart à valider :** l'ADR-0002 prévoyait Domoticz arrêté dès l'observation. Si la 3.4 est livrée avant, on revient à l'ADR. Sinon, l'arrêt de Domoticz et la suppression de deCONZ attendent la 3.4.
+- **Rule:** Le jour J attend la story 3.4 en service (VinZ & Caro, 23/12/2026). Domoticz est arrêté le jour J, comme le prévoit l'ADR-0002, et gardé éteint pendant l'observation pour un retour arrière.
 
 ## Plan de bascule
 
@@ -291,7 +290,7 @@ sequenceDiagram
 | --- | --- | --- |
 | 1. Hub prêt | AD-4 à AD-6, AD-9, AD-10, testés sur simulateur | Aucun |
 | 2. Répétition | PR de bascule prête mais non fusionnée, pile d'essai, fiches complétées | 1 à 2 h sans Zigbee |
-| 3. Jour J, après la story 6.1 | Fusion, réappairage, recette, 2 semaines d'observation | Une demi-journée |
+| 3. Jour J, après les stories 3.4 et 6.1 | Fusion, réappairage, recette, 2 semaines d'observation | Une demi-journée |
 
 ### Répétition, une semaine avant
 
@@ -310,7 +309,7 @@ Elle répond aux quatre inconnues : la réinitialisation d'une lampe Hue, le fon
 | Étape | Action | On continue si |
 | --- | --- | --- |
 | 1 | Sauvegarder deCONZ, le hub et Domoticz ; piles neuves prêtes | Les trois fichiers existent |
-| 2 | Désactiver la passerelle Zigbee dans Domoticz, puis arrêter deCONZ | La clé est libre |
+| 2 | Arrêter Domoticz, puis deCONZ | La clé est libre |
 | 3 | Fusionner la PR de bascule ; Portainer met la pile à jour | Zigbee2MQTT est en ligne, les volets répondent |
 | 4 | Appairer les 7 lumières et prises, de la plus proche de la clé à la plus lointaine | Chacune répond depuis le hub |
 | 5 | Appairer les 10 équipements sur pile, à leur place dans la maison | Chacun remonte une mesure |
@@ -348,7 +347,7 @@ L'ordre 1 à 7 suppose la clé au salon ; à ajuster à la répétition.
 
 1. Faire le revert de la PR de bascule : le hub repasse à deCONZ, Mosquitto et Zigbee2MQTT quittent la pile.
 2. Redémarrer deCONZ ; restaurer sa sauvegarde s'il ne retrouve pas son réseau.
-3. Réappairer dans deCONZ chaque équipement déjà passé, puis réactiver la passerelle dans Domoticz.
+3. Réappairer dans deCONZ chaque équipement déjà passé, puis redémarrer Domoticz si besoin.
 
 Plus on avance dans le jour J, plus ce retour est long. C'est la raison du point de décision après les lampes.
 
@@ -375,7 +374,7 @@ Plus on avance dans le jour J, plus ce retour est long. C'est la raison du point
 
 - Au build : `docs/hub/modele-donnees.md`, `docs/hub/api.md`, `docs/exploitation/deploiement.md`, `deploy/pi/README.md`, `openapi.yaml`, diagrammes Archify, et mode d'emploi du jour J dans le wiki.
 - Vérification de conception : aucun module ajouté. Lien nouveau à déclarer : `sauvegarde` lit l'archive fournie par `z2m`. Contrôle Archify non lancé, aucun code n'étant modifié.
-- Aucun ADR ajouté : la décision structurante est l'ADR-0002. Son étape 5 est ajustée par AD-12, si vous le validez.
+- Aucun ADR ajouté : la décision structurante est l'ADR-0002. Son étape 5 est respectée (AD-12).
 - Obsolescence : `deploy/pi` à ajouter à Dependabot (AD-7).
 
 ### Story 2, cadrage
@@ -391,7 +390,6 @@ Un administrateur ouvre l'appairage depuis le hub pour 4 min au plus (Zigbee2MQT
 
 ## Open questions
 
-Tranché par VinZ & Caro le 23/12/2026 : une répétition d'abord, puis le jour J une fois l'application 6.1 sur les téléphones.
+Tranché par VinZ & Caro le 23/12/2026 : une répétition d'abord, puis le jour J une fois la story 3.4 en service et l'application 6.1 sur les téléphones.
 
 1. **Ajout d'un équipement (story 2) ?** Recommandé : une PR de configuration, préparée par le hub.
-2. **AD-12 :** acceptez-vous que Domoticz reste allumé pour les volets pendant l'observation ?
