@@ -62,7 +62,7 @@ func demarrerSurveillance(cfg *config.Config, dir string, log *slog.Logger) (*pr
 	m := presence.Nouveau(presence.Options{
 		Source:     &freebox.Acces{Client: client, Cle: cle, Chemin: chemin},
 		Telephones: []string{telephone}, Mesures: cfg.Mesures, Alertes: registre,
-		Depot: etats.Ouvrir("", log), Log: log, Periode: 50 * time.Millisecond, Silence: 300 * time.Millisecond,
+		Depot: etats.Ouvrir("", log), Log: log, Periode: 50 * time.Millisecond, Silence: 300 * time.Millisecond, DelaiPlayer: 300 * time.Millisecond,
 	})
 	fini := make(chan struct{})
 	go func() { defer close(fini); m.Surveiller(ctx) }()

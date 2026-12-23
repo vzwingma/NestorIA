@@ -122,6 +122,37 @@ func TestPlayer(t *testing.T) {
 	b.ouvertes()
 }
 
+// E01-REQ-20 : une absence de moins de 15 min ne change ni l'état, ni les logs.
+func TestPlayerDelai(t *testing.T) {
+	var sortie strings.Builder
+	b := nouveau(t, "")
+	b.m.o.Log = slog.New(slog.NewTextHandler(&sortie, nil))
+	releve := func(apres time.Duration, actif bool, attendu string) {
+		t.Helper()
+		b.h = b.h.Add(apres)
+		b.m.Appliquer(freebox.Releve{Connexion: "up", Appareils: map[string]bool{"Player": actif}}, nil, b.h)
+		if m := b.m.Mesures()[1]; m.Etat != attendu || !m.MisAJour.Equal(b.h) {
+			t.Fatalf("%+v, attendu %s", m, attendu)
+		}
+	}
+	releve(0, true, Normale)
+	releve(Periode, false, Normale)
+	releve(14*time.Minute, false, Normale)
+	releve(Periode, true, Normale) // le retour remet le délai à zéro
+	releve(Periode, false, Normale)
+	releve(15*time.Minute-time.Second, false, Normale)
+	if n := strings.Count(sortie.String(), "cle=player"); n != 1 {
+		t.Fatalf("%d lignes avant le délai, attendu 1 :\n%s", n, sortie.String())
+	}
+	releve(time.Second, false, Injoignable)
+	releve(Periode, false, Injoignable)
+	releve(Periode, true, Normale) // le retour est immédiat
+	if n := strings.Count(sortie.String(), "cle=player"); n != 3 {
+		t.Fatalf("%d lignes, attendu 3 :\n%s", n, sortie.String())
+	}
+	b.ouvertes()
+}
+
 // E01-REQ-23 : la présence survit au redémarrage.
 func TestRedemarrage(t *testing.T) {
 	chemin := filepath.Join(t.TempDir(), "etats.json")

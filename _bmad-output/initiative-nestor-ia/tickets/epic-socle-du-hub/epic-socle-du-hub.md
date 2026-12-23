@@ -79,7 +79,7 @@ Freebox et présence :
 - **E01-REQ-17 — Départ :** WHEN la Freebox ne voit plus aucun téléphone déclaré connecté au Wi-Fi, le hub shall passer la présence à Absents sous 30 s.
 - **E01-REQ-18 — Retour :** WHEN un téléphone déclaré réapparaît sur le réseau, le hub shall passer la présence à Présents.
 - **E01-REQ-19 — Connexion internet :** IF la Freebox signale une perte de la connexion internet, THEN le hub shall ouvrir une alerte.
-- **E01-REQ-20 — Player joignable :** Le hub shall publier l'état joignable ou injoignable du Player Freebox d'après la Freebox.
+- **E01-REQ-20 — Player joignable :** Le hub shall publier l'état joignable ou injoignable du Player Freebox d'après la Freebox, injoignable après 15 min d'absence continue.
 - **E01-REQ-21 — Freebox muette :** IF l'API de la Freebox ne répond plus, THEN le hub shall conserver la dernière présence connue.
 - **E01-REQ-22 — Alerte Freebox muette :** IF l'API de la Freebox ne répond plus, THEN le hub shall ouvrir une alerte.
 - **E01-REQ-23 — Redémarrage :** WHEN le hub redémarre, le hub shall restaurer la présence et les états connus sans envoyer de commande aux équipements.

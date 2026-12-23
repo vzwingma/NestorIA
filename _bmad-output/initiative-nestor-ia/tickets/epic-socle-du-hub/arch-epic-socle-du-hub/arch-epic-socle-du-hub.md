@@ -623,7 +623,7 @@ Toutes les 10 s, un relevé complet, en lecture seule :
 | Mesure technique | `freebox` | `normale` | L'API répond et la connexion est `up` |
 | | | `degradee` | L'API répond, la connexion n'est pas `up` |
 | | | `injoignable` | Aucun relevé complet depuis 30 s |
-| Mesure technique | `player` | `normale`, `injoignable` | Le Player Freebox est actif sur le réseau, ou non |
+| Mesure technique | `player` | `normale`, `injoignable` | Actif sur le réseau, ou inactif depuis moins de 15 min ; `injoignable` ensuite (AD-30) |
 
 **`config/mesures.yaml`**, quatrième fichier obligatoire (`mesures: []` admis), repris dans l'empreinte et dans `GET /api/v1/configuration` :
 
@@ -799,6 +799,9 @@ sequenceDiagram
 - **Binds:** E01-REQ-20, E01-REQ-49
 - **Prevents:** une mesure presque toujours dégradée ou injoignable, qu'on finirait par ignorer.
 - **Rule:** Le hub suit le Freebox Player POP, sous la clé `player`. La TV LG n'est pas suivie.
+- **Rule:** WHILE le Player était `normale` et la Freebox le voit inactif depuis moins de 15 min, le hub le garde `normale`, sans ligne de log. Au-delà, il passe à `injoignable`. Un seul relevé actif le remet à `normale` et le délai repart de zéro. Un relevé incomplet ne change rien (AD-24). Le délai ne concerne pas le NAS (AD-36).
+- **Why (délai):** VinZ & Caro, 23/12/2026 : les logs du Pi montrent le Player basculer toutes les 2 à 8 min, sans doute à cause de sa veille [ASSUMPTION : cause non vérifiée]. Absence la plus longue relevée : 8 min.
+- **Limite:** en veille, le Player peut donc rester `normale` ; `depuis` donne l'heure du changement d'état, soit 15 min après la disparition.
 - **Why:** VinZ & Caro, 21/12/2026 : la TV est éteinte la plupart du temps. Écart voulu avec Domoticz, qui réunit les deux sous « TV » ; la clé et le nom disent « Player » pour ne pas laisser croire que la TV est allumée.
 
 #### AD-31 — API Freebox v16, version fixée
