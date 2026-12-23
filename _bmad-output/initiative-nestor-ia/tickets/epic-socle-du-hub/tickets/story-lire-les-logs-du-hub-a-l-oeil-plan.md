@@ -3,14 +3,14 @@ title: 'Story 1.8 : lire les logs du hub à l''œil'
 type: feature
 ticket: '8'
 created: '2026-12-23'
-status: in-progress
+status: built
 baseline_revision: 'cfdb216829ecce3e1d7e62cd1e6fdf59a3804332'
 route: full
 route_source: auto
 risk: low
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick, ecart-conception]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md
@@ -60,13 +60,13 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `internal/logs` -- ligne, heure, rubrique, échappement + tests -- AD-44, AD-45, AD-48
-- [ ] `internal/modele` -- table des noms -- AD-48
-- [ ] `internal/alertes` -- lignes d'ouverture, de résolution et de rappel -- AD-46
-- [ ] `internal/commandes`, `api`, `scenarios` -- lignes de commande et de scénario -- AD-47
-- [ ] `presence`, `supervision`, `machine`, `phases`, `tydom` -- phrases et noms
-- [ ] `cmd/nestor-ia-hub` -- branchement des rubriques
-- [ ] `docs/`, `docs/graphify/`, diagramme du hub
+- [x] `internal/logs` -- ligne, heure, rubrique, échappement + tests -- AD-44, AD-45, AD-48
+- [x] `internal/modele` -- table des noms -- AD-48
+- [x] `internal/alertes` -- lignes d'ouverture, de résolution et de rappel -- AD-46
+- [x] `internal/commandes`, `api`, `scenarios` -- lignes de commande et de scénario -- AD-47
+- [x] `presence`, `supervision`, `machine`, `phases`, `tydom` -- phrases et noms
+- [x] `cmd/nestor-ia-hub` -- branchement des rubriques
+- [x] `docs/`, `docs/graphify/`, diagramme du hub
 
 **Acceptance Criteria:**
 - E01-REQ-81: WHEN une ligne cite un équipement, un groupe, une mesure ou un scénario, le hub shall donner son nom.
@@ -79,7 +79,21 @@ context:
 
 ## Review Triage Log
 
+- Passe 1 (quick) : 3 medium, 4 low, aucun rejeté, aucun reporté ; tous corrigés.
+  - medium, patch : erreurs du serveur HTTP en INFO (`ErrorLog` en ERROR).
+  - medium, patch : lumière murale coupée commandée seule en WARN (INFO, journal et réponse inchangés).
+  - medium, patch : codes bruts dans les lignes de scénario (motifs et déclencheur en clair).
+  - low, patch : membre remplacé sans ligne ; codes de refus absents de la table ; « ete » et « releve_maillage » bruts ; deux lignes pour un choix de mode ou de scénario.
+
+## Vérification de conception
+
+- Archify, avant (cfdb216) et après : 0 erreur, 12 liens non déclarés (les mêmes), 6 modules non cartographiés : aucun écart nouveau.
+- Module `logs` ajouté au diagramme du hub, comme annoncé par la conception validée ; `alertes` ne dépend de rien de plus. Modèle de données inchangé (`modele.Noms` n'est pas persisté).
+- Graphify mis à jour ; aucun appelant hors diff à reprendre.
+
 ## Verification
+
+- 2026-12-23 : `gofmt`, `go vet`, `go test -race ./...` passent ; démarrage local du hub relu à l'œil. Pile Docker sans internet : laissée à la CI. Recette sur le Pi à faire.
 
 **Commands:**
 - `cd composants/hub && gofmt -l . && go vet ./... && go test -race ./...` -- tout passe
