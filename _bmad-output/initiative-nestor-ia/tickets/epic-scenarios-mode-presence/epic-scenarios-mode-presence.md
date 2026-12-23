@@ -106,9 +106,13 @@ Volets et chauffage :
 - **E03-REQ-38 — Journée :** WHEN la Journée commence, le hub shall placer les volets du salon et des chambres au niveau du mode, de l'Été et de la présence.
 - **E03-REQ-42 — Fermeture du soir :** WHEN la Soirée commence, le hub shall fermer chaque volet au niveau du soir sans en rouvrir aucun.
 - **E03-REQ-43 — Consigne de nuit :** WHEN la Nuit commence, le hub shall appliquer la consigne du soir propre à la présence.
-- **E03-REQ-44 — Rejeu sur la présence :** WHEN la présence change, le hub shall rejouer la phase en cours avec les paramètres de la nouvelle présence.
-- **E03-REQ-45 — Rejeu au changement de réglage :** WHEN le mode revient à Normal ou l'Été est désactivé, le hub shall rejouer la phase en cours.
+- **E03-REQ-44 — Rejeu sur la présence :** WHEN la présence change, le hub shall appliquer les valeurs de la phase en cours qui changent avec elle.
+- **E03-REQ-45 — Rejeu au changement de réglage :** WHEN le mode ou l'Été change, le hub shall appliquer les valeurs de la phase en cours qui changent avec lui.
 - **E03-REQ-46 — Variante absente :** IF un paramètre n'a pas de variante pour le mode, l'Été ou la présence, THEN le hub shall utiliser sa valeur de base.
+- **E03-REQ-58 — Réglage manuel gardé :** IF un changement de présence, de mode ou d'Été laisse la valeur d'une action identique, THEN le hub shall ne pas commander l'équipement.
+- **E03-REQ-59 — Hors gel :** WHILE le mode est Vacances et la présence Absents, le hub shall appliquer la consigne hors gel aux phases qui règlent le chauffage.
+- **E03-REQ-60 — Chauffage arrêté :** IF le thermostat est arrêté hors du hub, THEN le hub shall ne pas envoyer la consigne d'un scénario et journaliser le refus.
+- **E03-REQ-61 — Valeur retenue :** Le hub shall publier, pour chaque action de volet ou de chauffage, la valeur retenue pour la présence, le mode et l'Été du moment.
 
 ## Story Coverage Matrix
 
@@ -117,7 +121,7 @@ Volets et chauffage :
 | **S1** | Connaître la phase de la journée et choisir le mode du domicile et l'Été, sans commander d'équipement | E03-REQ-01 à 18, 47 à 49 | INV-1, INV-3, INV-6, INV-11 | OKR-1 |
 | **S2** | Éclairer selon la phase et la présence, premier usage du moteur de scénarios | E03-REQ-19 à 30, 50 à 57 | INV-1, INV-3, INV-6, INV-11 | OKR-1, OKR-2 |
 | **S3** | Être alerté d'une ouverture oubliée | E03-REQ-31 à 34 | INV-1, INV-3, INV-6, INV-11 | OKR-1 |
-| **S4** | Piloter les volets et le chauffage selon la phase, le mode et la présence | E03-REQ-26, 29, 30, 35 à 38, 42 à 46 | INV-1, INV-6, INV-11 | OKR-1, OKR-2 |
+| **S4** | Piloter les volets et le chauffage selon la phase, le mode et la présence | E03-REQ-26, 29, 30, 35 à 38, 42 à 46, 58 à 61 | INV-1, INV-6, INV-11 | OKR-1, OKR-2 |
 
 ## Done when
 
@@ -147,7 +151,7 @@ Volets et chauffage :
 - Decision: 2026-12-22 — pas d'epic PRD séparé : usage familial, le PRD et ses parcours suffisent (Sofia, comme pour E01).
 - Decision: 2026-12-22 (VinZ & Caro) — conception de la story 1 et découpage en 4 stories validés. L'éclairage passe avant les volets, car il n'attend pas Tydom (E02) ; seule la story 4 l'attend.
 - Decision: 2026-12-19 (PRD, OQ-13) — une commande manuelle ou IA tient jusqu'à la phase planifiée suivante. « Vacances prime sur Été » est remplacé le 2026-12-22.
-- Open question: OQ-2, valeurs des paramètres (niveaux, consignes) : à fixer par VinZ & Caro avant la story 4. L'éclairage (story 2) est tranché le 2026-12-23.
+- Open question: OQ-2, valeurs des paramètres (niveaux, consignes) : proposées dans l'arch-epic, section Story 4, à valider par VinZ & Caro. L'éclairage (story 2) est tranché le 2026-12-23.
 - Decision: 2026-12-22 (VinZ & Caro) — « 23h et 23h59 le weekend pour le chauffage. et 1h pour les lumières. Et une vérification à 3h pour vérifier que tout est bien coupé ». La phase Nuit commence donc à 23 h, ou 23 h 59 les jours de repos, et règle le chauffage ; les lumières s'éteignent à 1 h et sont vérifiées à 3 h, tous les jours. Remplace les 1 h et 3 h du PRD pour la phase Nuit.
 - Assumption: la vérification de 3 h porte sur les lumières et l'emporte sur une commande manuelle, comme l'extinction de 1 h (exception à OQ-13).
 - Decision: 2026-12-23 (VinZ & Caro) — story 2 : un retour entre 23 h et 1 h allume les lampes du salon (E03-REQ-25), contrairement à Domoticz.
@@ -156,7 +160,7 @@ Volets et chauffage :
 - Decision: 2026-12-23 (VinZ & Caro) — un scénario se désactive à chaud (E03-REQ-51). « Il faudra avoir un synoptique clair dans l'IHM web, des scénarios, des phases et des actions correspondantes afin de pouvoir suivre et/ou activer/désactiver un scénario » : l'écran revient à E06, les données à la story 2 (E03-REQ-50 et 57).
 - Proposal: 2026-12-23 (Sofia, REPLAN de la story 2) — E03-REQ-26 parle du prochain scénario qui vise l'équipement, car l'éclairage a ses propres heures en plus des phases. E03-REQ-27 couvre aussi les scénarios à heure fixe. E03-REQ-50 à 57 s'ajoutent.
 - Proposal: 2026-12-23 — ADR-0011 : scénarios déclarés dans la configuration, et reprise des règles de Domoticz story par story. Il remplace, sur ce point, la phrase d'ADR-0006 « le hub ne porte aucune règle avant l'arrêt de Domoticz ».
-- Open question: chauffe-eau (story 4) : le PRD veut préparer « le chauffe-eau seul » en Été, mais aucun chauffe-eau ne figure dans l'inventaire des équipements. Est-il pilotable, et par quoi ?
+- Decision: 2026-12-23 (VinZ & Caro) — chauffe-eau piloté plus tard, hors d'E03 et d'E02 (backlog de l'initiative).
 - Decision: 2026-12-22 (VinZ & Caro) — les jours fériés sont calculés par le hub depuis la date de Pâques, sans appel réseau, et consultables (arch-epic, AD-3). Remplace le chargement à l'avance prévu par OQ-15.
 - Decision: 2026-12-22 (VinZ & Caro) — Soirée dès le coucher du soleil en hiver, 45 min après en été, à ajuster à l'usage. Le décalage varie peu à peu entre les deux (arch-epic, AD-4). Précise OQ-4.
 - Decision: 2026-12-22 (VinZ & Caro) — « Séparer Été du mode ». Le mode vaut Normal ou Vacances ; l'Été est un réglage à part, qui se cumule. Remplace « Vacances prime sur Été » (OQ-13).
@@ -164,5 +168,11 @@ Volets et chauffage :
 - Decision: 2026-12-22 (VinZ & Caro) — « le volet bébé s'ouvre maintenant comme les autres (contrairement à domoticz) ». E03-REQ-39 à 41, propres à ce volet, sont retirées ; leurs numéros ne sont pas réutilisés.
 - Decision: 2026-12-22 (VinZ & Caro) — cette phase s'appelle « Petit matin ». La Journée commence à 10 h 20 les jours de repos, pour rester 20 minutes après le Réveil, comme en semaine.
 - Decision: 2026-12-22 (VinZ & Caro) — au Réveil, « on préouvre les volets des 2 chambres », avec les règles de `Scene_1_Reveil` : Présents seulement, pas en Vacances, y compris en Été, et jamais plus bas que la position en cours (5 % dans Domoticz, valeur à fixer avec OQ-2).
-- Open question: story 4, niveaux des volets quand Vacances et Été se cumulent (OQ-2).
+- Proposal: 2026-12-23 — story 4, Vacances et Été ensemble : le niveau de l'Été l'emporte pour les volets (OQ-2). À valider.
 - Idée pour plus tard (VinZ & Caro, 2026-12-22) : caler la Soirée sur la luminosité réelle, avec un capteur Zigbee.
+- Decision: 2026-12-23 (VinZ & Caro) — « dans ce cas, il faudrait faire la story 3.4 avant » : la story 4 passe avant la bascule Zigbee2MQTT (E04), donc avant la story 3. La story 3 numérote à partir d'E03-REQ-62 et d'AD-26.
+- Decision: 2026-12-23 (VinZ & Caro) — hors gel par une consigne de 10 °C, minimum du thermostat, « notamment en Vacances & Absents » (E03-REQ-59).
+- Proposal: 2026-12-23 (Sofia, REPLAN de la story 4) — E03-REQ-44 et 45 reformulées : le hub n'applique que les valeurs qui changent, pour ne pas défaire un réglage manuel. E03-REQ-45 vaut aussi à l'activation de Vacances et de l'Été. E03-REQ-58 à 61 s'ajoutent. À valider.
+- Decision: 2026-12-23 (VinZ & Caro) — story 4 : un retour pendant la Soirée applique la consigne du soir, 19 °C, comme Domoticz.
+- Decision: 2026-12-23 (VinZ & Caro) — story 4 : 17 °C en simple absence ; 10 °C seulement en Vacances, maison vide.
+- Decision: 2026-12-23 (VinZ & Caro) — story 4 : activer ou désactiver Vacances ou l'Été prend effet tout de suite (E03-REQ-45).

@@ -54,8 +54,8 @@ sources:
 | Scénarios d'éclairage | Hub (story 3.2) | Inchangés |
 | Volets et chauffage | Hub et Domoticz | Hub seulement, automatismes compris (story 3.4) |
 | Bouton de la veilleuse | deCONZ | Hub, mêmes appuis. Hub arrêté, le bouton ne fait plus rien |
-| Alertes d'ouverture de Domoticz | Notifications | Gardées, si Domoticz lit les capteurs dans Zigbee2MQTT (AD-12, à valider) |
-| Historique des températures dans Domoticz | Alimenté | Ancien historique consultable ; suite gardée à la même condition |
+| Alertes d'ouverture de Domoticz | Notifications | **Arrêtées** jusqu'à la story 3.3 et aux notifications d'E06 |
+| Historique des températures dans Domoticz | Alimenté | Ancien historique consultable, plus de nouvelles mesures |
 | Consommation Linky dans Domoticz | Relevée chaque jour | Inchangée, Domoticz reste allumé |
 
 Sans l'application 6.1, les lumières ne se piloteraient plus du téléphone que par l'API du hub. Le jour J attend donc cette application, et la story 3.4, qui retire à Domoticz les volets et le chauffage (VinZ & Caro, 23/12/2026).
@@ -150,7 +150,7 @@ L'adresse vient de la même MAC : la configuration entière s'écrit et se teste
 
 | Service | Image | Réglages |
 | --- | --- | --- |
-| `mosquitto` | `eclipse-mosquitto`, celle des tests de bout en bout, épinglée par empreinte | Configuration dans le fichier compose, volume, **aucun port publié**, sauf si Domoticz lit les capteurs (AD-12) |
+| `mosquitto` | `eclipse-mosquitto`, celle des tests de bout en bout, épinglée par empreinte | Configuration dans le fichier compose, volume, **aucun port publié** |
 | `zigbee2mqtt` | `ghcr.io/koenkk/zigbee2mqtt` 2.14.4, épinglée par empreinte | Clé par son chemin `/dev/serial/by-id/…`, volume, sans privilège, groupe `dialout` |
 | `hub` | Inchangée | Adresse du broker ; aucune dépendance bloquante vers les deux autres |
 
@@ -277,14 +277,13 @@ sequenceDiagram
 - **Prevents:** un repli impossible, ou deux programmes sur la même clé.
 - **Rule:** deCONZ et Zigbee2MQTT ne tournent jamais ensemble. Le conteneur, ses données et la variable `NESTOR_IA_DECONZ_CLE` restent en place jusqu'à l'arrêt de Domoticz (E12).
 
-### AD-12 — Domoticz reste allumé pour trois usages, sans rien commander
+### AD-12 — Domoticz reste allumé pour le Linky et l'ancien historique
 
 - **Binds:** ADR-0002, étape 5
 - **Prevents:** perdre les automatismes des volets et du chauffage, encore dans Domoticz jusqu'à la story 3.4.
-- **Rule:** Le jour J attend la story 3.4 en service (VinZ & Caro, 23/12/2026). Domoticz reste allumé après le jour J pour le Linky, l'historique et les alertes d'ouverture (VinZ & Caro, 23/12/2026). Il ne commande plus aucun équipement. C'est un écart avec l'étape 5 de l'ADR-0002 ; il s'arrête quand NestorIA reprend ces trois usages.
+- **Rule:** Le jour J attend la story 3.4 en service (VinZ & Caro, 23/12/2026). Domoticz reste allumé après le jour J pour le Linky et l'ancien historique (VinZ & Caro, 23/12/2026). Il ne commande plus aucun équipement. C'est un écart avec l'étape 5 de l'ADR-0002 ; il s'arrête quand NestorIA reprend ces deux usages.
 - **Contrainte :** le Linky ne dépend pas du Zigbee. Les alertes d'ouverture et l'historique des températures, si : deCONZ arrêté, Domoticz ne reçoit plus les 9 capteurs.
-- **À valider :** Domoticz lit ces 9 capteurs dans Mosquitto, par sa passerelle « MQTT Auto Discovery », avec un compte en lecture seule. Le port 1883 du Pi s'ouvre alors sur le réseau de la maison, et Zigbee2MQTT publie ses annonces de découverte. Les capteurs reprennent leur nom actuel : `Devices_Ouvertures.lua` les cherche par ce nom. À essayer à la répétition ; version de Domoticz à vérifier.
-- **Sinon :** Domoticz ne garde que le Linky et l'ancien historique ; les alertes d'ouverture s'arrêtent jusqu'à la story 3.3 et aux notifications d'E06.
+- **Rule:** Domoticz ne lit pas les capteurs Zigbee après la bascule (VinZ & Caro, 23/12/2026). Mosquitto reste fermé. Les alertes d'ouverture s'arrêtent jusqu'à la story 3.3 et aux notifications d'E06 ; l'historique des températures, jusqu'à E05 et E06.
 - **Proposé par la conception de la 3.4 (PR 105) :** une semaine d'observation de la 3.4 avant le jour J ; à confirmer.
 
 ## Plan de bascule
@@ -364,7 +363,7 @@ Plus on avance dans le jour J, plus ce retour est long. C'est la raison du point
 - [ ] Le soir, les lampes s'allument et s'éteignent par leurs scénarios.
 - [ ] Zigbee2MQTT arrêté 6 min : une seule alerte, un volet reste pilotable, tout revient seul.
 - [ ] Hub redémarré : états présents, aucune lumière ne change.
-- [ ] Le port 1883 du Pi est fermé (ou refuse toute écriture du compte de Domoticz, selon AD-12) ; l'appairage est fermé.
+- [ ] Le port 1883 du Pi est fermé, l'appairage aussi.
 - [ ] Le lendemain : carte relevée, sauvegarde contenant `zigbee2mqtt.zip`, mémoire disponible d'au moins 150 Mo.
 - [ ] Deux semaines sans régression, puis PR qui ferme l'interface de Zigbee2MQTT.
 
@@ -379,7 +378,7 @@ Plus on avance dans le jour J, plus ce retour est long. C'est la raison du point
 
 - Au build : `docs/hub/modele-donnees.md`, `docs/hub/api.md`, `docs/exploitation/deploiement.md`, `deploy/pi/README.md`, `openapi.yaml`, diagrammes Archify, et mode d'emploi du jour J dans le wiki.
 - Vérification de conception : aucun module ajouté. Lien nouveau à déclarer : `sauvegarde` lit l'archive fournie par `z2m`. Contrôle Archify non lancé, aucun code n'étant modifié.
-- Aucun ADR ajouté : la décision structurante est l'ADR-0002. Écart avec son étape 5 : Domoticz reste allumé pour trois usages (AD-12) ; à y noter au build.
+- Aucun ADR ajouté : la décision structurante est l'ADR-0002. Écart avec son étape 5 : Domoticz reste allumé pour le Linky et l'ancien historique (AD-12) ; à y noter au build.
 - Obsolescence : `deploy/pi` à ajouter à Dependabot (AD-7).
 
 ### Story 2, cadrage
@@ -398,4 +397,3 @@ Un administrateur ouvre l'appairage depuis le hub pour 4 min au plus (Zigbee2MQT
 Tranché par VinZ & Caro le 23/12/2026 : une répétition d'abord, puis le jour J une fois la story 3.4 en service et l'application 6.1 sur les téléphones.
 
 1. **Ajout d'un équipement (story 2) ?** Recommandé : une PR de configuration, préparée par le hub.
-2. **Capteurs Zigbee dans Domoticz (AD-12) ?** Recommandé : lecture seule par Mosquitto, pour garder les alertes d'ouverture et l'historique.
