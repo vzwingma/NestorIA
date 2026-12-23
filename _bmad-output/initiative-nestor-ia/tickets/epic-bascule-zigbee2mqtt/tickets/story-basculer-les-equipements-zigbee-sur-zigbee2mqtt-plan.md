@@ -3,7 +3,7 @@ title: 'Basculer les équipements Zigbee sur Zigbee2MQTT, lot 1 : hub prêt'
 type: feature
 ticket: '1'
 created: '2026-12-23'
-status: in-review
+status: built
 baseline_revision: '8128ef994568376de9b0ec0971cdf8a663f6ef10'
 route: full
 route_source: auto

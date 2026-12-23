@@ -21,7 +21,7 @@ sources:
 
 # Conception technique de l'epic E04 : bascule Zigbee2MQTT
 
-**Proposée le 23/12/2026, à valider par VinZ & Caro. Aucun code écrit, rien d'essayé sur la vraie clé.** La story 1 (bascule) est détaillée ici. La story 2 (ajout d'un équipement) est seulement cadrée.
+**Validée par VinZ & Caro le 23/12/2026 (PR 100). Lot 1, hub prêt, livré par la PR 104 ; rien d'essayé sur la vraie clé.** La story 1 (bascule) est détaillée ici. La story 2 (ajout d'un équipement) est seulement cadrée.
 
 ## Table of Contents
 
