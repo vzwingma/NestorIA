@@ -17,7 +17,7 @@ Une modification sur `main` (y compris un YAML de `config/`) arrive sur le Pi en
 | Image | Contenu | Étiquettes |
 |---|---|---|
 | `vzwingmann/nestor-ia-hub` | binaire du hub, distroless, utilisateur non root, sans shell, ARM64 seulement (Raspberry Pi) ; `/config` (la maison) seulement, aucune donnée de test | `0.1.0-<date>-<commit>`, `latest` |
-| `nestor-ia-sim` | construit par la CI pour la pile de tests, plus publié depuis le 22/12/2026 ; simulateurs : Zigbee2MQTT (équipements `sim_`), faux deCONZ (`nestor-ia-sim deconz`) et fausse Freebox (`nestor-ia-sim freebox`) ; `/config-tests` | aucune |
+| `nestor-ia-sim` | construit par la CI pour la pile de tests, plus publié depuis le 22/12/2026 ; simulateurs : Zigbee2MQTT (équipements `sim_`), deCONZ, Freebox, box Tydom, AWS IoT Core et NAS ; `/config-tests` | aucune |
 | `eclipse-mosquitto` | broker MQTT officiel (pile de tests seulement jusqu'à E04) | version et empreinte épinglées |
 
 Construction : [`composants/hub/Dockerfile`](https://github.com/vzwingma/NestorIA/blob/main/composants/hub/Dockerfile) (cibles `hub` et `sim`, contexte = racine du dépôt, code Go, `config/` et `tests/config/`). La CI ne publie que depuis `main`, après les tests et les parcours ; l'image du hub est signée par cosign avec l'identité du workflow (signature sans clé, stockée à côté de l'image sur Docker Hub) puis vérifiée avant que son empreinte soit écrite dans la pile.
@@ -29,8 +29,8 @@ Construction : [`composants/hub/Dockerfile`](https://github.com/vzwingma/NestorI
 - Seul le hub publie le port 8080 sur le réseau de la maison (INV-2).
 - `config/` du dépôt (la maison) est copiée dans les images par la CI (Portainer Community ne monte pas de chemin du dépôt ; décision du 19/12/2026) : les YAML du dépôt restent la source de vérité et sont signés avec le code. Modifier un YAML sur `main` produit une nouvelle image, déployée comme une version du hub (environ 5 minutes).
 - `tests/config/` (la maison simulée) n'est pas dans l'image publiée : elle est dans l'image de test `nestor-ia-hub-tests` (cible `hub-tests` du Dockerfile, en `/config-tests`), construite par la CI pour la pile de tests et jamais publiée (AD-7).
-- Volume `nestor-ia-donnees` : clé des jetons (créée au premier démarrage), journal, jeton Freebox chiffré (`freebox.jeton`), accès Tydom chiffré (`tydom.acces`) et états (`etats.json`).
-- Recréer ce volume efface le jeton Freebox, l'accès Tydom, la clé des jetons et le journal : restaurez la sauvegarde ([Exploitation](Exploitation#sauvegarde-sur-le-nas)), ou réautorisez la Freebox (`freebox autoriser`) et la box Tydom (`tydom autoriser`), puis réémettez les jetons d'appareil.
+- Volume `nestor-ia-donnees` : clé des jetons (créée au premier démarrage), journal, jeton Freebox chiffré (`freebox.jeton`), accès Tydom chiffré (`tydom.acces`), clé de la liaison AWS (`distant.cle`) et états (`etats.json`).
+- Recréer ce volume efface tout cela : restaurez la sauvegarde ([Exploitation](Exploitation#sauvegarde-sur-le-nas)), ou réautorisez la Freebox (`freebox autoriser`) et la box Tydom (`tydom autoriser`). Dans les deux cas, réémettez les jetons d'appareil et refaites le certificat de l'accès distant (étape 6, « Carte SD ou clé perdue ») : ces deux clés ne sont pas dans la sauvegarde.
 - Conteneurs en lecture seule, sans capacité Linux, sans élévation de privilèges.
 - Branche `deploy` : écrite uniquement par la CI (merge de `main` puis empreintes, jamais de push forcé). `main` reste protégée par le check Sonar et garde les images en `latest`. Si `main` a reçu du code plus récent pendant une publication, celle-ci s'abstient : la suivante écrira les images plus récentes.
 - Retour arrière : revert du changement fautif sur `main` (par PR) ; la publication qui suit reconstruit, signe et écrit les images sur `deploy`, que Portainer redéploie. La branche `deploy` n'est jamais modifiée à la main.
@@ -58,7 +58,7 @@ Portail (NAS) → environnement du Pi (agent) → Stacks → Add stack → **Rep
 | Repository reference | `refs/heads/deploy` |
 | Compose path | `deploy/pi/docker-compose.yml` |
 | GitOps updates | activé, *Polling* (5 min) ou *Webhook* |
-| Environment variables | `NESTOR_IA_DECONZ_CLE=<clé deCONZ du hub>` (obligatoire, étape 3) ; `NESTOR_IA_DECONZ_URL` et `NESTOR_IA_HUB_ID=hub-maison` (facultatifs) ; `NESTOR_IA_CHIFFREMENT_CLE` et `NESTOR_IA_TELEPHONES` pour la présence (étape 4) ; `NESTOR_IA_FREEBOX_URL` (facultatif, `https://mafreebox.freebox.fr`) ; `NESTOR_IA_POS_LONG_LAT` pour l'heure de la Soirée (`longitude,latitude` au dixième de degré, ex. `2.3,48.9`) ; `NESTOR_IA_TYDOM_HOTE` pour les volets (étape 8) |
+| Environment variables | `NESTOR_IA_DECONZ_CLE=<clé deCONZ du hub>` (obligatoire, étape 3) ; `NESTOR_IA_DECONZ_URL` et `NESTOR_IA_HUB_ID=hub-maison` (facultatifs) ; `NESTOR_IA_CHIFFREMENT_CLE` et `NESTOR_IA_TELEPHONES` pour la présence (étape 4) ; `NESTOR_IA_FREEBOX_URL` (facultatif, `https://mafreebox.freebox.fr`) ; `NESTOR_IA_POS_LONG_LAT` pour l'heure de la Soirée (`longitude,latitude` au dixième de degré, ex. `2.3,48.9`) ; `NESTOR_IA_TYDOM_HOTE` pour les volets et le chauffage (étape 8) ; `NESTOR_IA_DISTANT_URL` et `NESTOR_IA_DISTANT_CERTIFICAT` pour l'accès distant (étape 6) ; `NESTOR_IA_SAUVEGARDE_*` pour la sauvegarde (étape 7) |
 
 La pile ne monte aucun chemin du dépôt : Portainer Community suffit.
 
@@ -104,7 +104,7 @@ docker logs nestor-ia-hub | head                               # « hub démarr�
 curl -s -o /dev/null -w '%{http_code}\n' http://<ip-du-pi>:8080/api/v1/equipements   # 401 sans jeton
 ```
 
-Avec un jeton (voir [Exploitation](Exploitation#émettre-un-jeton-dappareil)) : `GET /api/v1/equipements` liste les 16 équipements `disponible` ; `GET /api/v1/equipements/hors-inventaire` liste les équipements deCONZ non déclarés (au moins l'interrupteur de la veilleuse bébé).
+Avec un jeton (voir [Exploitation](Exploitation#émettre-un-jeton-dappareil)) : `GET /api/v1/equipements` liste les 22 équipements : les 17 Zigbee, puis les 4 volets et le thermostat, `injoignable` tant que l'étape 8 n'est pas faite. Une lumière coupée à son interrupteur mural est aussi `injoignable`, c'est normal. `GET /api/v1/equipements/hors-inventaire` liste les équipements vus par deCONZ ou la box Tydom mais non déclarés.
 
 Vérifier la signature d'une image (sur un poste avec cosign) :
 
@@ -164,7 +164,7 @@ Elle ne concerne que l'accès à distance : à la maison, rien ne change. Une fo
 Avant : les deux comptes Google ont la validation en deux étapes.
 
 1. [Console Google](https://console.cloud.google.com/) : créer un projet `nestor-ia`, puis dans « Google Auth Platform » une application externe et un client « Application Web ». Adresse de retour : `<PageDeConnexion>/oauth2/idpresponse`. Le secret ne s'affiche qu'une fois ; ne le mettre ni dans un fichier versionné ni dans une conversation. `<PageDeConnexion>` est la sortie du même nom de la pile `nestor-ia-distant` (CloudFormation → *Outputs*), par exemple `https://nestor-ia-<numéro du compte AWS>.auth.eu-west-3.amazoncognito.com`. Coller l'adresse de retour complète, avec `/oauth2/idpresponse`, dans « URI de redirection autorisés » et laisser « Origines JavaScript autorisées » vide. Si Google demande un domaine autorisé dans *Branding* : `amazoncognito.com`.
-2. AWS → CloudFormation : mettre à jour la pile d'amorçage (`Nestor-IA-deploy-stack`) avec le `deploy/aws/amorce.yaml` de `main`. **À faire avant l'étape 3.**
+2. AWS → CloudFormation : mettre à jour la pile d'amorçage créée plus haut (`Nestor-IA-deploy-stack` dans le compte actuel) avec le `deploy/aws/amorce.yaml` de `main`. **À faire avant l'étape 3.**
 3. GitHub → dépôt → Settings → Environments → `aws`. Deux endroits différents :
    - encadré **Environment variables** → *Add variable* : `NESTOR_IA_GOOGLE_CLIENT` = l'ID client (finit par `.apps.googleusercontent.com`). Ce n'est **pas** un secret : créé comme secret, il est ignoré.
    - encadré **Environment secrets** → *Add secret* : `NESTOR_IA_GOOGLE_SECRET` = le code secret du client.
@@ -246,6 +246,8 @@ Relancer `tydom autoriser` si le mot de passe ou le certificat de la box change.
 
 # Passer l'éclairage de Domoticz à NestorIA (une fois)
 
+**Fait le 23/12/2026.** Gardé pour le retour arrière.
+
 À faire **avant** de déployer la version qui contient les scénarios, pour que les deux ne commandent pas les mêmes lampes. Dans le dépôt [domotique](https://github.com/vzwingma/domotique) :
 
 1. `Devices_Lampes.lua` : passer `active = false`.
@@ -255,6 +257,6 @@ Relancer `tydom autoriser` si le mot de passe ou le certificat de la box change.
 
 Retour arrière : passer les six scénarios à `inactif`, puis annuler les deux changements dans Domoticz.
 
-## Tests de bout en bout
+# Tests de bout en bout
 
 Avant chaque publication, la CI démarre la même pile sur un réseau Docker sans sortie vers internet et y lance les parcours (intégration Go, Bruno, Playwright). Pour les lancer en local : [docs/exploitation/deploiement.md](https://github.com/vzwingma/NestorIA/blob/main/docs/exploitation/deploiement.md#tests-de-bout-en-bout).

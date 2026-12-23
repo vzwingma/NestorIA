@@ -2,25 +2,56 @@
 
 <img src="img/nestor-ia.webp" alt="Nestor, le gardien de votre nid" width="300">
 
-NestorIA est l'application domotique familiale qui remplace Domoticz : un **hub local en Go** pilote la maison sans internet, **AWS** ajoute l'accès distant, l'application mobile, l'IA (Claude) et Signal. Projet personnel, open source par commodité, pas un produit.
+NestorIA est l'application domotique familiale appelée à remplacer Domoticz : un **hub local en Go**, sur le Raspberry Pi, pilote la maison sans internet ; **AWS** apporte l'accès distant et, plus tard, l'IA (Claude) et Signal. Projet personnel, open source par commodité, pas un produit.
 
 > **Qui fait foi ?** Les pages [Déploiement](Deploiement), [Exploitation](Exploitation) et [Obsolescence](Obsolescence) vivent ici : ce wiki est leur seule source. Architecture, modèle de données et API sont des résumés du dépôt [vzwingma/NestorIA](https://github.com/vzwingma/NestorIA), qui prime en cas d'écart.
 
 ## Où en est le projet
 
-Seul le socle du hub est construit (epic E01) : pilotage local avec accusé, jetons d'identité, journal, API OpenAPI, images Docker signées, pilotage des vrais équipements Zigbee par deCONZ, et groupes de lumières (story 1.2 ; vérification sur le Pi : [Exploitation](Exploitation)). Tout le reste (Freebox, supervision, Tydom, cloud, application, IA, Signal) est planifié. Les décisions d'architecture (ADR), la vision, la feuille de route et le guide de développement restent dans le dépôt.
+État au 23/12/2026. Le hub tourne sur le Raspberry Pi, à côté de Domoticz, qui reste en service pendant la transition.
+
+**En service**
+
+| Fonction | Ce que fait le hub | Mode d'emploi |
+|---|---|---|
+| Lumières, prises et capteurs Zigbee | Pilote et suit les 17 équipements Zigbee par deCONZ | [Vérifier deCONZ](Exploitation#vérifier-deconz-sur-le-pi) |
+| Groupes | 3 groupes de lumières et 3 groupes de volets | [Groupes](Exploitation#groupes) |
+| Volets | Pilote les 4 volets par la box Tydom, sans internet | [Volets](Exploitation#volets) |
+| Chauffage | Règle la consigne du thermostat par la box Tydom | [Chauffage](Exploitation#chauffage) |
+| Présence et alertes | Déduit la présence du Wi-Fi des téléphones, surveille la Freebox | [Présence et alertes](Exploitation#présence-et-alertes) |
+| Phase de la journée, mode, Été | Calcule la phase en cours ; mode et Été se choisissent | [Phase, mode et Été](Exploitation#phase-mode-et-été) |
+| Éclairage automatique | 6 scénarios, repris de Domoticz | [Scénarios d'éclairage](Exploitation#scénarios-déclairage) |
+| Supervision | Surveille les équipements, le Raspberry Pi et le NAS | [Supervision](Exploitation#supervision) |
+| Sauvegarde | Envoie chaque jour une archive chiffrée sur le NAS | [Sauvegarde sur le NAS](Exploitation#sauvegarde-sur-le-nas) |
+| Accès distant | Reçoit d'AWS les commandes de lumières, avec un compte Google (un seul compte rattaché pour l'instant) | [Accès distant](Deploiement#6-accès-distant-par-aws-étape-humaine-une-fois) |
+
+Il n'y a pas encore d'application : le hub se pilote par son [API](API-locale), par exemple avec Bruno.
+
+**À venir**
+
+| Sujet | État |
+|---|---|
+| Application Android et web | Conception validée le 23/12/2026, pas commencée |
+| Passage à Zigbee2MQTT, sans deCONZ | Conception à valider |
+| Logs du hub plus lisibles | Conception à valider |
+| Ouvertures oubliées, volets et chauffage automatiques | Prévu ; d'ici là, Domoticz s'en charge |
+| Appairage d'un téléphone par QR code, second compte Google | Prévu |
+| Pass invité, énergie Linky, assistant IA, suggestions, Signal | Prévu |
+| Arrêt de Domoticz | En dernier, une fois tout repris |
+
+Le détail est dans le dépôt : [epics et stories](https://github.com/vzwingma/NestorIA/tree/main/_bmad-output/initiative-nestor-ia/tickets), [cahier des besoins](https://github.com/vzwingma/NestorIA/blob/main/_bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md), [décisions d'architecture](https://github.com/vzwingma/NestorIA/blob/main/docs/architecture/adr/README.md).
 
 ## Sommaire
 
 | Page | Contenu |
 |---|---|
-| [Architecture](Architecture) | Diagramme interactif de l'architecture du hub |
-| [Modèle de données](Modele-de-donnees) | Diagramme interactif du modèle (pièces, équipements, groupes) |
+| [Architecture](Architecture) | Vue d'ensemble, hub et liaison Tydom |
+| [Modèle de données](Modele-de-donnees) | Pièces, équipements, groupes, et fichiers de configuration |
 | [API locale](API-locale) | Routes, commandes, erreurs, journal |
-| [Déploiement](Deploiement) | Images signées, pile Portainer sur le Raspberry Pi |
-| [Exploitation](Exploitation) | Jetons, vérifications, mesures de latence, supervision, CI |
+| [Déploiement](Deploiement) | Mise en place : pile Portainer sur le Raspberry Pi, deCONZ, Freebox, Tydom, AWS et Google, NAS |
+| [Exploitation](Exploitation) | Au quotidien : jetons, commandes, scénarios, alertes, sauvegarde, CI |
 | [Obsolescence](Obsolescence) | Mises à jour automatiques, contrôles de vulnérabilités |
-| [Diagrammes](Diagrammes) | Pages interactives (GitHub Pages) ; l'analyse de code n'a pas été régénérée pour le commit `570678d` |
+| [Diagrammes](Diagrammes) | Toutes les pages interactives (GitHub Pages) |
 
 ## Conventions du projet
 
@@ -28,6 +59,6 @@ Seul le socle du hub est construit (epic E01) : pilotage local avec accusé, jet
 - Pièces, équipements et groupes sont identifiés par **UUID**, avec un alias facultatif ; jamais par nom ni slug.
 - Nommage : `NestorIA` quand la casse compte, `nestor-ia` en minuscules (images, conteneurs, volumes, dossiers), `NESTOR_IA_*` pour les variables d'environnement. Jamais `nestoria`.
 - Aucune poussée sur `main` : une branche et une PR par changement.
-- Aucun script d'installation `.sh` ni service systemd : le déploiement passe uniquement par les images Docker Hub et la pile Portainer.
+- Aucun script d'installation `.sh` ni service systemd : le hub se déploie uniquement par les images Docker Hub et la pile Portainer, AWS uniquement par la CI.
 - L'espace Docker Hub est `vzwingmann` (deux « n »), pas `vzwingma` comme GitHub.
 

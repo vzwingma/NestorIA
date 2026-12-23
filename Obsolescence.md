@@ -8,7 +8,7 @@ NestorIA doit rester à jour sans intervention (INV-9). Décidé par VinZ & Caro
 
 | Quoi | Où | Quand |
 |---|---|---|
-| Mises à jour des dépendances : modules Go (`composants/hub/`), npm (`tests/playwright/`), images de base (`composants/hub/Dockerfile`), images tierces de la pile (`deploy/pi/`), actions GitHub | `.github/dependabot.yml` | chaque lundi à 6 h (Paris) |
+| Mises à jour des dépendances : modules Go (`composants/hub/`, `composants/cloud/`), npm (`tests/playwright/`), images de base (`composants/hub/Dockerfile`), images tierces de la pile (`deploy/pi/`), actions GitHub | `.github/dependabot.yml` | chaque lundi à 6 h (Paris) |
 | Fusion des versions mineures et correctives, puis publication de l'image (si elle change) et déploiement sur le Pi par Portainer | `.github/workflows/dependances.yml` | dès que le workflow Hub est vert sur la PR |
 | Alertes et correctifs de sécurité | Dependabot security updates (réglage du dépôt) | à la publication d'une alerte |
 
@@ -18,7 +18,7 @@ Les versions **majeures** arrivent dans des PR séparées, sans étiquette `fusi
 
 Une vulnérabilité fait échouer le workflow Hub, donc ni fusion automatique ni publication :
 
-- **Go** : `govulncheck` (job Tests), toute vulnérabilité connue atteignable par le code, bibliothèque standard comprise.
+- **Go** : `govulncheck` (jobs Tests du hub et de l'API distante), toute vulnérabilité connue atteignable par le code, bibliothèque standard comprise.
 - **npm** : `npm audit --audit-level=high` (job Pile Docker), niveau élevé ou critique.
 - **Images** : Trivy sur les images du hub et du simulateur (job Pile Docker), niveau élevé ou critique ayant un correctif.
 
