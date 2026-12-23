@@ -1,11 +1,13 @@
 package supervision
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
 	"log/slog"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -431,4 +433,28 @@ func TestCarteSansReponse(t *testing.T) {
 	if muet.s.Carte().Maillage == nil {
 		t.Fatal("carte précédente perdue")
 	}
+}
+
+// Le silence du premier contrôle (liaison pas encore ouverte) n'est pas écrit ;
+// un silence qui dure l'est une fois, son retour aussi.
+func TestLogsDUnePasserelleMuette(t *testing.T) {
+	b := nouveauBanc(t)
+	var lignes bytes.Buffer
+	b.s.o.Log = slog.New(slog.NewTextHandler(&lignes, nil))
+	b.s.o.Logs = nil
+	passer := func(apres time.Duration, muette bool, silences, retours int) {
+		t.Helper()
+		b.p.muette = muette
+		b.s.Controler(context.Background(), depart.Add(apres))
+		s, r := strings.Count(lignes.String(), "ne répond pas"), strings.Count(lignes.String(), "répond à nouveau")
+		if s != silences || r != retours {
+			t.Fatalf("après %v : %d silences et %d retours : %s", apres, s, r, lignes.String())
+		}
+	}
+	passer(0, true, 0, 0)
+	passer(10*time.Second, false, 0, 0)
+	passer(20*time.Second, true, 1, 0)
+	passer(30*time.Second, true, 1, 0)
+	passer(40*time.Second, false, 1, 1)
+	passer(50*time.Second, false, 1, 1)
 }
