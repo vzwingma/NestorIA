@@ -29,7 +29,7 @@ sources:
 - [Story seam contracts](#story-seam-contracts)
 - [Data schema and migrations](#data-schema-and-migrations)
 - [Component and state flows](#component-and-state-flows)
-- [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-11
+- [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-12
 - [Déploiement](#déploiement)
 - [Tests et recette](#tests-et-recette)
 - [Stack](#stack)
@@ -49,7 +49,8 @@ sources:
 
 | Constat | Conséquence |
 | --- | --- |
-| L'API locale donne déjà pièces, équipements, groupes, statuts, mesures techniques, alertes, supervision et configuration | La story 1 ajoute une seule route, le profil (AD-10), et un champ aux pièces (AD-11) |
+| L'API locale donne déjà pièces, équipements, groupes, statuts, mesures techniques, alertes, supervision et configuration | La story 1 ajoute une seule route, le profil (AD-10), un champ aux pièces (AD-11) et un champ aux alertes (AD-12) |
+| Une alerte a un `type` et un `etat`, sans gravité | Le hub ajoute `gravite` (AD-12) |
 | Une pièce a un `ordre`, aucune position ; un champ inconnu dans `pieces.yaml` fait refuser la configuration | Le champ `plan` s'ajoute au hub avant la configuration (AD-11) |
 | Le contrat `openapi.yaml` est vérifié par la CI | Les types de l'application en sont générés (AD-2) |
 | Une commande de lumière répond quand l'état est confirmé, celle d'un volet quand il part, avec `mouvement` | L'écran n'a pas à deviner un état (AD-4) |
@@ -274,6 +275,18 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 - **À savoir :** le dépôt est public, donc l'agencement des pièces le devient aussi, sans adresse ni dimension. La vue 3D de l'appartement est déjà publique dans le wiki domotique.
 - **Limite :** des rectangles seulement ; le couloir et les rangements ne sont pas dessinés.
 
+### AD-12 — Le hub donne la gravité de chaque alerte (filtre demandé par VinZ & Caro le 23/12/2026 ; classement proposé)
+- **Binds:** E06-REQ-12, 43
+- **Prevents:** un classement écrit dans l'application, à reprendre pour les notifications (story 5).
+- **Rule:** Le hub déduit `gravite` du `type` et l'ajoute à chaque alerte de `GET /api/v1/alertes`, ouverte ou résolue. Rien n'est enregistré en plus.
+- **Rule:** « Terminées » n'est pas une gravité : c'est l'`etat` `resolue`, déjà donné par l'API.
+- **Rule:** Le filtre se fait dans l'application, sur les alertes déjà lues. Une gravité absente ou inconnue s'affiche comme une erreur.
+
+| `gravite` | Sens | Types |
+| --- | --- | --- |
+| `erreur` | Quelque chose ne marche plus | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `passerelle_muette`, `tydom_non_autorisee`, `equipement_muet`, `equipement_injoignable`, `nas_injoignable`, `acces_distant_coupe`, `sauvegarde_en_echec` |
+| `alerte` | Tout marche encore, à surveiller | `pile_faible`, `lien_faible`, `horloge_non_synchronisee`, `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque` |
+
 ## Déploiement
 
 | Emplacement | Contenu |
@@ -282,6 +295,7 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 | `composants/hub/cmd/nestor-ia-hub/` | Option `--qr` de `jeton emettre` |
 | `composants/hub/internal/`, `config/pieces.yaml`, `tests/config/` | Champ `plan` : lecture, contrôle, `GET /pieces`, `openapi.yaml`, Bruno, test d'intégration |
 | `config/profils.yaml`, `tests/config/profils.yaml`, `composants/hub/internal/` | Profils et `GET /api/v1/profil`, avec les mêmes contrôles |
+| `composants/hub/internal/alertes/`, `internal/api/` | Champ `gravite` des alertes : `openapi.yaml`, Bruno, test d'intégration |
 | `tests/playwright/` | Parcours de l'interface et relais de test |
 | `.github/workflows/hub.yml` | Contrôles de l'application à chaque PR |
 | `.github/workflows/application.yml` | Construction de l'APK, à la main |
@@ -318,7 +332,7 @@ Versions React Native et modules : celles qu'Expo SDK 58 impose, à vérifier au
 
 ## Vérification de conception
 
-- Archify, à modifier après validation : `architecture-globale` montre déjà l'application cible ; y préciser le lien local en HTTP provisoire. `architecture-hub` : aucun changement, l'option `--qr` reste dans la commande. `erd-modele` : champ `plan` à ajouter à la pièce, et le profil.
+- Archify, à modifier après validation : `architecture-globale` montre déjà l'application cible ; y préciser le lien local en HTTP provisoire. `architecture-hub` : aucun changement, l'option `--qr` reste dans la commande. `erd-modele` : champ `plan` à ajouter à la pièce, le profil, et la gravité de l'alerte.
 - Graphify : `composants/app` entre dans le graphe au build.
 - Contrôle d'écart non lancé : aucun code n'est modifié.
 

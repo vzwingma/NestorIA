@@ -66,6 +66,7 @@ Voir et piloter la maison :
 - **E06-REQ-10 — Phase et présence :** L'application shall afficher la phase de la journée dans son bandeau et la présence, présents ou absents, par le contour du plan.
 - **E06-REQ-11 — Mode et Été :** WHEN un administrateur change le mode ou l'Été, l'application shall l'enregistrer par le hub et afficher la valeur confirmée.
 - **E06-REQ-12 — Alertes lisibles :** L'application shall afficher les alertes ouvertes et résolues avec leur équipement et leur heure.
+- **E06-REQ-43 — Filtrer les alertes :** WHEN un administrateur choisit un filtre, l'application shall afficher seulement les erreurs, les alertes ou les alertes terminées, avec leur nombre.
 - **E06-REQ-13 — Connexion du téléphone :** WHEN un administrateur scanne le QR code d'accès affiché par le hub, l'application shall enregistrer l'accès de façon chiffrée.
 - **E06-REQ-14 — Accès refusé :** IF le hub refuse l'accès du téléphone, THEN l'application shall effacer l'accès enregistré et demander un nouveau QR code.
 - **E06-REQ-15 — Sans internet :** WHILE internet est coupé, l'application shall fonctionner sur le Wi-Fi de la maison.
@@ -118,7 +119,7 @@ Chauffage et historique :
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
-| **S1** | Voir et piloter la maison depuis son téléphone, sur le Wi-Fi | E06-REQ-01 à 18, 35, 40 | INV-1, INV-3, INV-6 | OKR-3, OKR-4 |
+| **S1** | Voir et piloter la maison depuis son téléphone, sur le Wi-Fi | E06-REQ-01 à 18, 35, 40, 43 | INV-1, INV-3, INV-6 | OKR-3, OKR-4 |
 | **S2** | Voir ce qui ne va pas : synoptiques, cartes Zigbee, configuration | E06-REQ-19 à 22 | INV-3 | OKR-5 |
 | **S3** | Piloter la maison de l'extérieur, sur téléphone et sur le web | E06-REQ-23 à 25, 41, 42 | INV-2, INV-3, INV-6 | OKR-3 |
 | **S4** | Appairer son téléphone et révoquer un téléphone perdu | E06-REQ-26, 27, 36, 37 | INV-1, INV-3 | — |

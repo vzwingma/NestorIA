@@ -21,7 +21,7 @@ Application Android en portrait, utilisée debout, d'une main, souvent le soir. 
 | Réglage d'une lumière | Appui long | Nom, état, curseur d'intensité si la lumière en a une, Éteindre, Allumer |
 | Réglage d'un volet | Appui long | Nom, position, curseur, Fermer, 5 %, Ouvrir |
 | Réglage du chauffage (story 6) | Appui sur la tuile du thermostat | Cadran de l'application actuelle : arc et curseur à glisser, consigne au centre, boutons − et + d'un demi-degré ; mesure ; état de la demande ; « Hors gel, 10° » ; bornes de 10 à 30 °C (story 2.2) |
-| Alertes | Onglet | Nombre d'alertes en cours, sans sous-titre ; alertes ouvertes, puis terminées |
+| Alertes | Onglet | Nombre d'alertes en cours, sans sous-titre ; filtres « Toutes », « Erreurs », « Alertes », « Terminées », chacun avec son nombre ; erreurs, puis alertes, puis terminées |
 | Réglages | Onglet | Mode, Été, accès de ce téléphone, version de l'application et du hub |
 | Relier ce téléphone | Premier lancement | Explication, Scanner le code, Coller le code à la main |
 
@@ -46,6 +46,7 @@ Les noms des pièces, équipements et groupes viennent du hub, sans être modifi
 | Plan | Un appui sur une pièce la choisit ; il ne commande rien. À l'ouverture : la dernière pièce choisie, sinon la première de la configuration. |
 | Pièce du plan | Fond à la couleur d'accent si une lumière y est allumée. Une barre en haut, côté fenêtre, par volet : claire pour la part ouverte, grise pour la part fermée. La pièce choisie a un contour blanc, doublé d'un trait sombre. Un équipement en panne ajoute « 1 en panne ». |
 | Contour de présence | Vert et continu : présents. Gris, pointillé, avec le mot « Absents » : maison vide. Gris et continu : maison injoignable. |
+| Filtre des alertes | Un seul choix à la fois, « Toutes » à l'ouverture. Le filtre choisi prend la couleur d'accent. Une erreur a une carte rouge sombre, une alerte une carte bleu nuit à icône jaune ; l'icône et le texte disent toujours le problème sans la couleur (E06 AD-12). |
 | Tuile de lumière | Un appui allume ou éteint. Un appui long ouvre le réglage, avec un curseur seulement si la lumière a un `niveau`. |
 | Tuile de volet | Un appui ouvre un volet fermé, ou ferme un volet ouvert. Pendant un mouvement, un appui ouvre le réglage. |
 | Tuile de groupe | Même règle que son type. État mixte : un appui éteint ou ferme. |
