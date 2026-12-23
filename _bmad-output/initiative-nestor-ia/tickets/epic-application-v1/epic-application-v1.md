@@ -160,7 +160,7 @@ Chauffage et historique :
 - Decision: 2026-12-23 (VinZ & Caro) — plan tourné de 180° et simplifié en deux rangées alignées : Salon, Chambre Bébé, Chambre Nous ; puis Cuisine, Entrée, Salle de bain. Position des pièces dans la configuration du hub. Pas de fil des phases sur l'accueil. Confirmation avant « Fermer les volets », aucune avant « Tout éteindre ».
 - Decision: 2026-12-23 (VinZ & Caro) — réglage des lumières validé pour la v1 : allumer, éteindre, intensité. Le thermostat reprend le cadran de l'application actuelle.
 - Parked: 2026-12-23 (VinZ & Caro) — modifier aussi la chaleur du blanc (Lumière Salon, Cuisine, Chambre Nous) ou la couleur (Lumière TV G.), selon la lumière. Au backlog de l'initiative ; suppose d'abord de nouvelles capacités dans le hub.
-- Question: hors gel de S6 : le vrai thermostat ne descend pas sous 10 °C. Valeur à fixer avec la story 2.2.
+- Assumption: consigne de 10 à 30 °C et hors gel à 10 °C, valeurs retenues par la story 2.2 : le vrai thermostat ne descend pas plus bas.
 - Decision: 2026-12-23 (VinZ & Caro) — appairage ergonomique : l'interface web ou tablette affiche le QR code et propose d'associer un compte Google pour l'accès distant. Écrans en S4 ; code et rattachement côté hub et AWS en story 5.4.
 - Question: la tablette est partagée. À qui appartient son accès, et quel auteur montre le journal ? À trancher avec la story 5.4.
 - Decision: 2026-12-23 (VinZ & Caro) — un synoptique clair, dans l'interface web, des scénarios, des phases et des actions, pour suivre un scénario et l'activer ou le désactiver. Story à part (S8), placée avant S5 : elle n'attend que l'éclairage (story 3.2) et le web (S3), pas les volets ni le chauffage.

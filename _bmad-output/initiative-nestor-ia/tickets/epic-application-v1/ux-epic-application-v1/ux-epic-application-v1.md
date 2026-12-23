@@ -140,4 +140,4 @@ Les autres écrans (relier, volet, alertes, maison injoignable) sont dans les ma
 
 | Question | Retenu en attendant |
 | --- | --- |
-| Quelle valeur pour le hors gel ? Le vrai thermostat ne descend pas sous 10 °C. | 10 °C dans la maquette ; à fixer avec la story 2.2 |
+| Le cadran du thermostat convient-il ? | Oui ; de 10 à 30 °C, hors gel à 10 °C (story 2.2) |

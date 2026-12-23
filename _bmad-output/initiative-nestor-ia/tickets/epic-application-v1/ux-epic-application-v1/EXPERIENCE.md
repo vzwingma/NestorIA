@@ -20,7 +20,7 @@ Application Android en portrait, utilisée debout, d'une main, souvent le soir. 
 | Maison | Onglet, ouverture | Bandeau de la phase : phase, résumé, « Tout éteindre », « Fermer les volets » ; plan de l'appartement avec son contour de présence ; pièce choisie et ses tuiles ; groupes à cheval sur plusieurs pièces |
 | Réglage d'une lumière | Appui long | Nom, état, curseur d'intensité si la lumière en a une, Éteindre, Allumer |
 | Réglage d'un volet | Appui long | Nom, position, curseur, Fermer, 5 %, Ouvrir |
-| Réglage du chauffage (story 6) | Appui sur la tuile du thermostat | Cadran de l'application actuelle : arc et curseur à glisser, consigne au centre, boutons − et + d'un demi-degré ; mesure ; état de la demande ; « Hors gel » à la valeur fixée par la story 2.2 |
+| Réglage du chauffage (story 6) | Appui sur la tuile du thermostat | Cadran de l'application actuelle : arc et curseur à glisser, consigne au centre, boutons − et + d'un demi-degré ; mesure ; état de la demande ; « Hors gel, 10° » ; bornes de 10 à 30 °C (story 2.2) |
 | Alertes | Onglet | Alertes ouvertes, puis résolues |
 | Réglages | Onglet | Mode, Été, votre couleur, accès de ce téléphone, version de l'application et du hub |
 | Relier ce téléphone | Premier lancement | Explication, Scanner le code, Coller le code à la main |
