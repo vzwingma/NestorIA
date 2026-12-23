@@ -16,6 +16,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/distant"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/logs"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/pilotage"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/secrets"
 )
@@ -53,8 +54,8 @@ func demarrerDistant(o *options, cfg *config.Config, r reglagesDistant, pilote *
 	}
 	l := distant.Nouvelle(distant.Options{
 		Reglages: *r.liaison, Cle: r.cle, CheminCle: filepath.Join(o.donnees, distant.FichierCle),
-		HubID: o.hubID, Equipements: cfg.Equipements, Alertes: registre, Log: log,
-		Commandes: &commandes.Service{Pilote: pilote, Journal: jl, Log: log},
+		HubID: o.hubID, Equipements: cfg.Equipements, Alertes: registre, Log: logs.Pour(log, logs.Distant),
+		Commandes: &commandes.Service{Pilote: pilote, Journal: jl, Log: logs.Pour(log, logs.Commande), Noms: nomsDe(cfg)},
 	})
 	l.Demarrer()
 	return l

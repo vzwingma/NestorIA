@@ -72,10 +72,17 @@ type Service struct {
 	Pilote  Pilote
 	Journal *journal.Journal
 	Log     *slog.Logger
+	Noms    modele.Noms
 }
 
-// Journaliser écrit une entrée ; une panne est signalée sans bloquer.
+// Journaliser écrit une entrée et l'annonce dans les logs.
 func (s *Service) Journaliser(e journal.Entree) {
+	s.ecrire(e)
+	Annoncer(s.Log, s.Noms, e)
+}
+
+// ecrire écrit une entrée ; une panne est signalée sans bloquer.
+func (s *Service) ecrire(e journal.Entree) {
 	if err := s.Journal.Ecrire(e); err != nil {
 		s.Log.Error("écriture du journal impossible", "erreur", err, "action", e.Action)
 	}
@@ -89,6 +96,17 @@ func (s *Service) Refuser(entree *journal.Entree, motif, detail string) *Refus {
 		s.Journaliser(*entree)
 	}
 	return &Refus{motif, detail}
+}
+
+// refuserCoupeeAuMur : le journal et la réponse gardent « injoignable » ; les
+// logs disent que la lumière est coupée au mur, ce qui n'est pas une panne.
+func (s *Service) refuserCoupeeAuMur(entree *journal.Entree) *Refus {
+	entree.Resultat, entree.Motif = resultatJournal(Injoignable), Injoignable
+	s.ecrire(*entree)
+	ligne := *entree
+	ligne.Resultat, ligne.Motif = journal.ResultatRefus, CoupeeAuMur
+	Annoncer(s.Log, s.Noms, ligne)
+	return &Refus{Injoignable, "L'équipement est injoignable."}
 }
 
 // Controler vérifie une demande, d'équipement comme de groupe, puis que le
@@ -109,11 +127,11 @@ func (s *Service) Controler(entree *journal.Entree, capacite modele.Capacite, br
 	}
 	entree.Valeur = v
 	if err := s.Journal.Pret(); err != nil {
-		cible, id := "equipement", entree.EquipementID
+		id := entree.EquipementID
 		if entree.GroupeID != "" {
-			cible, id = "groupe", entree.GroupeID
+			id = entree.GroupeID
 		}
-		s.Log.Error("journal indisponible : commande refusée", cible, id, "capacite", capacite, "erreur", err)
+		s.Log.Error("journal indisponible : commande refusée", "cible", s.Noms.De(id), "capacite", capacite, "erreur", err)
 		return nil, &Refus{JournalIndisponible, "Le journal ne peut pas être écrit ; commande non envoyée."}
 	}
 	return v, nil
@@ -127,6 +145,8 @@ func (s *Service) Executer(ctx context.Context, entree *journal.Entree, e modele
 	var refus *Refus
 	switch {
 	case err == nil:
+	case errors.Is(err, modele.ErrInjoignable) && e.Murale && s.Pilote.Etat(e.ID).Disponibilite == modele.Injoignable:
+		refus = s.refuserCoupeeAuMur(entree)
 	case errors.Is(err, modele.ErrInjoignable):
 		refus = s.Refuser(entree, Injoignable, "L'équipement est injoignable.")
 	case errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded):
@@ -138,7 +158,7 @@ func (s *Service) Executer(ctx context.Context, entree *journal.Entree, e modele
 		refus = s.Refuser(entree, SansAccuse, "L'équipement n'a pas confirmé la commande.")
 	default:
 		refus = s.Refuser(entree, Injoignable, "Commande impossible.")
-		s.Log.Error("commande en échec", "equipement", e.ID, "erreur", err)
+		s.Log.Error("commande en échec : "+e.Nom, "erreur", err)
 	}
 	if refus != nil {
 		return nil, "", 0, refus
@@ -194,7 +214,11 @@ func (s *Service) ExecuterGroupe(ctx context.Context, entree *journal.Entree, eq
 		ligne.Action, ligne.GroupeID, ligne.EquipementID = "commande", "", m.EquipementID
 		ligne.Capacite, ligne.Valeur = string(res.Capacite), res.Valeur
 		ligne.Resultat, ligne.Motif, ligne.DelaiMs = m.Resultat, m.Motif, m.DelaiMs
-		s.Journaliser(ligne)
+		s.ecrire(ligne)
+		// Seuls les membres qui n'ont pas suivi ont leur ligne (AD-47).
+		if m.Resultat != journal.ResultatSucces && m.Motif != CoupeeAuMur {
+			Annoncer(s.Log, s.Noms, ligne)
+		}
 	}
 	g.DelaiMs = Millisecondes(time.Since(recu))
 	delai := g.DelaiMs
@@ -227,7 +251,7 @@ func (s *Service) membre(res pilotage.Resultat, recu time.Time) Membre {
 	default:
 		m.Motif = Injoignable
 		if !errors.Is(res.Err, modele.ErrInjoignable) {
-			s.Log.Error("commande en échec", "equipement", res.Equipement.ID, "erreur", res.Err)
+			s.Log.Error("commande en échec : "+res.Equipement.Nom, "erreur", res.Err)
 		}
 	}
 	return m
