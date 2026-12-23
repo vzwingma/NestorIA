@@ -88,8 +88,9 @@
         { "name": "coucher", "type": "objet?" }
       ]
     },
-    {"id": "scenario", "label": "scenario", "tag": "scenarios.yaml", "row": 4, "col": 0, "attributes": [{"name": "id", "type": "uuid", "key": "pk"}, {"name": "alias", "type": "texte?", "key": "uk"}, {"name": "nom", "type": "texte(64)", "key": "uk"}, {"name": "quand", "type": "liste de déclencheurs"}, {"name": "si", "type": "conditions?"}, {"name": "etat", "type": "enum (etats.json)"}]},
-    {"id": "action", "label": "scenario.actions", "tag": "scenarios.yaml", "row": 4, "col": 1, "width": 270, "attributes": [{"name": "scenarioId", "type": "uuid", "key": "fk", "references": "scenario.id"}, {"name": "equipementId", "type": "uuid?", "key": "fk", "references": "equipement.id"}, {"name": "groupeId", "type": "uuid?", "key": "fk", "references": "groupe.id"}, {"name": "marche", "type": "booleen?"}, {"name": "niveau", "type": "entier?"}, {"name": "seulementAllumees", "type": "booleen?"}]}
+    {"id": "scenario", "label": "scenario", "tag": "scenarios.yaml", "row": 4, "col": 0, "attributes": [{"name": "id", "type": "uuid", "key": "pk"}, {"name": "alias", "type": "texte?", "key": "uk"}, {"name": "nom", "type": "texte(64)", "key": "uk"}, {"name": "quand", "type": "liste de déclencheurs"}, {"name": "rejeu", "type": "liste de phases?"}, {"name": "si", "type": "presence, mode, ete…?"}, {"name": "etat", "type": "enum (etats.json)"}]},
+    {"id": "action", "label": "scenario.actions", "tag": "scenarios.yaml", "row": 4, "col": 1, "width": 270, "attributes": [{"name": "scenarioId", "type": "uuid", "key": "fk", "references": "scenario.id"}, {"name": "equipementId", "type": "uuid?", "key": "fk", "references": "equipement.id"}, {"name": "groupeId", "type": "uuid?", "key": "fk", "references": "groupe.id"}, {"name": "marche", "type": "booleen?"}, {"name": "niveau", "type": "entier?"}, {"name": "position", "type": "entier?"}, {"name": "consigne", "type": "nombre?"}, {"name": "seulementAllumees", "type": "booleen?"}, {"name": "sansRefermer", "type": "booleen?"}, {"name": "sansRouvrir", "type": "booleen?"}]},
+    {"id": "variante", "label": "scenario.variantes", "tag": "scenarios.yaml", "row": 4, "col": 2, "attributes": [{"name": "si", "type": "presence, mode, ete"}, {"name": "position", "type": "entier?"}, {"name": "consigne", "type": "nombre?"}]}
   ],
   "relationships": [
     { "id": "equipement_piece", "from": "equipement", "to": "piece", "label": "dans", "fromCardinality": "many", "toCardinality": "one" },
@@ -98,12 +99,14 @@
     { "id": "membre_equipement", "from": "membre", "to": "equipement", "label": "référence logique", "fromCardinality": "many", "toCardinality": "one", "identifying": false },
     {"id": "action_scenario", "from": "action", "to": "scenario", "label": "actions", "fromCardinality": "many", "toCardinality": "one"},
     {"id": "action_equipement", "from": "action", "to": "equipement", "label": "vise", "fromCardinality": "many", "fromOptional": true, "toCardinality": "one", "identifying": false},
+    {"id": "variante_action", "from": "variante", "to": "action", "label": "variantes", "fromCardinality": "many", "fromOptional": true, "toCardinality": "one"},
     {"id": "action_groupe", "from": "action", "to": "groupe", "label": "ou vise", "fromCardinality": "many", "fromOptional": true, "toCardinality": "one", "identifying": false}
   ],
   "cards": [
     { "dot": "cyan", "title": "Références", "items": ["Tout renvoi se fait par UUID, jamais par nom ni alias.", "Un id est unique parmi pièces, équipements et groupes."] },
     { "dot": "amber", "title": "Lecture du schéma", "items": ["Pas de base SQL : ce sont des fichiers YAML validés au démarrage.", "groupe.membres est une liste ; sa table est une vue logique.", "Un groupe ne peut pas se contenir lui-même."] },
     { "dot": "emerald", "title": "Volets (story 2.1)", "items": ["type volet, protocole tydom, adresse.endpoint ; famille de groupe volets.", "Alerte tydom_non_autorisee, mesure tydom.", "etats.json garde aussi la position mémorisée de chaque volet."] },
-    { "dot": "emerald", "title": "Chauffage (story 2.2)", "items": ["type thermostat, protocole tydom, adresse.endpoint ; aucune famille de groupe.", "Capacités consigne, temperature, regime (normal, hors_gel, arret).", "Seule la consigne se commande (10 à 30 °C) ; demande en attente jamais conservée."] }
+    { "dot": "emerald", "title": "Chauffage (story 2.2)", "items": ["type thermostat, protocole tydom, adresse.endpoint ; aucune famille de groupe.", "Capacités consigne, temperature, regime (normal, hors_gel, arret).", "Seule la consigne se commande (10 à 30 °C) ; demande en attente jamais conservée."] },
+    { "dot": "emerald", "title": "Scénarios de volets et chauffage (story 3.4)", "items": ["La première variante qui convient l'emporte sur la valeur de base.", "rejeu : phases réévaluées quand présence, mode ou Été change."] }
   ]
 }

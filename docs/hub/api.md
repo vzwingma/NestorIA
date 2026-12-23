@@ -159,7 +159,7 @@ Réponse 200 : le statut, `{ "cle": "mode", "nom": "Mode", "valeur": "vacances",
 
 Champs du fichier et règles : [modele-donnees.md](modele-donnees.md#scénarios-scenariosyaml).
 
-`GET /api/v1/scenarios` → `{ "phases": [{ "valeur": "petit_matin", "debut": "…" }, …], "scenarios": [ … ] }`. `phases` donne les cinq phases du cycle en cours ; elle est vide tant que la phase est `inconnue`. Chaque scénario porte `id`, `alias`, `nom`, `etat`, `quand`, `si`, `actions` (mêmes noms que le fichier), puis :
+`GET /api/v1/scenarios` → `{ "phases": [{ "valeur": "petit_matin", "debut": "…" }, …], "scenarios": [ … ] }`. `phases` donne les cinq phases du cycle en cours ; elle est vide tant que la phase est `inconnue`. Chaque scénario porte `id`, `alias`, `nom`, `etat`, `quand`, `rejeu`, `si`, `actions` (mêmes noms que le fichier). Une action de volet ou de chauffage porte en plus `valeurRetenue`, la valeur que donnent la présence, le mode et l'Été du moment ; elle est absente si les conditions du scénario sont fausses (par exemple `100`, puis `20` en Vacances, maison vide, pour « Volets du jour »). Puis :
 
 - `prochaine` (`declencheur`, `prevueLe`) : prochain déclenchement horaire, sans présumer des conditions ; absente pour un scénario de présence seule, inactif, ou sans heure sûre ;
 - `derniere` (`declencheur`, `prevueLe`, `heure`, `resultat`, `motif`) : absente tant qu'il n'a jamais été déclenché. Un retour en pleine journée, conditions fausses, ne la modifie pas.
@@ -221,7 +221,7 @@ Les textes venus d'un client (`action`, `motif`, `equipementId`, `scenarioId`, `
 | `groupeId` | ligne d'un groupe (`action` `commande_groupe`) |
 | `commandeId` | commande de groupe exécutée : le même sur ses lignes de membres et de groupe ; commande distante : celui reçu d'AWS |
 | `scenarioId` | scénario qui a produit la ligne (ses commandes comprises), ou visé par la demande |
-| `declencheur`, `prevueLe` | ligne `scenario` : `phase:<cle>`, `heure:HH:MM`, `lever`, `presence:<valeur>`, et son heure prévue ; `heure` moins `prevueLe` donne le retard, `valeur` le nombre d'équipements commandés |
+| `declencheur`, `prevueLe` | ligne `scenario` : `phase:<cle>`, `heure:HH:MM`, `lever`, `presence:<valeur>`, `rejeu:presence`, `rejeu:mode` ou `rejeu:ete`, et son heure prévue ; `heure` moins `prevueLe` donne le retard, `valeur` le nombre d'équipements commandés |
 | `resultat` | `succes`, `refus`, `echec` |
-| `motif` | un motif d'erreur ci-dessus, `coupee_au_mur` ou `membres_en_echec` ; ligne `scenario` : `manque`, `conditions_non_remplies`, `membres_en_echec`, `journal_indisponible`, `annulee` (arrêt du hub entre deux actions) |
+| `motif` | un motif d'erreur ci-dessus, `coupee_au_mur` ou `membres_en_echec` ; ligne `scenario` : `manque`, `conditions_non_remplies`, `membres_en_echec`, `thermostat_arrete` (chauffage arrêté hors du hub), `journal_indisponible`, `annulee` (arrêt du hub entre deux actions) |
 | `delaiMs` | délai jusqu'à l'accusé, pour un succès |

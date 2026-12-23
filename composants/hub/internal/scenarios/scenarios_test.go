@@ -48,6 +48,13 @@ type maison struct {
 	etats      map[string]modele.Instantane
 	muets      map[string]bool // sans accusé
 	commandees []string
+	envois     []envoi
+}
+
+// envoi : une commande reçue par la fausse passerelle.
+type envoi struct {
+	id     string
+	valeur any
 }
 
 func (f *maison) Etat(id string) modele.Instantane {
@@ -60,6 +67,7 @@ func (f *maison) Commander(_ context.Context, id string, c modele.Capacite, v an
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.commandees = append(f.commandees, id)
+	f.envois = append(f.envois, envoi{id, v})
 	if f.etats[id].Disponibilite == modele.Injoignable {
 		return nil, modele.ErrInjoignable
 	}
@@ -94,6 +102,7 @@ type banc struct {
 	heure    time.Time
 	presence string
 	sure     bool
+	cal      *phases.Moteur
 	donnees  string
 }
 
@@ -122,10 +131,11 @@ func (b *banc) demarrer() {
 		Calendrier: b.cfg.Calendrier, Position: phases.Position{Latitude: 48.9, Longitude: 2.4}, Depot: depot, Log: log, Maintenant: horloge,
 		Synchronisee: func() (bool, error) { return b.sure, nil },
 	})
+	b.cal = calendrier
 	b.moteur = scenarios.Nouveau(scenarios.Options{
 		Scenarios: b.cfg.Scenarios, Equipements: b.cfg.Equipements, Groupes: b.cfg.Groupes,
 		Commandes:  &commandes.Service{Pilote: b.maison, Journal: b.journal, Log: log},
-		Calendrier: calendrier, Presence: func() string { return b.presence }, Depot: depot, Log: log, Maintenant: horloge,
+		Calendrier: calendrier, Presence: func() string { return b.presence }, Reglages: calendrier.Reglages, Depot: depot, Log: log, Maintenant: horloge,
 	})
 	b.moteur.Examiner(context.Background())
 }
@@ -148,11 +158,17 @@ func (b *banc) devient(presence string) {
 
 func (b *banc) marche(id string) bool { return b.maison.Etat(id).Etat[modele.Marche] == true }
 
-// commandees depuis le dernier appel.
-func (b *banc) commandees() []string {
+// commandees : les lumières commandées depuis le dernier appel.
+func (b *banc) commandees() (out []string) {
 	b.maison.mu.Lock()
 	defer b.maison.mu.Unlock()
-	out := b.maison.commandees
+	for _, id := range b.maison.commandees {
+		if slices.ContainsFunc(b.cfg.Equipements, func(e modele.Equipement) bool {
+			return e.ID == id && modele.FamilleLumieres.Admet(e.Type)
+		}) {
+			out = append(out, id)
+		}
+	}
 	b.maison.commandees = nil
 	return out
 }

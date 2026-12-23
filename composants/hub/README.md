@@ -16,6 +16,8 @@ Story 3.1 : **phase de la journée**, **mode** du domicile, réglage **Été** e
 
 Story 3.2 : **scénarios** d'éclairage déclarés (`config/scenarios.yaml`, [ADR-0011](../../docs/architecture/adr/0011-scenarios-declares-dans-la-configuration.md)), consultables et désactivables.
 
+Story 3.4 : **volets et chauffage** pilotés par les mêmes scénarios (variantes par mode, Été et présence, rejeu au changement), à la place des scènes de Domoticz.
+
 Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API locale](../../docs/hub/api.md), [règles de déploiement](../../docs/exploitation/deploiement.md), [exploitation (wiki)](https://github.com/vzwingma/NestorIA/wiki/Exploitation).
 
 ## Arborescence

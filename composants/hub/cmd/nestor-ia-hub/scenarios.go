@@ -30,7 +30,7 @@ func demarrerScenarios(ctx context.Context, cfg *config.Config, maison *presence
 	moteur := scenarios.Nouveau(scenarios.Options{
 		Scenarios: cfg.Scenarios, Equipements: cfg.Equipements, Groupes: cfg.Groupes,
 		Commandes:  service,
-		Calendrier: calendrier, Presence: presenceDe(maison), Depot: depot, Log: log,
+		Calendrier: calendrier, Presence: presenceDe(maison), Reglages: calendrier.Reglages, Depot: depot, Log: log,
 	})
 	ctx, annuler := context.WithCancel(ctx)
 	fini := make(chan struct{})

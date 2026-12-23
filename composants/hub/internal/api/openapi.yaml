@@ -974,11 +974,17 @@ components:
                 properties:
                   hiver: { type: integer, minimum: -120, maximum: 120 }
                   ete: { type: integer, minimum: -120, maximum: 120 }
+        rejeu:
+          type: array
+          description: Phases où un changement de présence, de mode ou d'Été réévalue le scénario
+          items: { $ref: "#/components/schemas/Phase" }
         si:
           type: object
           additionalProperties: false
           properties:
             presence: { $ref: "#/components/schemas/Presence" }
+            mode: { type: string, enum: [normal, vacances] }
+            ete: { type: string, enum: [actif, inactif] }
             phases:
               type: array
               items: { $ref: "#/components/schemas/Phase" }
@@ -993,7 +999,35 @@ components:
               groupeId: { $ref: "#/components/schemas/Uuid" }
               marche: { type: boolean }
               niveau: { type: integer, minimum: 0, maximum: 100 }
+              position: { type: integer, minimum: 0, maximum: 100 }
+              consigne: { type: number, minimum: 10, maximum: 30, multipleOf: 0.5 }
+              variantes:
+                type: array
+                description: La première dont les conditions sont vraies l'emporte sur la valeur de base
+                items:
+                  type: object
+                  required: [si]
+                  additionalProperties: false
+                  properties:
+                    si:
+                      type: object
+                      minProperties: 1
+                      additionalProperties: false
+                      properties:
+                        presence: { $ref: "#/components/schemas/Presence" }
+                        mode: { type: string, enum: [normal, vacances] }
+                        ete: { type: string, enum: [actif, inactif] }
+                    position: { type: integer, minimum: 0, maximum: 100 }
+                    consigne: { type: number, minimum: 10, maximum: 30, multipleOf: 0.5 }
               seulementAllumees: { type: boolean }
+              sansRefermer: { type: boolean }
+              sansRouvrir: { type: boolean }
+              valeurRetenue:
+                type: number
+                description: |
+                  Volet ou chauffage : valeur que donnent la présence, le mode et
+                  l'Été du moment ; absente si les conditions du scénario sont
+                  fausses
         prochaine:
           type: object
           required: [declencheur, prevueLe]

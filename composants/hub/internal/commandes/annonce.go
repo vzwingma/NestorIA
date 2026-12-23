@@ -20,6 +20,7 @@ var motifs = map[string]string{
 	ValeurInvalide: "valeur invalide", Injoignable: "injoignable", Annulee: "requête annulée",
 	Remplacee: "remplacée par une commande plus récente", SansAccuse: "sans confirmation",
 	ErreurInterne: "erreur interne", CoupeeAuMur: "coupée au mur", MembresEnEchec: "au moins un membre en échec",
+	ThermostatArrete:   "chauffage arrêté",
 	"role_insuffisant": "rôle insuffisant", "expiree": "commande expirée", "hors_perimetre_distant": "hors du périmètre à distance",
 	"corps_trop_grand": "demande trop grande", "releve_en_cours": "relevé déjà en cours", "manque": "manqué",
 	"conditions_non_remplies": "conditions non remplies",

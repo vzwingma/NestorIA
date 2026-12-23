@@ -12,12 +12,15 @@ const (
 // conditions et des actions, en vocabulaire fermé. Les champs JSON reprennent
 // ceux du fichier.
 type Scenario struct {
-	ID      string        `json:"id"`
-	Alias   string        `json:"alias,omitempty"`
-	Nom     string        `json:"nom"`
-	Quand   []Declencheur `json:"quand"`
-	Si      *Conditions   `json:"si,omitempty"`
-	Actions []Action      `json:"actions"`
+	ID    string        `json:"id"`
+	Alias string        `json:"alias,omitempty"`
+	Nom   string        `json:"nom"`
+	Quand []Declencheur `json:"quand"`
+	// Rejeu : phases où un changement de présence, de mode ou d'Été
+	// réévalue le scénario (E03 AD-21).
+	Rejeu   []string    `json:"rejeu,omitempty"`
+	Si      *Conditions `json:"si,omitempty"`
+	Actions []Action    `json:"actions"`
 }
 
 // Declencheur : un seul des quatre champs est rempli.
@@ -53,26 +56,80 @@ type Lever struct {
 // Conditions : toutes celles qui sont présentes doivent être vraies.
 type Conditions struct {
 	Presence string   `json:"presence,omitempty"`
+	Mode     string   `json:"mode,omitempty"`
+	Ete      string   `json:"ete,omitempty"`
 	Phases   []string `json:"phases,omitempty"`
 	Avant    string   `json:"avant,omitempty"`
 	Minute   Heure    `json:"-"` // heure de « Avant »
 }
 
-// Action sur une lumière ou un groupe de lumières.
-type Action struct {
-	EquipementID      string `json:"equipementId,omitempty"`
-	GroupeID          string `json:"groupeId,omitempty"`
-	Marche            *bool  `json:"marche,omitempty"`
-	Niveau            *int   `json:"niveau,omitempty"`
-	SeulementAllumees bool   `json:"seulementAllumees,omitempty"`
+// Contexte : la présence, le mode et l'Été du moment. Une valeur vide ne
+// remplit aucune condition.
+type Contexte struct {
+	Presence, Mode, Ete string
 }
 
-// Commande de l'action : la capacité et sa valeur.
+// Remplies : la présence, le mode et l'Été demandés. Les phases et « avant »
+// dépendent de l'heure, évaluées par le moteur.
+func (c Conditions) Remplies(x Contexte) bool {
+	return (c.Presence == "" || c.Presence == x.Presence) &&
+		(c.Mode == "" || c.Mode == x.Mode) && (c.Ete == "" || c.Ete == x.Ete)
+}
+
+// Variante d'une valeur : la première dont toutes les conditions sont vraies
+// l'emporte sur la valeur de base (E03 AD-19).
+type Variante struct {
+	Si       Conditions `json:"si"`
+	Position *int       `json:"position,omitempty"`
+	Consigne *float64   `json:"consigne,omitempty"`
+}
+
+// Action sur une lumière, un volet, un thermostat ou un groupe.
+type Action struct {
+	EquipementID      string     `json:"equipementId,omitempty"`
+	GroupeID          string     `json:"groupeId,omitempty"`
+	Marche            *bool      `json:"marche,omitempty"`
+	Niveau            *int       `json:"niveau,omitempty"`
+	Position          *int       `json:"position,omitempty"`
+	Consigne          *float64   `json:"consigne,omitempty"`
+	Variantes         []Variante `json:"variantes,omitempty"`
+	SeulementAllumees bool       `json:"seulementAllumees,omitempty"`
+	// SansRefermer et SansRouvrir bornent un volet : il n'est pas commandé
+	// s'il est déjà plus ouvert, ou plus fermé (AD-20).
+	SansRefermer bool `json:"sansRefermer,omitempty"`
+	SansRouvrir  bool `json:"sansRouvrir,omitempty"`
+	// ValeurRetenue est calculée à la lecture, pour les volets et le
+	// chauffage (E03-REQ-61).
+	ValeurRetenue any `json:"valeurRetenue,omitempty"`
+}
+
+// Commande de l'action : la capacité et sa valeur de base.
 func (a Action) Commande() (Capacite, any) {
-	if a.Niveau != nil {
+	switch {
+	case a.Niveau != nil:
 		return Niveau, *a.Niveau
+	case a.Position != nil:
+		return Position, *a.Position
+	case a.Consigne != nil:
+		return Consigne, *a.Consigne
 	}
 	return Marche, a.Marche != nil && *a.Marche
+}
+
+// Retenue : la capacité et la valeur que donne le contexte.
+func (a Action) Retenue(x Contexte) (Capacite, any) {
+	for _, v := range a.Variantes {
+		if !v.Si.Remplies(x) {
+			continue
+		}
+		if v.Position != nil {
+			return Position, *v.Position
+		}
+		if v.Consigne != nil {
+			return Consigne, *v.Consigne
+		}
+	}
+	return a.Commande()
 }
 
 // Declenchement prévu d'un scénario.
