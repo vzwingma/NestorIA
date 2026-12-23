@@ -8,7 +8,7 @@ okrs: [OKR-1, OKR-2]
 invariants: [INV-1, INV-6, INV-11]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/epic-scenarios-mode-presence.md, _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence.md, docs/architecture/adr/0011-scenarios-declares-dans-la-configuration.md]
 after: [2, "epic-tydom-natif"]
-refined: false
+refined: true
 hitl: true
 risk: high
 ---
@@ -84,5 +84,5 @@ Verify: une semaine sans les scènes de Domoticz : volets et consignes suivent c
 - Decision: 2026-12-23 (VinZ & Caro) — hors gel à 10 °C, « notamment en Vacances & Absents ». 2026-12-22 — le volet de l'enfant suit les mêmes règles que les autres.
 - Decision: 2026-12-23 (VinZ & Caro) — retour pendant la Soirée : 19 °C, comme Domoticz.
 - Decision: 2026-12-23 (VinZ & Caro) — simple absence, hors Vacances : 17 °C.
-- Open question: effet immédiat de Vacances et de l'Été. Le tableau Verification suit les propositions.
-- Aucun code avant la validation de la conception par VinZ & Caro ; `refined` passe alors à `true`.
+- Decision: 2026-12-23 (VinZ & Caro) — Vacances et Été prennent effet tout de suite.
+- La fusion de la PR 105 vaut validation de la conception ; aucun code avant.

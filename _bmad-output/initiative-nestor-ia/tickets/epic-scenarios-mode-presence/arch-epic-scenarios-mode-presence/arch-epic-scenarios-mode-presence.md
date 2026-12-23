@@ -20,7 +20,7 @@ sources:
 
 - **[Story 3.1](../tickets/story-connaitre-la-phase-de-la-journee-et-le-mode-du-domicile.md), phase et mode : validée par VinZ & Caro le 22/12/2026**, livrée. Elle ne commande aucun équipement. Les sections jusqu'à « Recette sur le Pi » la décrivent.
 - **[Story 3.2](../tickets/story-eclairer-la-maison-selon-la-phase-et-la-presence.md), éclairage et moteur de scénarios : relue par VinZ & Caro le 23/12/2026, corrections intégrées ; la fusion de la PR 86 vaut validation.** Elle a sa propre section, [Story 2](#story-2--éclairage-et-moteur-de-scénarios).
-- **[Story 3.4](../tickets/story-piloter-les-volets-et-le-chauffage-selon-la-phase-le-mode-et-la-presence.md), volets et chauffage : proposée le 23/12/2026, à valider.** Elle a sa propre section, [Story 4](#story-4--volets-et-chauffage).
+- **[Story 3.4](../tickets/story-piloter-les-volets-et-le-chauffage-selon-la-phase-le-mode-et-la-presence.md), volets et chauffage : proposée le 23/12/2026 ; la fusion de la PR 105 vaut validation.** Elle a sa propre section, [Story 4](#story-4--volets-et-chauffage).
 - La story 3 recevra sa section avant son build.
 
 ## Table of Contents
@@ -35,7 +35,7 @@ sources:
 - [Recette sur le Pi](#recette-sur-le-pi)
 - [Vérification de conception](#vérification-de-conception)
 - [Story 2 : éclairage et moteur de scénarios](#story-2--éclairage-et-moteur-de-scénarios) : options, `scenarios.yaml`, routes, journal, AD-9 à AD-18, passage de Domoticz à NestorIA
-- [Story 4 : volets et chauffage](#story-4--volets-et-chauffage) : valeurs, choix à trancher, `scenarios.yaml` étendu, AD-19 à AD-25, passage de Domoticz à NestorIA
+- [Story 4 : volets et chauffage](#story-4--volets-et-chauffage) : valeurs, choix faits, `scenarios.yaml` étendu, AD-19 à AD-25, passage de Domoticz à NestorIA
 - [Spine impact and deferred](#spine-impact-and-deferred)
 - [Assumptions](#assumptions)
 - [Open questions](#open-questions)
@@ -683,7 +683,7 @@ Voir [Story 4](#story-4--volets-et-chauffage). Le moteur, le journal et les rout
 
 ## Story 4 : volets et chauffage
 
-**Proposée le 23/12/2026, à valider par VinZ & Caro ; aucun code avant.** Exigences : E03-REQ-26, 29, 30, 35 à 38, 42 à 46 et 58 à 61. Elle passe avant la bascule Zigbee2MQTT (E04), à leur demande, pour que la maison ne dépende plus des automatismes de Domoticz.
+**Proposée le 23/12/2026, choix de VinZ & Caro intégrés. La fusion de la PR 105 vaut validation ; aucun code avant.** Exigences : E03-REQ-26, 29, 30, 35 à 38, 42 à 46 et 58 à 61. Elle passe avant la bascule Zigbee2MQTT (E04), à leur demande, pour que la maison ne dépende plus des automatismes de Domoticz.
 
 **En bref.** Cinq scénarios s'ajoutent à `config/scenarios.yaml` : trois pour les volets, deux pour le chauffage. Le moteur de la story 2 apprend à viser un volet ou le thermostat, à choisir une valeur selon le mode, l'Été et la présence, et à réagir quand l'un des trois change. Aucune route, variable ni conteneur de plus.
 
@@ -707,13 +707,15 @@ Voir [Story 4](#story-4--volets-et-chauffage). Le moteur, le journal et les rout
 
 En Vacances, présents : comme en mode Normal, sauf la pré-ouverture du Réveil. Les valeurs viennent des [variables de Domoticz](../../../prd-nestor-ia/inventaire-parite.md#paramètres-actuels-des-scénarios), sauf deux : 10 °C (décision du 23/12/2026) et Vacances avec Été, où l'Été l'emporte (proposition). Changer une valeur = modifier le fichier et publier une image.
 
-### À trancher
+### Choix de VinZ & Caro
 
-| Question | Proposition | Autre choix |
-| --- | --- | --- |
-| Vacances ou Été activé en cours de phase | Effet immédiat, dans les deux sens | Effet à la phase suivante, comme Domoticz ; seul le retour en Normal agit tout de suite |
+Réponses du 23/12/2026.
 
-Tranché le 23/12/2026 par VinZ & Caro : un retour pendant la Soirée applique 19 °C, comme Domoticz, car « on va se coucher rapidement ». Sans départ, la consigne du jour reste jusqu'à la Nuit. Une simple absence, hors Vacances, garde 17 °C.
+| Question | Décision |
+| --- | --- |
+| Retour à la maison pendant la Soirée | 19 °C, comme Domoticz : « on va se coucher rapidement ». Sans départ, la consigne du jour reste jusqu'à la Nuit |
+| Simple absence, hors Vacances | 17 °C ; 10 °C seulement en Vacances, maison vide |
+| Vacances ou Été activé en cours de phase | Effet immédiat, dans les deux sens. Écart voulu avec Domoticz, où seul le retour en Normal agit tout de suite |
 
 ### Constats dans Domoticz
 
@@ -975,4 +977,4 @@ Story 3.4 : pas d'ADR, elle applique l'ADR-0011.
 
 ## Open questions
 
-Aucune pour la story 3.1. Aucune pour la story 3.2 : voir [Points tranchés](#points-tranchés). Une pour la story 3.4 : voir [À trancher](#à-trancher).
+Aucune pour la story 3.1. Aucune pour la story 3.2 : voir [Points tranchés](#points-tranchés). Aucune pour la story 3.4 : voir [Choix de VinZ & Caro](#choix-de-vinz--caro).

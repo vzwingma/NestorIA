@@ -175,4 +175,4 @@ Volets et chauffage :
 - Proposal: 2026-12-23 (Sofia, REPLAN de la story 4) — E03-REQ-44 et 45 reformulées : le hub n'applique que les valeurs qui changent, pour ne pas défaire un réglage manuel. E03-REQ-45 vaut aussi à l'activation de Vacances et de l'Été. E03-REQ-58 à 61 s'ajoutent. À valider.
 - Decision: 2026-12-23 (VinZ & Caro) — story 4 : un retour pendant la Soirée applique la consigne du soir, 19 °C, comme Domoticz.
 - Decision: 2026-12-23 (VinZ & Caro) — story 4 : 17 °C en simple absence ; 10 °C seulement en Vacances, maison vide.
-- Open question: story 4, effet immédiat de Vacances et de l'Été ; voir l'arch-epic, À trancher.
+- Decision: 2026-12-23 (VinZ & Caro) — story 4 : activer ou désactiver Vacances ou l'Été prend effet tout de suite (E03-REQ-45).
