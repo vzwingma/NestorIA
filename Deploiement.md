@@ -175,12 +175,23 @@ Avant : les deux comptes Google ont la validation en deux étapes.
 
 4. AWS → Cognito → annuaire `nestor-ia` : créer le second compte **sans invitation** et l'ajouter au groupe `administrateurs`.
 5. Chacun essaie Google une fois (voir « Se connecter » ci-dessous) : le refus est attendu. Lire son identifiant Google dans CloudWatch → *Log groups* → `/aws/lambda/nestor-ia-portier` (champ `identifiant`, gardé 30 jours).
-6. CloudShell, pour chaque personne (`<sub>` = *User name* du compte dans Cognito) :
+6. Rattacher le compte, dans CloudShell en région Paris. Lire d'abord les valeurs (avec plusieurs comptes dans l'annuaire, remplacer `SUB` par le *User name* de la bonne personne ; l'identifiant Google lu est celui du dernier refus) :
 
    ```bash
-   aws cognito-idp admin-link-provider-for-user --user-pool-id <Comptes> \
-     --destination-user ProviderName=Cognito,ProviderAttributeValue=<sub> \
-     --source-user ProviderName=Google,ProviderAttributeName=Cognito_Subject,ProviderAttributeValue=<identifiant Google>
+   export AWS_REGION=eu-west-3
+   POOL=$(aws cloudformation describe-stacks --stack-name nestor-ia-distant --query "Stacks[0].Outputs[?OutputKey=='Comptes'].OutputValue" --output text)
+   aws cognito-idp list-users --user-pool-id $POOL --query "Users[].[Username,Attributes[?Name=='email']|[0].Value]" --output text
+   SUB=$(aws cognito-idp list-users --user-pool-id $POOL --query "Users[0].Username" --output text)
+   GID=$(aws logs filter-log-events --log-group-name /aws/lambda/nestor-ia-portier --query "events[].message" --output text | grep -o '"identifiant":"[0-9]*"' | tail -1 | cut -d'"' -f4)
+   echo "compte=$SUB google=$GID"
+   ```
+
+   Vérifier que `compte=` est le bon et que `google=` est un nombre, puis :
+
+   ```bash
+   aws cognito-idp admin-link-provider-for-user --user-pool-id $POOL \
+     --destination-user ProviderName=Cognito,ProviderAttributeValue=$SUB \
+     --source-user ProviderName=Google,ProviderAttributeName=Cognito_Subject,ProviderAttributeValue=$GID
    ```
 
 7. Sur le Pi : réémettre les jetons locaux avec ce `sub` (`jeton emettre --sujet <sub>`).
