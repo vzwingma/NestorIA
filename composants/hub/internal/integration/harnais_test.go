@@ -246,6 +246,7 @@ func demarrer() (func(), error) {
 			},
 			Periode: 100 * time.Millisecond,
 		})
+		pz.SurAppui(moteur.Appui)
 		ctxScenarios, arretScenarios := context.WithCancel(context.Background())
 		finiScenarios := make(chan struct{})
 		go func() { defer close(finiScenarios); moteur.Surveiller(ctxScenarios) }()

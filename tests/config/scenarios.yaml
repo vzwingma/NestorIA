@@ -24,3 +24,17 @@ scenarios:
       - { heure: "01:00" }
     actions:
       - { equipementId: 01a2a300-0010-7000-8000-000000000010, marche: false }
+  - id: 01a2a300-0004-7000-8000-000000000004
+    alias: bouton-veilleuse
+    nom: Bouton, appui simple
+    quand:
+      - { bouton: 01a2a300-0012-7000-8000-000000000012, appui: simple }
+    actions:
+      - { equipementId: 01a2a300-0011-7000-8000-000000000011, inverser: true } # Veilleuse de la chambre
+  - id: 01a2a300-0005-7000-8000-000000000005
+    alias: bouton-veilleuse-et-lampe
+    nom: Bouton, appui double
+    quand:
+      - { bouton: 01a2a300-0012-7000-8000-000000000012, appui: double }
+    actions:
+      - { groupeId: 01a2a300-0021-7000-8000-000000000021, inverser: true } # Lumières de chevet

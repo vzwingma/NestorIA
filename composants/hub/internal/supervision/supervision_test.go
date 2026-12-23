@@ -351,3 +351,84 @@ func TestThermostatMuetEtInjoignable(t *testing.T) {
 	b.controler(t, seuils.SilenceClimat+30*time.Minute)
 	b.controler(t, seuils.SilenceClimat+40*time.Minute, "th:equipement_injoignable")
 }
+
+func bancZ2M(t *testing.T) (b banc, broker *boxTydom) {
+	t.Helper()
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	porteZ := porte
+	porteZ.Protocole = "zigbee2mqtt"
+	p := &faussePasserelle{sante: map[string]modele.Sante{"porte": {Joignable: true, DerniereEmission: depart}}}
+	broker = &boxTydom{}
+	a := alertes.Nouveau(nil)
+	return banc{Nouveau(Options{
+		Pieces: []modele.Piece{{ID: "salon"}}, Equipements: []modele.Equipement{porteZ}, Seuils: seuils,
+		Passerelles: map[string]Passerelle{"zigbee2mqtt": p, "mosquitto": broker}, Pilote: pilote{}, Alertes: a, Depot: etats.Ouvrir("", log), Log: log,
+	}), p, a}, broker
+}
+
+// E04-REQ-11, 12 : Zigbee2MQTT arrêté 6 min, une seule alerte, résolue au retour.
+func TestZigbee2MQTTMuet(t *testing.T) {
+	b, _ := bancZ2M(t)
+	b.controler(t, 0)
+	b.mesure(t, "mosquitto", "normale")
+	b.mesure(t, "zigbee2mqtt", "normale")
+	b.p.muette = true
+	b.regler("porte", func(s *modele.Sante) { s.Joignable = false })
+	b.controler(t, time.Minute)
+	b.controler(t, 7*time.Minute, "zigbee2mqtt:passerelle_muette")
+	b.mesure(t, "mosquitto", "normale")
+	b.mesure(t, "zigbee2mqtt", "injoignable")
+	b.p.muette = false
+	b.regler("porte", func(s *modele.Sante) { s.Joignable = true })
+	b.controler(t, 8*time.Minute)
+	b.mesure(t, "zigbee2mqtt", "normale")
+}
+
+// E04-REQ-12, AD-9 : Mosquitto arrêté, lui seul est signalé ; le délai de
+// Zigbee2MQTT repart au retour du broker.
+func TestMosquittoMuet(t *testing.T) {
+	b, broker := bancZ2M(t)
+	b.controler(t, 0)
+	broker.erreur, b.p.muette = errors.New("coupé"), true
+	b.controler(t, time.Minute)
+	b.mesure(t, "zigbee2mqtt", "normale")
+	b.controler(t, 10*time.Minute, "mosquitto:passerelle_muette")
+	b.mesure(t, "mosquitto", "injoignable")
+	b.mesure(t, "zigbee2mqtt", "injoignable")
+	broker.erreur = nil
+	b.controler(t, 11*time.Minute)
+	b.controler(t, 16*time.Minute, "zigbee2mqtt:passerelle_muette")
+	b.p.muette = false
+	b.controler(t, 17*time.Minute)
+	b.mesure(t, "zigbee2mqtt", "normale")
+}
+
+// E04-REQ-10 : relevé sans réponse, la carte est gardée et le réseau n'est
+// sollicité de nouveau qu'à 3 h UTC ; une autre erreur est retentée aussitôt.
+func TestCarteSansReponse(t *testing.T) {
+	b, _ := bancZ2M(t)
+	b.p.erreur = errors.New("arrêté")
+	b.controler(t, 0)
+	b.p.erreur, b.p.maillage = nil, maillage(200)
+	b.controler(t, time.Minute)
+	if b.s.Carte().Maillage == nil {
+		t.Fatal("relevé non retenté après une erreur")
+	}
+	muet, _ := bancZ2M(t)
+	muet.p.erreur = context.DeadlineExceeded
+	muet.controler(t, 0)
+	muet.p.erreur, muet.p.maillage = nil, maillage(200)
+	muet.controler(t, time.Minute)
+	if muet.s.Carte().Maillage != nil {
+		t.Fatal("relevé retenté avant 3 h UTC")
+	}
+	muet.controler(t, 18*time.Hour)
+	if muet.s.Carte().Maillage == nil {
+		t.Fatal("aucun relevé à 3 h UTC")
+	}
+	muet.p.erreur = context.DeadlineExceeded
+	muet.controler(t, 42*time.Hour)
+	if muet.s.Carte().Maillage == nil {
+		t.Fatal("carte précédente perdue")
+	}
+}

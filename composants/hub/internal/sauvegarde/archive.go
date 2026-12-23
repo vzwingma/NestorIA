@@ -28,9 +28,16 @@ const prefixeConfig = "config/"
 // Un fichier nouveau n'y entre que par décision ; la clé des jetons jamais.
 var fichiersDonnees = []string{"etats.json", "journal.jsonl", "freebox.jeton", "tydom.acces"}
 
+// fichierZigbee : archive de Zigbee2MQTT (E04 AD-10). Elle vient de la
+// passerelle, jamais du volume, où une restauration a pu laisser une ancienne.
+const fichierZigbee = "zigbee2mqtt.zip"
+
+// restaurables : fichiers de l'archive écrits dans le volume.
+var restaurables = append(slices.Clone(fichiersDonnees), fichierZigbee)
+
 // archiver assemble les fichiers de configuration et ceux du volume, puis
-// chiffre le tout.
-func archiver(cle secrets.Cle, donnees string, config map[string]string, le time.Time) ([]byte, error) {
+// chiffre le tout. zigbee vide : aucune archive de Zigbee2MQTT.
+func archiver(cle secrets.Cle, donnees string, config map[string]string, zigbee []byte, le time.Time) ([]byte, error) {
 	var clair bytes.Buffer
 	gz := gzip.NewWriter(&clair)
 	t := tar.NewWriter(gz)
@@ -63,6 +70,11 @@ func archiver(cle secrets.Cle, donnees string, config map[string]string, le time
 			return nil, err
 		}
 	}
+	if len(zigbee) > 0 {
+		if err := ajouter(fichierZigbee, zigbee); err != nil {
+			return nil, err
+		}
+	}
 	if err := errors.Join(t.Close(), gz.Close()); err != nil {
 		return nil, err
 	}
@@ -92,7 +104,7 @@ func extraire(cle secrets.Cle, data []byte) (map[string][]byte, error) {
 		}
 		nom := h.Name
 		conf := strings.HasPrefix(nom, prefixeConfig) && path.Base(nom) == strings.TrimPrefix(nom, prefixeConfig)
-		if !conf && !slices.Contains(fichiersDonnees, nom) {
+		if !conf && !slices.Contains(restaurables, nom) {
 			return nil, fmt.Errorf("archive : fichier inattendu %q", nom)
 		}
 		if out[nom], err = io.ReadAll(t); err != nil {
