@@ -116,7 +116,7 @@ NestorIA est un majordome, gardien du nid. Il a deux versions, sur le même fond
 - portrait rond dans la première connexion, 96 px, toujours jaune, et dans la synthèse des réglages, 56 px, selon le profil ; en gris quand la maison ne répond pas ;
 - icône des notifications : Android impose une silhouette d'une seule couleur, à dessiner et à valider.
 
-Les images sont dans le design system, pas dans ce dépôt public : le personnage ressemble au Nestor de Tintin. VinZ & Caro décident avant le build si elles y entrent.
+Images de référence : [gilet jaune](identite/nestor-ia-jaune.png) et [gilet bleu](identite/nestor-ia-bleu.png), aussi dans le design system. VinZ & Caro acceptent qu'elles soient dans ce dépôt public, malgré la ressemblance avec le Nestor de Tintin (23/12/2026).
 
 ## Colors
 
