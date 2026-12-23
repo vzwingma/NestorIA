@@ -220,9 +220,9 @@ Retirer Google : vider `NESTOR_IA_GOOGLE_CLIENT` et relancer le workflow avec «
 3. `docker exec nestor-ia-hub /nestor-ia-hub sauvegarde tester`. Avec un certificat auto-signé, la commande affiche `NESTOR_IA_SAUVEGARDE_EMPREINTE=…` : ajouter cette variable, *Update the stack*, relancer.
 4. **Garder une copie de `NESTOR_IA_CHIFFREMENT_CLE` hors du NAS**, dans un gestionnaire de mots de passe. Portainer tourne sur le NAS : sans cette copie, perdre le NAS fait perdre la clé, et les sauvegardes sont illisibles.
 
-### 8. Box Tydom : volets (étape humaine, une fois)
+### 8. Box Tydom : volets et chauffage (étape humaine, une fois)
 
-Sans ces réglages le hub démarre quand même : seuls les volets manquent. `NESTOR_IA_CHIFFREMENT_CLE` doit déjà être dans la pile (étape 4). Le Tydom Bridge peut rester en marche.
+Sans ces réglages le hub démarre quand même : seuls les volets et le chauffage manquent. `NESTOR_IA_CHIFFREMENT_CLE` doit déjà être dans la pile (étape 4). Le Tydom Bridge peut rester en marche.
 
 1. Freebox OS → *Paramètres* → *DHCP* → *Baux statiques* : donner une adresse IP fixe à la box Tydom.
 2. Portainer → *Stacks* → `nestor-ia` → *Environment variables* : `NESTOR_IA_TYDOM_HOTE=<adresse IP de la box>` (en chiffres, sans `https://`), puis *Update the stack*.
@@ -231,7 +231,7 @@ Sans ces réglages le hub démarre quand même : seuls les volets manquent. `NES
    - Saisir l'identifiant (adresse MAC, sur l'étiquette de la box) et le mot de passe déjà utilisés par le Tydom Bridge. Ils sont chiffrés dans le volume du hub : ne les mettre ni dans Portainer, ni dans un fichier versionné, ni dans une conversation.
    - Si la box refuse, rien n'est enregistré.
 4. Comparer les adresses `<appareil>/<endpoint>` affichées avec celles des 4 volets dans [`config/equipements.yaml`](https://github.com/vzwingma/NestorIA/blob/main/config/equipements.yaml) ; corriger par une PR si besoin.
-5. Vérifier : `GET /api/v1/mesures-techniques` donne `tydom` à `normale`, puis suivre la [recette des volets](Exploitation#volets).
+5. Vérifier : `GET /api/v1/mesures-techniques` donne `tydom` à `normale`, puis suivre la [recette des volets](Exploitation#volets) et celle du [chauffage](Exploitation#chauffage).
 
 Relancer `tydom autoriser` si le mot de passe ou le certificat de la box change. Couper le pilotage : vider `NESTOR_IA_TYDOM_HOTE` dans Portainer, puis *Update the stack*.
 

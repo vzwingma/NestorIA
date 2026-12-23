@@ -22,7 +22,7 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet.
 | GET | `/api/v1/equipements` | Équipements avec état et disponibilité ; filtre `?pieceId=` | 200, 400, 401 |
 | GET | `/api/v1/equipements/hors-inventaire` | Équipements vus par une passerelle mais non déclarés | 200, 401 |
 | GET | `/api/v1/equipements/{id}` | Un équipement | 200, 401, 404 |
-| POST | `/api/v1/equipements/{id}/commandes` | Commander une capacité ; réponse = état confirmé, ou mouvement d'un volet | 200, 202, 400, 401, 404, 409, 413, 422, 503, 504 |
+| POST | `/api/v1/equipements/{id}/commandes` | Commander une capacité ; réponse = état confirmé, mouvement d'un volet ou demande au chauffage | 200, 202, 400, 401, 404, 409, 413, 422, 503, 504 |
 | GET | `/api/v1/configuration` | Fichiers YAML chargés et empreinte (écran technique) | 200, 401 |
 | GET | `/api/v1/journal` | Dernières entrées, plus récente d'abord ; `?limite=` 1 à 500 (50 par défaut) | 200, 400, 401 |
 | GET | `/api/v1/openapi.yaml` | Le contrat de cette version | 200, 401 |
@@ -61,7 +61,9 @@ Accusé : Zigbee2MQTT, le message d'état qui suit `/set` ; deCONZ, l'événemen
 
 Volet (Tydom) : 202 avec `"mouvement": { "cible": 40, "depuis": "…" }` ; `mouvement` reste présent à la lecture jusqu'à l'arrivée, 90 s au plus. Un volet déjà en place répond 200.
 
-Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `position`, nombre 5 à 30 par pas de 0,5 pour `consigne`.
+Chauffage (Tydom) : 202 avec `"demande": { "capacite": "consigne", "valeur": 19, "depuis": "…" }` ; `etat.consigne` change à la confirmation du thermostat, et `demande` disparaît (5 min au plus). Une consigne déjà en place répond 200.
+
+Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `position`, nombre 10 à 30 par pas de 0,5 pour `consigne`.
 
 ## Erreurs
 
