@@ -1,0 +1,33 @@
+import type { ExpoConfig } from 'expo/config';
+
+const config: ExpoConfig = {
+  name: 'NestorIA',
+  slug: 'nestor-ia',
+  scheme: 'nestor-ia',
+  version: '1.0.0',
+  orientation: 'portrait',
+  backgroundColor: '#0B1326',
+  icon: './assets/icone-jaune.png',
+  platforms: ['android', 'web'],
+  android: {
+    // Ne change plus : différent de l'application actuelle (E06 AD-9).
+    package: 'io.github.vzwingma.nestor.ia',
+    // Ni jeton ni dernier état dans la sauvegarde Android.
+    allowBackup: false,
+    adaptiveIcon: { foregroundImage: './assets/icone-jaune.png', backgroundColor: '#172430' },
+    permissions: ['android.permission.ACCESS_LOCAL_NETWORK'],
+    blockedPermissions: ['android.permission.RECORD_AUDIO'],
+  },
+  web: { bundler: 'metro', output: 'single', favicon: './assets/portrait-jaune.png' },
+  // Projet Expo (EAS), renseigné par le workflow Application.
+  extra: process.env.EAS_PROJECT_ID ? { eas: { projectId: process.env.EAS_PROJECT_ID } } : {},
+  plugins: [
+    'expo-router',
+    'expo-secure-store',
+    ['expo-camera', { recordAudioAndroid: false }],
+    ['expo-alternate-app-icons', [{ name: 'Bleu', android: { foregroundImage: './assets/icone-bleu.png', backgroundColor: '#172130' } }]],
+    './plugins/reseau-hub.js',
+  ],
+};
+
+export default config;

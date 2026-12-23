@@ -139,13 +139,47 @@ jobs:
           path: composants/cloud/coverage.out
           retention-days: 7
 
+  # Application (composants/app) : types de l'API à jour, tests, export web.
+  application:
+    name: Application (types, tests, version web)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: composants/app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: composants/app/package-lock.json
+      - run: npm ci
+      # E06 AD-2 : les types viennent du contrat du hub.
+      - name: Types de l'API à jour
+        run: |
+          npm run api
+          git diff --exit-code src/api/schema.d.ts
+      - run: npm run types
+      - name: Tests
+        run: |
+          npm run couverture
+          sed -i 's#^SF:#SF:composants/app/#' coverage.lcov
+      - name: Vulnérabilités npm
+        run: npm audit --audit-level=high
+      - run: npm run web
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: couverture-app
+          path: composants/app/coverage.lcov
+          retention-days: 7
+
   # Analyse SonarQube Cloud (organisation vzwingma-github), couverture Go
   # comprise. Le secret SONAR_TOKEN n'est pas transmis aux PR de forks : on
   # n'y lance pas l'analyse. Non bloquant pour la publication.
   qualite:
     name: Analyse SonarQube Cloud
     runs-on: ubuntu-latest
-    needs: [tests, cloud]
+    needs: [tests, cloud, application]
     # Ni forks ni Dependabot : ils ne reçoivent pas SONAR_TOKEN. L'analyse
     # tourne de toute façon sur main après la fusion.
     if: >-
@@ -163,6 +197,10 @@ jobs:
         with:
           name: couverture-cloud
           path: composants/cloud
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: couverture-app
+          path: composants/app
       - name: Analyse
         uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9
         env:
@@ -194,7 +232,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: tests/playwright/package-lock.json
+          cache-dependency-path: |
+            tests/playwright/package-lock.json
+            composants/app/package-lock.json
+      # Version web de l'application, jouée par Playwright (E06 AD-8).
+      - name: Version web de l'application
+        working-directory: composants/app
+        run: npm ci && npm run web
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       # Les images testées sont construites par le même Dockerfile que l'image
       # publiée. AD-7 : hub = image de production (analysée par Trivy) ;

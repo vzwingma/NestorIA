@@ -113,6 +113,35 @@ type Piece struct {
 	Alias string `json:"alias,omitempty"`
 	Nom   string `json:"nom"`
 	Ordre int    `json:"ordre"`
+	// Plan : place de la pièce sur le plan de l'appartement (E06 AD-11) ; nil
+	// si elle n'en a pas.
+	Plan *Plan `json:"plan,omitempty"`
+}
+
+// Plan d'une pièce : coin haut gauche et taille, en % du plan.
+type Plan struct {
+	X       int `json:"x"`
+	Y       int `json:"y"`
+	Largeur int `json:"largeur"`
+	Hauteur int `json:"hauteur"`
+}
+
+// Couleur d'accent d'un profil (E06 AD-10).
+type Couleur string
+
+// Couleurs admises.
+const (
+	Jaune Couleur = "jaune"
+	Bleu  Couleur = "bleu"
+)
+
+// Profil d'une personne, retrouvé par le sujet de son jeton ; il ne donne aucun
+// droit (E06 AD-10).
+type Profil struct {
+	ID      string
+	Alias   string
+	Sujet   string
+	Couleur Couleur
 }
 
 // Equipement décrit un équipement déclaré (E01-REQ-03).

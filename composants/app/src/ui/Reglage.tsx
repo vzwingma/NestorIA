@@ -1,0 +1,106 @@
+// Réglage d'une lumière ou d'un volet (appui long).
+import { useState } from 'react';
+import { PanResponder, StyleSheet, Text, View } from 'react-native';
+import { placeDe, positionDe } from '../domaine/volet';
+import { c } from '../theme';
+import { Bouton, Feuille, s } from './base';
+
+/** La commande part quand le doigt se lève, pas pendant le geste. */
+function Curseur({
+  nom, valeur, accent, place, valeurDe, choisir,
+}: Readonly<{
+  nom: string;
+  valeur: number;
+  accent: string;
+  place: (v: number) => number;
+  valeurDe: (p: number) => number;
+  choisir: (v: number) => void;
+}>) {
+  const [largeur, setLargeur] = useState(1);
+  const [geste, setGeste] = useState<{ depart: number; valeur: number } | null>(null);
+  const a = (x: number) => valeurDe(Math.min(1, Math.max(0, x / largeur)));
+  const main = PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderGrant: (e) => {
+      const depart = e.nativeEvent.locationX;
+      setGeste({ depart, valeur: a(depart) });
+    },
+    onPanResponderMove: (_, g) => setGeste((x) => x && { depart: x.depart, valeur: a(x.depart + g.dx) }),
+    onPanResponderRelease: (_, g) => {
+      if (geste) choisir(a(geste.depart + g.dx));
+      setGeste(null);
+    },
+  });
+  const affichee = geste?.valeur ?? valeur;
+  return (
+    <View
+      testID="curseur"
+      accessibilityRole="adjustable"
+      accessibilityLabel={nom}
+      accessibilityValue={{ min: 0, max: 100, now: affichee }}
+      onLayout={(e) => setLargeur(e.nativeEvent.layout.width || 1)}
+      style={st.piste}
+      {...main.panHandlers}
+    >
+      <View pointerEvents="none" style={[st.plein, { width: `${place(affichee) * 100}%`, backgroundColor: accent }]} />
+      <Text pointerEvents="none" style={st.valeur}>{`${affichee} %`}</Text>
+    </View>
+  );
+}
+
+export function ReglageLumiere({
+  nom, etat, niveau, variable, accent, fermer, commander,
+}: Readonly<{
+  nom: string;
+  etat: string;
+  niveau?: number;
+  variable: boolean;
+  accent: string;
+  fermer: () => void;
+  commander: (capacite: 'marche' | 'niveau', valeur: boolean | number) => void;
+}>) {
+  return (
+    <Feuille titre={nom} fermer={fermer}>
+      <Text testID="etat-reglage" style={s.texte}>{etat}</Text>
+      {variable && (
+        <Curseur nom="Intensité" valeur={niveau ?? 0} accent={accent} place={(v) => v / 100} valeurDe={(p) => Math.round(p * 100)}
+          choisir={(v) => commander('niveau', v)} />
+      )}
+      <View style={s.ligne}>
+        <Bouton titre="Éteindre" onPress={() => commander('marche', false)} />
+        <Bouton titre="Allumer" onPress={() => commander('marche', true)} />
+      </View>
+    </Feuille>
+  );
+}
+
+export function ReglageVolet({
+  nom, etat, position, accent, fermer, commander,
+}: Readonly<{
+  nom: string;
+  etat: string;
+  position?: number;
+  accent: string;
+  fermer: () => void;
+  commander: (position: number) => void;
+}>) {
+  return (
+    <Feuille titre={nom} fermer={fermer}>
+      <Text testID="etat-reglage" style={s.texte}>{etat}</Text>
+      <Curseur nom="Position" valeur={position ?? 0} accent={accent} place={placeDe} valeurDe={positionDe} choisir={commander} />
+      <View style={s.ligne}>
+        <Bouton titre="Fermer" onPress={() => commander(0)} />
+        <Bouton titre="5 %" onPress={() => commander(5)} />
+        <Bouton titre="Ouvrir" onPress={() => commander(100)} />
+      </View>
+    </Feuille>
+  );
+}
+
+const st = StyleSheet.create({
+  piste: { height: 56, borderRadius: 14, backgroundColor: c.controle, overflow: 'hidden', justifyContent: 'center' },
+  plein: { position: 'absolute', left: 0, top: 0, bottom: 0 },
+  valeur: { alignSelf: 'center', color: c.encre, fontSize: 18, fontWeight: '700', textShadowColor: c.fond, textShadowRadius: 4 },
+});

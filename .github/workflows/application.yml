@@ -1,0 +1,43 @@
+name: Application
+
+# Construit et signe l'APK chez Expo (EAS), à la demande (E06 AD-9).
+# À régler dans le dépôt : secret EXPO_TOKEN, variables NESTOR_IA_HUB_URL
+# (adresse du hub sur le Wi-Fi, fixée dans l'APK) et NESTOR_IA_EAS_PROJET.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: APK Android
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    defaults:
+      run:
+        working-directory: composants/app
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EXPO_PUBLIC_HUB_URL: ${{ vars.NESTOR_IA_HUB_URL }}
+      EAS_PROJECT_ID: ${{ vars.NESTOR_IA_EAS_PROJET }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: composants/app/package-lock.json
+      - name: Réglages présents
+        run: |
+          for v in EXPO_TOKEN EXPO_PUBLIC_HUB_URL EAS_PROJECT_ID; do
+            [ -n "${!v}" ] || { echo "réglage absent : $v (docs/exploitation/deploiement.md)" >&2; exit 1; }
+          done
+      - run: npm ci
+      # La construction se fait chez Expo : les valeurs passent par eas.json.
+      - name: Valeurs de construction
+        run: |
+          jq '.build.production.env = {EXPO_PUBLIC_HUB_URL: env.EXPO_PUBLIC_HUB_URL, EAS_PROJECT_ID: env.EAS_PROJECT_ID}' eas.json > eas.tmp
+          mv eas.tmp eas.json
+      - name: Construction
+        run: npx --yes eas-cli@28.5.0 build --platform android --profile production --non-interactive --wait

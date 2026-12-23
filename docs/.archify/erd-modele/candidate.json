@@ -15,7 +15,8 @@
         { "name": "id", "type": "uuid", "key": "pk" },
         { "name": "alias", "type": "texte?", "key": "uk" },
         { "name": "nom", "type": "texte(64)", "key": "uk" },
-        { "name": "ordre", "type": "entier?" }
+        { "name": "ordre", "type": "entier?" },
+        { "name": "plan", "type": "objet?" }
       ]
     },
     {
@@ -65,7 +66,17 @@
         { "name": "etat", "type": "enum" },
         { "name": "message", "type": "texte" },
         { "name": "ouverteLe", "type": "date" },
-        { "name": "resolueLe", "type": "date?" }
+        { "name": "resolueLe", "type": "date?" },
+        { "name": "gravite (déduite)", "type": "enum" }
+      ]
+    },
+    {
+      "id": "profil", "label": "profil", "tag": "profils.yaml", "row": 2, "col": 2,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "alias", "type": "texte?", "key": "uk" },
+        { "name": "sujet", "type": "texte", "key": "uk" },
+        { "name": "couleur", "type": "enum" }
       ]
     },
     {
