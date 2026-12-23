@@ -73,15 +73,23 @@ Mode du domicile :
 - **E03-REQ-19 — Scénarios déclarés :** Le hub shall charger les scénarios, les règles et leurs paramètres depuis des fichiers de configuration versionnés.
 - **E03-REQ-20 — Lampes du soir :** WHEN la Soirée commence avec la présence Présents, le hub shall allumer les lampes du salon au niveau déclaré.
 - **E03-REQ-21 — Extinction du matin :** WHEN 30 minutes se sont écoulées depuis le lever du soleil, le hub shall éteindre toutes les lumières.
+- **E03-REQ-56 — Extinction du soir :** WHEN la Nuit commence, le hub shall éteindre toutes les lumières, quelle que soit la présence.
 - **E03-REQ-22 — Extinction à 1 h :** WHEN il est 1 h du matin, le hub shall éteindre toutes les lumières.
 - **E03-REQ-23 — Vérification à 3 h :** WHEN il est 3 h du matin, le hub shall éteindre chaque lumière encore allumée et journaliser le résultat.
 - **E03-REQ-24 — Départ :** WHEN la présence passe à Absents, le hub shall éteindre toutes les lumières.
-- **E03-REQ-25 — Retour le soir :** WHEN la présence passe à Présents pendant la Soirée, le hub shall allumer les lampes du salon au niveau déclaré.
-- **E03-REQ-26 — Commande manuelle :** WHEN une personne commande un équipement, le hub shall conserver cet état jusqu'à la phase planifiée suivante.
-- **E03-REQ-27 — Rejeu suspendu :** WHILE la phase est « inconnue », le hub shall ne rejouer aucune phase.
+- **E03-REQ-25 — Retour le soir :** WHEN la présence passe à Présents entre le début de la Soirée et 1 h, le hub shall allumer les lampes du salon au niveau déclaré.
+- **E03-REQ-26 — Commande manuelle :** WHEN une personne commande un équipement, le hub shall conserver cet état jusqu'au prochain scénario qui vise cet équipement.
+- **E03-REQ-27 — Horaires suspendus :** WHILE la phase est « inconnue », le hub shall ne lancer aucun scénario qui dépend de l'heure ou de la phase.
 - **E03-REQ-28 — Équipement en échec :** IF un équipement d'un scénario ne confirme pas, THEN le hub shall exécuter les autres actions et journaliser l'échec.
 - **E03-REQ-29 (OKR-2) — Exécution mesurée :** WHEN un scénario s'exécute, le hub shall journaliser l'heure prévue, l'heure réelle et le résultat.
 - **E03-REQ-30 (OKR-1) — Parité tracée :** WHEN le hub reproduit un script dzVents, la suite de tests shall contenir un test qui cite ce script.
+- **E03-REQ-50 — Scénarios consultables :** Le hub shall publier chaque scénario avec ses déclencheurs, ses conditions, ses actions, son état, sa prochaine heure prévue et son dernier résultat.
+- **E03-REQ-51 — Choix de l'état :** WHEN un administrateur active ou désactive un scénario, le hub shall appliquer, conserver et journaliser ce choix.
+- **E03-REQ-52 — Scénario inactif :** WHILE un scénario est inactif, le hub shall ne pas l'exécuter.
+- **E03-REQ-53 — Droit de choisir :** IF une personne qui n'est pas administrateur active ou désactive un scénario, THEN le hub shall refuser la demande.
+- **E03-REQ-54 — Déclenchement manqué :** IF le hub est arrêté à l'heure prévue d'un scénario, THEN le hub shall journaliser le déclenchement manqué sans l'exécuter.
+- **E03-REQ-55 — Scénario invalide :** IF un scénario déclaré est invalide, THEN le hub shall refuser de démarrer en nommant le fichier, la ligne et l'erreur.
+- **E03-REQ-57 — Phases du cycle :** Le hub shall publier les cinq phases du cycle en cours avec leur heure prévue.
 
 Ouvertures oubliées :
 
@@ -107,7 +115,7 @@ Volets et chauffage :
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
 | **S1** | Connaître la phase de la journée et choisir le mode du domicile et l'Été, sans commander d'équipement | E03-REQ-01 à 18, 47 à 49 | INV-1, INV-3, INV-6, INV-11 | OKR-1 |
-| **S2** | Éclairer selon la phase et la présence, premier usage du moteur de scénarios | E03-REQ-19 à 30 | INV-1, INV-6, INV-11 | OKR-1, OKR-2 |
+| **S2** | Éclairer selon la phase et la présence, premier usage du moteur de scénarios | E03-REQ-19 à 30, 50 à 57 | INV-1, INV-3, INV-6, INV-11 | OKR-1, OKR-2 |
 | **S3** | Être alerté d'une ouverture oubliée | E03-REQ-31 à 34 | INV-1, INV-3, INV-6, INV-11 | OKR-1 |
 | **S4** | Piloter les volets et le chauffage selon la phase, le mode et la présence | E03-REQ-26, 29, 30, 35 à 38, 42 à 46 | INV-1, INV-6, INV-11 | OKR-1, OKR-2 |
 
@@ -125,7 +133,7 @@ Volets et chauffage :
 - Non-goal : proposer un mode par l'IA (E10) ; envoyer les alertes par notification ou Signal (E06, E11).
 - Non-goal : exécuter une règle à la fois dans Domoticz et dans NestorIA ; chaque story qui commande des équipements dit quel script est coupé.
 - Touch point : volets et thermostat ; owner : epic-tydom-natif.
-- Touch point : écran des modes, de l'Été, des scénarios et des jours fériés ; owner : epic-application-v1.
+- Touch point : écran des modes, de l'Été et des jours fériés, et synoptique web des phases, scénarios et actions, pour suivre et activer ou désactiver un scénario ; owner : epic-application-v1.
 
 ## References
 
@@ -139,10 +147,15 @@ Volets et chauffage :
 - Decision: 2026-12-22 — pas d'epic PRD séparé : usage familial, le PRD et ses parcours suffisent (Sofia, comme pour E01).
 - Decision: 2026-12-22 (VinZ & Caro) — conception de la story 1 et découpage en 4 stories validés. L'éclairage passe avant les volets, car il n'attend pas Tydom (E02) ; seule la story 4 l'attend.
 - Decision: 2026-12-19 (PRD, OQ-13) — une commande manuelle ou IA tient jusqu'à la phase planifiée suivante. « Vacances prime sur Été » est remplacé le 2026-12-22.
-- Open question: OQ-2, valeurs des paramètres (niveaux, consignes) : à fixer par VinZ & Caro avant les stories 2 et 4. La story 1 n'en a pas besoin.
+- Open question: OQ-2, valeurs des paramètres (niveaux, consignes) : à fixer par VinZ & Caro avant la story 4. L'éclairage (story 2) est tranché le 2026-12-23.
 - Decision: 2026-12-22 (VinZ & Caro) — « 23h et 23h59 le weekend pour le chauffage. et 1h pour les lumières. Et une vérification à 3h pour vérifier que tout est bien coupé ». La phase Nuit commence donc à 23 h, ou 23 h 59 les jours de repos, et règle le chauffage ; les lumières s'éteignent à 1 h et sont vérifiées à 3 h, tous les jours. Remplace les 1 h et 3 h du PRD pour la phase Nuit.
 - Assumption: la vérification de 3 h porte sur les lumières et l'emporte sur une commande manuelle, comme l'extinction de 1 h (exception à OQ-13).
-- Open question: story 2, un retour à la maison entre 23 h et 1 h tombe pendant la Nuit : E03-REQ-25 n'allume alors pas les lampes du salon. Est-ce voulu ?
+- Decision: 2026-12-23 (VinZ & Caro) — story 2 : un retour entre 23 h et 1 h allume les lampes du salon (E03-REQ-25), contrairement à Domoticz.
+- Decision: 2026-12-23 (VinZ & Caro) — story 2 : la veilleuse de l'enfant s'éteint avec le reste, à 1 h et à 3 h. La lampe TV G. s'allume à 20 % le soir (OQ-2, éclairage).
+- Decision: 2026-12-23 (VinZ & Caro) — « Si on est présents alors on éteint tout à 23h (ou 23h59) comme pour Domoticz » ; absents, l'extinction part aussi. « Si on est absent et qu'on revient présent à 00h45 par exemple, alors on allume les 2 lumières TV G et TV D (…) et quoiqu'il en soit : on éteint à 1h et enfin, on vérifie à 3h ». Précise la décision du 2026-12-22, lue à tort comme « rien avant 1 h » (E03-REQ-56).
+- Decision: 2026-12-23 (VinZ & Caro) — un scénario se désactive à chaud (E03-REQ-51). « Il faudra avoir un synoptique clair dans l'IHM web, des scénarios, des phases et des actions correspondantes afin de pouvoir suivre et/ou activer/désactiver un scénario » : l'écran revient à E06, les données à la story 2 (E03-REQ-50 et 57).
+- Proposal: 2026-12-23 (Sofia, REPLAN de la story 2) — E03-REQ-26 parle du prochain scénario qui vise l'équipement, car l'éclairage a ses propres heures en plus des phases. E03-REQ-27 couvre aussi les scénarios à heure fixe. E03-REQ-50 à 57 s'ajoutent.
+- Proposal: 2026-12-23 — ADR-0011 : scénarios déclarés dans la configuration, et reprise des règles de Domoticz story par story. Il remplace, sur ce point, la phrase d'ADR-0006 « le hub ne porte aucune règle avant l'arrêt de Domoticz ».
 - Open question: chauffe-eau (story 4) : le PRD veut préparer « le chauffe-eau seul » en Été, mais aucun chauffe-eau ne figure dans l'inventaire des équipements. Est-il pilotable, et par quoi ?
 - Decision: 2026-12-22 (VinZ & Caro) — les jours fériés sont calculés par le hub depuis la date de Pâques, sans appel réseau, et consultables (arch-epic, AD-3). Remplace le chargement à l'avance prévu par OQ-15.
 - Decision: 2026-12-22 (VinZ & Caro) — Soirée dès le coucher du soleil en hiver, 45 min après en été, à ajuster à l'usage. Le décalage varie peu à peu entre les deux (arch-epic, AD-4). Précise OQ-4.

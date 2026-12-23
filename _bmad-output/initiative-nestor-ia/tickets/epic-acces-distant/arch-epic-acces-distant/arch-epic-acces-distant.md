@@ -1,9 +1,9 @@
 ---
-title: "Conception technique de l'epic E05 : accès distant (story 1 d'abord)"
+title: "Conception technique de l'epic E05 : accès distant (stories 1 et 2)"
 template: arch-epic
 status: final
 created: "2026-12-22"
-updated: "2026-12-22"
+updated: "2026-12-23"
 sources:
   - _bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/epic-acces-distant.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/tickets/story-commander-une-lumiere-a-distance.md
@@ -26,7 +26,7 @@ sources:
 
 # Conception technique de l'epic E05 : accès distant
 
-> **Conception validée par VinZ & Caro le 22/12/2026.** Aucun code écrit, aucune ressource AWS créée.
+> **Story 1 : conception validée par VinZ & Caro le 22/12/2026, en service.** Story 2 (compte Google) : [conception validée le 23/12/2026](#story-2--se-connecter-avec-son-compte-google).
 
 ## Table of Contents
 
@@ -42,6 +42,7 @@ sources:
 - [Tests et recette](#tests-et-recette)
 - [Stack](#stack)
 - [Vérification de conception](#vérification-de-conception) : modules et diagrammes à venir
+- [Story 2 : se connecter avec son compte Google](#story-2--se-connecter-avec-son-compte-google) : AD-12 à AD-18, étapes humaines, choix
 - [Spine impact and deferred](#spine-impact-and-deferred) : documents touchés, suite de l'epic
 - [Assumptions](#assumptions)
 - [Open questions](#open-questions)
@@ -377,6 +378,150 @@ Go 1.27 comme le hub. Dependabot, `govulncheck` et Sonar s'étendent à `composa
 - Archify, à modifier après validation : modules `commandes` et `distant`, plus l'acteur externe AWS IoT Core dans `architecture-hub`. Liens : `api` et `distant` vers `commandes` ; `commandes` vers `pilotage`, `journal` et `modele` ; `distant` vers `secrets` et `alertes`. Le lien de commande `api` vers `pilotage` est remplacé ; la lecture d'état le garde.
 - `architecture-globale` : seul le détail du canal change. `erd-modele` : une valeur de mesure et une d'alerte.
 - Contrôle d'écart non lancé : aucun code n'est modifié.
+
+## Story 2 : se connecter avec son compte Google
+
+> **Conception validée par VinZ & Caro le 23/12/2026.** Rien n'est construit. Décisions AD-12 à AD-18, [ADR-0013](../../../../../docs/architecture/adr/0013-connexion-google-comptes-rattaches.md). Fiche : [Se connecter avec son compte Google](../tickets/story-se-connecter-avec-son-compte-google.md), E05-REQ-20 à 22.
+
+### Ce qui change, ce qui ne change pas
+
+La connexion passe par Google au lieu du mot de passe. L'API distante, les messages et le hub ne changent pas : ils reçoivent le même jeton, avec le même `sujet`.
+
+| Constat (commit `1076ad6`) | Conséquence |
+| --- | --- |
+| `AllowAdminCreateUserOnly` bloque l'inscription libre ; la première connexion par Google crée quand même un profil | Une fonction refuse les comptes Google inconnus (AD-14) |
+| L'API distante lit `sub` et `cognito:groups` dans le jeton | Un compte rattaché garde les deux : aucun code à changer dans `api-distante` |
+| La CI peut modifier et supprimer tous les annuaires Cognito de la région | Droits limités à l'annuaire de NestorIA (AD-17). La [PR 83](https://github.com/vzwingma/NestorIA/pull/83) fait de même pour API Gateway, pas pour Cognito |
+| L'annuaire porte `DeletionPolicy: Delete` | Le perdre changerait les `sujet` du journal : il devient protégé (AD-17) |
+| `jeton emettre --sujet` accepte n'importe quel texte | Les jetons locaux doivent porter le `sub` Cognito (AD-13) |
+
+```mermaid
+sequenceDiagram
+  participant T as Téléphone ou Bruno
+  participant C as Cognito
+  participant G as Google
+  participant P as Portier (fonction)
+  T->>C: demande de connexion (PKCE)
+  C->>G: choix du compte Google
+  G-->>C: identifiant Google, adresse
+  alt compte rattaché
+    C-->>T: jeton : même sujet, groupe administrateurs
+  else compte inconnu
+    C->>P: création d'un profil ?
+    P-->>C: refus
+    C-->>T: retour avec une erreur, aucun jeton
+  end
+```
+
+### AD-12 — Google passe par Cognito
+- **Binds:** E05-REQ-20, INV-3
+- **Prevents:** deux sortes de jetons à vérifier dans l'API, ou un secret Google dans l'application.
+- **Rule:** Google est un fournisseur d'identité de l'annuaire Cognito. L'application, l'API distante et le hub ne voient que des jetons Cognito.
+- **Rule:** NestorIA demande à Google l'identifiant et l'adresse de courriel, rien d'autre : ni nom, ni photo, ni agenda. Le futur accès au calendrier (E10) sera une autorisation séparée.
+- **Rule:** `email` et `email_verified` sont recopiés à chaque connexion. Sans le second, l'adresse redevient « non vérifiée ».
+- **Why:** ces autorisations de base n'exigent de Google ni validation de l'application, ni liste de testeurs, et n'expirent pas après 7 jours. En contrepartie, **Google ne filtre personne** : c'est à NestorIA de le faire (AD-14).
+
+### AD-13 — Chaque compte Google est rattaché avant d'entrer
+- **Binds:** E05-REQ-20, 22, INV-6, AD-6
+- **Prevents:** une personne avec deux identités dans le journal, ou un accès donné sur la foi d'une adresse.
+- **Rule:** Chaque administrateur a un compte Cognito dans le groupe `administrateurs`. Son compte Google y est rattaché par `AdminLinkProviderForUser`, avec l'identifiant Google (`sub`) et non l'adresse. Cognito l'impose pour Google.
+- **Rule:** Le rattachement est une commande lancée par une personne dans CloudShell. La console AWS ne le propose pas. Ni la CI ni aucune fonction n'a ce droit.
+- **Rule:** L'identifiant Google se lit dans le journal du portier, après un premier essai refusé.
+- **Rule:** Un jeton local porte le même `sujet`, le `sub` Cognito. Les jetons de test émis avec un autre texte sont réémis. Les anciennes lignes du journal ne changent pas.
+- **Suite:** en story 4, VinZ & Caro veulent associer le compte Google depuis l'écran d'appairage (E05-REQ-42). Cette règle sera alors revue ; elle suffit aux deux premiers comptes.
+- **Limite:** l'adresse du compte Cognito devient celle du compte Google à la première connexion.
+
+| Critère | **A. À la main, une fois** | B. Automatique, par liste d'adresses |
+| --- | --- | --- |
+| Effort par personne | Un essai refusé, puis une commande | Aucun |
+| Premier essai | Refusé, attendu | Erreur connue de Cognito, un second essai passe |
+| Droits d'une fonction sur les comptes | Aucun | Rattacher un compte à un administrateur |
+| Intérêt | Deux personnes, une fois | Beaucoup de personnes |
+
+### AD-14 — Un portier refuse tout compte inconnu
+- **Binds:** E05-REQ-21, INV-3
+- **Prevents:** un inconnu avec un profil et un jeton valide, arrêté seulement par le contrôle du groupe.
+- **Rule:** Une fonction `portier`, appelée par Cognito avant toute création de profil (« pre sign-up »), accepte seulement `PreSignUp_AdminCreateUser`. Elle refuse tout le reste, y compris une origine inconnue.
+- **Rule:** Le contrôle du groupe dans l'API distante reste. Ce sont deux barrières indépendantes.
+- **Rule:** Un refus écrit une ligne : l'identifiant Google et l'adresse masquée (`vi…@gmail.com`), gardés 30 jours. Ni l'adresse entière, ni le nom.
+- **Rule:** Le portier a son propre rôle, `nestor-ia-api-portier`, qui permet seulement d'écrire ses journaux. Il est écrit en Go dans `composants/cloud/cmd/portier`.
+- **Limite:** le pass invité (E07) ne passe pas par là : il n'a pas de compte (ADR-0005). Un futur compte enfant devra être créé puis rattaché, dans un autre groupe.
+
+### AD-15 — Google seul, sans mot de passe NestorIA
+- **Binds:** E05-REQ-20, AD-6
+- **Prevents:** une seconde porte d'entrée à protéger, ou un mot de passe oublié.
+- **Rule:** Une fois Google réglé, le client Cognito n'accepte plus que Google. Le mot de passe de la story 1 ne sert plus. Le compte reste, avec son `sujet`.
+- **Rule:** Tant que Google n'est pas réglé (AD-16), le mot de passe et le code temporaire de la story 1 marchent comme aujourd'hui.
+- **Rule:** Le second compte est créé sans invitation : son mot de passe provisoire n'est communiqué à personne.
+- **Rule:** La double authentification dépend du compte Google : les deux comptes doivent avoir la validation en deux étapes.
+- **Limite:** si Google est en panne ou bloque les deux comptes, l'accès à distance est perdu. Dépannage : retirer Google (retour arrière plus bas) rend la connexion par mot de passe au premier compte.
+- **Accès local :** il n'utilise pas Google. Le hub vérifie ses propres jetons, sans internet (ADR-0005). En story 4, la connexion Google pourra servir une fois à appairer un téléphone ; un code affiché à la maison le permettra aussi, sans elle.
+- **Choix :** VinZ & Caro, 23/12/2026. Écarté : garder un mot de passe de secours sur le premier compte.
+
+### AD-16 — Le secret Google reste dans GitHub et Cognito
+- **Binds:** E05-REQ-16, AD-9, AD-10
+- **Prevents:** un secret dans le dépôt, ou un coffre payant pour une seule valeur.
+- **Rule:** L'identifiant Google est la variable `NESTOR_IA_GOOGLE_CLIENT`, et le secret `NESTOR_IA_GOOGLE_SECRET`, dans l'environnement GitHub `aws`. Le modèle les reçoit en paramètres, le secret en `NoEcho`.
+- **Rule:** Ces deux valeurs entrent dans l'empreinte d'AD-9 : les changer suffit à redéployer.
+- **Rule:** Si l'une manque, la pile se déploie sans Google. La fusion ne dépend donc pas des étapes humaines.
+- **Why:** Secrets Manager coûterait 0,40 $ par mois, vingt fois tout l'accès distant. Le paramètre chiffré de Systems Manager n'est pas accepté par CloudFormation pour cette ressource.
+
+### AD-17 — La CI ne touche qu'à l'annuaire de NestorIA
+- **Binds:** E05-REQ-16, 17, 22, AD-9
+- **Prevents:** un déploiement qui modifie les comptes d'un autre projet du même compte AWS, ou qui efface les vôtres.
+- **Rule:** Quatre droits s'ajoutent à la CI : créer, lire, modifier et supprimer un fournisseur d'identité.
+- **Rule:** Tous ses droits sur les annuaires Cognito, anciens et nouveaux, exigent l'étiquette `projet: nestor-ia` sur l'annuaire (`aws:ResourceTag`). La création d'un annuaire exige la même étiquette dans la demande.
+- **Rule:** L'annuaire passe en `DeletionProtection: ACTIVE` et `DeletionPolicy: Retain`. Supprimer la pile ne supprime plus les comptes.
+- **Limite:** la CI ne peut pas étiqueter un annuaire qui ne l'est pas déjà. Recréer l'annuaire de zéro demandera donc une modification à la main de la pile d'amorçage.
+
+### AD-18 — Contrat de connexion pour l'application (E06)
+- **Binds:** E05-REQ-20, 21, epic-application-v1
+- **Prevents:** une application qui réinvente la connexion ou affiche une page Google interdite.
+- **Rule:** L'application ouvre `/oauth2/authorize` dans le navigateur du téléphone, jamais dans une vue web intégrée, que Google refuse. Paramètres : `response_type=code`, PKCE `S256`, `state`, `scope=openid nestor-ia/commander`, et `identity_provider=Google` pour aller droit à Google.
+- **Rule:** Retour sans jeton : l'adresse de retour reçoit `error` et `error_description`. L'application affiche « Ce compte Google n'a pas accès à NestorIA », sans recopier la description.
+- **Rule:** Les adresses de retour deviennent une liste dans le modèle. E06 y ajoute les siennes. Un seul client public, sans secret.
+- **Rule:** Jeton d'accès 1 h, jeton de renouvellement 30 jours, comme en story 1. Ensuite, un nouveau passage par Google suffit.
+- **Limite:** un compte Google fermé ou volé garde sa session NestorIA jusqu'à 30 jours. D'ici la story 5, désactiver le compte Cognito empêche tout renouvellement ; le dernier jeton d'accès vit 1 h au plus.
+
+### Étapes humaines
+
+À écrire dans le wiki au build, une fois :
+
+1. **Google** ([console](https://console.cloud.google.com/)) : créer un projet `nestor-ia`, puis dans « Google Auth Platform » une application externe et un client « Application Web ». Adresse de retour : `<page de connexion>/oauth2/idpresponse`. Google ne montre le secret qu'une fois.
+2. **AWS** : mettre à jour la pile `nestor-ia-amorce` avec le nouveau modèle, après celui de la PR 83.
+3. **GitHub** : ajouter la variable et le secret d'AD-16 dans l'environnement `aws`, puis lancer le workflow Hub avec « forcer ».
+4. **AWS** : créer le second compte dans l'annuaire, sans invitation, et l'ajouter au groupe `administrateurs`.
+5. **Chacun** : essayer Google une fois (refus attendu). Une personne lit l'identifiant dans le journal du portier et lance la commande de rattachement dans CloudShell.
+6. **Sur le Pi** : réémettre les jetons locaux avec le `sub` Cognito de chacun.
+
+Retour arrière : vider la variable `NESTOR_IA_GOOGLE_CLIENT` et relancer le workflow retire Google. La connexion par mot de passe revient pour le premier compte. Pour retirer une personne : `admin-disable-user`.
+
+### Tests, coût et vérification
+
+- **Tests Go :** chaque origine du portier, dont une inconnue ; adresse masquée ; rien d'autre dans les journaux. `cfn-lint` vérifie le modèle avec et sans Google.
+- **Recette, sur le vrai compte :** les cas de la fiche. La connexion Google ne peut pas tourner dans la CI, qui est sans internet : même exception que la story 1 pour Playwright.
+- **Coût :** 0 $ de plus. Deux utilisateurs, sous la limite gratuite de 10 000 ; quelques appels du portier.
+- **Diagrammes, au build :** Google devient un acteur externe d'`architecture-globale`. `architecture-hub` et `erd-modele` ne changent pas.
+- **Documents, au build :** `docs/hub/api.md`, `docs/exploitation/deploiement.md`, l'index des ADR et le wiki.
+- **Supervision :** l'état de la connexion aux comptes reste en story 3 (E05-REQ-39, 40).
+
+### À vérifier au début du build
+
+- Un compte rattaché avant sa première connexion ne déclenche pas le portier. AWS documente la recherche du profil rattaché avant la création, sans le dire du portier.
+- Google accepte la demande sans l'autorisation `profile`. La documentation d'AWS montre toujours les trois ensemble ; à défaut, `profile` est demandé, mais le nom n'est pas recopié.
+- Un compte Cognito jamais utilisé peut être rattaché.
+- `aws:ResourceTag` suffit à la CI pour chaque action de CloudFormation sur l'annuaire.
+
+### Questions tranchées
+
+Par VinZ & Caro, le 23/12/2026.
+
+| Question | Retenu |
+| --- | --- |
+| Garder un mot de passe de secours, ou Google seul ? | Google seul (AD-15) |
+| Rattacher les comptes à la main ou automatiquement ? | À la main : deux commandes, une fois (AD-13) |
+
+Sources lues le 23/12/2026 : [Google dans Cognito](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-social-idp-google.html), [rattachement](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-identity-federation-consolidate-users.html), [`AdminLinkProviderForUser`](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_AdminLinkProviderForUser.html), [« pre sign-up »](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-lambda-pre-sign-up.html), [droits Cognito](https://docs.aws.amazon.com/service-authorization/latest/reference/list_cognito-idp.html), [public d'une application Google](https://support.google.com/cloud/answer/15549945?hl=en), [erreur du rattachement automatique](https://repost.aws/questions/QUgWVkIodQS1W3Yj8MYjInbA/cognito-auth-flow-fails-with-already-found-an-entry-for-username-username).
 
 ## Spine impact and deferred
 

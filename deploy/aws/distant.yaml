@@ -1,8 +1,8 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: >-
-  NestorIA, accès distant (E05) : certificat du hub, comptes, API et fonction.
-  Déployé par le workflow Hub, pile « nestor-ia-distant ».
+  NestorIA, acces distant (E05) : certificat du hub, comptes, API et fonction.
+  Deploye par le workflow Hub, pile 'nestor-ia-distant'.
 
 Parameters:
   HubId:
@@ -11,25 +11,40 @@ Parameters:
     AllowedPattern: "[A-Za-z0-9-]{1,64}"
   EndpointIoT:
     Type: String
-    Description: Adresse des données IoT Core du compte (iot:Data-ATS), sans « https:// ».
+    Description: Adresse des donnees IoT Core du compte (iot:Data-ATS), sans 'https://'.
   DemandeCertificat:
     Type: String
-    Description: Demande de certificat affichée par « nestor-ia-hub distant preparer ».
+    Description: Demande de certificat affichee par 'nestor-ia-hub distant preparer'.
   CourrielAlertes:
     Type: String
     NoEcho: true
-    Description: Adresse prévenue par le budget.
-  RetourConnexion:
-    Type: String
+    Description: Adresse prevenue par le budget.
+  RetoursConnexion:
+    Type: CommaDelimitedList
     Default: http://localhost:8888/callback
-    Description: Adresse de retour après connexion (Bruno ; l'application en E06).
+    Description: Adresses de retour apres connexion (Bruno ; l'application en E06).
+  GoogleClient:
+    Type: String
+    Default: aucun
+    Description: Identifiant du client OAuth Google, ou aucun.
+  GoogleSecret:
+    Type: String
+    NoEcho: true
+    Default: aucun
+    Description: Secret du client OAuth Google, ou aucun.
   Empreinte:
     Type: String
-    Description: Empreinte des sources déployées, comparée à chaque fusion.
+    Description: Empreinte des sources deployees, comparee a chaque fusion.
   Limite:
     Type: String
     Default: nestor-ia-limite
-    Description: Plafond des droits du rôle de la fonction (pile d'amorçage).
+    Description: Plafond des droits du role de la fonction (pile d'amorcage).
+
+Conditions:
+  # Sans les deux valeurs, la connexion reste celle par mot de passe (AD-16).
+  GoogleActif: !And
+    - !Not [!Equals [!Ref GoogleClient, aucun]]
+    - !Not [!Equals [!Ref GoogleSecret, aucun]]
 
 Resources:
   CertificatHub:
@@ -64,12 +79,19 @@ Resources:
       Principal: !GetAtt CertificatHub.Arn
 
   # Comptes : aucune inscription libre, code temporaire obligatoire (AD-6).
+  # Perdre l'annuaire changerait les auteurs du journal : il est protégé et
+  # survit à la suppression de la pile (AD-17).
   Comptes:
     Type: AWS::Cognito::UserPool
-    DeletionPolicy: Delete
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       UserPoolName: nestor-ia
       UserPoolTier: ESSENTIALS
+      DeletionProtection: ACTIVE
+      # Aucun profil sans un administrateur (AD-14).
+      LambdaConfig:
+        PreSignUp: !GetAtt Portier.Arn
       UsernameAttributes: [email]
       AutoVerifiedAttributes: [email]
       AdminCreateUserConfig:
@@ -93,6 +115,8 @@ Resources:
 
   Administrateurs:
     Type: AWS::Cognito::UserPoolGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       UserPoolId: !Ref Comptes
       GroupName: administrateurs
@@ -106,6 +130,23 @@ Resources:
       Scopes:
         - {ScopeName: commander, ScopeDescription: Commander la maison}
 
+  # Google, pour l'identifiant et l'adresse seulement (AD-12).
+  Google:
+    Type: AWS::Cognito::UserPoolIdentityProvider
+    Condition: GoogleActif
+    Properties:
+      UserPoolId: !Ref Comptes
+      ProviderName: Google
+      ProviderType: Google
+      ProviderDetails:
+        client_id: !Ref GoogleClient
+        client_secret: !Ref GoogleSecret
+        authorize_scopes: openid email
+      AttributeMapping:
+        username: sub
+        email: email
+        email_verified: email_verified
+
   # Client public : code d'autorisation avec PKCE, aucun secret.
   Client:
     Type: AWS::Cognito::UserPoolClient
@@ -117,8 +158,10 @@ Resources:
       AllowedOAuthFlowsUserPoolClient: true
       AllowedOAuthFlows: [code]
       AllowedOAuthScopes: [openid, nestor-ia/commander]
-      SupportedIdentityProviders: [COGNITO]
-      CallbackURLs: [!Ref RetourConnexion]
+      # Google seul une fois réglé (AD-15). Le Ref fait aussi attendre le
+      # fournisseur avant le client.
+      SupportedIdentityProviders: !If [GoogleActif, [!Ref Google], [COGNITO]]
+      CallbackURLs: !Ref RetoursConnexion
       ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
       PreventUserExistenceErrors: ENABLED
       EnableTokenRevocation: true
@@ -219,6 +262,58 @@ Resources:
               Authorizer: Cognito
               AuthorizationScopes: [nestor-ia/commander]
 
+  # Portier de l'annuaire : il n'écrit que ses journaux (AD-14).
+  JournauxPortier:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/nestor-ia-portier
+      RetentionInDays: 30
+
+  RolePortier:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: nestor-ia-api-portier
+      PermissionsBoundary: !Sub arn:aws:iam::${AWS::AccountId}:policy/${Limite}
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: journaux
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ["logs:CreateLogStream", "logs:PutLogEvents"]
+                Resource: !GetAtt JournauxPortier.Arn
+
+  Portier:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: nestor-ia-portier
+      Runtime: provided.al2023
+      Architectures: [arm64]
+      Handler: bootstrap
+      CodeUri: ../../composants/cloud/build-portier/
+      Role: !GetAtt RolePortier.Arn
+      MemorySize: 128
+      # Cognito attend 5 s au plus.
+      Timeout: 5
+      LoggingConfig:
+        LogGroup: !Ref JournauxPortier
+      Tags:
+        projet: nestor-ia
+
+  AppelDuPortier:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Portier
+      Action: lambda:InvokeFunction
+      Principal: cognito-idp.amazonaws.com
+      SourceArn: !GetAtt Comptes.Arn
+
   # Le budget prévient par courriel, il ne coupe rien (AD-10).
   Budget:
     Type: AWS::Budgets::Budget
@@ -250,6 +345,9 @@ Outputs:
   AdresseHub:
     Description: Valeur de NESTOR_IA_DISTANT_URL dans Portainer.
     Value: !Sub ssl://${EndpointIoT}:8883
+  Google:
+    Description: « actif » quand la connexion passe par Google.
+    Value: !If [GoogleActif, actif, inactif]
   Certificat:
-    Description: Identifiant du certificat du hub, à télécharger dans la console IoT Core.
+    Description: Identifiant du certificat du hub, a telecharger dans la console IoT Core.
     Value: !Ref CertificatHub
