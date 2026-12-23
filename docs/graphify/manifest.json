@@ -1986,9 +1986,9 @@
     "semantic_hash": ""
   },
   "composants/app/package.json": {
-    "mtime": 1798058351.5846255,
-    "seen": 1798058710.1338408,
-    "ast_hash": "314e635eb7bd6f03e1c0cf9c0c97bef3",
+    "mtime": 1798063459.757647,
+    "seen": 1798063495.6394365,
+    "ast_hash": "2d863177c32f7a5377281acbdd7ce709",
     "semantic_hash": ""
   },
   "composants/app/plugins/reseau-hub.js": {
@@ -2238,9 +2238,9 @@
     "semantic_hash": ""
   },
   "composants/app/package-lock.json": {
-    "mtime": 1798057878.6624157,
-    "seen": 1798058710.1354592,
-    "ast_hash": "6082e73be6cf940c3e3e9a95cdf47b25",
+    "mtime": 1798063459.9176471,
+    "seen": 1798063495.6405978,
+    "ast_hash": "f586f4f805410dcb6cf946a2e993b77e",
     "semantic_hash": ""
   },
   "tests/playwright/package-lock.json": {
