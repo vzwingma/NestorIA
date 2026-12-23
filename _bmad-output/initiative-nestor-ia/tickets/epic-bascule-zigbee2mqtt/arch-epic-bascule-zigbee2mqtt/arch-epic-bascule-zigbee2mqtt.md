@@ -220,6 +220,7 @@ sequenceDiagram
 - **Binds:** E04-REQ-04, 05, INV-1
 - **Prevents:** une panne de Mosquitto qui couperait aussi les volets et le chauffage.
 - **Rule:** L'adaptateur se connecte en arrière-plan et réessaie sans fin. D'ici là, ses équipements sont injoignables et leurs commandes refusées.
+- **Rule:** Un essai de connexion dure 5 s au plus, au lieu de 30 s par défaut. Constaté le 23/12/2026 : si le hub se reconnecte pendant que le broker s'arrête, il attend 30 s une réponse qui ne viendra pas.
 - **Rule:** La pile n'impose aucun ordre bloquant au hub.
 
 ### AD-5 — Un message retenu n'est pas une preuve de vie
