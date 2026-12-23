@@ -12,6 +12,8 @@ Story 1.3 : **présence** par la Freebox, mesures techniques (Freebox, Player), 
 
 Story 1.4 : **supervision** des équipements, de la carte Zigbee, du Raspberry Pi et du NAS, et **sauvegarde** quotidienne chiffrée sur le NAS.
 
+Story 1.8 : **logs lisibles** dans Portainer : heure de Paris, niveau, rubrique et phrase en français.
+
 Story 2.1 : **volets** par la box Tydom ([ADR-0007](../../docs/architecture/adr/0007-tydom-natif-tls-ancien.md)), un par un ou en groupe, avec position mémorisée et box supervisée.
 
 Story 2.2 : **chauffage** par la box Tydom : consigne, température et régime du thermostat.
