@@ -12,7 +12,7 @@ flowchart LR
 
 Une modification sur `main` (y compris un YAML de `config/`) arrive sur le Pi en environ 5 minutes. Une fusion qui ne change ni l'image du hub, ni la pile, ni le workflow (documentation, tests, planification) ne publie rien : le hub ne redémarre pas. Pour publier quand même, par exemple pour reprendre une image de base plus récente : GitHub → Actions → Hub → *Run workflow* sur `main`, cocher « Publier même si rien n'a changé… ».
 
-## Images
+# Images
 
 | Image | Contenu | Étiquettes |
 |---|---|---|
@@ -22,7 +22,7 @@ Une modification sur `main` (y compris un YAML de `config/`) arrive sur le Pi en
 
 Construction : [`composants/hub/Dockerfile`](https://github.com/vzwingma/NestorIA/blob/main/composants/hub/Dockerfile) (cibles `hub` et `sim`, contexte = racine du dépôt, code Go, `config/` et `tests/config/`). La CI ne publie que depuis `main`, après les tests et les parcours ; l'image du hub est signée par cosign avec l'identité du workflow (signature sans clé, stockée à côté de l'image sur Docker Hub) puis vérifiée avant que son empreinte soit écrite dans la pile.
 
-## La pile du Pi
+# La pile du Pi
 
 - Un seul service jusqu'à la bascule Zigbee2MQTT (E04) : `hub` (conteneur `nestor-ia-hub`), décision du 19/12/2026 (AD-8). Mosquitto et le simulateur restent dans la pile de tests ; Mosquitto reviendra sur le Pi avec Zigbee2MQTT.
 - Le hub pilote les équipements réels par deCONZ, déjà installé sur le Pi dans son propre conteneur (hors de cette pile) : API REST `NESTOR_IA_DECONZ_URL` (obligatoire, fixée à `http://192.168.1.83:9102` dans la pile), flux d'événements sur le `websocketport` annoncé par deCONZ (9143), clé `NESTOR_IA_DECONZ_CLE`. Le hub ne fait que lire et commander l'état des lumières et prises : ni configuration, ni appairage, ni groupe deCONZ (E01-REQ-38). Sans clé, le hub refuse de démarrer.
@@ -35,9 +35,9 @@ Construction : [`composants/hub/Dockerfile`](https://github.com/vzwingma/NestorI
 - Branche `deploy` : écrite uniquement par la CI (merge de `main` puis empreintes, jamais de push forcé). `main` reste protégée par le check Sonar et garde les images en `latest`. Si `main` a reçu du code plus récent pendant une publication, celle-ci s'abstient : la suivante écrira les images plus récentes.
 - Retour arrière : revert du changement fautif sur `main` (par PR) ; la publication qui suit reconstruit, signe et écrit les images sur `deploy`, que Portainer redéploie. La branche `deploy` n'est jamais modifiée à la main.
 
-## Mise en place (une seule fois)
+# Mise en place (une seule fois)
 
-### 1. Docker Hub et GitHub
+## 1. Docker Hub et GitHub
 
 1. Docker Hub → Account settings → Personal access tokens : créer un jeton « nestor-ia-ci », droits *Read & Write*, limité si possible au dépôt `nestor-ia-hub`.
 2. GitHub → dépôt → Settings → Secrets and variables → Actions : créer `DOCKERHUB_UTILISATEUR` (nom du compte Docker Hub) et `DOCKERHUB_JETON` (le jeton).
@@ -47,7 +47,7 @@ Construction : [`composants/hub/Dockerfile`](https://github.com/vzwingma/NestorI
    - Settings → Secrets and variables → Actions → *New repository secret* `DEPLOY_CLE_SSH` : contenu de `nestor-ia-deploy` (clé privée) ; supprimer ensuite les deux fichiers du poste.
 4. Protéger la branche `deploy` : Settings → Rules → Rulesets → *New branch ruleset* « deploy », *Enforcement* actif, cible `deploy`, règles *Restrict creations*, *Restrict updates*, *Restrict deletions* et *Block force pushes*, et dans *Bypass list* uniquement **Deploy keys** (*Always allow*). Seule la publication de la CI, qui détient la clé, peut alors modifier la pile déployée ; un retour arrière passe par un revert sur `main` puis une publication.
 
-### 2. Portainer
+## 2. Portainer
 
 Portail (NAS) → environnement du Pi (agent) → Stacks → Add stack → **Repository** :
 
@@ -62,7 +62,7 @@ Portail (NAS) → environnement du Pi (agent) → Stacks → Add stack → **Rep
 
 La pile ne monte aucun chemin du dépôt : Portainer Community suffit.
 
-### 3. Clé API deCONZ du hub (étape humaine)
+## 3. Clé API deCONZ du hub (étape humaine)
 
 Le hub a sa propre clé deCONZ, distincte de celle de Domoticz, pour être révoqué seul (ADR-0006).
 
@@ -83,7 +83,7 @@ Le hub a sa propre clé deCONZ, distincte de celle de Domoticz, pour être révo
    Ne collez la clé ni dans un fichier versionné, ni dans une conversation ; le hub la remplace par `***` dans ses journaux et ses erreurs. Pour la changer : même écran, nouvelle valeur, *Update the stack*. Pour la révoquer : Phoscon → *Gateway* → *Advanced* → liste des applications → supprimer `nestor-ia-hub`.
 4. Relevé pour caler le faux deCONZ (AD-9) : depuis le PC, `curl -s http://192.168.1.83:9102/api/<clé>/lights > lights.json` et `curl -s http://192.168.1.83:9102/api/<clé>/sensors > sensors.json`. Comparez-les aux données fixes de [`internal/deconz/faux/donnees.go`](https://github.com/vzwingma/NestorIA/blob/main/composants/hub/internal/deconz/faux/donnees.go) (types, champs `state` et `config`, format de `lastupdated`) et vérifiez qu'un capteur climat expose bien des ressources `-0402`, `-0405` (et `-0403`) de même MAC et endpoint ; corrigez le faux par PR si besoin. Ne versionnez pas ces relevés tels quels : retirez-en la clé si elle y figure.
 
-### 4. Freebox : présence et alertes (étape humaine)
+## 4. Freebox : présence et alertes (étape humaine)
 
 Le hub ne fait que lire la Freebox. Sans ces réglages il démarre quand même : seule la présence manque.
 
@@ -96,7 +96,7 @@ Recette : Wi-Fi du téléphone coupé puis rétabli (Absents en moins de 30 s, p
 
 Position (`NESTOR_IA_POS_LONG_LAT`) : à saisir avec les variables de l'étape 2, puis *Update the stack*. Arrondissez au dixième de degré ; la valeur reste dans Portainer et le hub ne l'affiche ni dans l'API ni dans ses logs. Sans elle, le hub prend le centre de la France (avertissement dans les logs) et la Soirée peut se décaler d'une demi-heure environ. Une valeur illisible ou hors métropole fait refuser le démarrage.
 
-### 5. Vérifier
+## 5. Vérifier
 
 ```bash
 docker ps --filter name=nestor-ia                              # nestor-ia-hub seul
@@ -114,7 +114,7 @@ cosign verify docker.io/vzwingmann/nestor-ia-hub@sha256:<empreinte> \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-### 6. Accès distant par AWS (étape humaine, une fois)
+## 6. Accès distant par AWS (étape humaine, une fois)
 
 Pour commander une lumière de l'extérieur sans ouvrir de port sur la box. Tant que ces étapes ne sont pas faites, la CI saute AWS et le hub fonctionne comme avant. Tout se passe dans la région `eu-west-3` (Paris).
 
@@ -157,7 +157,7 @@ Couper l'accès : vider `NESTOR_IA_DISTANT_URL` dans Portainer, puis *Update the
 
 Carte SD ou clé perdue : désactiver le certificat dans IoT Core, puis refaire les étapes 3, 4 (variable), 5, 6 (certificat) et 7.
 
-#### Connexion Google (étape humaine, une fois)
+### Connexion Google (étape humaine, une fois)
 
 Elle ne concerne que l'accès à distance : à la maison, rien ne change. Une fois réglée, Google est la seule connexion à distance.
 
@@ -222,14 +222,14 @@ Recette : un troisième compte Google est refusé ; chacun des deux obtient un j
 
 Retirer Google : vider `NESTOR_IA_GOOGLE_CLIENT` et relancer le workflow avec « forcer ». Retirer une personne : `aws cognito-idp admin-disable-user`.
 
-### 7. Sauvegarde sur le NAS (étape humaine, une fois)
+## 7. Sauvegarde sur le NAS (étape humaine, une fois)
 
 1. Sur le NAS (Asustor) : activer WebDAV sécurisé (*Services* → *WebDAV*, port 9802), créer le dossier partagé `nestor-ia` et un compte limité à ce dossier.
 2. Dans Portainer, variables de la pile : `NESTOR_IA_SAUVEGARDE_URL=https://<adresse du NAS>:9802/nestor-ia`, `NESTOR_IA_SAUVEGARDE_UTILISATEUR`, `NESTOR_IA_SAUVEGARDE_MOT_DE_PASSE`, puis *Update the stack*. `NESTOR_IA_CHIFFREMENT_CLE` doit déjà y être.
 3. `docker exec nestor-ia-hub /nestor-ia-hub sauvegarde tester`. Avec un certificat auto-signé, la commande affiche `NESTOR_IA_SAUVEGARDE_EMPREINTE=…` : ajouter cette variable, *Update the stack*, relancer.
 4. **Garder une copie de `NESTOR_IA_CHIFFREMENT_CLE` hors du NAS**, dans un gestionnaire de mots de passe. Portainer tourne sur le NAS : sans cette copie, perdre le NAS fait perdre la clé, et les sauvegardes sont illisibles.
 
-### 8. Box Tydom : volets et chauffage (étape humaine, une fois)
+## 8. Box Tydom : volets et chauffage (étape humaine, une fois)
 
 Sans ces réglages le hub démarre quand même : seuls les volets et le chauffage manquent. `NESTOR_IA_CHIFFREMENT_CLE` doit déjà être dans la pile (étape 4). Le Tydom Bridge peut rester en marche.
 
@@ -244,7 +244,7 @@ Sans ces réglages le hub démarre quand même : seuls les volets et le chauffag
 
 Relancer `tydom autoriser` si le mot de passe ou le certificat de la box change. Couper le pilotage : vider `NESTOR_IA_TYDOM_HOTE` dans Portainer, puis *Update the stack*.
 
-## Passer l'éclairage de Domoticz à NestorIA (une fois)
+# Passer l'éclairage de Domoticz à NestorIA (une fois)
 
 À faire **avant** de déployer la version qui contient les scénarios, pour que les deux ne commandent pas les mêmes lampes. Dans le dépôt [domotique](https://github.com/vzwingma/domotique) :
 
