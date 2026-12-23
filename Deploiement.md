@@ -149,9 +149,9 @@ Vérifier : `docker logs nestor-ia-hub` montre « accès distant : liaison ouver
 
 Demander un jeton dans Bruno (aucune requête `.bru` pour cela, c'est un réglage de la collection) :
 
-1. Remplir l'environnement `aws` avec les sorties de la pile : `apiUrl` (`AdresseApi`), `pageDeConnexion` (`PageDeConnexion`), `clientId` (`Client`), et `lumiere` (identifiant d'une lumière de `config/equipements.yaml`). Ne pas commiter ces valeurs : le dépôt est public.
-2. Désactiver l'option OAuth2 *System Browser* de Bruno (section *Callback URL* de l'onglet *Auth*, ou préférences). Activée, elle remplace l'adresse de retour et Cognito répond `redirect_mismatch`.
-3. Collection → onglet *Auth* → *Get Access Token*, environnement `aws` sélectionné, puis se connecter dans la fenêtre de Bruno.
+1. Remplir l'environnement `aws` avec les sorties de la pile : `apiUrl` (`AdresseApi`), `pageDeConnexion` (`PageDeConnexion`), `clientId` (`Client`), et `lumiere` (identifiant d'une lumière de `config/equipements.yaml`). Bruno les enregistre dans `environments/aws.bru` et complète `collection.bru` : ne pas commiter ces deux fichiers, le dépôt est public.
+2. Désactiver l'option OAuth2 *System Browser* de Bruno (section *Callback URL* de l'onglet *Auth*, ou préférences). Activée, elle remplace l'adresse de retour et Cognito répond `redirect_mismatch` ; si l'erreur persiste ensuite, *Clear Cache*.
+3. Collection → onglet *Auth* → *Get Access Token*, environnement `aws` sélectionné, puis se connecter dans la fenêtre de Bruno. La première fois : mot de passe temporaire reçu par courriel, nouveau mot de passe, puis application d'authentification.
 
 La page de connexion ouverte directement dans un navigateur affiche « An error was encountered with the requested page » : c'est normal, il lui manque les paramètres de l'application.
 
