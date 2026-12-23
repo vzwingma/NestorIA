@@ -1,5 +1,3 @@
-# Obsolescence
-
 **Cette page fait foi.** Les fichiers cités sont dans le [dépôt](https://github.com/vzwingma/NestorIA).
 
 NestorIA doit rester à jour sans intervention (INV-9). Décidé par VinZ & Caro le 19/12/2026 : mises à jour hebdomadaires, fusion automatique quand la CI est verte.
