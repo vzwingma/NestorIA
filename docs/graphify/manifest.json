@@ -522,9 +522,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/integration/surveillance_test.go": {
-    "mtime": 1798044117.4508014,
-    "seen": 1798044206.899659,
-    "ast_hash": "6f252879b039d4a83b7b581551d47856",
+    "mtime": 1798044470.6801298,
+    "seen": 1798044478.0996718,
+    "ast_hash": "96592d10aaccf106ccc4b420d29631aa",
     "semantic_hash": ""
   },
   "composants/hub/internal/jeton/jeton.go": {
