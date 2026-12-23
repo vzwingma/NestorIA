@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { Linking, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  aUneTuile, estCoupeeAuMur, estLumiere, estVolets, etatEquipement, etatGroupe, groupesACheval, groupesDe,
-  heure, nomPhase, pluriel, statut,
+  aUneTuile, estCoupeeAuMur, estLumiere, estVolets, etatEquipement, etatGroupe, groupesDe,
+  heure, nombre, nomPhase, pluriel, statut,
 } from '../src/domaine/affichage';
 import type { Equipement, Groupe } from '../src/domaine/types';
 import { useMaison } from '../src/donnees/maison';
@@ -134,31 +134,31 @@ export default function EcranMaison() {
   };
 
   const ici = maison.equipements.filter((e) => e.pieceId === piece.id);
-  const faits = [
-    ...ici.filter((e) => e.type === 'capteur_ouverture').map((o) => `${o.nom} : ${ouverture(o.etat.ouvert)}`),
-    piece.mesure?.temperature !== undefined ? `${piece.mesure.temperature.toLocaleString('fr-FR')}°` : '',
-    piece.mesure?.humidite !== undefined ? `${piece.mesure.humidite} % d'humidité` : '',
-  ].filter(Boolean);
+  const ouvertures = ici.filter((e) => e.type === 'capteur_ouverture');
+  const releves = [
+    { nom: 'Température', valeur: piece.mesure?.temperature, unite: '°' },
+    { nom: 'Humidité', valeur: piece.mesure?.humidite, unite: ' %' },
+  ].filter((r) => r.valeur !== undefined);
   const regle = maison.equipements.find((e) => e.id === reglage);
-  const aCheval = groupesACheval(maison.groupes, maison.equipements, maison.pieces).filter(
-    (g) => g.alias !== 'toutes-lumieres' && g.alias !== 'tous-volets',
-  );
+  const groupes = groupesDe(maison.groupes, maison.equipements, piece.id);
 
   return (
     <View style={{ flex: 1 }}>
+      {/* La barre d'état garde la couleur du bandeau, et rien ne défile dessous. */}
+      <View style={{ height: marge.top, backgroundColor: bandeau.fond }} />
       <ScrollView refreshControl={<RefreshControl refreshing={false} onRefresh={m.relire} />}>
-        <View testID="bandeau" style={[s.ecran, { backgroundColor: bandeau.fond, paddingTop: marge.top + 16 }]}>
+        <View testID="bandeau" style={[s.ecran, { backgroundColor: bandeau.fond }]}>
           <Text style={[s.titre, { color: bandeau.encre }]}>{nomPhase(phase)}</Text>
           <Text style={[s.texte, { color: bandeau.encre }]}>
             {lumieres.length === 0 ? 'Aucune lumière allumée' : allumage(lumieres.length)}
           </Text>
           <View style={s.ligne}>
             {toutes && (
-              <Bouton titre="Tout éteindre" fond={bandeau.bouton} encre={bandeau.boutonEncre} desactive={m.injoignable || m.attente.has(toutes.id)}
+              <Bouton large titre="Tout éteindre" fond={bandeau.bouton} encre={bandeau.boutonEncre} desactive={m.injoignable || m.attente.has(toutes.id)}
                 onPress={() => { if (lumieres.length) void m.commanderGroupe(toutes, 'marche', false); }} />
             )}
             {tousVolets && (
-              <Bouton titre="Fermer les volets" fond={bandeau.bouton} encre={bandeau.boutonEncre} desactive={m.injoignable || m.attente.has(tousVolets.id)}
+              <Bouton large titre="Fermer les volets" fond={bandeau.bouton} encre={bandeau.boutonEncre} desactive={m.injoignable || m.attente.has(tousVolets.id)}
                 onPress={() => { if (voletsOuverts.length) setConfirmation(true); }} />
             )}
           </View>
@@ -167,17 +167,39 @@ export default function EcranMaison() {
         <View style={s.ecran}>
           <Plan maison={maison} choisie={piece.id} choisir={choisir} accent={accent} injoignable={m.injoignable} />
           <Text style={s.section}>{piece.nom}</Text>
-          <Text style={s.doux}>{faits.join(' · ')}</Text>
-          <View testID="tuiles" style={s.ligne}>
-            {ici.filter(aUneTuile).map(tuileEquipement)}
-            {groupesDe(maison.groupes, maison.equipements, piece.id).map(tuileGroupe)}
-          </View>
+          {releves.length > 0 && (
+            <View testID="releves" style={s.ligne}>
+              {releves.map((r) => (
+                <View key={r.nom} accessible style={[s.carte, { flex: 1, gap: 2 }]}>
+                  <Text style={s.doux}>{r.nom}</Text>
+                  <Text style={s.titre}>{`${nombre(r.valeur!)}${r.unite}`}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+          {ouvertures.length > 0 && (
+            <View testID="ouvertures" style={[s.carte, { gap: 6 }]}>
+              {ouvertures.map((o) => (
+                <View key={o.id} accessible style={[s.ligne, { justifyContent: 'space-between' }]}>
+                  <Text style={s.texte}>{o.nom}</Text>
+                  <Text style={o.etat.ouvert ? [s.texte, { color: c.attention, fontWeight: '700' }] : s.doux}>{ouverture(o.etat.ouvert)}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+          <View testID="tuiles" style={s.ligne}>{ici.filter(aUneTuile).map(tuileEquipement)}</View>
           {!appris && <Text style={s.doux}>Appui long sur une tuile pour régler</Text>}
-          {aCheval.length > 0 && (
+          {groupes.ici.length > 0 && (
             <>
-              <Text style={s.section}>Groupes</Text>
-              <View testID="groupes" style={s.ligne}>{aCheval.map(tuileGroupe)}</View>
+              <Text style={s.section}>Groupes de la pièce</Text>
+              <View testID="groupes-piece" style={s.ligne}>{groupes.ici.map(tuileGroupe)}</View>
             </>
+          )}
+          {groupes.autres.length > 0 && (
+            <View style={{ borderWidth: 1, borderColor: c.controle, borderRadius: 20, padding: 10, gap: 10, marginTop: 12 }}>
+              <Text style={s.doux}>Autres groupes de la maison</Text>
+              <View testID="groupes" style={s.ligne}>{groupes.autres.map(tuileGroupe)}</View>
+            </View>
           )}
         </View>
       </ScrollView>

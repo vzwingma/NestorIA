@@ -18,7 +18,7 @@ export default function EcranReglages() {
   const p95 = tries[Math.ceil(tries.length * 0.95) - 1];
 
   const choix = (cle: 'mode' | 'ete', valeur: string, titre: string, actuelle: unknown) => (
-    <Bouton titre={titre} desactive={m.injoignable || m.attente.has(cle)} onPress={() => void m.regler(cle, valeur)}
+    <Bouton large titre={titre} desactive={m.injoignable || m.attente.has(cle)} onPress={() => void m.regler(cle, valeur)}
       fond={actuelle === valeur ? accent.fond : c.controle} encre={actuelle === valeur ? accent.encre : c.encre} />
   );
 
@@ -27,7 +27,7 @@ export default function EcranReglages() {
   else if (m.dureeMs !== undefined) reponse = `Dernière réponse en ${m.dureeMs} ms`;
 
   return (
-    <ScrollView contentContainerStyle={[s.ecran, { paddingTop: marge.top + 16 }]}>
+    <ScrollView style={{ marginTop: marge.top }} contentContainerStyle={s.ecran}>
       <Text style={s.titre}>Réglages</Text>
       <View testID="synthese" style={[s.carte, s.ligne, { flexWrap: 'nowrap' }]}>
         <Image accessibilityLabel={`NestorIA, gilet ${m.couleur}`} source={portraits[m.couleur]}
@@ -58,7 +58,7 @@ export default function EcranReglages() {
       <View style={s.carte}>
         <Text style={s.texte}>Accès enregistré sur ce téléphone</Text>
         <Text style={s.doux}>{`Application ${Constants.expoConfig?.version ?? ''}`}</Text>
-        {p95 !== undefined && <Text style={s.doux}>{`Délai ressenti : ${p95} ms (95 % des ${tries.length} dernières commandes)`}</Text>}
+        {p95 !== undefined && <Text style={s.doux}>{`Délai ressenti : ${p95} ms`}</Text>}
       </View>
     </ScrollView>
   );

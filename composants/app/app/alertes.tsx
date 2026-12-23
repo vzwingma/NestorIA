@@ -30,13 +30,13 @@ export default function EcranAlertes() {
   const visibles = filtrer(alertes, filtre);
 
   return (
-    <ScrollView contentContainerStyle={[s.ecran, { paddingTop: marge.top + 16 }]}>
+    <ScrollView style={{ marginTop: marge.top }} contentContainerStyle={s.ecran}>
       <Text style={s.titre}>{enCours === 0 ? 'Aucune alerte en cours' : `${pluriel(enCours, 'alerte')} en cours`}</Text>
-      <View style={[s.ligne, { gap: 6 }]}>
+      <View style={[s.ligne, { gap: 6, flexWrap: 'nowrap' }]}>
         {FILTRES.map(([cle, nom]) => (
           <Pressable key={cle} accessibilityRole="button" accessibilityState={{ selected: cle === filtre }} onPress={() => setFiltre(cle)}
-            style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 999, backgroundColor: cle === filtre ? accent.fond : c.controle }}>
-            <Text style={{ color: cle === filtre ? accent.encre : c.encre, fontWeight: '600' }}>{`${nom} ${filtrer(alertes, cle).length}`}</Text>
+            style={{ flexGrow: 1, flexShrink: 1, minHeight: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 6, borderRadius: 999, backgroundColor: cle === filtre ? accent.fond : c.controle }}>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 13, color: cle === filtre ? accent.encre : c.encre, fontWeight: '600' }}>{`${nom} ${filtrer(alertes, cle).length}`}</Text>
           </Pressable>
         ))}
       </View>
@@ -44,7 +44,7 @@ export default function EcranAlertes() {
       {visibles.map((a) => {
         const v = apparence(a);
         return (
-          <View key={a.id} testID="alerte" style={[s.carte, { backgroundColor: v.fond }]}>
+          <View key={a.id} testID="alerte" style={[s.carte, { backgroundColor: v.fond, opacity: a.etat === 'resolue' ? 0.55 : 1 }]}>
             <View style={[s.ligne, { flexWrap: 'nowrap' }]}>
               <Icone name={v.icone} size={22} color={v.couleur} />
               <Text style={[s.texte, { flex: 1, color: v.encre }]}>{a.message}</Text>

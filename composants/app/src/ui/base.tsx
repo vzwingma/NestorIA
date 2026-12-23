@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons as Icone } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { c } from '../theme';
 
 export type NomIcone = ComponentProps<typeof Icone>['name'];
@@ -12,14 +13,15 @@ export function Bouton({
   fond = c.controle,
   encre = c.encre,
   desactive = false,
-}: Readonly<{ titre: string; onPress: () => void; fond?: string; encre?: string; desactive?: boolean }>) {
+  large = false,
+}: Readonly<{ titre: string; onPress: () => void; fond?: string; encre?: string; desactive?: boolean; large?: boolean }>) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: desactive }}
       disabled={desactive}
       onPress={onPress}
-      style={[s.bouton, { backgroundColor: fond, opacity: desactive ? 0.45 : 1 }]}
+      style={[s.bouton, large && s.large, { backgroundColor: fond, opacity: desactive ? 0.45 : 1 }]}
     >
       <Text style={[s.texteBouton, { color: encre }]}>{titre}</Text>
     </Pressable>
@@ -28,10 +30,12 @@ export function Bouton({
 
 /** Panneau au bas de l'écran ; le retour Android le ferme. */
 export function Feuille({ titre, fermer, children }: Readonly<{ titre: string; fermer: () => void; children: ReactNode }>) {
+  // Les boutons de navigation d'Android recouvrent le bas de l'écran.
+  const marge = useSafeAreaInsets();
   return (
     <Modal transparent animationType="slide" onRequestClose={fermer}>
       <Pressable accessibilityLabel="Fermer le panneau" style={s.voile} onPress={fermer} />
-      <View style={s.feuille}>
+      <View style={[s.feuille, { paddingBottom: 24 + marge.bottom }]}>
         <Text style={s.titreFeuille}>{titre}</Text>
         {children}
       </View>
@@ -41,6 +45,7 @@ export function Feuille({ titre, fermer, children }: Readonly<{ titre: string; f
 
 export const s = StyleSheet.create({
   bouton: { minHeight: 48, borderRadius: 14, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  large: { flex: 1 },
   texteBouton: { fontSize: 15, fontWeight: '700' },
   voile: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
   feuille: { backgroundColor: c.bandeau, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 24, gap: 14 },
