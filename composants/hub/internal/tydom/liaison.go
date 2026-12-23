@@ -125,11 +125,12 @@ const (
 	cheminRafraichir = "/refresh/all"
 )
 
-// commander envoie la position d'un volet, seule écriture permise.
-func (l *liaison) commander(ctx context.Context, endpoint string, position int, repondu func(statut int)) error {
+// commander envoie la position d'un volet ou la consigne du thermostat, seules
+// écritures permises.
+func (l *liaison) commander(ctx context.Context, endpoint, nom string, valeur float64, repondu func(statut int)) error {
 	appareil, ep, _ := strings.Cut(endpoint, "/")
 	return l.envoyer(ctx, http.MethodPut, "/devices/"+appareil+"/endpoints/"+ep+"/data",
-		`[{"name":"position","value":`+strconv.Itoa(position)+`}]`, func(statut int, _ []byte) { repondu(statut) })
+		`[{"name":"`+nom+`","value":`+strconv.FormatFloat(valeur, 'f', -1, 64)+`}]`, func(statut int, _ []byte) { repondu(statut) })
 }
 
 // demander envoie une requête sans corps et attend sa réponse, au plus delai.
@@ -257,11 +258,49 @@ func lireNoms(corps []byte) (map[string]nomEndpoint, error) {
 	return noms, nil
 }
 
-// etatEndpoint : position nil si la box ne la donne pas, ou ne la dit pas à jour.
+// etatEndpoint : un champ nil si la box ne le donne pas, ne le dit pas à jour,
+// ou si sa valeur n'est pas plausible (AD-11, AD-15).
 type etatEndpoint struct {
-	adresse  string
-	erreur   bool
-	position *int
+	adresse     string
+	erreur      bool
+	position    *int
+	consigne    *float64
+	temperature *float64
+	regime      string // vide : absent
+	hvacInconnu string // « hvacMode » non reconnu, pour le log
+}
+
+// regimes traduit « hvacMode » (AD-13).
+var regimes = map[string]string{"NORMAL": modele.RegimeNormal, "ANTI_FROST": modele.RegimeHorsGel, "STOP": modele.RegimeArret}
+
+// nombre rend une valeur numérique comprise entre lo et hi.
+func nombre(v any, lo, hi float64) *float64 {
+	if f, ok := v.(float64); ok && f >= lo && f <= hi {
+		return &f
+	}
+	return nil
+}
+
+func (e *etatEndpoint) lire(nom string, valeur any) {
+	switch nom {
+	case "position":
+		if f := nombre(valeur, 0, 100); f != nil && *f == float64(int(*f)) {
+			p := int(*f)
+			e.position = &p
+		}
+	case "setpoint":
+		e.consigne = nombre(valeur, 10, 30)
+	case "temperature":
+		e.temperature = nombre(valeur, -20, 60)
+	case "hvacMode":
+		if s, ok := valeur.(string); ok {
+			if r, connu := regimes[s]; connu {
+				e.regime = r
+			} else {
+				e.hvacInconnu = borner(s)
+			}
+		}
+	}
 }
 
 func lireEtats(corps []byte) ([]etatEndpoint, error) {
@@ -288,12 +327,8 @@ func lireEtats(corps []byte) ([]etatEndpoint, error) {
 				continue
 			}
 			for _, x := range e.Donnees {
-				if x.Nom != "position" || x.Validite != "upToDate" {
-					continue
-				}
-				if f, ok := x.Valeur.(float64); ok && f >= 0 && f <= 100 && f == float64(int(f)) {
-					p := int(f)
-					lu.position = &p
+				if x.Validite == "upToDate" {
+					lu.lire(x.Nom, x.Valeur)
 				}
 			}
 			out = append(out, lu)

@@ -23,8 +23,8 @@ func NormaliserValeur(c Capacite, v any) (any, error) {
 		return int(f), nil
 	case Consigne:
 		f, ok := v.(float64)
-		if !ok || f < 5 || f > 30 || f*2 != math.Trunc(f*2) {
-			return nil, fmt.Errorf("« consigne » attend un nombre de 5 à 30 °C, par pas de 0,5")
+		if !ok || f < 10 || f > 30 || f*2 != math.Trunc(f*2) {
+			return nil, fmt.Errorf("« consigne » attend un nombre de 10 à 30 °C, par pas de 0,5")
 		}
 		return f, nil
 	}

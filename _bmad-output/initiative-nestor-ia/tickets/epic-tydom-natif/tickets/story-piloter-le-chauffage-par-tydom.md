@@ -17,7 +17,7 @@ risk: medium
 
 ## Description
 
-Un administrateur règle la consigne du thermostat depuis le hub, 5 °C pour le hors gel, et voit la température mesurée. La story reprend Tydom_heat_setPoint et Tydom_heat_getTemp, par la connexion à la box de la story 1. Étape humaine : lire la description du thermostat sur la vraie box avant les commandes, puis faire la recette. Conception : arch-epic d'E02, section « Story 2 : chauffage », AD-3 et AD-12 à AD-16, validée par VinZ & Caro le 23/12/2026.
+Un administrateur règle la consigne du thermostat depuis le hub, 10 °C pour le hors gel, et voit la température mesurée. La story reprend Tydom_heat_setPoint et Tydom_heat_getTemp, par la connexion à la box de la story 1. Étape humaine : essayer une consigne de 10 °C sur le vrai thermostat, par Domoticz, avant les commandes, puis faire la recette. Conception : arch-epic d'E02, section « Story 2 : chauffage », AD-3 et AD-12 à AD-16, validée par VinZ & Caro le 23/12/2026.
 
 ## Requirements
 
@@ -25,7 +25,7 @@ Un administrateur règle la consigne du thermostat depuis le hub, 5 °C pour le 
 - **E02-REQ-22 — Consigne :** WHEN un client commande une consigne, le hub shall transmettre cette température au thermostat par la box.
 - **E02-REQ-23 — Température :** WHEN la box publie la température mesurée par le thermostat, le hub shall mettre à jour cette mesure.
 - **E02-REQ-24 — Consigne extérieure :** WHEN la consigne change hors du hub, le hub shall publier la nouvelle consigne.
-- **E02-REQ-25 — Hors gel :** WHEN un client demande le hors gel, le hub shall envoyer une consigne de 5 °C au thermostat.
+- **E02-REQ-25 — Hors gel :** WHEN un client demande le hors gel, le hub shall envoyer une consigne de 10 °C au thermostat.
 - **E02-REQ-28 — Demande en attente :** WHEN la box accepte une commande du thermostat, le hub shall répondre avec la valeur demandée.
 - **E02-REQ-29 — Demande sans suite :** IF le thermostat ne confirme pas une demande en 5 min, THEN le hub shall publier ses dernières valeurs reçues.
 - **E02-REQ-30 — Thermostat muet :** IF aucune température à jour n'arrive depuis 24 h, THEN le hub shall ouvrir une alerte.
@@ -44,17 +44,17 @@ Un administrateur règle la consigne du thermostat depuis le hub, 5 °C pour le 
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
 | E02-REQ-22, 28 | Consigne 19,5 depuis 17 | `setpoint` 19,5 envoyé ; réponse 202 avec la demande ; puis consigne 19,5 | Test citant Tydom_heat_setPoint |
-| E02-REQ-22 | Consigne 4, 31 ou 19,3 ; commande de `regime` | 422, rien n'est envoyé | Test négatif |
+| E02-REQ-22 | Consigne 9, 31 ou 19,3 ; commande de `regime` | 422, rien n'est envoyé | Test négatif |
 | E02-REQ-22 | Box qui refuse, puis box qui se tait | 503, puis 504 après 5 s | Test négatif |
 | E02-REQ-23, 24 | La box publie 18,4 °C et une consigne de 21 | Les deux valeurs sont publiées | Test citant Tydom_heat_getTemp |
 | E02-REQ-23 | Température périmée ou de -99,9 °C | Valeur ignorée, dernière mesure gardée | Test négatif |
-| E02-REQ-25 | Consigne 5, puis 19 | `setpoint` 5, puis 19 envoyés ; rien d'autre | Test sur fausse box |
+| E02-REQ-25 | Consigne 10, puis 19 | `setpoint` 10, puis 19 envoyés ; rien d'autre | Test sur fausse box |
 | E02-REQ-29 | Thermostat qui ne confirme pas | Après 5 min, plus de demande, ancienne consigne | Test, horloge injectée |
 | E02-REQ-30 | Aucune température à jour pendant 24 h | `equipement_muet` ouverte, puis résolue au retour | Test, horloge injectée |
 | E02-REQ-31 | Chauffage arrêté hors du hub | Régime `arret` publié | Test sur fausse box |
 | E02 AD-3 | Journal de la fausse box en fin de tests | Seuls les appels et champs permis | Test |
 
-Verify: internet coupé, une consigne envoyée depuis le hub s'affiche sur le thermostat ; une consigne changée sur le thermostat apparaît dans le hub ; une consigne de 5 °C est acceptée.
+Verify: internet coupé, une consigne envoyée depuis le hub s'affiche sur le thermostat ; une consigne changée sur le thermostat apparaît dans le hub ; une consigne de 10 °C est acceptée.
 
 ## References
 
@@ -65,8 +65,8 @@ Verify: internet coupé, une consigne envoyée depuis le hub s'affiche sur le th
 
 ## Notes
 
-- Decision: 2026-12-23 (VinZ & Caro) — hors gel par une consigne de 5 °C (AD-13). Le mode hors gel du thermostat est écarté.
+- Decision: 2026-12-23 (VinZ & Caro) — hors gel par une consigne de 10 °C (AD-13). Le mode hors gel du thermostat est écarté.
 - Decision: 2026-12-23 (VinZ & Caro) — le thermostat est rangé dans le Salon.
 - Decision: 2026-12-23 (VinZ & Caro) — chauffe-eau piloté plus tard, hors de cette story : la box n'en expose aucun.
-- Assumption: la consigne de notre thermostat est modifiable et va de 5 à 30 °C ; vérifié au lot 1, en lecture seule.
+- Assumption: la consigne de notre thermostat est modifiable et va de 10 à 30 °C ; minimum constaté sur le thermostat le 23/12/2026.
 - Le build attend la fin de la recette de la story 1 (volets).

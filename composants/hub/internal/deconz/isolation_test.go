@@ -80,7 +80,7 @@ func TestIsolation(t *testing.T) {
 // deconz : 6 pièces, 17 équipements deCONZ, chacun avec pièce et libellé.
 func TestInventaireReel(t *testing.T) {
 	config.EnregistrerProtocole(config.Protocole{Nom: Protocole, CleAdresse: CleAdresse, Valider: ValiderAdresse})
-	config.EnregistrerProtocole(config.Protocole{Nom: "tydom", CleAdresse: "endpoint", Types: []modele.Type{modele.Volet}})
+	config.EnregistrerProtocole(config.Protocole{Nom: "tydom", CleAdresse: "endpoint", Types: []modele.Type{modele.Volet, modele.Thermostat}})
 	cfg, err := config.Charger("../../../../config")
 	if err != nil {
 		t.Fatal(err)
