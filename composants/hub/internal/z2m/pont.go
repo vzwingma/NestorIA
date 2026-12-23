@@ -83,9 +83,6 @@ func (a *Adaptateur) recevoirPont(sujet string, charge []byte) bool {
 func (a *Adaptateur) majPont(d modele.Disponibilite) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if d != a.pont {
-		a.log.Info("Zigbee2MQTT", "disponibilite", d)
-	}
 	a.pont = d
 	if d == modele.Injoignable {
 		a.libererDemandes()

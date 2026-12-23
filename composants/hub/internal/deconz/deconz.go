@@ -335,7 +335,7 @@ func (a *Adaptateur) recharger(ctx context.Context, r *relectures, cible string)
 				return err
 			}
 			if premiere {
-				a.log.Info("connecté au flux deCONZ", "flux", cible, "equipements", len(a.equipement))
+				a.log.Info("connecté au flux deCONZ : "+modele.Compter(len(a.equipement), "équipement"), "flux", cible)
 			}
 		}
 	}

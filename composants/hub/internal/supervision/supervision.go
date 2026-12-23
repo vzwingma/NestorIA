@@ -91,7 +91,9 @@ type Options struct {
 	Alertes     *alertes.Registre
 	Depot       *etats.Depot
 	Log         *slog.Logger
-	Periode     time.Duration
+	// Logs : logger d'une passerelle, par protocole ; Log par défaut.
+	Logs    map[string]*slog.Logger
+	Periode time.Duration
 }
 
 type passerelle struct {
@@ -246,7 +248,7 @@ func (s *Superviseur) controlerPasserelle(ctx context.Context, protocole string,
 		st := s.passerelles[protocole]
 		if st.muetteDepuis.IsZero() {
 			st.muetteDepuis = maintenant
-			s.o.Log.Warn("passerelle muette", "protocole", protocole, "erreur", err)
+			s.log(protocole).Warn(nomPasserelle(protocole)+" : ne répond pas", "erreur", err)
 		}
 		muette := !st.refusee && maintenant.Sub(st.muetteDepuis) >= silenceMax
 		s.mu.Unlock()
@@ -276,6 +278,24 @@ func (s *Superviseur) controlerPasserelle(ctx context.Context, protocole string,
 	}
 }
 
+// NomsPasserelles : les mesures des passerelles telles que les logs les nomment.
+func NomsPasserelles() modele.Noms {
+	out := modele.Noms{}
+	for _, m := range suivies {
+		out[m.cle] = m.nom
+	}
+	return out
+}
+
+func nomPasserelle(protocole string) string { return NomsPasserelles().De(protocole) }
+
+func (s *Superviseur) log(protocole string) *slog.Logger {
+	if l := s.o.Logs[protocole]; l != nil {
+		return l
+	}
+	return s.o.Log
+}
+
 // refuser signale tout de suite un accès absent ou refusé ; cette alerte
 // remplace celle de la passerelle muette (E02 AD-10).
 func (s *Superviseur) refuser(protocole string, mesure suivie, cible *alertes.Cible, maintenant time.Time) {
@@ -302,7 +322,7 @@ func (s *Superviseur) poser(protocole, valeur string, maintenant time.Time) {
 	change := v.Valeur != valeur
 	if change {
 		v.Valeur, v.Depuis = valeur, maintenant
-		s.o.Log.Info("mesure technique", "cle", protocole, "etat", valeur)
+		s.log(protocole).Info(nomPasserelle(protocole) + " : " + valeur)
 	}
 	v.MisAJour = maintenant
 	s.mesures[protocole] = v
@@ -418,7 +438,7 @@ func (s *Superviseur) releverMaillages(ctx context.Context, maintenant time.Time
 			// Un relevé resté sans réponse a chargé le réseau Zigbee : il attend
 			// la nuit suivante (E04 AD-9).
 			complet = complet && errors.Is(err, context.DeadlineExceeded)
-			s.o.Log.Warn("relevé du maillage impossible", "protocole", protocole, "erreur", err)
+			s.log(protocole).Warn("relevé du maillage impossible : "+nomPasserelle(protocole), "erreur", err)
 		case m == nil: // topologie non fournie (E01-REQ-42)
 			s.mu.Lock()
 			delete(s.maillages, protocole)

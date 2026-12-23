@@ -46,6 +46,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/freebox"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/logs"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/phases"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/pilotage"
@@ -256,11 +257,15 @@ func servir(o *options) error {
 	if err := o.verifierDelai(); err != nil {
 		return err
 	}
-	log := slog.New(slog.NewJSONHandler(os.Stderr, nil))
 	cfg, err := config.Charger(o.config)
 	if err != nil {
 		return err
 	}
+	// Lignes à l'heure de la maison (AD-44) ; les messages des bibliothèques
+	// suivent le même chemin.
+	log := logs.Nouveau(os.Stderr, cfg.Calendrier.Fuseau)
+	slog.SetDefault(log)
+	noms := nomsDe(cfg)
 	// Avant tout démarrage : une valeur présente mais illisible est refusée.
 	fbx, err := configurerFreebox(o)
 	if err != nil {
@@ -277,7 +282,7 @@ func servir(o *options) error {
 	if o.nas != nil && fbx.cle == nil {
 		log.Warn("NESTOR_IA_CHIFFREMENT_CLE absente : aucune sauvegarde")
 	}
-	dist, err := configurerDistant(log)
+	dist, err := configurerDistant(logs.Pour(log, logs.Distant))
 	if err != nil {
 		return err
 	}
@@ -308,9 +313,11 @@ func servir(o *options) error {
 	srv := &api.Serveur{
 		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Config: cfg, Pilote: pilote,
 		Jetons: &jeton.Emetteur{HubID: o.hubID, Cle: cle}, Journal: jl, Log: log, Version: version,
+		LogCommandes: logs.Pour(log, logs.Commande), Noms: noms,
 		Maison: maison, Phases: calendrier, Alertes: registre, Supervision: superviseur, Machine: releveur, Sauvegarde: quotidienne,
 	}
-	moteur, arreterScenarios := demarrerScenarios(ctx, cfg, maison, calendrier, depot, &commandes.Service{Pilote: pilote, Journal: jl, Log: log})
+	moteur, arreterScenarios := demarrerScenarios(ctx, cfg, maison, calendrier, depot, logs.Pour(log, logs.Scenario),
+		&commandes.Service{Pilote: pilote, Journal: jl, Log: logs.Pour(log, logs.Commande), Noms: noms})
 	// Avant la fermeture des passerelles : la commande en cours se termine.
 	defer arreterScenarios()
 	srv.Scenarios = moteur
@@ -328,6 +335,8 @@ func servir(o *options) error {
 	hs := &http.Server{
 		Addr: o.ecoute, Handler: srv.Handler(),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: lectureMax,
+		// Les erreurs du serveur, paniques comprises, sont des ERROR.
+		ErrorLog: slog.NewLogLogger(log.Handler(), slog.LevelError),
 		// Laisse répondre après une lecture lente et le plus long délai d'accusé.
 		WriteTimeout: lectureMax + delaiAccuseMax + margeArret,
 	}
@@ -335,8 +344,10 @@ func servir(o *options) error {
 	if err != nil {
 		return err
 	}
-	log.Info("hub démarré", "version", version, "ecoute", o.ecoute, "kid", cle.KID,
-		"pieces", len(cfg.Pieces), "equipements", len(cfg.Equipements), "groupes", len(cfg.Groupes))
+	log.Info("hub démarré : " + strings.Join([]string{
+		modele.Compter(len(cfg.Pieces), "pièce"), modele.Compter(len(cfg.Equipements), "équipement"),
+		modele.Compter(len(cfg.Groupes), "groupe"), "version " + version, "écoute " + o.ecoute, "clé " + cle.KID,
+	}, ", "))
 	return servirJusquALArret(ctx, hs, l, delaiArret(o, cfg.Equipements), log)
 }
 
@@ -400,14 +411,14 @@ func demarrerPasserelles(o *options, equipements []modele.Equipement, initial ma
 		}
 	}
 	if eqs := parProtocole[z2m.Protocole]; len(eqs) > 0 {
-		a, err := connecterZ2M(o, "nestor-ia-hub-"+o.hubID, eqs, initial, log)
+		a, err := connecterZ2M(o, "nestor-ia-hub-"+o.hubID, eqs, initial, logs.Pour(log, logs.Zigbee))
 		if err != nil {
 			return nil, nil, err
 		}
 		passerelles[z2m.Protocole], fermetures = a, append(fermetures, a.Fermer)
 	}
 	if eqs := parProtocole[deconz.Protocole]; len(eqs) > 0 {
-		a, err := deconz.Nouveau(deconz.Options{URL: o.deconzURL, Cle: os.Getenv("NESTOR_IA_DECONZ_CLE"), DelaiAccuse: o.delaiAccuse, Initial: initial}, eqs, log)
+		a, err := deconz.Nouveau(deconz.Options{URL: o.deconzURL, Cle: os.Getenv("NESTOR_IA_DECONZ_CLE"), DelaiAccuse: o.delaiAccuse, Initial: initial}, eqs, logs.Pour(log, logs.Zigbee))
 		if err != nil {
 			fermer()
 			return nil, nil, err
@@ -418,7 +429,7 @@ func demarrerPasserelles(o *options, equipements []modele.Equipement, initial ma
 		a := tydom.Nouveau(tydom.Options{
 			Hote: o.boxTydom, Cle: o.cleChiffrement, CheminAcces: filepath.Join(o.donnees, tydom.FichierAcces),
 			Relais: tydom.RelaisInstalle(), Initial: initial,
-		}, eqs, log)
+		}, eqs, logs.Pour(log, logs.Tydom))
 		passerelles[tydom.Protocole], fermetures = a, append(fermetures, a.Fermer)
 	}
 	m, err := pilotage.Nouveau(equipements, passerelles)

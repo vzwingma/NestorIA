@@ -188,7 +188,7 @@ La mesure `freebox` est toujours suivie, sans déclaration.
 | --- | --- |
 | Statut `presence` | `presents` (un téléphone déclaré associé au Wi-Fi), `absents` (aucun sur 2 relevés complets), `inconnue` (avant le premier relevé ou sans téléphone) |
 | Mesure `freebox` | `normale`, `degradee` (répond, connexion coupée), `injoignable` (aucun relevé complet depuis 30 s) |
-| Mesure `player` | `normale`, `injoignable` (jamais d'alerte) |
+| Mesure `player` | `normale`, `injoignable` (inactif depuis 15 min sans interruption ; jamais d'alerte). En veille avec des reprises plus rapprochées, il reste `normale` |
 | Mesure `nas` | `normale`, `injoignable` ; `nas_injoignable` après 5 min, rien ne change si la Freebox ne répond plus |
 | Mesure `tydom` | `normale`, `injoignable` (box muette depuis 5 min, ou accès refusé) ; absente si aucun équipement `tydom` |
 | Mesures `mosquitto`, `zigbee2mqtt` | `normale`, `injoignable` (muet depuis 5 min) ; absentes si aucun équipement `zigbee2mqtt`. Mosquitto muet, seule son alerte s'ouvre |
