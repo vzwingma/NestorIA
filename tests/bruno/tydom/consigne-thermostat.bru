@@ -1,0 +1,24 @@
+meta {
+  name: Régler la consigne du thermostat
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/v1/equipements/{{thermostat}}/commandes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  { "capacite": "consigne", "valeur": 21 }
+}
+
+assert {
+  res.status: in 200, 202
+  res.body.equipement.type: eq thermostat
+}

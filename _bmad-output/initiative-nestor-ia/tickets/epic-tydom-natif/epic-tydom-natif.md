@@ -76,7 +76,7 @@ Chauffage :
 - **E02-REQ-22 — Consigne :** WHEN un client commande une consigne, le hub shall transmettre cette température au thermostat par la box.
 - **E02-REQ-23 — Température :** WHEN la box publie la température mesurée par le thermostat, le hub shall mettre à jour cette mesure.
 - **E02-REQ-24 — Consigne extérieure :** WHEN la consigne change hors du hub, le hub shall publier la nouvelle consigne.
-- **E02-REQ-25 — Hors gel :** WHEN un client demande le hors gel, le hub shall envoyer une consigne de 5 °C au thermostat.
+- **E02-REQ-25 — Hors gel :** WHEN un client demande le hors gel, le hub shall envoyer une consigne de 10 °C au thermostat.
 - **E02-REQ-28 — Demande en attente :** WHEN la box accepte une commande du thermostat, le hub shall répondre avec la valeur demandée.
 - **E02-REQ-29 — Demande sans suite :** IF le thermostat ne confirme pas une demande en 5 min, THEN le hub shall publier ses dernières valeurs reçues.
 - **E02-REQ-30 — Thermostat muet :** IF aucune température à jour n'arrive depuis 24 h, THEN le hub shall ouvrir une alerte.
@@ -123,4 +123,5 @@ Chauffage :
 - Assumption: volets d'abord, car 4 volets et 3 groupes sur 5 en dépendent, et la connexion à la box, partie la plus risquée, est ainsi prouvée en premier.
 - Decision: 2026-12-19 (VinZ & Caro) — ouvrir ramène à la position mémorisée, fermer la garde, une nouvelle commande remplace l'ancienne ; un groupe mixte ouvert ramène chaque volet à sa position.
 - Decision: 2026-12-23 (VinZ & Caro) — hors gel (S2) par une consigne de 5 °C, utilisée notamment en Vacances quand la maison est vide (automatisme : story 3.4) ; arch-epic, AD-13. E02-REQ-27, proposé puis retiré, n'est pas réutilisé. Conception validée le même jour, avec E02-REQ-25 et 28 à 31.
+- Decision: 2026-12-23 (VinZ & Caro) — le thermostat ne descend pas sous 10 °C : hors gel par une consigne de 10 °C, qui remplace la précédente.
 - Decision: 2026-12-23 (VinZ & Caro) — chauffe-eau piloté plus tard, hors d'E02. Le PRD (OQ-4) prévoit « chauffe-eau seul en mode Été », mais ni l'inventaire ni Domoticz ne connaissent de chauffe-eau. La box n'en expose aucun (liste de `tydom autoriser`, 22/12/2026).

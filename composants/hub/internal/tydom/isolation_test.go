@@ -75,8 +75,8 @@ func TestIsolation(t *testing.T) {
 	}
 }
 
-// L'inventaire réel de config/ (repris de TYDOM_DEVICES) : 4 volets et les 3
-// groupes de Groupes_Volets.lua.
+// L'inventaire réel de config/ (repris de TYDOM_DEVICES) : 4 volets, le
+// thermostat et les 3 groupes de Groupes_Volets.lua.
 func TestInventaireReel(t *testing.T) {
 	config.EnregistrerProtocole(config.Protocole{Nom: Protocole, CleAdresse: CleAdresse, Valider: ValiderAdresse, Types: Types()})
 	config.EnregistrerProtocole(config.Protocole{Nom: "deconz", CleAdresse: "uniqueid"})
@@ -84,14 +84,12 @@ func TestInventaireReel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	n := 0
+	n := map[modele.Type]int{}
 	for _, e := range cfg.Equipements {
-		if (e.Type == modele.Volet) != (e.Protocole == Protocole) {
+		if (e.Type == modele.Volet || e.Type == modele.Thermostat) != (e.Protocole == Protocole) {
 			t.Errorf("équipement %+v", e)
 		}
-		if e.Protocole == Protocole {
-			n++
-		}
+		n[e.Type]++
 	}
 	parAlias := map[string]int{}
 	for _, g := range cfg.Groupes {
@@ -99,7 +97,7 @@ func TestInventaireReel(t *testing.T) {
 			parAlias[g.Alias] = len(g.EquipementIDs)
 		}
 	}
-	if n != 4 || len(parAlias) != 3 || parAlias["volets-salon"] != 2 || parAlias["volets-chambres"] != 2 || parAlias["tous-volets"] != 4 {
-		t.Fatalf("%d volets, groupes %v", n, parAlias)
+	if n[modele.Volet] != 4 || n[modele.Thermostat] != 1 || len(parAlias) != 3 || parAlias["volets-salon"] != 2 || parAlias["volets-chambres"] != 2 || parAlias["tous-volets"] != 4 {
+		t.Fatalf("%v, groupes %v", n, parAlias)
 	}
 }

@@ -42,13 +42,13 @@ type Protocole struct {
 	Nom        string             // valeur de « protocole » (ex. zigbee2mqtt)
 	CleAdresse string             // seule clé de « adresse » (ex. nom)
 	Valider    func(string) error // contrôle de la valeur de l'adresse
-	// Types admis ; vide pour une passerelle Zigbee : tous, sauf ceux de Tydom.
+	// Types admis ; vide pour une passerelle Zigbee : tous, sauf ceux de Tydom (volet, thermostat).
 	Types []modele.Type
 }
 
 func (p Protocole) admet(t modele.Type) bool {
 	if len(p.Types) == 0 {
-		return t != modele.Volet
+		return t != modele.Volet && t != modele.Thermostat
 	}
 	return slices.Contains(p.Types, t)
 }

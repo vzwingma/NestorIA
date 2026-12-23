@@ -275,6 +275,10 @@ func capteur(t modele.Type) bool {
 	return t == modele.CapteurClimat || t == modele.CapteurOuverture || t == modele.Bouton
 }
 
+// deLaBox : équipements de la box Tydom, injoignables selon la même règle
+// (E02 AD-16).
+func deLaBox(t modele.Type) bool { return t == modele.Volet || t == modele.Thermostat }
+
 // appliquer ouvre et résout les alertes d'un contrôle (AD-33).
 func (s *Superviseur) appliquer(protocole string, sante map[string]modele.Sante, maintenant time.Time) {
 	for _, e := range s.o.Equipements {
@@ -303,17 +307,17 @@ func (s *Superviseur) appliquer(protocole string, sante map[string]modele.Sante,
 		ouvrir := func(typ, message string) { s.o.Alertes.Ouvrir(typ, cible, e.Nom+" : "+message) }
 		resoudre := func(typ string) { s.o.Alertes.Resoudre(typ, cible) }
 		switch {
-		case (capteur(e.Type) || e.Type == modele.Volet) && !etat.Joignable:
+		case (capteur(e.Type) || deLaBox(e.Type)) && !etat.Joignable:
 			if absences >= controlesAbsent {
 				resoudre(alertes.EquipementMuet)
 				ouvrir(alertes.EquipementInjoignable, "injoignable.")
 			}
 		case e.Type == modele.Volet:
 			resoudre(alertes.EquipementInjoignable)
-		case capteur(e.Type):
+		case capteur(e.Type), e.Type == modele.Thermostat:
 			resoudre(alertes.EquipementInjoignable)
 			silence := s.o.Seuils.SilenceClimat
-			if e.Type != modele.CapteurClimat { // contact et bouton : 7 jours (AD-43)
+			if e.Type != modele.CapteurClimat && e.Type != modele.Thermostat { // contact et bouton : 7 jours (AD-43)
 				silence = s.o.Seuils.SilenceOuverture
 			}
 			if !etat.DerniereEmission.IsZero() && maintenant.Sub(etat.DerniereEmission) > silence {

@@ -2,7 +2,7 @@
 
 Validé par VinZ & Caro le 19/12/2026 (document de revue « NestorIA : API locale, modèle de données et déploiement »). Le hub connaît des **pièces**, des **équipements** et des **groupes**, déclarés dans des fichiers YAML versionnés dans [`config/`](../../config). Ces fichiers sont la **seule source de vérité** : l'application les affiche en lecture seule dans un écran technique (`GET /api/v1/configuration`) et ne peut pas les modifier.
 
-Deux configurations vivent dans le dépôt et dans l'image du hub (AD-7) : [`config/`](../../config), la maison réelle (6 pièces, 17 équipements Zigbee pilotés par deCONZ, 4 volets pilotés par la box Tydom, 6 groupes, repris de `ZIGBEE_DEVICES` et `TYDOM_DEVICES` de `global_data.lua`), utilisée sur le Pi ; [`tests/config/`](../../tests/config), la maison simulée (équipements `sim_`, équipements fictifs du faux deCONZ et de la fausse box Tydom), utilisée par les tests et la pile e2e. `NESTOR_IA_CONFIG` choisit le dossier.
+Deux configurations vivent dans le dépôt et dans l'image du hub (AD-7) : [`config/`](../../config), la maison réelle (6 pièces, 17 équipements Zigbee pilotés par deCONZ, 4 volets et 1 thermostat pilotés par la box Tydom, 6 groupes, repris de `ZIGBEE_DEVICES` et `TYDOM_DEVICES` de `global_data.lua`), utilisée sur le Pi ; [`tests/config/`](../../tests/config), la maison simulée (équipements `sim_`, équipements fictifs du faux deCONZ et de la fausse box Tydom), utilisée par les tests et la pile e2e. `NESTOR_IA_CONFIG` choisit le dossier.
 
 ## Identifiants
 
@@ -30,7 +30,7 @@ Deux configurations vivent dans le dépôt et dans l'image du hub (AD-7) : [`con
 | `nom` | texte | oui | 1 à 64 caractères, unique parmi les équipements de la maison |
 | `pieceId` | UUID | oui | `id` d'une pièce déclarée |
 | `type` | énumération | oui | voir Types |
-| `protocole` | énumération | oui | `zigbee2mqtt` (story 1.1), `deconz` (story 1.5, transitoire jusqu'à la bascule E04, puis repli, ADR-0006) ; `tydom` (story 2.1, volets seulement, ADR-0007) |
+| `protocole` | énumération | oui | `zigbee2mqtt` (story 1.1), `deconz` (story 1.5, transitoire jusqu'à la bascule E04, puis repli, ADR-0006) ; `tydom` (volets en 2.1, thermostat en 2.2, ADR-0007) |
 | `adresse` | objet | oui | dépend du protocole, voir Adresses |
 | `murale` | booléen | non | `true` : lumière commandée aussi par un interrupteur mural, « coupée au mur » sans alerte (E01-REQ-43) ; `lumiere` et `lumiere_switch` seulement ; `false` par défaut |
 
@@ -58,7 +58,7 @@ equipements:
 | `capteur_ouverture` | `ouvert` (lecture seule) | E01 |
 | `bouton` | aucune : seulement supervisé (pile, lien, silence de 7 jours) | E01 |
 | `volet` | `ouvert`, `position` | E02 |
-| `thermostat` | `consigne`, `temperature` | E02 |
+| `thermostat` | `consigne`, `temperature`, `regime` ; seule la `consigne` se commande | E02 |
 
 | Capacité | Valeur | Bornes et unité | Commandable | Zigbee2MQTT | deCONZ | Tydom |
 |---|---|---|---|---|---|---|
@@ -66,9 +66,10 @@ equipements:
 | `niveau` | entier | 1 à 100 %, mémorisé (commande : 0 à 100) | oui | `brightness` 0 à 254 | `/lights` `state.bri` 1 à 254 : % = arrondi(bri × 100 / 254), au moins 1 | — |
 | `ouvert` | booléen | `true` ouvert, `false` fermé | volet oui, capteur non | `contact` inversé (capteur) | ZHAOpenClose `state.open` | `position` > 0 |
 | `position` | entier | 0 à 100 %, mémorisée, 100 = ouvert en grand | oui | `position` | — | `position` |
-| `consigne` | décimal | 5 à 30 °C, pas de 0,5 | oui | `current_heating_setpoint` | — | story 2.2 |
-| `temperature` | décimal | °C | non | `temperature` | ZHATemperature `state.temperature` ÷ 100 | story 2.2 |
+| `consigne` | décimal | 10 à 30 °C, pas de 0,5 | oui | `current_heating_setpoint` | — | `setpoint` |
+| `temperature` | décimal | °C | non | `temperature` | ZHATemperature `state.temperature` ÷ 100 | `temperature` |
 | `humidite` | décimal | 0 à 100 % | non | `humidity` | ZHAHumidity `state.humidity` ÷ 100 | — |
+| `regime` | énumération | `normal`, `hors_gel`, `arret` | non | — | — | `hvacMode` : `NORMAL`, `ANTI_FROST`, `STOP` |
 
 La pression publiée par certains capteurs est ignorée (E01-REQ-52) : ni dans l'état, ni hors inventaire.
 
@@ -109,7 +110,7 @@ Story 1.1 : la mémoire est celle de l'état courant tenu par le hub ; sa persis
 |---|---|---|
 | `zigbee2mqtt` | `nom` : friendly_name Zigbee2MQTT, sans `#`, `+` ni `/`, unique | `{ nom: sim_lumiere_salon }` |
 | `deconz` | `uniqueid` : MAC et endpoint deCONZ, **sans cluster**, en minuscules (`^([0-9a-f]{2}:){7}[0-9a-f]{2}-[0-9a-f]{2}$`), unique | `{ uniqueid: "00:15:8d:00:07:05:03:ec-01" }` |
-| `tydom` | `endpoint` : `<appareil>/<endpoint>` de la box, listé par `nestor-ia-hub tydom autoriser`, unique ; type `volet` seulement | `{ endpoint: "1001/1001" }` |
+| `tydom` | `endpoint` : `<appareil>/<endpoint>` de la box, listé par `nestor-ia-hub tydom autoriser`, unique ; types `volet` et `thermostat` | `{ endpoint: "1001/1001" }` |
 
 `adresse` porte une seule clé, celle du protocole. Chaque protocole est enregistré par sa commande (`cmd/`) avec sa clé et sa validation : `config` ne connaît pas leurs formats (AD-10).
 
@@ -267,7 +268,7 @@ Fichier obligatoire. Tous les champs sont requis, aucun autre n'est admis.
 | `raspberryPi.temperatureC` | 40 à 85 | même règle, à 5 °C dessous |
 | `sauvegarde.heureUtc` | `"HH:MM"` | heure UTC de la sauvegarde quotidienne sur le NAS |
 
-Santé vérifiée toutes les 10 min (deCONZ lui-même chaque minute, `passerelle_muette` après 5 min, sans autre alerte pendant ce temps). Un capteur injoignable est signalé après deux contrôles de suite ; une lumière murale hors réseau n'ouvre aucune alerte. Un volet injoignable suit la règle des capteurs ; box muette ou non autorisée, aucune alerte par volet. Le maillage est relevé au démarrage, à 3 h UTC et à la demande.
+Santé vérifiée toutes les 10 min (deCONZ lui-même chaque minute, `passerelle_muette` après 5 min, sans autre alerte pendant ce temps). Un capteur injoignable est signalé après deux contrôles de suite ; une lumière murale hors réseau n'ouvre aucune alerte. Un volet ou un thermostat injoignable suit la règle des capteurs ; un thermostat sans température à jour depuis le seuil d'un capteur climat est muet ; box muette ou non autorisée, aucune alerte par volet. Le maillage est relevé au démarrage, à 3 h UTC et à la demande.
 
 ## Raspberry Pi (mesure `raspberry_pi`)
 

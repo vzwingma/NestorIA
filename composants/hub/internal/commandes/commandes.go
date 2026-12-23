@@ -146,7 +146,7 @@ func (s *Service) Executer(ctx context.Context, entree *journal.Entree, e modele
 	delai := Millisecondes(time.Since(recu))
 	entree.Resultat, entree.DelaiMs = journal.ResultatSucces, &delai
 	s.Journaliser(*entree)
-	if s.Pilote.Etat(e.ID).Mouvement != nil {
+	if i := s.Pilote.Etat(e.ID); i.Mouvement != nil || i.Demande != nil {
 		return etat, Acceptee, delai, nil
 	}
 	return etat, Confirmee, delai, nil
