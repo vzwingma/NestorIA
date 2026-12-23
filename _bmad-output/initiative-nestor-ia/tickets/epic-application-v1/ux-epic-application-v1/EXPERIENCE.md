@@ -22,7 +22,7 @@ Application Android en portrait, utilisée debout, d'une main, souvent le soir. 
 | Réglage d'un volet | Appui long | Nom, position, curseur, Fermer, 5 %, Ouvrir |
 | Réglage du chauffage (story 6) | Appui sur la tuile du thermostat | Cadran de l'application actuelle : arc et curseur à glisser, consigne au centre, boutons − et + d'un demi-degré ; mesure ; état de la demande ; « Hors gel, 10° » ; bornes de 10 à 30 °C (story 2.2) |
 | Alertes | Onglet | Alertes ouvertes, puis résolues |
-| Réglages | Onglet | Mode, Été, votre couleur, accès de ce téléphone, version de l'application et du hub |
+| Réglages | Onglet | Mode, Été, accès de ce téléphone, version de l'application et du hub |
 | Relier ce téléphone | Premier lancement | Explication, Scanner le code, Coller le code à la main |
 
 Sur le plan, une pièce montre son nom, sa température, ses lumières allumées et ses volets, en toutes lettres. Choisie, elle montre sous le plan son nom, ses ouvertures, sa température et son humidité, puis ses tuiles : lumières, volets, groupes dont tous les membres sont dans la pièce. Les capteurs et les boutons n'ont pas de tuile. Le couloir, les WC et les rangements, absents de la configuration, ne sont pas dessinés.
@@ -54,7 +54,7 @@ Les noms des pièces, équipements et groupes viennent du hub, sans être modifi
 | Curseur | La commande part quand le doigt se lève, pas pendant le geste. |
 | Curseur de volet | Paliers 0, 10, 50 et 100 %, à distance égale, comme dans l'application actuelle. |
 | Bandeau | Sa couleur suit la phase publiée par le hub, jamais l'heure du téléphone. Il nomme la phase en cours, sans fil des phases : elle est calculée et ne se change pas ici. |
-| Votre couleur | Jaune ou bleu, choisie en reliant le téléphone. Change l'accent tout de suite, sur ce téléphone seulement. |
+| Accent | Jaune ou bleu, selon le profil de la personne dans le hub. L'application ne propose pas d'en changer. Sans profil : jaune. |
 | Bouton absent | Si le groupe n'existe pas dans la configuration, le bouton n'apparaît pas. |
 
 ## State Patterns
@@ -104,8 +104,7 @@ Commande d'une lumière, étape par étape :
 
 1. VinZ lance la commande d'accès sur le hub ; un QR code s'affiche à l'écran de l'ordinateur.
 2. Caro ouvre l'application, touche « Scanner le code » et vise l'écran.
-3. Caro choisit sa couleur, jaune ou bleu.
-4. L'accueil s'affiche avec la vraie maison.
+3. L'accueil s'affiche avec la vraie maison, déjà à la couleur de son profil.
 
 Échecs : code étranger, « Ce code ne vient pas de NestorIA. » ; hub injoignable, l'accès n'est pas gardé et l'écran propose de réessayer.
 

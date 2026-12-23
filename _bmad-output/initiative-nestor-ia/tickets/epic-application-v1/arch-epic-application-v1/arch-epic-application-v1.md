@@ -49,7 +49,7 @@ sources:
 
 | Constat | Conséquence |
 | --- | --- |
-| L'API locale donne déjà pièces, équipements, groupes, statuts, mesures techniques, alertes, supervision et configuration | La story 1 n'ajoute aucune route, seulement un champ aux pièces (AD-11) |
+| L'API locale donne déjà pièces, équipements, groupes, statuts, mesures techniques, alertes, supervision et configuration | La story 1 ajoute une seule route, le profil (AD-10), et un champ aux pièces (AD-11) |
 | Une pièce a un `ordre`, aucune position ; un champ inconnu dans `pieces.yaml` fait refuser la configuration | Le champ `plan` s'ajoute au hub avant la configuration (AD-11) |
 | Le contrat `openapi.yaml` est vérifié par la CI | Les types de l'application en sont générés (AD-2) |
 | Une commande de lumière répond quand l'état est confirmé, celle d'un volet quand il part, avec `mouvement` | L'écran n'a pas à deviner un état (AD-4) |
@@ -87,6 +87,7 @@ L'application ne parle qu'au hub. Elle ne contient ni règle de la maison, ni li
 | --- | --- | --- |
 | `GET /equipements`, `/groupes`, `/pieces`, `/statuts`, `/alertes?etat=ouverte` | Ouverture, puis toutes les 5 s à l'écran | 3 s |
 | `GET /equipements` | Chaque seconde pendant un `mouvement` de volet | 3 s |
+| `GET /profil` | Ouverture | 3 s |
 | `GET /supervision/zigbee` | Ouverture, puis toutes les 30 s | 3 s |
 | `GET /alertes?etat=resolue` | Ouverture de l'onglet Alertes | 3 s |
 | `POST /equipements/{id}/commandes`, `POST /groupes/{id}/commandes` | Un appui | 8 s |
@@ -118,12 +119,12 @@ Un `motif` inconnu s'affiche avec une phrase générale. L'application accepte u
 | --- | --- | --- |
 | Jeton d'accès | Stockage chiffré par le Keystore Android (`expo-secure-store`) | Jusqu'à 90 jours, ou un 401 |
 | Dernier état connu et son heure | Fichier privé de l'application | Remplacé à chaque lecture |
-| Couleur d'accent, `jaune` ou `bleu` | Fichier privé de l'application | Jusqu'au prochain choix |
+| Dernière couleur reçue du hub, `jaune` ou `bleu` | Fichier privé de l'application | Remplacée à chaque lecture du profil |
 | 100 derniers délais mesurés | Fichier privé de l'application | Glissant |
 
 Aucune donnée ne part vers un tiers : ni statistiques, ni rapport de plantage. La sauvegarde Android est désactivée pour l'application.
 
-Côté hub, une seule évolution : la position des pièces.
+Côté hub, deux évolutions : la position des pièces et les profils.
 
 | Champ de `pieces.yaml` et de `GET /pieces` | Valeurs | Obligatoire |
 | --- | --- | --- |
@@ -141,7 +142,14 @@ Valeurs de la maison, validées par VinZ & Caro le 23/12/2026 :
 | Entrée | 34 | 59 | 31 | 41 |
 | Salle de bain | 65 | 59 | 35 | 41 |
 
-Aucune donnée en base, aucune migration.
+| Champ de `profils.yaml` | Valeurs | Obligatoire |
+| --- | --- | --- |
+| `id` | UUID | Oui |
+| `alias` | Neutre, par exemple `adulte-1` | Non |
+| `sujet` | Sujet des jetons de la personne, unique dans le fichier | Oui |
+| `couleur` | `jaune` ou `bleu` | Oui |
+
+Réponse de `GET /api/v1/profil` : `{ "id": "…", "alias": "adulte-1", "couleur": "bleu" }`. Fichier absent : aucun profil, le hub démarre. Aucune donnée en base, aucune migration.
 
 ## Component and state flows
 
@@ -239,12 +247,15 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 - **Rule:** L'identifiant Android est `io.github.vzwingma.nestor.ia`, différent de l'application actuelle : les deux cohabitent. Il ne change plus ensuite.
 - **Alternative :** construire avec Gradle dans GitHub Actions. Sans service tiers, mais la clé de signature passe dans les secrets GitHub et la construction est à entretenir.
 
-### AD-10 — La couleur appartient au téléphone, pas au hub
-- **Binds:** E06-REQ-35
-- **Prevents:** un registre de profils dans le hub pour une préférence d'affichage.
-- **Rule:** Chaque téléphone garde la couleur de sa personne. Rien n'est envoyé au hub.
+### AD-10 — La couleur appartient au profil, dans la configuration du hub (demandé par VinZ & Caro le 23/12/2026)
+- **Binds:** E06-REQ-35, INV-3
+- **Prevents:** une couleur à choisir sur chaque appareil, et différente d'un appareil à l'autre pour la même personne.
+- **Rule:** `config/profils.yaml` associe un profil à une couleur. Le hub retrouve le profil par le sujet du jeton, qui désigne la personne (ADR-0005).
+- **Rule:** `GET /api/v1/profil` renvoie le profil de l'appelant, jamais celui d'un autre. L'application la lit à l'ouverture et garde la dernière couleur reçue pour l'écran hors ligne.
+- **Rule:** Sans profil pour ce sujet, le hub répond 200 sans couleur et l'application prend le jaune. Un profil ne donne aucun droit : le rôle reste dans le jeton.
+- **Rule:** Le dépôt est public : le fichier ne contient ni nom, ni courriel, seulement un UUID, un alias neutre, un sujet opaque et une couleur.
 - **Rule:** La couleur du bandeau vient de la phase lue dans `/api/v1/statuts`.
-- **Limite:** la couleur ne suit pas la personne sur un autre appareil. À revoir en story 3, quand le compte Google identifie la personne sur le web.
+- **Limite:** changer de couleur demande une PR de configuration et une nouvelle image du hub.
 
 ### AD-11 — Le plan de l'appartement vient de la configuration du hub (validé par VinZ & Caro le 23/12/2026)
 - **Binds:** E06-REQ-01, 16
@@ -270,6 +281,7 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 | `composants/app/` | Application Expo |
 | `composants/hub/cmd/nestor-ia-hub/` | Option `--qr` de `jeton emettre` |
 | `composants/hub/internal/`, `config/pieces.yaml`, `tests/config/` | Champ `plan` : lecture, contrôle, `GET /pieces`, `openapi.yaml`, Bruno, test d'intégration |
+| `config/profils.yaml`, `tests/config/profils.yaml`, `composants/hub/internal/` | Profils et `GET /api/v1/profil`, avec les mêmes contrôles |
 | `tests/playwright/` | Parcours de l'interface et relais de test |
 | `.github/workflows/hub.yml` | Contrôles de l'application à chaque PR |
 | `.github/workflows/application.yml` | Construction de l'APK, à la main |
@@ -279,7 +291,7 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 1. Chez Expo : créer le projet NestorIA et un jeton d'accès ; le mettre dans les secrets GitHub (`EXPO_TOKEN`).
 2. Dans la Freebox : réserver l'adresse du Pi, si ce n'est pas fait.
 3. Lancer le workflow Application, puis installer l'APK sur chaque téléphone.
-4. Sur le Pi : lancer `jeton emettre --qr` et scanner le code, une fois par téléphone.
+4. Sur le Pi : lancer `jeton emettre --qr` avec le sujet de la personne, le même que dans `profils.yaml`, et scanner le code, une fois par téléphone.
 
 Coût : 0 €. L'offre gratuite d'Expo affiche 15 constructions Android. Retour arrière : installer l'APK précédent, ou rouvrir l'application actuelle.
 
@@ -306,7 +318,7 @@ Versions React Native et modules : celles qu'Expo SDK 58 impose, à vérifier au
 
 ## Vérification de conception
 
-- Archify, à modifier après validation : `architecture-globale` montre déjà l'application cible ; y préciser le lien local en HTTP provisoire. `architecture-hub` : aucun changement, l'option `--qr` reste dans la commande. `erd-modele` : champ `plan` à ajouter à la pièce.
+- Archify, à modifier après validation : `architecture-globale` montre déjà l'application cible ; y préciser le lien local en HTTP provisoire. `architecture-hub` : aucun changement, l'option `--qr` reste dans la commande. `erd-modele` : champ `plan` à ajouter à la pièce, et le profil.
 - Graphify : `composants/app` entre dans le graphe au build.
 - Contrôle d'écart non lancé : aucun code n'est modifié.
 
@@ -317,7 +329,7 @@ Mis à jour au build, pas dans cette PR : `docs/architecture/architecture.md`, l
 | Story | Point à concevoir |
 | --- | --- |
 | 2 | Formes des deux synoptiques ; le synoptique « maison » reprend le plan de l'accueil (AD-11) |
-| 3 | Tablette : version web installée en plein écran (E06-REQ-41), avec les mêmes accès local et distant que les téléphones (E06-REQ-42 ; internet peut lui être nécessaire). À essayer : appel du hub depuis une page HTTPS, origine web à autoriser dans le hub, certificat du hub sur la tablette après la story 5.4. Son accès partagé ; bascule entre local et distant ; hébergement du web sur AWS ; connexion Google (E05, story 5.2) ; adresses de retour à déclarer |
+| 3 | Tablette : version web installée en plein écran (E06-REQ-41), avec les mêmes accès local et distant que les téléphones (E06-REQ-42 ; internet peut lui être nécessaire). À essayer : appel du hub depuis une page HTTPS, origine web à autoriser dans le hub, certificat du hub sur la tablette après la story 5.4. Son accès partagé, avec peut-être son propre profil ; bascule entre local et distant ; hébergement du web sur AWS ; connexion Google (E05, story 5.2) ; adresses de retour à déclarer |
 | 4 | QR code demandé au hub par le web ou la tablette, échangé sur le Wi-Fi ; compte Google facultatif (routes conçues en story 5.4) ; certificat de l'autorité privée NestorIA dans l'application (ADR-0005) |
 | 5 | Envoi par Firebase ou par le service d'Expo ; notification sans internet ; tri des alertes à notifier |
 | 6 | Réglage de la consigne et du hors gel (E02, story 2.2 ; maquette dessinée) ; consigne de 10 à 30 °C, hors gel à 10 °C : valeurs à lire dans le hub, jamais écrites dans l'application ; « Laisser ouvert » (E03) |

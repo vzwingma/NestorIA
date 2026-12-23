@@ -42,12 +42,12 @@ Les deux administrateurs voient chaque pièce et commandent lumières, volets et
 - **E06-REQ-16 — Interface testée :** La CI shall vérifier chaque parcours de l'application avec Playwright contre la maison simulée.
 - **E06-REQ-17 — Application installable :** Le projet shall produire un APK signé, avec sa version visible dans l'application.
 - **E06-REQ-18 (OKR-3) — Délai ressenti :** L'application shall relever le délai entre l'appui et l'état confirmé affiché.
-- **E06-REQ-35 — Couleurs de l'écran :** L'application shall colorer son bandeau selon la phase de la journée et son accent, jaune ou bleu, selon la personne.
+- **E06-REQ-35 — Couleurs de l'écran :** L'application shall colorer son bandeau selon la phase et son accent selon la couleur du profil de la personne dans le hub.
 
 ## Invariants & Boundaries
 
 - Binding invariants : `INV-1` (local d'abord), `INV-3` (identité obligatoire), `INV-6` (journal complet)
-- Must not change : les routes et les réponses actuelles de l'API locale. Le hub gagne deux ajouts : l'affichage du QR code dans `jeton emettre`, et le champ facultatif `plan` des pièces (E06 AD-11).
+- Must not change : les routes et les réponses actuelles de l'API locale. Le hub gagne trois ajouts : l'affichage du QR code dans `jeton emettre`, le champ facultatif `plan` des pièces (E06 AD-11), et les profils avec la route `GET /api/v1/profil` (E06 AD-10).
 - Must not change : l'application actuelle et Domoticz, qui restent utilisables à côté.
 - Non-goal : accès de l'extérieur et version web pour la famille (story 3) ; appairage et HTTPS (story 4) ; notifications (story 5) ; scénarios (story 8) ; chauffage (story 6).
 - Non-goal : tablette. Elle aura la version web installée, en story 3.
@@ -73,7 +73,7 @@ Les deux administrateurs voient chaque pièce et commandent lumières, volets et
 | E06-REQ-16 | Parcours de l'interface cassé dans une PR | CI en échec | Contrôle CI |
 | E06-REQ-17 | APK installé sur les deux téléphones | Version affichée dans Réglages | Recette |
 | E06-REQ-18 (OKR-3) | 100 commandes d'une vraie lumière | p95 appui → état affiché < 500 ms | Mesure à la recette |
-| E06-REQ-35 | Chacune des cinq phases ; couleur bleue choisie, application relancée | Bandeau de la phase ; accent bleu conservé | Playwright |
+| E06-REQ-35 | Chacune des cinq phases ; accès d'un profil jaune, d'un profil bleu, puis sans profil | Bandeau de la phase ; accent jaune, bleu, puis jaune par défaut ; aucun choix de couleur dans Réglages | Playwright, test du hub |
 
 Verify: internet coupé, un téléphone sur le Wi-Fi allume une vraie lumière et ferme un vrai volet, et l'écran montre l'état confirmé ; Wi-Fi coupé, il montre le dernier état connu et refuse les commandes.
 

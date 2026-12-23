@@ -79,7 +79,7 @@ Images : [accent jaune, en soirée](mockups/bandeau-accent-jaune.png), [accent b
 
 Options présentées et non retenues telles quelles : tout l'écran en [blanc et jaune](mockups/ambiance-claire.png), ou tout l'écran [selon la phase](mockups/ambiance-phase.png).
 
-Proposition à valider : chaque personne choisit sa couleur en reliant son téléphone, puis peut la changer dans Réglages. Un téléphone sert à une seule personne, donc l'accent suit la personne sans que l'application ait besoin de son nom.
+Décision de VinZ & Caro, le 23/12/2026 : la couleur est affectée dans la configuration du hub, associée au profil de la personne. L'application la reçoit et ne propose pas d'en changer.
 
 ## Screens and IA
 
@@ -92,7 +92,7 @@ Trois onglets : **Maison**, **Alertes**, **Réglages**. Détail dans [EXPERIENCE
 | Réglage d'une lumière | Appui long sur une tuile de lumière | Allumer, éteindre, choisir l'intensité si possible | E06-REQ-04 |
 | Réglage d'un volet | Appui long sur une tuile de volet | Choisir la position | E06-REQ-05 |
 | Alertes | Onglet, avec le nombre d'alertes ouvertes | Lire les alertes | E06-REQ-12 |
-| Réglages | Onglet | Mode, Été, couleur, accès du téléphone, version | E06-REQ-11, 13, 17, 35 |
+| Réglages | Onglet | Mode, Été, accès du téléphone, version | E06-REQ-11, 13, 17, 35 |
 
 Sans écran : E06-REQ-15, 16 et 18, portées par la [conception technique](../arch-epic-application-v1/arch-epic-application-v1.md).
 
@@ -127,7 +127,7 @@ Textes : [EXPERIENCE.md](EXPERIENCE.md#voice-and-tone). Lisibilité : [EXPERIENC
 | [accueil-plan](mockups/accueil-plan.png) | Accueil C, premier dessin, plan inventé |
 | [plan-presents](mockups/plan-presents.png), [plan-absents](mockups/plan-absents.png) | Accueil retenu |
 | [confirmer-volets](mockups/confirmer-volets.png) | Confirmation avant « Fermer les volets » |
-| [reglages](mockups/reglages.png) | Mode, Été, couleur, accès, versions |
+| [reglages](mockups/reglages.png) | Mode, Été, accès, versions |
 | [bandeau-accent-jaune](mockups/bandeau-accent-jaune.png), [bandeau-accent-bleu](mockups/bandeau-accent-bleu.png) | Ambiance retenue, sur l'accueil A |
 
 Les autres écrans (relier, volet, alertes, maison injoignable) sont dans les maquettes cliquables. En cas d'écart avec une image, [EXPERIENCE.md](EXPERIENCE.md) et [DESIGN.md](DESIGN.md) font foi. Écart connu : les images ne montrent pas les groupes à cheval sur plusieurs pièces, comme « volets des chambres ».

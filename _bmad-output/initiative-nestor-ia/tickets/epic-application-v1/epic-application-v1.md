@@ -72,7 +72,7 @@ Voir et piloter la maison :
 - **E06-REQ-16 — Interface testée :** La CI shall vérifier chaque parcours de l'application avec Playwright contre la maison simulée.
 - **E06-REQ-17 — Application installable :** Le projet shall produire un APK signé, avec sa version visible dans l'application.
 - **E06-REQ-18 (OKR-3) — Délai ressenti :** L'application shall relever le délai entre l'appui et l'état confirmé affiché.
-- **E06-REQ-35 — Couleurs de l'écran :** L'application shall colorer son bandeau selon la phase de la journée et son accent, jaune ou bleu, selon la personne.
+- **E06-REQ-35 — Couleurs de l'écran :** L'application shall colorer son bandeau selon la phase et son accent selon la couleur du profil de la personne dans le hub.
 
 Supervision :
 
@@ -167,6 +167,7 @@ Chauffage et historique :
 - Decision: 2026-12-23 (VinZ & Caro) — sur la tablette (Android 12), pas d'APK : la version web installée en mode « application », comme leur application de budget. Elle arrive avec S3. Les deux téléphones sont sous Android 17.
 - Decision: 2026-12-23 (VinZ & Caro) — la tablette peut avoir besoin d'internet, mais dispose des mêmes accès local et distant que les téléphones.
 - Question: un navigateur limite l'appel d'une page HTTPS vers le hub en HTTP. À essayer à la conception de S3 : autorisation « réseau local » du navigateur, ou accès local de la tablette livré avec le HTTPS du hub (story 5.4).
+- Decision: 2026-12-23 (VinZ & Caro) — la couleur de chacun n'est pas un choix de l'application : elle est affectée dans la configuration du hub, associée à un profil.
 - Question: la tablette est partagée. À qui appartient son accès, et quel auteur montre le journal ? À trancher avec la story 5.4.
 - Decision: 2026-12-23 (VinZ & Caro) — un synoptique clair, dans l'interface web, des scénarios, des phases et des actions, pour suivre un scénario et l'activer ou le désactiver. Story à part (S8), placée avant S5 : elle n'attend que l'éclairage (story 3.2) et le web (S3), pas les volets ni le chauffage.
 - Assumption: aucun lancement manuel d'un scénario ; la conception d'E03 (PR 86) n'en prévoit pas la route.
