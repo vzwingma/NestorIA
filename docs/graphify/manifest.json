@@ -894,9 +894,9 @@
     "semantic_hash": ""
   },
   "docs/.archify/architecture-hub/candidate.json": {
-    "mtime": 1798056971.045455,
-    "seen": 1798057453.3637338,
-    "ast_hash": "ab6605de059394bb4e3cb7bcb1d8077b",
+    "mtime": 1798057540.8329415,
+    "seen": 1798057564.287214,
+    "ast_hash": "e9509e7987552409dd95074e4fec0063",
     "semantic_hash": ""
   },
   "docs/.archify/erd-modele/candidate.json": {
@@ -1044,9 +1044,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798055694.7275245,
-    "seen": 1798057453.3637643,
-    "ast_hash": "a64e60b47336ec5f9ab1bad311ab0d4f",
+    "mtime": 1798057555.2804477,
+    "seen": 1798057564.2872634,
+    "ast_hash": "b5ebb2f761f4645fad0c88d1073b4192",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/.memlog.md": {
@@ -1272,15 +1272,15 @@
     "semantic_hash": ""
   },
   "composants/hub/README.md": {
-    "mtime": 1798057489.3083081,
-    "seen": 1798057491.1272342,
-    "ast_hash": "15461ecfdf605d82302e062e98b421ed",
+    "mtime": 1798057561.7366123,
+    "seen": 1798057564.287355,
+    "ast_hash": "2e60d0f1f232adaeaa8ac8f25f3f9c3c",
     "semantic_hash": ""
   },
   "deploy/pi/README.md": {
-    "mtime": 1798055694.7408235,
-    "seen": 1798057453.3638215,
-    "ast_hash": "3924ee64184ff630b876970403b785f8",
+    "mtime": 1798057555.2804477,
+    "seen": 1798057564.2873564,
+    "ast_hash": "06145cdb668a6078c41492b3f3cd1016",
     "semantic_hash": ""
   },
   "docs/architecture/adr/0001-langage-go.md": {
@@ -1332,9 +1332,9 @@
     "semantic_hash": ""
   },
   "docs/architecture/adr/README.md": {
-    "mtime": 1798055694.7415373,
-    "seen": 1798057453.3638334,
-    "ast_hash": "10e144ca861c0b39cace321f6f5a1841",
+    "mtime": 1798057555.2804477,
+    "seen": 1798057564.2873752,
+    "ast_hash": "6d9f1781722d332a19d7f4ae0a8e80e0",
     "semantic_hash": ""
   },
   "docs/architecture/architecture.md": {
@@ -1350,9 +1350,9 @@
     "semantic_hash": ""
   },
   "docs/hub/api.md": {
-    "mtime": 1798057439.7011611,
-    "seen": 1798057453.363836,
-    "ast_hash": "ba181c3534512c3bd7899c07eec8037e",
+    "mtime": 1798057555.2804477,
+    "seen": 1798057564.2873797,
+    "ast_hash": "7fcb937aa3c7da9aa90e0d753795a871",
     "semantic_hash": ""
   },
   "docs/hub/modele-donnees.md": {
@@ -1887,6 +1887,12 @@
     "mtime": 1798056775.717796,
     "seen": 1798057453.3637943,
     "ast_hash": "5b0185cb398ac874a0822bd9188b279e",
+    "semantic_hash": ""
+  },
+  "_bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/tickets/story-piloter-les-volets-et-le-chauffage-selon-la-phase-le-mode-et-la-presence-plan.md": {
+    "mtime": 1798057536.748696,
+    "seen": 1798057564.2873104,
+    "ast_hash": "826b2a82b026411a32d64b847c13a0a1",
     "semantic_hash": ""
   },
   "tests/playwright/package-lock.json": {
