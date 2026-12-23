@@ -1740,9 +1740,9 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/tickets/story-voir-et-piloter-la-maison-sur-le-wifi.md": {
-    "mtime": 1798069599.64741,
-    "seen": 1798069690.8747149,
-    "ast_hash": "43844f2dcf38f561a7c2892ff9d851c7",
+    "mtime": 1798069776.978074,
+    "seen": 1798069871.8513217,
+    "ast_hash": "a38d6f107cb00c63c78ee4340a1d8b80",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/DESIGN.md": {
@@ -1752,9 +1752,9 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/EXPERIENCE.md": {
-    "mtime": 1798068306.1016326,
-    "seen": 1798068401.1619055,
-    "ast_hash": "6fbeb586c226eb538135136c6d570d72",
+    "mtime": 1798069842.062913,
+    "seen": 1798069871.8513286,
+    "ast_hash": "6e7e6155049746a28b7f668488ed4ca3",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/ux-epic-application-v1.md": {
@@ -1968,9 +1968,9 @@
     "semantic_hash": ""
   },
   "composants/app/app/index.tsx": {
-    "mtime": 1798069599.6471567,
-    "seen": 1798069690.8742461,
-    "ast_hash": "50a2559bd4d65c544b1a1982daf29219",
+    "mtime": 1798069776.9758675,
+    "seen": 1798069871.8504312,
+    "ast_hash": "dfd21faa8aad46eb19406e78c6da473c",
     "semantic_hash": ""
   },
   "composants/app/app/reglages.tsx": {
@@ -2190,9 +2190,9 @@
     "semantic_hash": ""
   },
   "tests/playwright/tests/application-web.spec.ts": {
-    "mtime": 1798068306.1005237,
-    "seen": 1798068401.1617765,
-    "ast_hash": "5dc25f5577d58616d12ddee33d30f75e",
+    "mtime": 1798069776.977231,
+    "seen": 1798069871.851201,
+    "ast_hash": "24734ce14d22644f40f9c4f78347c3f0",
     "semantic_hash": ""
   },
   "tests/playwright/tests/application.spec.ts": {
