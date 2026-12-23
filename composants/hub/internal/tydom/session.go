@@ -55,7 +55,7 @@ func (a *Adaptateur) suivre(ctx context.Context, l *liaison) error {
 	a.mu.Lock()
 	a.liaison, a.essaye, a.echec = l, true, nil
 	a.mu.Unlock()
-	a.log.Info("connecté à la box Tydom", "volets", len(a.volets))
+	a.log.Info("connecté à la box Tydom", "volets", len(a.volets), "thermostats", len(a.thermostats))
 	if err := a.rafraichir(ctx, l); err != nil {
 		return err
 	}
@@ -95,8 +95,8 @@ func (a *Adaptateur) rafraichir(ctx context.Context, l *liaison) error {
 	return err
 }
 
-// appliquerEtats met à jour les volets déclarés et l'inventaire. Une lecture
-// complète rend injoignable un volet que la box ne présente plus (AD-8).
+// appliquerEtats met à jour les équipements déclarés et l'inventaire. Une
+// lecture complète rend injoignable celui que la box ne présente plus (AD-8).
 func (a *Adaptateur) appliquerEtats(corps []byte, complete bool) error {
 	etats, err := lireEtats(corps)
 	if err != nil {
@@ -108,6 +108,10 @@ func (a *Adaptateur) appliquerEtats(corps []byte, complete bool) error {
 	vus := map[string]bool{}
 	for _, e := range etats {
 		vus[e.adresse] = true
+		if t, ok := a.thAdresses[e.adresse]; ok {
+			a.recevoirThermostat(t, e, maintenant)
+			continue
+		}
 		v, declare := a.adresses[e.adresse]
 		if !declare {
 			if !complete { // l'inventaire ne suit que les lectures demandées par le hub
@@ -126,6 +130,9 @@ func (a *Adaptateur) appliquerEtats(corps []byte, complete bool) error {
 	}
 	for adresse, v := range a.adresses {
 		v.joignable = v.joignable && vus[adresse]
+	}
+	for adresse, t := range a.thAdresses {
+		t.joignable = t.joignable && vus[adresse]
 	}
 	for adresse := range a.inconnus {
 		if !vus[adresse] {
@@ -156,13 +163,17 @@ func (a *Adaptateur) Repond(context.Context) error {
 	return a.echec
 }
 
-// Sante des volets ; la box ne donne ni pile ni date d'émission.
+// Sante des équipements ; la box ne donne pas de pile. La date d'émission d'un
+// thermostat est celle de sa dernière température à jour (AD-16).
 func (a *Adaptateur) Sante(context.Context) (map[string]modele.Sante, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	out := make(map[string]modele.Sante, len(a.volets))
 	for id, v := range a.volets {
 		out[id] = modele.Sante{Joignable: v.joignable}
+	}
+	for id, t := range a.thermostats {
+		out[id] = modele.Sante{Joignable: t.joignable, DerniereEmission: t.mesureLe}
 	}
 	return out, nil
 }

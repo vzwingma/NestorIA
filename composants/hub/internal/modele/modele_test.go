@@ -35,7 +35,7 @@ func TestCapacitesParType(t *testing.T) {
 			}
 		}
 	}
-	if _, err := CapacitesDe("thermostat"); err == nil {
+	if _, err := CapacitesDe("inconnu"); err == nil {
 		t.Error("type inconnu accepté")
 	}
 }

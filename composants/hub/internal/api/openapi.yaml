@@ -15,7 +15,8 @@ info:
     Tout objet est désigné par un UUID immuable ; l'alias est facultatif.
 
     Capacités communes : marche, niveau, ouvert, position, consigne
-    (commandables selon le type) ; temperature, humidite (lecture seule).
+    (commandables selon le type) ; temperature, humidite, regime (lecture seule).
+    Un thermostat est en lecture seule pour l'instant.
     Éteindre ou fermer garde le niveau ou la position en mémoire ; allumer ou
     ouvrir y revient (100 % sans mémoire) ; un niveau ou une position de 1 à
     100 se règle directement ; 0 vaut éteindre ou fermer.
@@ -629,7 +630,7 @@ components:
       pattern: "^[a-z0-9][a-z0-9-]{0,63}$"
     Capacite:
       type: string
-      enum: [marche, niveau, ouvert, position, consigne, temperature, humidite]
+      enum: [marche, niveau, ouvert, position, consigne, temperature, humidite, regime]
     Piece:
       type: object
       required: [id, nom, ordre]
@@ -679,6 +680,10 @@ components:
         consigne: { type: number, minimum: 5, maximum: 30 }
         temperature: { type: number }
         humidite: { type: number }
+        regime:
+          type: string
+          enum: [normal, hors_gel, arret]
+          description: Mode du thermostat, choisi hors du hub ; lecture seule
     Equipement:
       type: object
       required: [id, nom, pieceId, type, protocole, capacites, disponibilite, etat]
@@ -688,7 +693,7 @@ components:
         alias: { $ref: "#/components/schemas/Alias" }
         nom: { type: string, minLength: 1, maxLength: 64 }
         pieceId: { $ref: "#/components/schemas/Uuid" }
-        type: { type: string, enum: [lumiere, lumiere_switch, prise, capteur_climat, capteur_ouverture, bouton, volet] }
+        type: { type: string, enum: [lumiere, lumiere_switch, prise, capteur_climat, capteur_ouverture, bouton, volet, thermostat] }
         protocole: { type: string, enum: [zigbee2mqtt, deconz, tydom] }
         capacites:
           type: array

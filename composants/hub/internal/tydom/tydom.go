@@ -1,4 +1,5 @@
-// Package tydom pilote les volets par la box Tydom de la maison (E02) :
+// Package tydom pilote les volets et lit le thermostat par la box Tydom de la
+// maison (E02) :
 // connexion locale gardée ouverte, position commandée, positions poussées par
 // la box. La box n'est ni configurée ni modifiée (AD-3), et ses messages sont
 // traités comme non sûrs (AD-11).
@@ -41,7 +42,7 @@ const tolerance = 1
 var reEndpoint = regexp.MustCompile(`^(0|[1-9][0-9]{0,17})/(0|[1-9][0-9]{0,17})$`)
 
 // Types admis par le protocole (AD-9).
-func Types() []modele.Type { return []modele.Type{modele.Volet} }
+func Types() []modele.Type { return []modele.Type{modele.Volet, modele.Thermostat} }
 
 // ValiderAdresse contrôle « <appareil>/<endpoint> ».
 func ValiderAdresse(s string) error {
@@ -112,7 +113,7 @@ type volet struct {
 	derniere  *attente // dernière commande envoyée, même sans réponse
 }
 
-// Adaptateur relie les volets déclarés à la box.
+// Adaptateur relie les volets et thermostats déclarés à la box.
 type Adaptateur struct {
 	o       Options
 	d       durees
@@ -120,14 +121,16 @@ type Adaptateur struct {
 	arreter context.CancelFunc
 	fini    chan struct{}
 
-	mu       sync.Mutex
-	volets   map[string]*volet // par id
-	adresses map[string]*volet // par « appareil/endpoint »
-	inconnus map[string]modele.Inconnu
-	noms     map[string]nomEndpoint
-	liaison  *liaison // nil : pas de connexion utilisable
-	essaye   bool     // un essai de connexion au moins depuis le démarrage
-	echec    error    // cause de l'indisponibilité
+	mu          sync.Mutex
+	volets      map[string]*volet      // par id
+	adresses    map[string]*volet      // par « appareil/endpoint »
+	thermostats map[string]*thermostat // par id
+	thAdresses  map[string]*thermostat // par « appareil/endpoint »
+	inconnus    map[string]modele.Inconnu
+	noms        map[string]nomEndpoint
+	liaison     *liaison // nil : pas de connexion utilisable
+	essaye      bool     // un essai de connexion au moins depuis le démarrage
+	echec       error    // cause de l'indisponibilité
 }
 
 // Nouveau crée l'adaptateur et lance la connexion en tâche de fond : une box
@@ -135,13 +138,18 @@ type Adaptateur struct {
 func Nouveau(o Options, equipements []modele.Equipement, log *slog.Logger) *Adaptateur {
 	a := &Adaptateur{
 		o: o, d: dureesDefaut, log: log, fini: make(chan struct{}), volets: map[string]*volet{},
-		adresses: map[string]*volet{}, inconnus: map[string]modele.Inconnu{}, noms: map[string]nomEndpoint{},
+		adresses: map[string]*volet{}, thermostats: map[string]*thermostat{}, thAdresses: map[string]*thermostat{}, inconnus: map[string]modele.Inconnu{}, noms: map[string]nomEndpoint{},
 		echec: modele.ErrInjoignable,
 	}
 	if o.durees != nil {
 		a.d = *o.durees
 	}
 	for _, e := range equipements {
+		if e.Type == modele.Thermostat {
+			t := nouveauThermostat(e, o.Initial, time.Now())
+			a.thermostats[e.ID], a.thAdresses[e.Adresse] = t, t
+			continue
+		}
 		v := &volet{equipement: e}
 		if i, ok := o.Initial[e.ID]; ok {
 			if p, ok := i.Etat[modele.Position].(int); ok {
@@ -236,6 +244,9 @@ func (a *Adaptateur) deconnecter(cause error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.liaison, a.essaye, a.echec = nil, true, cause
+	for _, t := range a.thermostats {
+		t.joignable = false
+	}
 	for _, v := range a.volets {
 		v.joignable, v.mouvement = false, nil
 		if v.attente != nil {
@@ -305,25 +316,28 @@ func (v *volet) etat() modele.Etat {
 }
 
 // dispo : appelé sous a.mu.
-func (a *Adaptateur) dispo(v *volet) modele.Disponibilite {
+func (a *Adaptateur) dispo(joignable bool) modele.Disponibilite {
 	switch {
 	case !a.essaye:
 		return modele.Inconnue
-	case a.liaison == nil || !v.joignable:
+	case a.liaison == nil || !joignable:
 		return modele.Injoignable
 	}
 	return modele.Disponible
 }
 
-// Etat d'un volet déclaré.
+// Etat d'un volet ou d'un thermostat déclaré.
 func (a *Adaptateur) Etat(id string) modele.Instantane {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if t, ok := a.thermostats[id]; ok {
+		return modele.Instantane{Etat: t.etat(), Disponibilite: a.dispo(t.joignable), MisAJour: t.misAJour}
+	}
 	v, ok := a.volets[id]
 	if !ok {
 		return modele.Instantane{Etat: modele.Etat{}, Disponibilite: modele.Inconnue}
 	}
-	i := modele.Instantane{Etat: v.etat(), Disponibilite: a.dispo(v), MisAJour: v.misAJour}
+	i := modele.Instantane{Etat: v.etat(), Disponibilite: a.dispo(v.joignable), MisAJour: v.misAJour}
 	if v.mouvement != nil {
 		m := *v.mouvement
 		i.Mouvement = &m
@@ -383,7 +397,7 @@ func (a *Adaptateur) Commander(ctx context.Context, id string, c modele.Capacite
 	v.envoi.Lock() // jusqu'à l'écriture vers la box, pas jusqu'à sa réponse
 	a.mu.Lock()
 	cible, err := v.cible(c, valeur)
-	if err == nil && a.dispo(v) != modele.Disponible {
+	if err == nil && a.dispo(v.joignable) != modele.Disponible {
 		err = modele.ErrInjoignable
 	}
 	if err != nil {

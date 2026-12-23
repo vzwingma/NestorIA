@@ -22,10 +22,19 @@ const (
 	Consigne    Capacite = "consigne"    // décimal 5-30 °C
 	Temperature Capacite = "temperature" // décimal °C (lecture seule)
 	Humidite    Capacite = "humidite"    // décimal % (lecture seule)
+	// Regime : mode d'un thermostat, choisi hors du hub (lecture seule, E02 AD-13).
+	Regime Capacite = "regime" // normal, hors_gel, arret
 )
 
 // Toutes liste les capacités communes dans un ordre stable.
-var Toutes = []Capacite{Marche, Niveau, Ouvert, Position, Consigne, Temperature, Humidite}
+var Toutes = []Capacite{Marche, Niveau, Ouvert, Position, Consigne, Temperature, Humidite, Regime}
+
+// Valeurs de la capacité « regime ».
+const (
+	RegimeNormal  = "normal"
+	RegimeHorsGel = "hors_gel"
+	RegimeArret   = "arret"
+)
 
 // Connue indique si le nom désigne une capacité commune.
 func (c Capacite) Connue() bool {
@@ -40,7 +49,7 @@ func (c Capacite) Connue() bool {
 // Type d'équipement.
 type Type string
 
-// Types d'équipement (thermostat arrive avec la story 2.2).
+// Types d'équipement.
 const (
 	Lumiere          Type = "lumiere"
 	LumiereSwitch    Type = "lumiere_switch"
@@ -50,6 +59,8 @@ const (
 	// Bouton : sans capacité ni commande, seulement supervisé (AD-43).
 	Bouton Type = "bouton"
 	Volet  Type = "volet" // E02 AD-9
+	// Thermostat : lu et supervisé ; la consigne se commandera au lot 2 (E02 AD-12).
+	Thermostat Type = "thermostat"
 )
 
 // definition d'un type : ses capacités et celles qui se commandent.
@@ -66,10 +77,11 @@ var types = map[Type]definition{
 	CapteurOuverture: {[]Capacite{Ouvert}, nil},
 	Bouton:           {nil, nil},
 	Volet:            {[]Capacite{Ouvert, Position}, []Capacite{Ouvert, Position}},
+	Thermostat:       {[]Capacite{Consigne, Temperature, Regime}, nil},
 }
 
 // TypesConnus liste les types dans un ordre stable (messages d'erreur, documentation).
-var TypesConnus = []Type{Lumiere, LumiereSwitch, Prise, CapteurClimat, CapteurOuverture, Bouton, Volet}
+var TypesConnus = []Type{Lumiere, LumiereSwitch, Prise, CapteurClimat, CapteurOuverture, Bouton, Volet, Thermostat}
 
 // CapacitesDe renvoie les capacités d'un type, ou une erreur si le type est inconnu.
 func CapacitesDe(t Type) ([]Capacite, error) {

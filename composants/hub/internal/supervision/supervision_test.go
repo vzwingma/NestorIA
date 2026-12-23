@@ -336,3 +336,18 @@ func TestVoletInjoignable(t *testing.T) {
 		t.Fatalf("carte : %+v", e)
 	}
 }
+
+// E02-REQ-30, AD-16 : le thermostat est muet au seuil d'un capteur climat, et
+// injoignable comme un volet.
+func TestThermostatMuetEtInjoignable(t *testing.T) {
+	b, box := bancTydom(t)
+	b.s.o.Equipements = append(b.s.o.Equipements, modele.Equipement{ID: "th", Nom: "Chauffage", PieceID: "salon", Type: modele.Thermostat, Protocole: "tydom"})
+	box.sante["th"] = modele.Sante{Joignable: true, DerniereEmission: depart}
+	b.controler(t, seuils.SilenceClimat-10*time.Minute)
+	b.controler(t, seuils.SilenceClimat+10*time.Minute, "th:equipement_muet")
+	box.sante["th"] = modele.Sante{Joignable: true, DerniereEmission: depart.Add(seuils.SilenceClimat)}
+	b.controler(t, seuils.SilenceClimat+20*time.Minute)
+	box.sante["th"] = modele.Sante{}
+	b.controler(t, seuils.SilenceClimat+30*time.Minute)
+	b.controler(t, seuils.SilenceClimat+40*time.Minute, "th:equipement_injoignable")
+}

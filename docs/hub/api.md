@@ -11,7 +11,7 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 - Une commande de lumière est synchrone : la réponse 200 arrive quand l'équipement a confirmé le nouvel état, au plus tard après 2 s. Un volet met plusieurs secondes à arriver : la réponse 202 arrive quand la box Tydom accepte la commande, au plus tard après 5 s (E02 AD-5).
 - Erreurs au format RFC 9457 (`application/problem+json`) avec un champ `motif` stable.
 - Chaque route a sa requête Bruno ([`tests/bruno`](../../tests/bruno)), son test d'intégration et un parcours Playwright ([`tests/playwright`](../../tests/playwright)) ; la CI échoue sinon.
-- Les requêtes Bruno visent le hub de l'environnement choisi : `local` (pile de tests, maison simulée) ou `pi` (vrai hub du Pi, `http://192.168.1.83:8080`). Les pièces et équipements sont des variables d'environnement (`lumiere`, `pieceSalon`, `lumiereDeconz`, `climatDeconz`, `volet`, `groupe_volets_salon`, `groupe_lumieres_salon`), jamais écrits dans les requêtes : la même collection sert aux tests (faux deCONZ et simulateur) et à la recette sur les vrais équipements. Avec `pi`, `lumiere` est la Lumière TV G., `lumiereDeconz` la Lumière Salon `climatDeconz` le capteur du salon, `volet` le Volet Salon G et `groupe_volets_salon` Volets Salon : le dossier `tydom` déplace de vrais volets (`bru run --env pi --env-var jeton=<jeton>`). Un nouvel équipement visé par une requête = une variable dans les deux environnements.
+- Les requêtes Bruno visent le hub de l'environnement choisi : `local` (pile de tests, maison simulée) ou `pi` (vrai hub du Pi, `http://192.168.1.83:8080`). Les pièces et équipements sont des variables d'environnement (`lumiere`, `pieceSalon`, `lumiereDeconz`, `climatDeconz`, `volet`, `thermostat`, `groupe_volets_salon`, `groupe_lumieres_salon`), jamais écrits dans les requêtes : la même collection sert aux tests (faux deCONZ et simulateur) et à la recette sur les vrais équipements. Avec `pi`, `lumiere` est la Lumière TV G., `lumiereDeconz` la Lumière Salon `climatDeconz` le capteur du salon, `volet` le Volet Salon G et `groupe_volets_salon` Volets Salon : le dossier `tydom` déplace de vrais volets (`bru run --env pi --env-var jeton=<jeton>`). Un nouvel équipement visé par une requête = une variable dans les deux environnements.
 - Aucune route n'écrit la configuration : les YAML restent la source de vérité.
 
 ## Routes
@@ -53,7 +53,7 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 }
 ```
 
-`etat` ne contient que les capacités dont une valeur a été reçue ; `niveau` reste en mémoire quand la lumière est éteinte. `misAJour` est l'heure du dernier message de l'équipement. `protocole` vaut `zigbee2mqtt`, `deconz` (transitoire, ADR-0006) ou `tydom` (volets, ADR-0007) : il ne change rien d'autre à l'API.
+`etat` ne contient que les capacités dont une valeur a été reçue ; `niveau` reste en mémoire quand la lumière est éteinte. `misAJour` est l'heure du dernier message de l'équipement. `protocole` vaut `zigbee2mqtt`, `deconz` (transitoire, ADR-0006) ou `tydom` (volets et thermostat, ADR-0007) : il ne change rien d'autre à l'API.
 
 ## Pièce et mesure
 
@@ -98,6 +98,10 @@ Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `
 ```
 
 `etat` garde la dernière position reçue de la box, `mouvement.cible` dit où va le volet. `mouvement` est présent sur chaque lecture jusqu'à l'arrivée (à 1 % près), 90 s au plus. Un volet déjà en place répond 200, sans mouvement. Le journal note le succès à l'acceptation, pas à l'arrivée : la box ne garantit pas que le moteur bouge.
+
+### Chauffage
+
+Le thermostat (`type: thermostat`) se lit : `etat.consigne`, `etat.temperature` (°C) et `etat.regime` (`normal`, `hors_gel`, `arret`), qui signale un mode choisi depuis l'application Tydom. Toute commande répond 422 pour l'instant : la consigne se commandera après le relevé de la vraie box.
 
 ## Groupes
 
