@@ -1,7 +1,7 @@
 name: Application
 
 # Construit l'APK ici, avec Gradle, sans le service d'Expo (E06 AD-9).
-# Sur main, à la demande. Sur une PR qui touche à la construction, pour la vérifier.
+# Sur main, à la demande. Sur une PR qui touche à l'application, pour l'essayer avant la fusion.
 # Réglages facultatifs du dépôt :
 # - variable NESTOR_IA_HUB_URL : adresse du hub sur le Wi-Fi, fixée dans l'APK ;
 # - secrets NESTOR_IA_ANDROID_CLES (magasin de clés en base64, alias « nestor-ia »)
@@ -12,8 +12,7 @@ on:
   pull_request:
     paths:
       - .github/workflows/application.yml
-      - composants/app/app.config.ts
-      - composants/app/plugins/**
+      - composants/app/**
 
 permissions:
   contents: read
