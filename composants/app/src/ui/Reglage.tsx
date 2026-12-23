@@ -1,5 +1,5 @@
 // Réglage d'une lumière ou d'un volet (appui long).
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { PanResponder, StyleSheet, Text, View } from 'react-native';
 import { placeDe, positionDe } from '../domaine/volet';
 import { c } from '../theme';
@@ -16,31 +16,43 @@ function Curseur({
   valeurDe: (p: number) => number;
   choisir: (v: number) => void;
 }>) {
-  const [largeur, setLargeur] = useState(1);
-  const [geste, setGeste] = useState<{ depart: number; valeur: number } | null>(null);
-  const a = (x: number) => valeurDe(Math.min(1, Math.max(0, x / largeur)));
-  const main = PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: () => true,
-    onPanResponderTerminationRequest: () => false,
-    onPanResponderGrant: (e) => {
-      const depart = e.nativeEvent.locationX;
-      setGeste({ depart, valeur: a(depart) });
-    },
-    onPanResponderMove: (_, g) => setGeste((x) => x && { depart: x.depart, valeur: a(x.depart + g.dx) }),
-    onPanResponderRelease: (_, g) => {
-      if (geste) choisir(a(geste.depart + g.dx));
-      setGeste(null);
-    },
+  const [geste, setGeste] = useState<number | null>(null);
+  // Le PanResponder est créé une seule fois : recréé à chaque rendu, il perd le
+  // geste en cours. Ce qui change passe par cette référence.
+  const vif = useRef({ largeur: 1, gauche: 0, valeurDe, choisir });
+  vif.current.valeurDe = valeurDe;
+  vif.current.choisir = choisir;
+  const [main] = useState(() => {
+    const sous = (pageX: number) => {
+      const { largeur, gauche, valeurDe: de } = vif.current;
+      return de(Math.min(1, Math.max(0, (pageX - gauche) / largeur)));
+    };
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (e) => {
+        vif.current.gauche = e.nativeEvent.pageX - e.nativeEvent.locationX;
+        setGeste(sous(e.nativeEvent.pageX));
+      },
+      onPanResponderMove: (e) => setGeste(sous(e.nativeEvent.pageX)),
+      onPanResponderRelease: (e) => {
+        vif.current.choisir(sous(e.nativeEvent.pageX));
+        setGeste(null);
+      },
+      onPanResponderTerminate: () => setGeste(null),
+    });
   });
-  const affichee = geste?.valeur ?? valeur;
+  const affichee = geste ?? valeur;
   return (
     <View
       testID="curseur"
       accessibilityRole="adjustable"
       accessibilityLabel={nom}
       accessibilityValue={{ min: 0, max: 100, now: affichee }}
-      onLayout={(e) => setLargeur(e.nativeEvent.layout.width || 1)}
+      onLayout={(e) => {
+        vif.current.largeur = e.nativeEvent.layout.width || 1;
+      }}
       style={st.piste}
       {...main.panHandlers}
     >
@@ -51,10 +63,11 @@ function Curseur({
 }
 
 export function ReglageLumiere({
-  nom, etat, niveau, variable, accent, fermer, commander,
+  nom, etat, allumee, niveau, variable, accent, fermer, commander,
 }: Readonly<{
   nom: string;
   etat: string;
+  allumee: boolean;
   niveau?: number;
   variable: boolean;
   accent: string;
@@ -68,10 +81,7 @@ export function ReglageLumiere({
         <Curseur nom="Intensité" valeur={niveau ?? 0} accent={accent} place={(v) => v / 100} valeurDe={(p) => Math.round(p * 100)}
           choisir={(v) => commander('niveau', v)} />
       )}
-      <View style={s.ligne}>
-        <Bouton titre="Éteindre" onPress={() => commander('marche', false)} />
-        <Bouton titre="Allumer" onPress={() => commander('marche', true)} />
-      </View>
+      <Bouton titre={allumee ? 'Éteindre' : 'Allumer'} onPress={() => commander('marche', !allumee)} />
     </Feuille>
   );
 }

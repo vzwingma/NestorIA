@@ -100,25 +100,18 @@ const PHASES: Record<string, string> = {
 };
 export const nomPhase = (v: unknown) => PHASES[String(v)] ?? 'Phase inconnue';
 
-export type Filtre = 'toutes' | 'erreurs' | 'alertes' | 'terminees';
+export type Filtre = 'erreurs' | 'alertes' | 'terminees';
 
-/** Alertes d'un filtre : une gravité absente ou inconnue compte comme erreur (E06 AD-12). */
-export function filtrer(alertes: Alerte[], filtre: Filtre): Alerte[] {
-  const ouvertes = alertes.filter((a) => a.etat === 'ouverte');
-  const terminees = alertes.filter((a) => a.etat === 'resolue');
-  const erreurs = ouvertes.filter((a) => a.gravite !== 'alerte');
-  const aSurveiller = ouvertes.filter((a) => a.gravite === 'alerte');
-  switch (filtre) {
-    case 'erreurs':
-      return erreurs;
-    case 'alertes':
-      return aSurveiller;
-    case 'terminees':
-      return terminees;
-    default:
-      // Les terminées ne se voient que sous leur filtre (E06-REQ-43).
-      return [...erreurs, ...aSurveiller];
-  }
+/** Filtre d'une alerte : une gravité absente ou inconnue compte comme erreur (E06 AD-12). */
+function filtreDe(a: Alerte): Filtre {
+  if (a.etat === 'resolue') return 'terminees';
+  return a.gravite === 'alerte' ? 'alertes' : 'erreurs';
+}
+
+/** Alertes des filtres cochés : erreurs, puis alertes, puis terminées. */
+export function filtrer(alertes: Alerte[], filtres: readonly Filtre[]): Alerte[] {
+  const ordre: Filtre[] = ['erreurs', 'alertes', 'terminees'];
+  return ordre.filter((f) => filtres.includes(f)).flatMap((f) => alertes.filter((a) => filtreDe(a) === f));
 }
 
 /** « Hub 0.1.0 du 23/12/2026 » ; une version d'une autre forme telle quelle. */

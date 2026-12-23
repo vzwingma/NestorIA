@@ -62,7 +62,7 @@ export function Plan({
               ))}
             </View>
           )}
-          <Text style={[s.nom, { color: encre }]}>{p.nom}</Text>
+          <Text numberOfLines={2} style={[s.nom, { color: encre }]}>{p.nom}</Text>
           {lignes.map((l) => (
             <Ligne key={l.genre} fait={l} encre={encre} />
           ))}
@@ -107,7 +107,8 @@ const s = StyleSheet.create({
   choisie: { borderColor: c.blanc },
   barres: { flexDirection: 'row', gap: 4, marginBottom: 2 },
   barre: { flex: 1, height: 5, backgroundColor: c.barreFermee, flexDirection: 'row', borderWidth: 1, borderColor: c.fond },
-  nom: { fontSize: 14, fontWeight: '700' },
+  // Deux lignes réservées : les températures restent alignées d'une pièce à l'autre.
+  nom: { fontSize: 14, lineHeight: 18, minHeight: 36, fontWeight: '700' },
   temperature: { fontSize: 21, fontWeight: '300', marginBottom: 2 },
   fait: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   detail: { fontSize: 12, flexShrink: 1 },

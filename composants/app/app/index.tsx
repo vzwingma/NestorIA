@@ -135,10 +135,7 @@ export default function EcranMaison() {
 
   const ici = maison.equipements.filter((e) => e.pieceId === piece.id);
   const ouvertures = ici.filter((e) => e.type === 'capteur_ouverture');
-  const releves = [
-    { nom: 'Température', valeur: piece.mesure?.temperature, unite: '°' },
-    { nom: 'Humidité', valeur: piece.mesure?.humidite, unite: ' %' },
-  ].filter((r) => r.valeur !== undefined);
+  const { temperature, humidite } = piece.mesure ?? {};
   const regle = maison.equipements.find((e) => e.id === reglage);
   const groupes = groupesDe(maison.groupes, maison.equipements, piece.id);
 
@@ -167,14 +164,12 @@ export default function EcranMaison() {
         <View style={s.ecran}>
           <Plan maison={maison} choisie={piece.id} choisir={choisir} accent={accent} injoignable={m.injoignable} />
           <Text style={s.section}>{piece.nom}</Text>
-          {releves.length > 0 && (
-            <View testID="releves" style={s.ligne}>
-              {releves.map((r) => (
-                <View key={r.nom} accessible style={[s.carte, { flex: 1, gap: 2 }]}>
-                  <Text style={s.doux}>{r.nom}</Text>
-                  <Text style={s.titre}>{`${nombre(r.valeur!)}${r.unite}`}</Text>
-                </View>
-              ))}
+          {(temperature !== undefined || humidite !== undefined) && (
+            <View testID="releves" accessible style={[s.carte, { gap: 0, paddingVertical: 10 }]}>
+              {temperature !== undefined && (
+                <Text style={[s.texte, { fontSize: 22, fontWeight: '700' }]}>{`${nombre(temperature)}°`}</Text>
+              )}
+              {humidite !== undefined && <Text style={[s.doux, { fontSize: 13 }]}>{`Humidité ${nombre(Math.round(humidite))} %`}</Text>}
             </View>
           )}
           {ouvertures.length > 0 && (
@@ -222,7 +217,7 @@ export default function EcranMaison() {
           accent={accent.fond} fermer={() => setReglage('')} commander={(p) => void m.commander(regle, 'position', p)} />
       )}
       {regle && estLumiere(regle) && (
-        <ReglageLumiere nom={regle.nom} etat={etatEquipement(regle, false)} niveau={regle.etat.niveau} variable={regle.capacites.includes('niveau')}
+        <ReglageLumiere nom={regle.nom} etat={etatEquipement(regle, false)} allumee={!!regle.etat.marche} niveau={regle.etat.niveau} variable={regle.capacites.includes('niveau')}
           accent={accent.fond} fermer={() => setReglage('')} commander={(cap, v) => void m.commander(regle, cap, v)} />
       )}
       {confirmation && tousVolets && (
