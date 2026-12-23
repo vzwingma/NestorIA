@@ -83,12 +83,14 @@ export default function EcranMaison() {
     const panne = !coupee && e.disponibilite === 'injoignable';
     let fond = c.surface;
     let encre = c.encre;
-    if (panne) [fond, encre] = [c.panne, c.panneEncre];
+    if (coupee) encre = c.encreDouce;
+    else if (panne) [fond, encre] = [c.panne, c.panneEncre];
     else if (e.type === 'volet' && e.etat.ouvert) fond = c.voletOuvert;
-    else if (!coupee && e.etat.marche) [fond, encre] = [accent.fond, accent.encre];
+    else if (e.etat.marche) [fond, encre] = [accent.fond, accent.encre];
     const volet = e.type === 'volet';
-    let icone: 'window-shutter' | 'power-socket-fr' | 'lightbulb-outline' = 'lightbulb-outline';
-    if (volet) icone = 'window-shutter';
+    let icone: 'window-shutter' | 'power-socket-fr' | 'lightbulb-outline' | 'power-plug-off-outline' = 'lightbulb-outline';
+    if (coupee) icone = 'power-plug-off-outline';
+    else if (volet) icone = 'window-shutter';
     else if (e.type === 'prise') icone = 'power-socket-fr';
     return (
       <Tuile
@@ -100,6 +102,7 @@ export default function EcranMaison() {
         encre={encre}
         attente={m.attente.has(e.id)}
         bloquee={m.injoignable || coupee || panne}
+        coupee={coupee}
         onPress={() => {
           if (!volet) void m.commander(e, 'marche', !e.etat.marche);
           else if (e.mouvement) regler(e.id);
