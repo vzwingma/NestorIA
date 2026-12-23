@@ -56,6 +56,7 @@ sources:
 | Bouton de la veilleuse | deCONZ | Hub, mêmes appuis. Hub arrêté, le bouton ne fait plus rien |
 | Alertes d'ouverture de Domoticz | Notifications | **Perdues** jusqu'à la story 3.3 et aux notifications d'E06 |
 | Historique des températures dans Domoticz | Alimenté | Arrêté ; l'historique de NestorIA dépend d'E05 et d'E06 |
+| Consommation Linky dans Domoticz | Relevée chaque jour | **Arrêtée** avec Domoticz, tant que NestorIA ne la relève pas |
 
 Sans l'application 6.1, les lumières ne se piloteraient plus du téléphone que par l'API du hub. Le jour J attend donc cette application, et la story 3.4 pour arrêter Domoticz (VinZ & Caro, 23/12/2026).
 
@@ -281,6 +282,8 @@ sequenceDiagram
 - **Binds:** ADR-0002, étape 5
 - **Prevents:** perdre les automatismes des volets et du chauffage, encore dans Domoticz jusqu'à la story 3.4.
 - **Rule:** Le jour J attend la story 3.4 en service (VinZ & Caro, 23/12/2026). Domoticz est arrêté le jour J, comme le prévoit l'ADR-0002, et gardé éteint pendant l'observation pour un retour arrière.
+- **À valider :** le Linky, l'historique et les alertes d'ouverture (story 3.3) s'arrêtent avec lui. Sinon, Domoticz reste allumé pour eux seuls, sans Zigbee ni volets.
+- **Proposé par la conception de la 3.4 (PR 105) :** une semaine d'observation de la 3.4 avant le jour J ; à confirmer.
 
 ## Plan de bascule
 
@@ -393,3 +396,4 @@ Un administrateur ouvre l'appairage depuis le hub pour 4 min au plus (Zigbee2MQT
 Tranché par VinZ & Caro le 23/12/2026 : une répétition d'abord, puis le jour J une fois la story 3.4 en service et l'application 6.1 sur les téléphones.
 
 1. **Ajout d'un équipement (story 2) ?** Recommandé : une PR de configuration, préparée par le hub.
+2. **Domoticz éteint le jour J (AD-12) :** acceptez-vous de perdre le relevé Linky, l'historique et les alertes d'ouverture en attendant NestorIA ?

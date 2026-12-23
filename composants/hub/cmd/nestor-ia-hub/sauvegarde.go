@@ -49,15 +49,11 @@ func configurerSauvegarde(log *slog.Logger) (*sauvegarde.NAS, error) {
 	return nas, nil
 }
 
-func optionsSauvegarde(o *options, cfg *config.Config, cle secrets.Cle, nas *sauvegarde.NAS, zigbee *z2m.Adaptateur, registre *alertes.Registre, depot *etats.Depot, log *slog.Logger) sauvegarde.Options {
-	opts := sauvegarde.Options{
+func optionsSauvegarde(o *options, cfg *config.Config, cle secrets.Cle, nas *sauvegarde.NAS, registre *alertes.Registre, depot *etats.Depot, log *slog.Logger) sauvegarde.Options {
+	return sauvegarde.Options{
 		NAS: nas, Cle: cle, Donnees: o.donnees, Config: fichiersConfig(cfg), Heure: cfg.Supervision.HeureSauvegarde,
 		Alertes: registre, Depot: depot, Log: log,
 	}
-	if zigbee != nil {
-		opts.Zigbee = zigbee.Archive
-	}
-	return opts
 }
 
 func fichiersConfig(cfg *config.Config) map[string]string {
@@ -105,14 +101,16 @@ func testerSauvegarde(args []string, sortie, erreurs io.Writer) error {
 	}
 	// Sans l'archive de Zigbee2MQTT, l'essai remplacerait celle du jour par une
 	// archive sans réseau Zigbee.
-	var zigbee *z2m.Adaptateur
+	opts := optionsSauvegarde(o, cfg, cle, nas, alertes.Nouveau(nil), etats.Ouvrir("", log), log)
 	if eqs := slices.DeleteFunc(slices.Clone(cfg.Equipements), func(e modele.Equipement) bool { return e.Protocole != z2m.Protocole }); len(eqs) > 0 {
-		if zigbee, err = connecterZ2M(o, "nestor-ia-hub-"+o.hubID+"-sauvegarde", eqs, nil, log); err != nil {
+		zigbee, err := connecterZ2M(o, "nestor-ia-hub-"+o.hubID+"-sauvegarde", eqs, nil, log)
+		if err != nil {
 			return err
 		}
 		defer zigbee.Fermer()
+		opts.Zigbee = zigbee.Archive
 	}
-	s := sauvegarde.Creer(optionsSauvegarde(o, cfg, cle, nas, zigbee, alertes.Nouveau(nil), etats.Ouvrir("", log), log))
+	s := sauvegarde.Creer(opts)
 	ctx, fin := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer fin()
 	if err := s.Envoyer(ctx, time.Now().UTC()); err != nil {
