@@ -1,9 +1,9 @@
 ---
-title: "Conception technique de l'epic E02 : Tydom natif (story des volets d'abord)"
+title: "Conception technique de l'epic E02 : Tydom natif (volets, puis chauffage)"
 template: arch-epic
 status: draft
 created: "2026-12-22"
-updated: "2026-12-22"
+updated: "2026-12-23"
 sources:
   - _bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/epic-tydom-natif.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/tickets/story-piloter-les-volets-par-tydom.md
@@ -21,12 +21,14 @@ sources:
   - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Tydom_volets_setPosition.lua
   - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Tydom_volets_getPosition.lua
   - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Groupes_Volets.lua
+  - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Tydom_heat_setPoint.lua
+  - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Tydom_heat_getTemp.lua
   - https://github.com/CyrilP/hass-deltadore-tydom-component
 ---
 
 # Conception technique de l'epic E02 : Tydom natif
 
-Conception validée par VinZ & Caro le 22/12/2026. Révision du même jour, à leur demande et validée : chiffrement ancien isolé dans un relais (AD-2, AD-11). Aucun code n'est encore écrit.
+Conception validée par VinZ & Caro le 22/12/2026. Révision du même jour, à leur demande et validée : chiffrement ancien isolé dans un relais (AD-2, AD-11). Story 1 (volets) construite. La [story 2 (chauffage)](#story-2--chauffage), avec AD-12 à AD-16, est proposée le 23/12/2026 et reste à valider.
 
 ## Table of Contents
 
@@ -35,7 +37,8 @@ Conception validée par VinZ & Caro le 22/12/2026. Révision du même jour, à l
 - [Story seam contracts](#story-seam-contracts) : API, échanges avec la box, commande en ligne
 - [Data schema and migrations](#data-schema-and-migrations) : volets, groupes, fichiers, déploiement
 - [Component and state flows](#component-and-state-flows) : commande, mouvement, connexion
-- [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-11
+- [Story 2 : chauffage](#story-2--chauffage) : proposition à valider, API, hors gel, lots, recette
+- [Invariants and decisions](#invariants-and-decisions) : AD-1 à AD-16
 - [Recette](#recette) : essai préalable, étapes humaines, essais sur le Pi
 - [Stack](#stack)
 - [Spine impact and deferred](#spine-impact-and-deferred) : documents à modifier au build, conflits évités
@@ -45,7 +48,7 @@ Conception validée par VinZ & Caro le 22/12/2026. Révision du même jour, à l
 ## Context and inherited spine
 
 - Epic : [Le hub pilote les volets et le chauffage par la box Tydom](../epic-tydom-natif.md) (E02).
-- Story détaillée ici : [Piloter les volets par Tydom](../tickets/story-piloter-les-volets-par-tydom.md), E02-REQ-01 à 21 et 26. La story du chauffage recevra sa section avant son build.
+- Story détaillée ici : [Piloter les volets par Tydom](../tickets/story-piloter-les-volets-par-tydom.md), E02-REQ-01 à 21 et 26. La story du chauffage a [sa section](#story-2--chauffage).
 - OKR : parité Domoticz (OKR-1). Le délai local (OKR-3) porte sur les lumières ; aucune valeur Domoticz n'a été mesurée pour les volets.
 - Invariants : INV-1 (local d'abord), INV-2 (aucun port entrant), INV-3 (identité obligatoire), INV-6 (journal complet), INV-7 (déploiement industrialisé).
 - Pas d'`arch-spine` parent. Les `AD-n` de ce document commencent à AD-1 et se citent « E02 AD-n » ailleurs. Ceux du [socle](../../epic-socle-du-hub/arch-epic-socle-du-hub/arch-epic-socle-du-hub.md) sont cités « E01 AD-n ».
@@ -286,6 +289,147 @@ flowchart TD
   R -- depuis 5 min --> M[Alerte passerelle_muette]
 ```
 
+## Story 2 : chauffage
+
+Conception proposée le 23/12/2026, **à valider par VinZ & Caro**. Elle ajoute AD-12 à AD-16 et étend AD-3. Aucun code n'est écrit et la vraie box n'a reçu aucun message. Le reste de ce document, validé le 22/12/2026, ne change pas.
+
+En bref : un équipement de type `thermostat`, par la connexion de la story 1. On règle sa consigne ou son régime (normal, hors gel) ; on lit sa température. Pas de variable, de port ni de secret en plus.
+
+### Ce qui existe
+
+| Constat | Source | Conséquence |
+| --- | --- | --- |
+| Un seul thermostat, `1612171197/1612171197`, que la box nomme « Chauffage », type `boiler` | `TYDOM_DEVICES` ; `tydom autoriser` sur la vraie box, 22/12/2026 | Un équipement à déclarer |
+| Domoticz envoie `setpoint` et relit `temperature` et `setpoint` chaque heure | `Tydom_heat_setPoint`, `Tydom_heat_getTemp` | Mêmes données ; le hub suit les messages de la box et relit toutes les 12 min (AD-8) |
+| Le hors gel de Domoticz (consigne à 0) n'a sans doute jamais fonctionné : la consigne vide disparaît du message, le bridge emballe la liste dans une seconde liste, et `antifrostOn` est en lecture seule sur les installations relevées | `Tydom_heat_setPoint`, `app.js` du bridge, relevés publics ci-dessous | Rien à recopier : le hub écrit `hvacMode` (AD-13) |
+| Sur les 4 relevés publics d'autres maisons examinés, `hvacMode` se lit et s'écrit : `NORMAL`, `STOP`, `ANTI_FROST` | [hass-deltadore-tydom-component](https://github.com/CyrilP/hass-deltadore-tydom-component/tree/8896c9b6590175e9bb1855275f1a2921660d0bdb/tools), fichiers `traces*.txt` | À confirmer sur notre box avant toute commande (AD-12) |
+| Sur les 3 relevés qui ont une consigne : pas de 0,5 °C, minimum de 5, 7 ou 10 °C, maximum de 30 ou 32 °C | Mêmes relevés | Bornes du hub (5 à 30) à confirmer |
+| Aucun chauffe-eau dans la liste de la box : volets, « Chauffage », « General Ecl » (lumière) | `tydom autoriser`, 22/12/2026 | Pas de chauffe-eau dans E02 ; `boiler` est le nom Delta Dore du chauffage |
+
+### API et modèle
+
+Aucune route ajoutée. Changements d'`openapi.yaml` et de `docs/hub`, écrits au build :
+
+| Élément | Valeur | Commandable |
+| --- | --- | --- |
+| Type `thermostat` | Protocole `tydom` seulement, sans famille de groupe | — |
+| `consigne` | 5 à 30 °C, pas de 0,5 (capacité déjà définie) | oui |
+| `temperature` | °C, dernière mesure à jour | non |
+| `regime` (nouveau) | `normal`, `hors_gel`, `arret` | `normal` et `hors_gel` ; `arret` est lu seulement |
+| `demande` (nouveau champ, facultatif) | `{ capacite, valeur, depuis }` : valeur acceptée par la box, pas encore confirmée par le thermostat | — |
+
+`{ "capacite": "consigne", "valeur": 19.5 }` donne une réponse 202 (extrait) :
+
+```json
+{
+  "equipement": {
+    "nom": "Chauffage",
+    "type": "thermostat",
+    "etat": { "consigne": 17, "temperature": 18.4, "regime": "normal" },
+    "demande": { "capacite": "consigne", "valeur": 19.5, "depuis": "2026-12-23T07:00:00Z" }
+  }
+}
+```
+
+`{ "capacite": "regime", "valeur": "hors_gel" }` met en hors gel ; `"normal"` revient à la dernière consigne. `etat.consigne` garde cette dernière consigne, même en hors gel ou à l'arrêt : `regime` dit si elle s'applique.
+
+| Réponse | Quand |
+| --- | --- |
+| 200 | Valeur déjà en place et aucune demande en attente ; rien n'est envoyé |
+| 202 | La box a accepté ; `demande` présente |
+| 409 `remplacee`, 503 `injoignable`, 504 `sans_accuse` | Mêmes règles que les volets |
+| 422 `valeur_invalide` | Consigne hors bornes ou hors pas, régime inconnu, ou `arret` |
+
+Messages envoyés à la box, toujours par `PUT /devices/<appareil>/endpoints/<endpoint>/data` :
+
+| Commande | Contenu |
+| --- | --- |
+| Consigne, régime normal | `[{"name":"setpoint","value":19.5}]` |
+| Consigne, hors gel ou arrêt | `[{"name":"hvacMode","value":"NORMAL"},{"name":"setpoint","value":19.5}]` |
+| Hors gel | `[{"name":"hvacMode","value":"ANTI_FROST"}]` |
+| Retour au régime normal | `NORMAL` et la dernière consigne connue ; `NORMAL` seul sans consigne connue |
+
+Entrée proposée pour `config/equipements.yaml` ; la pièce est à confirmer :
+
+```yaml
+  - id: 01a2a037-548c-75fd-9bab-bbd5fb4fed07
+    alias: chauffage
+    nom: Chauffage
+    pieceId: 01a29939-1dc5-79bf-8293-3be1eb23d8b9 # Salon, à confirmer
+    type: thermostat
+    protocole: tydom
+    adresse: { endpoint: "1612171197/1612171197" }
+```
+
+`etats.json` garde le dernier état du thermostat, jamais la demande. Aucune migration. Retour arrière : revert du commit, configuration comprise.
+
+### Déroulé d'une commande
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant H as Hub
+  participant B as Box Tydom
+  participant T as Thermostat
+  C->>H: consigne 19,5
+  H->>B: PUT data, setpoint 19,5
+  alt réponse 2xx en 5 s au plus
+    B-->>H: 200
+    H-->>C: 202, demande 19,5
+    B->>T: radio
+    alt valeur confirmée
+      B-->>H: setpoint 19,5
+      Note over H: demande effacée, consigne 19,5
+    else rien en 5 min
+      Note over H: demande effacée, dernière consigne reçue, ligne de log
+    end
+  else refus de la box
+    H-->>C: 503 injoignable
+  else aucune réponse en 5 s
+    H-->>C: 504 sans_accuse
+  end
+```
+
+```mermaid
+stateDiagram-v2
+  Normal --> HorsGel: régime hors_gel
+  HorsGel --> Normal: régime normal, dernière consigne
+  HorsGel --> Normal: nouvelle consigne
+  Normal --> Arret: hors du hub seulement
+  Arret --> Normal: nouvelle consigne ou régime normal
+  Arret --> HorsGel: régime hors_gel
+```
+
+### Construction en deux lots
+
+| Lot | Contenu | Pour passer au suivant |
+| --- | --- | --- |
+| 1. Lecture | Température, consigne et régime lus et supervisés ; commande `tydom decrire` | Relevé de la vraie box conforme à AD-13 |
+| 2. Commandes | Consigne et hors gel, avec `demande` | Recette ci-dessous |
+
+Le build attend la fin de la recette de la story 1.
+
+### Recette du chauffage
+
+| Essai sur le Pi | Attendu |
+| --- | --- |
+| `tydom decrire 1612171197/1612171197` (lot 1, lecture seule) | `setpoint` et `hvacMode` modifiables, bornes 5 à 30, `ANTI_FROST` présent |
+| Température du hub et du thermostat | Identiques à l'arrondi de l'écran près |
+| Consigne changée sur le thermostat | Visible dans le hub ; délai noté |
+| Internet coupé et bridge arrêté, consigne envoyée par le hub | Affichée sur le thermostat ; `demande` effacée en moins de 5 min |
+| Hors gel, puis retour au régime normal | Le thermostat affiche le hors gel, puis la consigne d'avant |
+| Hors gel, puis scène Domoticz suivante | Effet noté, pour la story 3.4 |
+
+Tests automatiques : fausse box avec un thermostat (consigne, régime, valeur périmée, refus, silence) ; Bruno, intégration et Playwright ; un test citant `Tydom_heat_setPoint` et un citant `Tydom_heat_getTemp`.
+
+### Ce qui reste hors de cette story
+
+- Consignes par phase, présence, Vacances et Été : story 3.4. Elle devra lire `regime` avant d'agir : une consigne envoyée fait quitter le hors gel et l'arrêt.
+- Tant que Domoticz tourne, ses scènes remplacent la consigne choisie dans le hub à la phase suivante.
+- Chauffage à distance : story 5.3. Écran : E06.
+- Pile et défauts du thermostat (`batteryCmdDefect`, `tempSensorDefect`) : non repris, comme dans Domoticz.
+- La mesure de la pièce reste celle du capteur climat ; la température du thermostat ne la remplace pas.
+
 ## Invariants and decisions
 
 ### AD-1 — Adaptateur natif, essayé d'abord sur la vraie box
@@ -311,6 +455,7 @@ flowchart TD
 - **Binds:** E02-REQ-19
 - **Prevents:** une box dont les scénarios ou les associations changent à cause du hub.
 - **Rule:** Le client n'offre que les appels du tableau [Échanges avec la box](#échanges-avec-la-box). La seule donnée écrite est `position`.
+- **Rule (story 2, à valider):** Pour le thermostat déclaré, le client écrit aussi `setpoint` et `hvacMode`, et rien d'autre.
 - **Rule:** La fausse box enregistre chaque appel ; un test échoue si un autre appel apparaît.
 
 ### AD-4 — Accès saisi une fois, chiffré
@@ -385,6 +530,44 @@ flowchart TD
 - **Rule:** Un message de la box ne déclenche jamais de commande.
 - **Limite:** une fausse box pourrait mentir sur une position et capter une empreinte du mot de passe. Conseil : un mot de passe de box long, utilisé nulle part ailleurs.
 
+### AD-12 — Lire la vraie box avant de la commander
+- **Binds:** E02-REQ-22, 25, E02 AD-1
+- **Prevents:** un hors gel construit sur des champs que notre thermostat n'a pas.
+- **Rule:** Le lot 1 ne fait que lire. Il ajoute `nestor-ia-hub tydom decrire <appareil>/<endpoint>`, qui affiche les champs d'un équipement : droits, bornes, valeurs admises et valeur actuelle.
+- **Rule:** Cette commande appelle `GET /devices/meta` et `GET /devices/data`. Le hub en marche n'appelle jamais `/devices/meta`.
+- **Rule:** IF `setpoint` ou `hvacMode` manque, n'est pas modifiable ou a d'autres bornes, THEN le lot 2 attend un REPLAN validé par VinZ & Caro.
+- **Why:** d'autres thermostats Delta Dore nomment ce champ `localMode`, ou refusent une consigne sous 7 ou 10 °C.
+
+### AD-13 — Le hors gel est un régime, pas une consigne
+- **Binds:** E02-REQ-25, 27, 31
+- **Prevents:** une consigne de 0 °C affichée ou recopiée comme une vraie température, et un chauffage arrêté présenté comme en marche.
+- **Rule:** La capacité `regime` traduit `hvacMode` : `NORMAL`, `ANTI_FROST` et `STOP` donnent `normal`, `hors_gel` et `arret`. Une autre valeur est ignorée, avec une ligne de log.
+- **Rule:** Le hub ne commande jamais `arret` : il ne protège pas du gel.
+- **Rule:** Quitter le hors gel renvoie la dernière consigne connue. Une nouvelle consigne le fait aussi quitter.
+- **Rule:** `antifrostOn` n'est ni écrit ni lu.
+- **Écarté:** la consigne spéciale de Domoticz (0 = hors gel), qui oblige chaque client à connaître l'exception ; un simple oui/non, qui cacherait l'arrêt.
+
+### AD-14 — Demande visible jusqu'à la confirmation
+- **Binds:** E02-REQ-22, 28, 29, E02 AD-5
+- **Prevents:** une consigne annoncée comme appliquée alors que le thermostat ne l'a pas reçue.
+- **Rule:** Une commande réussit quand la box répond 2xx en 5 s au plus. L'API répond 202 avec `demande` ; `etat` garde les valeurs reçues.
+- **Rule:** La demande s'efface quand la box publie toutes les valeurs envoyées. IF 5 min passent, THEN le hub l'efface et écrit une ligne de log.
+- **Rule:** Après 1 min sans confirmation, le hub demande une fois `refresh/all`.
+- **Rule:** Une nouvelle commande remplace la demande. `mouvement` reste réservé aux volets.
+- **Limite:** une demande non confirmée n'ouvre pas d'alerte : Domoticz n'en a pas. Délais à ajuster à la recette.
+
+### AD-15 — Seules des valeurs plausibles et à jour
+- **Binds:** E02-REQ-23, 24, E02 AD-8, E02 AD-11
+- **Prevents:** une température fausse ou ancienne présentée comme actuelle.
+- **Rule:** Le hub garde une température de -20 à 60 °C et une consigne de 5 à 30 °C, marquées à jour par la box. Le reste est ignoré.
+- **Rule:** Une consigne vide, attendue en hors gel, n'efface pas la dernière consigne connue.
+
+### AD-16 — Thermostat supervisé comme un capteur climat
+- **Binds:** E02-REQ-16, 30, E01 AD-28
+- **Prevents:** un thermostat à la pile vide, découvert quand la maison est froide.
+- **Rule:** L'alerte `equipement_injoignable` suit la règle des volets. L'alerte `equipement_muet` s'ouvre sans température à jour depuis 24 h, avec le seuil `silenceClimatHeures` déjà configuré.
+- **Rule:** Box muette ou non autorisée : aucune alerte pour le thermostat (AD-10).
+
 ## Recette
 
 Essai préalable, au tout début du build (AD-1) : lancé depuis le Pi ou le PC, en lecture seule, puis un seul volet avec accord.
@@ -419,7 +602,7 @@ Dépendance envisagée : `golang.org/x/term`, pour masquer la saisie du mot de p
 
 Les stories 1.4 (client WebDAV) et 5.1 (client AWS) n'ont plus de règle à ajouter sur les clés courtes : le hub garde les réglages par défaut de Go (AD-2).
 
-Laissé à `bmad-build` : noms des fichiers et fonctions, découpage des commits. Laissé à la story 2 : consigne, hors gel, température.
+Laissé à `bmad-build` : noms des fichiers et fonctions, découpage des commits. Story 2 : au build, mêmes documents (`thermostat`, `regime`, `demande`), et type `thermostat` dans `erd-modele`. Aucun module ni lien nouveau dans `architecture-hub`. Pas d'ADR : l'ADR-0007 couvre déjà la connexion, et le numéro 0012 reste libre.
 
 ## Assumptions
 
@@ -432,8 +615,18 @@ Laissé à `bmad-build` : noms des fichiers et fonctions, découpage des commits
 - Une course complète dure moins de 90 s.
 - Un champ `error` non nul signifie un volet injoignable.
 
+Story 2, à vérifier au lot 1 ou à la recette :
+
+- Notre thermostat expose `hvacMode` modifiable, avec `ANTI_FROST`, et une consigne de 5 à 30 °C.
+- La box accepte `hvacMode` et `setpoint` dans un même message.
+- Elle publie la nouvelle consigne en moins de 5 min.
+
 ## Open questions
 
 Story 1 : aucune. Validé par VinZ & Caro le 22/12/2026 : hub relié directement à la box, chiffrement ancien isolé dans un relais du même conteneur (AD-2, AD-11, ADR-0007) ; deux stories, volets puis chauffage ; réponse dès que la box accepte (AD-5) ; pas de bouton « stop ».
 
-Story 2 : hors gel et chauffe-eau, voir les notes de l'[epic](../epic-tydom-natif.md).
+Story 2, à trancher par VinZ & Caro :
+
+1. Hors gel : régime à part (recommandé, AD-13) ou consigne spéciale comme dans Domoticz ?
+2. Dans quelle pièce est le thermostat ? Proposé : Salon.
+3. Chauffe-eau : absent de la box. Le laisser hors de NestorIA (recommandé), ou prévoir un autre moyen de le piloter ?

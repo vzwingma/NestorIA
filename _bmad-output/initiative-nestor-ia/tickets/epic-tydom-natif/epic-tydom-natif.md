@@ -77,13 +77,18 @@ Chauffage :
 - **E02-REQ-23 — Température :** WHEN la box publie la température mesurée par le thermostat, le hub shall mettre à jour cette mesure.
 - **E02-REQ-24 — Consigne extérieure :** WHEN la consigne change hors du hub, le hub shall publier la nouvelle consigne.
 - **E02-REQ-25 — Hors gel :** WHEN un client demande le hors gel, le hub shall activer le hors gel du thermostat.
+- **E02-REQ-27 — Retour au chauffage :** WHEN un client quitte le hors gel, le hub shall rétablir la dernière consigne connue.
+- **E02-REQ-28 — Demande en attente :** WHEN la box accepte une commande du thermostat, le hub shall répondre avec la valeur demandée.
+- **E02-REQ-29 — Demande sans suite :** IF le thermostat ne confirme pas une demande en 5 min, THEN le hub shall publier ses dernières valeurs reçues.
+- **E02-REQ-30 — Thermostat muet :** IF aucune température à jour n'arrive depuis 24 h, THEN le hub shall ouvrir une alerte.
+- **E02-REQ-31 — Régime extérieur :** WHEN le régime du thermostat change hors du hub, le hub shall publier le nouveau régime.
 
 ## Story Coverage Matrix
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
 | **S1** | Piloter les volets et leurs groupes par la box Tydom, box supervisée | E02-REQ-01 à 21, 26 | INV-1, INV-2, INV-3, INV-6, INV-7 | OKR-1 |
-| **S2** | Piloter le chauffage par la box Tydom | E02-REQ-21 à 25 | INV-1, INV-3, INV-6 | OKR-1 |
+| **S2** | Piloter le chauffage par la box Tydom | E02-REQ-21 à 25, 27 à 31 | INV-1, INV-3, INV-6 | OKR-1 |
 
 ## Done when
 
@@ -118,5 +123,5 @@ Chauffage :
 - Decision: 2026-12-22 (VinZ & Caro) — découpage en 2 stories. Les groupes de volets sont dans la story 1 : le moteur de groupes existe déjà (story 1.2), il ne manque que la famille `volets`.
 - Assumption: volets d'abord, car 4 volets et 3 groupes sur 5 en dépendent, et la connexion à la box, partie la plus risquée, est ainsi prouvée en premier.
 - Decision: 2026-12-19 (VinZ & Caro) — ouvrir ramène à la position mémorisée, fermer la garde, une nouvelle commande remplace l'ancienne ; un groupe mixte ouvert ramène chaque volet à sa position.
-- Open question: hors gel (S2) — une consigne spéciale, ou une capacité à part ? À trancher avec VinZ & Caro à la conception de la story 2.
-- Open question: chauffe-eau (S2) — le PRD (OQ-4) prévoit « chauffe-eau seul en mode Été », mais ni l'inventaire ni Domoticz ne connaissent de chauffe-eau. La liste hors inventaire de la story 1 dira si la box en expose un.
+- Open question: hors gel (S2) — proposé le 23/12/2026 : un régime à part, `normal` ou `hors_gel` (arch-epic, AD-13), avec E02-REQ-27 à 31. À valider par VinZ & Caro.
+- Open question: chauffe-eau (S2) — le PRD (OQ-4) prévoit « chauffe-eau seul en mode Été », mais ni l'inventaire ni Domoticz ne connaissent de chauffe-eau. La box n'en expose aucun (liste de `tydom autoriser`, 22/12/2026). Proposé : le retirer d'E02 ; à trancher par VinZ & Caro.
