@@ -49,6 +49,11 @@ func ValiderAdresse(nom string) error {
 // essai s'il a refusé (E01-REQ-60, AD-12).
 const delaiAbonnement = 5 * time.Second
 
+// delaiConnexion : durée d'un essai de connexion. Un broker en cours d'arrêt
+// peut accepter la connexion sans jamais répondre : sans cette borne, paho
+// attend 30 s avant le nouvel essai.
+const delaiConnexion = 5 * time.Second
+
 // refusAbonnement : code du broker pour un sujet refusé (MQTT 3.1.1, SUBACK).
 const refusAbonnement = 0x80
 
@@ -108,6 +113,7 @@ func Nouveau(opts Options, equipements []modele.Equipement, log *slog.Logger) (*
 		SetAutoReconnect(true).
 		SetConnectRetry(true).
 		SetConnectRetryInterval(2 * time.Second).
+		SetConnectTimeout(delaiConnexion).
 		SetOrderMatters(false).
 		SetOnConnectHandler(func(c mqtt.Client) { a.abonner(c) }).
 		SetConnectionLostHandler(func(c mqtt.Client, err error) {
