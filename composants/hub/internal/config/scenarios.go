@@ -34,6 +34,8 @@ type declencheurYAML struct {
 		Ete   *int `yaml:"ete"`
 	} `yaml:"lever"`
 	Presence *string `yaml:"presence"`
+	Bouton   *string `yaml:"bouton"`
+	Appui    *string `yaml:"appui"`
 }
 
 type conditionsYAML struct {
@@ -52,6 +54,7 @@ type actionYAML struct {
 	valeurYAML        `yaml:",inline"`
 	Variantes         []varianteYAML `yaml:"variantes"`
 	SeulementAllumees *bool          `yaml:"seulementAllumees"`
+	Inverser          *bool          `yaml:"inverser"`
 	SansRefermer      *bool          `yaml:"sansRefermer"`
 	SansRouvrir       *bool          `yaml:"sansRouvrir"`
 }
@@ -100,21 +103,32 @@ func verifierPhase(v string) error {
 	return nil
 }
 
-func lireDeclencheur(y declencheurYAML) (d modele.Declencheur, err error) {
+func lireDeclencheur(y declencheurYAML, equipements map[string]cible) (d modele.Declencheur, err error) {
 	n := 0
-	for _, present := range []bool{y.Phase != nil, y.Heure != nil, y.Lever != nil, y.Presence != nil} {
+	for _, present := range []bool{y.Phase != nil, y.Heure != nil, y.Lever != nil, y.Presence != nil, y.Bouton != nil} {
 		if present {
 			n++
 		}
 	}
 	if n != 1 {
-		return d, errors.New("déclencheur : un seul champ parmi phase, heure, lever et presence")
+		return d, errors.New("déclencheur : un seul champ parmi phase, heure, lever, presence et bouton")
+	}
+	if (y.Bouton == nil) != (y.Appui == nil) {
+		return d, errors.New("déclencheur : bouton et appui vont ensemble")
 	}
 	switch {
 	case y.Phase != nil:
 		d.Phase, err = *y.Phase, verifierPhase(*y.Phase)
 	case y.Presence != nil:
 		d.Presence, err = *y.Presence, verifierPresence(*y.Presence)
+	case y.Bouton != nil:
+		d.Bouton, d.Appui = *y.Bouton, *y.Appui
+		if c, ok := equipements[d.Bouton]; !ok || !c.bouton {
+			return d, fmt.Errorf("bouton %q : équipement de type bouton attendu", d.Bouton)
+		}
+		if d.Appui != modele.AppuiSimple && d.Appui != modele.AppuiDouble {
+			err = fmt.Errorf("appui %q inconnu (attendu : %s, %s)", d.Appui, modele.AppuiSimple, modele.AppuiDouble)
+		}
 	case y.Heure != nil:
 		d.Heure = *y.Heure
 		d.Minute, err = lireHeure("heure", y.Heure)
@@ -171,10 +185,12 @@ func lireConditions(y *conditionsYAML) (*modele.Conditions, error) {
 	return c, nil
 }
 
-// cible d'une action : sa famille et ce qu'elle sait commander.
+// cible d'une action : sa famille et ce qu'elle sait commander ; bouton, celle
+// d'un déclencheur.
 type cible struct {
 	nom         string
 	famille     string // « lumieres », « volets », « thermostat » ou autre
+	bouton      bool
 	commandable func(modele.Capacite) bool
 }
 
@@ -252,13 +268,16 @@ func lireAction(y actionYAML, equipements, groupes map[string]cible) (a modele.A
 		return a, errors.New("action : un seul champ parmi equipementId et groupeId")
 	}
 	valeurs := y.nombre()
-	for _, present := range []bool{y.Marche != nil, y.Niveau != nil} {
+	for _, present := range []bool{y.Marche != nil, y.Niveau != nil, y.Inverser != nil} {
 		if present {
 			valeurs++
 		}
 	}
 	if valeurs != 1 {
-		return a, errors.New("action : un seul champ parmi marche, niveau, position et consigne")
+		return a, errors.New("action : un seul champ parmi marche, niveau, inverser, position et consigne")
+	}
+	if y.Inverser != nil && !*y.Inverser {
+		return a, errors.New("action : inverser vaut true")
 	}
 	id, cibles := y.EquipementID, equipements
 	if y.GroupeID != "" {
@@ -269,7 +288,7 @@ func lireAction(y actionYAML, equipements, groupes map[string]cible) (a modele.A
 		return a, fmt.Errorf("action : cible %q inconnue", id)
 	}
 	a = modele.Action{EquipementID: y.EquipementID, GroupeID: y.GroupeID, Marche: y.Marche, Niveau: y.Niveau,
-		Position: y.Position, Consigne: y.Consigne}
+		Position: y.Position, Consigne: y.Consigne, Inverser: y.Inverser != nil}
 	capacite, valeur := a.Commande()
 	if !slices.Contains(capacitesDeFamille[c.famille], capacite) || !c.commandable(capacite) {
 		return a, fmt.Errorf("action : %q ne sait pas commander « %s »", c.nom, capacite)
@@ -341,10 +360,10 @@ func chargerScenarios(dir string, cfg *Config, h hash.Hash, ids, alias map[strin
 		case e.Type == modele.Thermostat:
 			famille = familleThermostat
 		}
-		equipements[e.ID] = cible{e.Nom, famille, e.Commandable}
+		equipements[e.ID] = cible{e.Nom, famille, e.Type == modele.Bouton, e.Commandable}
 	}
 	for _, g := range cfg.Groupes {
-		groupes[g.ID] = cible{g.Nom, string(g.Famille), g.Commandable}
+		groupes[g.ID] = cible{g.Nom, string(g.Famille), false, g.Commandable}
 	}
 	noms := map[string]bool{}
 	for i, s := range f.Scenarios {
@@ -363,7 +382,7 @@ func chargerScenarios(dir string, cfg *Config, h hash.Hash, ids, alias map[strin
 		}
 		sc := modele.Scenario{ID: s.ID, Alias: s.Alias, Nom: s.Nom, Rejeu: s.Rejeu}
 		for _, y := range s.Quand {
-			d, err := lireDeclencheur(y)
+			d, err := lireDeclencheur(y, equipements)
 			if err != nil {
 				return ko("%v", err)
 			}

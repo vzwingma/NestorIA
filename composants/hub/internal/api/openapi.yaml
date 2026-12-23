@@ -92,7 +92,7 @@ paths:
       operationId: listerHorsInventaire
       summary: Équipements vus par une passerelle mais absents de la configuration
       description: |
-        Chaque équipement présenté par une passerelle (deCONZ) sans entrée
+        Chaque équipement présenté par une passerelle (deCONZ, Zigbee2MQTT) sans entrée
         dans equipements.yaml (E01-REQ-39), une fois par adresse (MAC et
         endpoint). Il ne se commande pas : le déclarer dans la configuration
         avec cette adresse. La pression des capteurs est ignorée (E01-REQ-52).
@@ -750,7 +750,7 @@ components:
         protocole: { type: string, enum: [zigbee2mqtt, deconz, tydom] }
         uniqueid:
           type: string
-          description: "Adresse à déclarer (deCONZ : MAC et endpoint, sans cluster ; Tydom : appareil/endpoint)"
+          description: "Adresse à déclarer (deCONZ : MAC et endpoint, sans cluster ; Zigbee2MQTT : nom, qui est l'adresse IEEE ; Tydom : appareil/endpoint)"
         nomPasserelle: { type: string, description: "Nom donné dans la passerelle" }
         modele: { type: string }
         fabricant: { type: string }
@@ -957,13 +957,15 @@ components:
         etat: { type: string, enum: [actif, inactif] }
         quand:
           type: array
-          description: Déclencheurs, un champ par élément
+          description: Déclencheurs, un champ par élément, sauf bouton et appui qui vont ensemble
           items:
             type: object
             minProperties: 1
-            maxProperties: 1
+            maxProperties: 2
             additionalProperties: false
             properties:
+              bouton: { $ref: "#/components/schemas/Uuid" }
+              appui: { type: string, enum: [simple, double] }
               phase: { $ref: "#/components/schemas/Phase" }
               heure: { $ref: "#/components/schemas/Heure" }
               presence: { $ref: "#/components/schemas/Presence" }
@@ -1020,6 +1022,7 @@ components:
                     position: { type: integer, minimum: 0, maximum: 100 }
                     consigne: { type: number, minimum: 10, maximum: 30, multipleOf: 0.5 }
               seulementAllumees: { type: boolean }
+              inverser: { type: boolean, description: "Éteint la cible si une de ses lumières est allumée, sinon l'allume" }
               sansRefermer: { type: boolean }
               sansRouvrir: { type: boolean }
               valeurRetenue:
@@ -1166,7 +1169,7 @@ components:
       required: [cle, nom]
       additionalProperties: false
       properties:
-        cle: { type: string, enum: [freebox, player, nas, deconz, tydom, raspberry_pi, acces_distant] }
+        cle: { type: string, enum: [freebox, player, nas, deconz, tydom, mosquitto, zigbee2mqtt, raspberry_pi, acces_distant] }
         nom: { type: string }
         etat: { type: string, enum: [normale, degradee, injoignable] }
         connexion: { type: string, description: "freebox seule : up, going_up, going_down ou down" }

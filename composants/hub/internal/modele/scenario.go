@@ -23,12 +23,21 @@ type Scenario struct {
 	Actions []Action    `json:"actions"`
 }
 
-// Declencheur : un seul des quatre champs est rempli.
+// Appuis d'un bouton (E04 AD-6).
+const (
+	AppuiSimple = "simple"
+	AppuiDouble = "double"
+)
+
+// Declencheur : une phase, une heure, un lever, une présence, ou un bouton avec
+// son appui.
 type Declencheur struct {
 	Phase    string `json:"phase,omitempty"`
 	Heure    string `json:"heure,omitempty"` // « HH:MM », heure locale
 	Lever    *Lever `json:"lever,omitempty"`
 	Presence string `json:"presence,omitempty"`
+	Bouton   string `json:"bouton,omitempty"` // équipement de type bouton
+	Appui    string `json:"appui,omitempty"`  // « simple » ou « double »
 	// Minute est l'heure de « Heure » depuis minuit.
 	Minute Heure `json:"-"`
 }
@@ -42,6 +51,8 @@ func (d Declencheur) Libelle() string {
 		return "heure:" + d.Heure
 	case d.Lever != nil:
 		return "lever"
+	case d.Bouton != "":
+		return "bouton:" + d.Appui
 	}
 	return "presence:" + d.Presence
 }
@@ -98,12 +109,16 @@ type Action struct {
 	// s'il est déjà plus ouvert, ou plus fermé (AD-20).
 	SansRefermer bool `json:"sansRefermer,omitempty"`
 	SansRouvrir  bool `json:"sansRouvrir,omitempty"`
+	// Inverser éteint la cible si une de ses lumières est allumée, sinon
+	// l'allume (E04 AD-6).
+	Inverser bool `json:"inverser,omitempty"`
 	// ValeurRetenue est calculée à la lecture, pour les volets et le
 	// chauffage (E03-REQ-61).
 	ValeurRetenue any `json:"valeurRetenue,omitempty"`
 }
 
-// Commande de l'action : la capacité et sa valeur de base.
+// Commande de l'action : la capacité et sa valeur de base, à calculer selon
+// l'état des lumières pour « inverser ».
 func (a Action) Commande() (Capacite, any) {
 	switch {
 	case a.Niveau != nil:

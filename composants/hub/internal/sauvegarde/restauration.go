@@ -16,16 +16,22 @@ import (
 
 // Bilan d'une restauration.
 type Bilan struct {
-	Archive  string
-	Le       time.Time
-	Fichiers []string // fichiers écrits dans le volume
+	Archive       string
+	Le            time.Time
+	ArchiveZigbee string   // archive plus ancienne d'où vient le réseau Zigbee ; vide sinon
+	Fichiers      []string // fichiers écrits dans le volume
 	// Ecarts : fichiers de configuration différents de ceux de l'image. La
 	// configuration en service reste celle de l'image signée (INV-7).
 	Ecarts []string
 }
 
-// plusRecente cherche l'archive écrite en dernier.
-func plusRecente(ctx context.Context, n *NAS) (nom string, le time.Time, err error) {
+type archive struct {
+	nom string
+	le  time.Time
+}
+
+// archives du NAS, de la plus récente à la plus ancienne.
+func archives(ctx context.Context, n *NAS) ([]archive, error) {
 	var noms []string
 	for j := range time.Weekday(7) {
 		noms = append(noms, nomJour(j))
@@ -33,22 +39,30 @@ func plusRecente(ctx context.Context, n *NAS) (nom string, le time.Time, err err
 	for m := time.January; m <= time.December; m++ {
 		noms = append(noms, nomMois(m))
 	}
-	for _, candidat := range noms {
-		t, err := n.modifieLe(ctx, candidat)
+	var out []archive
+	for _, nom := range noms {
+		t, err := n.modifieLe(ctx, nom)
 		if errors.Is(err, errAbsent) {
 			continue
 		}
 		if err != nil {
-			return "", le, err
+			return nil, err
 		}
-		if t.After(le) {
-			nom, le = candidat, t
-		}
+		out = append(out, archive{nom, t})
 	}
-	if nom == "" {
-		return "", le, errors.New("aucune archive sur le NAS")
+	if len(out) == 0 {
+		return nil, errors.New("aucune archive sur le NAS")
 	}
-	return nom, le, nil
+	slices.SortStableFunc(out, func(a, b archive) int { return b.le.Compare(a.le) })
+	return out, nil
+}
+
+func ouvrir(ctx context.Context, n *NAS, cle secrets.Cle, nom string) (map[string][]byte, error) {
+	data, err := n.lire(ctx, nom, tailleMax)
+	if err != nil {
+		return nil, err
+	}
+	return extraire(cle, data)
 }
 
 // Restaurer écrit dans donnees les fichiers de l'archive la plus récente. Un
@@ -57,7 +71,7 @@ func Restaurer(ctx context.Context, n *NAS, cle secrets.Cle, donnees string, con
 	var b Bilan
 	if !remplacer {
 		var presents []string
-		for _, f := range fichiersDonnees {
+		for _, f := range restaurables {
 			_, err := os.Stat(filepath.Join(donnees, f))
 			if err == nil {
 				presents = append(presents, f)
@@ -69,19 +83,26 @@ func Restaurer(ctx context.Context, n *NAS, cle secrets.Cle, donnees string, con
 			return b, fmt.Errorf("le volume contient déjà %s : ajoutez --remplacer pour les écraser", strings.Join(presents, ", "))
 		}
 	}
-	var err error
-	if b.Archive, b.Le, err = plusRecente(ctx, n); err != nil {
-		return b, err
-	}
-	data, err := n.lire(ctx, b.Archive, tailleMax)
+	liste, err := archives(ctx, n)
 	if err != nil {
 		return b, err
 	}
-	fichiers, err := extraire(cle, data)
+	b.Archive, b.Le = liste[0].nom, liste[0].le
+	fichiers, err := ouvrir(ctx, n, cle, b.Archive)
 	if err != nil {
 		return b, err
 	}
-	for _, f := range fichiersDonnees {
+	// Archive faite sans Zigbee2MQTT : le réseau Zigbee vient de la dernière qui
+	// l'a ; une ancienne archive illisible est sautée.
+	for _, a := range liste[1:] {
+		if fichiers[fichierZigbee] != nil {
+			break
+		}
+		if ancienne, err := ouvrir(ctx, n, cle, a.nom); err == nil && ancienne[fichierZigbee] != nil {
+			fichiers[fichierZigbee], b.ArchiveZigbee = ancienne[fichierZigbee], a.nom
+		}
+	}
+	for _, f := range restaurables {
 		contenu, ok := fichiers[f]
 		if !ok {
 			continue

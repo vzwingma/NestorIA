@@ -39,6 +39,11 @@ func TestScenarios(t *testing.T) {
 		{`marche: false`, `marche: true, seulementAllumees: true`, "seulementAllumees"},
 		{"    actions:\n", "    si: { avant: \"25:00\" }\n    actions:\n", "illisible"},
 		{"    actions:\n", "    si: { phases: [] }\n    actions:\n", "vide"},
+		{`marche: false`, `marche: false, inverser: true`, "un seul champ"},
+		{`marche: false`, `inverser: false`, "inverser"},
+		{`heure: "01:00"`, `bouton: ` + idLampe + `, appui: simple`, "type bouton"},
+		{`heure: "01:00"`, `bouton: ` + idLampe, "vont ensemble"},
+		{`heure: "01:00"`, `appui: simple, heure: "01:00"`, "vont ensemble"},
 		{`    nom: Essai`, "    nom: Essai\n    couleur: bleue", "couleur"},
 	} {
 		dir := ecrire(t, "pieces:\n  - { id: "+idSalon+", nom: Salon }\n", equipementsOK)

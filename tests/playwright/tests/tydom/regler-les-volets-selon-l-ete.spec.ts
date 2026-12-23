@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 // présence », sur la fausse box de la pile e2e. Parité dzVents :
 // Device_Mode_Domicile.lua. Identifiants : tests/config/.
 
-const SCENARIO = '01a2a300-0004-7000-8000-000000000004';
+const SCENARIO = '01a2a300-0030-7000-8000-000000000030';
 const VOLET = '01a29b0c-9000-7000-8000-000000000002';
 
 test.afterAll(async ({ playwright, baseURL }) => {
