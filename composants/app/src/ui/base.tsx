@@ -51,7 +51,7 @@ export const s = StyleSheet.create({
   large: { flex: 1 },
   texteBouton: { fontSize: 15, fontWeight: '700' },
   voile: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
-  feuille: { backgroundColor: c.bandeau, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 24, gap: 14 },
+  feuille: { backgroundColor: c.bandeau, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 24, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' },
   titreFeuille: { color: c.encre, fontSize: 22, fontWeight: '700' },
   texte: { color: c.encre, fontSize: 15 },
   doux: { color: c.encreDouce, fontSize: 14 },

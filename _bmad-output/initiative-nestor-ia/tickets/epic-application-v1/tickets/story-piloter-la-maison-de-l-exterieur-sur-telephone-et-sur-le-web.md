@@ -62,5 +62,6 @@ Verify: en 4G, le téléphone, le navigateur d'un PC et la tablette montrent la 
 ## Notes
 
 - Decision: 2026-12-24 (VinZ & Caro) — travail à distance ; priorité aux applications mobile et web.
+- Decision: 2026-12-24 (VinZ & Caro) — sur écran large en paysage (web et tablette Galaxy Tab S6), le plan est à gauche sur les deux tiers et la pièce choisie dans un panneau à droite ; la mire de connexion n'est plus en pleine largeur.
 - Assumption: la connexion, le web et l'installation sur la tablette arrivent en étape A, sans toucher au Pi ; la maison s'affiche à partir de l'étape B ; l'accès local de la tablette attend le retour.
 - Assumption: la tablette porte le compte de la personne qui s'y connecte, jusqu'à la story 4.

@@ -13,6 +13,10 @@ updated: 2026-12-23
 
 Application Android en portrait, utilisée debout, d'une main, souvent le soir. Une version web reprend les mêmes écrans (story 3). L'identité visuelle est dans [DESIGN.md](DESIGN.md).
 
+## Écran large en paysage (web et tablette)
+
+Décision de VinZ & Caro, 24/12/2026. À partir de 900 px de large, en paysage : le bandeau reste en haut, le plan occupe les deux tiers à gauche, et un panneau à droite porte la pièce choisie (détails, commandes, groupes). Sans pièce choisie, le panneau invite à en toucher une et montre les groupes de la maison. Le panneau défile seul. La mire de connexion et le panneau de réglage restent étroits et centrés. Le téléphone ne change pas.
+
 ## Information Architecture
 
 | Écran | Accès | Contenu, de haut en bas |
