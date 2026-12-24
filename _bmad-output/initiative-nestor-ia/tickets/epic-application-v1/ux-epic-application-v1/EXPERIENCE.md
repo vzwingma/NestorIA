@@ -31,6 +31,23 @@ Décision de VinZ & Caro, 24/12/2026. À partir de 900 px de large, en paysage :
 
 Sur le plan, une pièce montre son nom, sa température, ses lumières allumées et ses volets, en toutes lettres. Aucune n’est ouverte au départ ; touchée, elle montre sous le plan, dans un cadre, son nom, ses ouvertures, sa température et son humidité, puis ses tuiles de même taille : lumières et volets ; puis les groupes dont au moins un membre est dans la pièce. Les capteurs et les boutons n'ont pas de tuile. Le couloir, les WC et les rangements, absents de la configuration, ne sont pas dessinés.
 
+## Chauffage et ouverture oubliée (story 6, proposé)
+
+Proposé le 24/12/2026, à valider par VinZ & Caro. États dessinés : [chauffage-etats](mockups/chauffage-etats.png).
+
+| Élément | Règle |
+| --- | --- |
+| Tuile du thermostat | « Chauffage, 21° ». En attente : « 21°, 19,5° demandés ». Régime arrêté : « Arrêté ». Un appui ouvre le cadran |
+| Cadran | Dans le panneau des autres réglages. Seul le curseur glisse ; « − » et « + » changent d'un pas. Départ au doigt levé, ou 1 s après le dernier appui |
+| Titre du cadran | « À envoyer », « Demandée » ou « Consigne » |
+| Sous le cadran | « Consigne confirmée par le thermostat », ou « En attente du thermostat, réglé sur 21°. Cela peut prendre quelques minutes. », ou « Le thermostat n'a pas confirmé 19,5°. Il reste réglé sur 21°. » |
+| Prochain réglage | « Réglage automatique à 23:00 : 19° » ; le lendemain : « demain à 05:30 ». Absent si aucun n'est connu |
+| Hors gel | Bouton « Hors gel, 10° », sans confirmation. Déjà en place : « Hors gel actif », bloqué. Si un réglage automatique doit l'enlever : « Pour garder le hors gel en votre absence, passez la maison en Vacances. » |
+| Chauffage arrêté ailleurs | « Chauffage arrêté depuis l'application Tydom. Une consigne peut rester sans effet. » Le cadran reste utilisable |
+| Ouverture oubliée | Bouton « Laisser ouvert » sur l'alerte, et sous l'ouverture dans sa pièce. Ensuite : « Rappels arrêtés jusqu'à la fermeture ». L'alerte reste en cours |
+
+TalkBack lit « Consigne, 21 degrés, réglable » ; les gestes de volume changent d'un pas.
+
 ## Voice and Tone
 
 | Écrire | Ne pas écrire |
