@@ -3,7 +3,7 @@ title: "Conception technique de l'epic E06 : application v1 (story 1 d'abord)"
 template: arch-epic
 status: accepted
 created: "2026-12-23"
-updated: "2026-12-23"
+updated: "2026-12-24"
 sources:
   - _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/EXPERIENCE.md
@@ -19,7 +19,7 @@ sources:
 
 # Conception technique de l'epic E06 : application v1
 
-> **Conception validée** (VinZ & Caro, 23/12/2026). Aucun code écrit : le build attend leur demande.
+> **Story 1 : conception validée** (VinZ & Caro, 23/12/2026) et construite. **Story 3 : [conception proposée, à valider](#story-3--lapplication-hors-de-la-maison-et-sur-le-web).**
 
 ## Table of Contents
 
@@ -34,6 +34,7 @@ sources:
 - [Tests et recette](#tests-et-recette)
 - [Stack](#stack)
 - [Vérification de conception](#vérification-de-conception)
+- [Story 3 : l'application hors de la maison et sur le web](#story-3--lapplication-hors-de-la-maison-et-sur-le-web) : AD-15 à AD-20
 - [Spine impact and deferred](#spine-impact-and-deferred)
 - [Assumptions](#assumptions)
 - [Questions tranchées par la validation du 23/12/2026](#questions-tranchées-par-la-validation-du-23122026)
@@ -357,6 +358,150 @@ Versions React Native et modules : celles qu'Expo SDK 58 impose, à vérifier au
 - Archify, à modifier après validation : `architecture-globale` montre déjà l'application cible ; y préciser le lien local en HTTP provisoire. `architecture-hub` : aucun changement, l'option `--qr` reste dans la commande. `erd-modele` : champ `plan` à ajouter à la pièce, le profil, et la gravité de l'alerte.
 - Graphify : `composants/app` entre dans le graphe au build.
 - Contrôle d'écart non lancé : aucun code n'est modifié.
+
+## Story 3 : l'application hors de la maison et sur le web
+
+> **Conception proposée le 24/12/2026, à valider par VinZ & Caro.** Aucun code écrit. Décisions AD-15 à AD-20. Fiche : [Piloter la maison de l'extérieur, sur téléphone et sur le web](../tickets/story-piloter-la-maison-de-l-exterieur-sur-telephone-et-sur-le-web.md), E06-REQ-23 à 25, 41, 42 et 46. Elle s'appuie sur la [story 3 d'E05](../../epic-acces-distant/arch-epic-acces-distant/arch-epic-acces-distant.md#story-3--consulter-et-piloter-toute-la-maison-à-distance), qui fixe aussi les étapes A, B et C.
+
+### Ce qu'exige la connexion depuis l'extérieur
+
+| Constat | Conséquence |
+| --- | --- |
+| Le QR code donne un jeton signé par le hub, que seul le hub vérifie, sur le Wi-Fi | **Il ne sert à rien dehors.** L'accès distant demande une connexion Google, une fois par appareil |
+| Aujourd'hui, sans QR code, l'application ne dépasse pas l'écran « Relier ce téléphone » | Un téléphone qui n'a pas été relié à la maison pourra se connecter par Google seul |
+| Cognito accepte une adresse de retour d'application (`nestor-ia://…`) et répond aux pages web d'une autre origine (vérifié sur votre page de connexion le 24/12/2026) | Ni serveur de plus, ni secret, pour le téléphone comme pour le web |
+| L'application appelle le hub à une adresse privée (`192.168.1.83`) avec le jeton dans la requête | Sur un autre Wi-Fi, un appareil inconnu peut porter la même adresse et **recevoir ce jeton**. À corriger avant de voyager (AD-15) |
+| Le hub répond 404 à une requête sans jeton sur `/`, sans rien écrire au journal (essayé) | On peut reconnaître la maison sans envoyer le jeton, avec le hub en service |
+| Un seul compte Google est rattaché | L'autre personne n'a pas encore d'accès distant ([E05, droits et étapes humaines](../../epic-acces-distant/arch-epic-acces-distant/arch-epic-acces-distant.md#droits-et-étapes-humaines)) |
+
+```mermaid
+flowchart TB
+  O[Ouverture, retour à l'écran<br/>ou perte de réponse] --> W{Version web ?}
+  W -->|oui| G{Connecté à Google ?}
+  W -->|non| S{Le hub répond<br/>sans jeton, en 1 s ?}
+  S -->|oui, et accès maison enregistré| L[Accès local, sans internet]
+  S -->|non| G
+  G -->|oui| D[Accès distant par AWS]
+  G -->|non| C[Proposer la connexion Google]
+```
+
+### AD-15 — Local d'abord, choisi sans rien demander
+- **Binds:** E06-REQ-23, 42, INV-1, INV-3
+- **Prevents:** un détour par internet à la maison, ou un jeton envoyé à un inconnu sur le Wi-Fi d'un hôtel.
+- **Rule:** L'application interroge `/` sur l'adresse du hub, sans jeton, pendant 1 s au plus. Elle n'envoie le jeton que si la réponse est celle de NestorIA (404, `motif` `introuvable`).
+- **Rule:** Le test a lieu à l'ouverture, au retour à l'écran, après deux lectures locales sans réponse, et toutes les 30 s tant que l'accès est distant.
+- **Rule:** Une commande partie par un chemin n'est jamais renvoyée par l'autre.
+- **Rule:** Les deux accès sont indépendants : un refus de l'un n'efface pas l'autre. Couper internet ne change rien à l'accès local.
+- **Limite:** ce test évite l'envoi accidentel, pas une imitation volontaire. Seul le certificat du hub la bloquera (story 5.4). Un jeton volé ainsi n'ouvre rien sans être sur votre Wi-Fi.
+
+### AD-16 — Un rythme plus lent à distance
+- **Binds:** E06-REQ-02, 09, coût d'E05
+- **Prevents:** une facture qui monte avec un écran oublié.
+- **Rule:** L'accueil lit `GET /api/v1/maison`, en local comme à distance, au lieu de six requêtes.
+
+| | À la maison | À distance |
+| --- | --- | --- |
+| Lecture normale | 5 s | 10 s |
+| Volet en mouvement | 1 s | 2 s |
+| Après 10 minutes sans geste | 5 s | 60 s |
+| Écran éteint, onglet caché | Aucune | Aucune |
+
+- **Écart avec E06-REQ-02 :** le délai de 6 s pour voir un changement vaut à la maison ; à distance, 12 s. L'état après votre propre commande reste immédiat.
+
+### AD-17 — Connexion Google dans le navigateur, une fois par mois
+- **Binds:** E06-REQ-24, 25, E05 AD-18
+- **Prevents:** un mot de passe ou un secret dans l'application.
+- **Rule:** Code d'autorisation avec PKCE et `state`, droit vers Google. Téléphone : onglet du navigateur, retour par `nestor-ia://connexion`. Web : même page, retour à l'adresse du site.
+- **Rule:** Le jeton d'accès (1 h) reste en mémoire. Le jeton de renouvellement est chiffré par le Keystore sur le téléphone. Sur le web, il est dans le stockage du navigateur, qui n'est pas chiffré.
+- **Rule:** Cognito remplace le jeton de renouvellement à chaque usage (`RefreshTokenRotation`, 60 s de tolérance). `ALLOW_REFRESH_TOKEN_AUTH` disparaît, car les deux sont incompatibles.
+- **Rule:** « Se déconnecter » révoque le jeton, l'efface et ferme la session Cognito. L'accès local reste.
+- **Limite:** 30 jours après la connexion, il faut repasser par Google. Cognito compte depuis la première connexion, pas depuis le dernier usage.
+
+| Critère | **A. Stockage du navigateur, renouvelé à chaque usage** | B. Cookie posé par un serveur NestorIA | C. Mémoire seulement |
+| --- | --- | --- | --- |
+| Rester connecté sur la tablette | 30 jours | 30 jours | Google à chaque ouverture |
+| Script malveillant dans la page | Peut voler le jeton ; bloqué par AD-18 | Peut agir, pas voler | Peut agir une heure |
+| Serveur et stockage de plus | Aucun | Oui | Aucun |
+
+### AD-18 — La version web est un site statique sur AWS
+- **Binds:** E06-REQ-25, 41, INV-2, INV-7
+- **Prevents:** un serveur à entretenir, ou un site qui partage son origine avec d'autres pages.
+- **Rule:** L'export web d'Expo est servi par CloudFront depuis un stockage S3 privé, à une adresse `https://….cloudfront.net`. Pas de nom de domaine, comme décidé le 23/12/2026.
+- **Rule:** Le site ne contient aucune donnée de la maison ni aucun secret. L'adresse de l'API, celle de la page de connexion et l'identifiant du client sont publics par nature.
+- **Rule:** En-têtes : seuls les scripts du site s'exécutent (`Content-Security-Policy`) ; il n'appelle que l'API distante et Cognito ; il ne peut pas être affiché dans une autre page.
+- **Rule:** L'API distante n'accepte que cette origine web. Le hub n'en accepte aucune avant l'étape C.
+- **Rule:** Les ressources sont dans `distant.yaml`. Un nouveau workflow, `web.yml`, construit et envoie le site à chaque fusion sur `main` qui touche `composants/app`, dans l'environnement GitHub `aws`. `hub.yml` ne change pas : le modifier mettrait à jour le Pi.
+- **Rule:** La CI ne reçoit de droits que sur le stockage `nestor-ia-web-*` et sur les ressources CloudFront étiquetées `projet: nestor-ia`. Deux types de ressources CloudFront (contrôle d'accès au stockage, en-têtes) n'acceptent pas d'étiquette : le droit de les créer vaut pour tout le compte.
+
+| Critère | **A. CloudFront et S3** | B. GitHub Pages | C. Servi par le hub |
+| --- | --- | --- | --- |
+| Marche hors de la maison | Oui | Oui | Non, sans port ouvert |
+| Origine réservée à NestorIA | Oui | **Non** : partagée avec vos autres pages `vzwingma.github.io`, qui pourraient lire le jeton | Oui |
+| En-têtes de sécurité | Oui | Non | Oui |
+| Coût | 0 $ à votre usage | 0 $ | 0 $ |
+| À mettre en place | Droits de la CI, une fois | Rien | — |
+
+### AD-19 — La tablette : à distance d'abord, en local au retour
+- **Binds:** E06-REQ-41, 42
+- **Prevents:** un accès local livré sans avoir été essayé sur la vraie tablette.
+- **Rule:** Le site porte un manifeste d'installation (nom, icône jaune, plein écran). Il n'a pas de mode hors ligne.
+- **Rule:** En étapes A et B, la tablette passe par AWS, même à la maison.
+- **Étape C :** Chrome 142 et suivants, Android compris, laisse une page HTTPS appeler une adresse privée en HTTP si l'utilisateur l'autorise. Il faut alors que le hub accepte l'origine du site, et que la tablette reçoive un accès local. À essayer sur la tablette ; en cas d'échec, attendre le HTTPS du hub (story 5.4).
+- **Compte :** la tablette porte le compte de la personne qui s'y connecte, et le journal montre ce nom d'auteur. Un accès propre à la tablette reste une question de la story 5.4.
+
+### AD-20 — Ce que l'écran dit de l'accès
+- **Binds:** E06-REQ-09, 23, 46
+- **Prevents:** « La maison ne répond pas » pour cinq causes différentes.
+
+| Situation | Ce que montre l'application |
+| --- | --- |
+| Accès distant actif | Petit nuage et « À distance » dans le bandeau ; dans Réglages, « En ligne, à distance » |
+| Ni accès maison, ni Google | « Relier ce téléphone » avec deux choix : « Je suis à la maison » (QR code) et « Se connecter avec Google » |
+| Dehors, sans connexion Google | Accueil grisé, dernier état connu, bouton « Se connecter avec Google » |
+| `hub_injoignable` | « La maison n'est pas connectée à internet. » |
+| `hub_a_mettre_a_jour` | « Le hub doit être mis à jour pour l'accès à distance. », bouton « Réessayer », aucune lecture automatique |
+| Aucun réseau sur l'appareil | « Pas de connexion internet. » |
+| `sans_reponse` à une commande | « La maison n'a pas répondu. La commande a peut-être été exécutée. », puis relecture |
+| Compte Google inconnu | « Ce compte Google n'a pas accès à NestorIA. » |
+
+- **Rule:** « Fermer les volets » demande confirmation, à distance comme à la maison. Rien d'autre ne change dans les commandes.
+- **Rule:** Réglages gagne une catégorie « Accès » : accès à la maison (oui ou non), compte Google (connecté ou non), « Se déconnecter ».
+
+### Données gardées sur l'appareil
+
+| Donnée | Téléphone | Web et tablette |
+| --- | --- | --- |
+| Jeton du hub | Chiffré, comme aujourd'hui | Aucun avant l'étape C |
+| Jeton de renouvellement Google | Chiffré | Stockage du site |
+| Dernier état connu | Fichier privé | Stockage du site, effacé à la déconnexion |
+
+### Tests et recette
+
+- **Playwright :** connexion par un faux Cognito, compte refusé, lecture et commandes par le canal distant, hub ancien, hub absent, réponse perdue, déconnexion.
+- **Unitaires :** choix du chemin, y compris un appareil inconnu à l'adresse du hub, qui ne reçoit jamais le jeton ; renouvellement ; rythmes.
+- **À distance, étape A :** téléphone en 4G et tablette : connexion, installation, message « hub à mettre à jour ».
+- **À distance, étape B :** états comparés à Domoticz Ext pièce par pièce ; une lumière, un volet et un groupe commandés, puis revus dans Domoticz Ext ; mode Vacances, puis Normal.
+- **Au retour :** passage de la 4G au Wi-Fi et inversement, internet coupé, 100 commandes mesurées, tablette en local.
+
+### Stack
+
+| Nom | Version pour Expo SDK 58 | Usage |
+| --- | --- | --- |
+| `expo-auth-session` | ~58.0.20 | Connexion Google, PKCE, renouvellement |
+| `expo-crypto`, `expo-web-browser` | Celles du SDK 58 | Exigées par la première |
+
+### Vérification de conception
+
+- Archify, à modifier après validation : `architecture-globale` (site web, CloudFront, double accès de l'application). `architecture-hub` et `erd-modele` : aucun changement pour cette story.
+- Contrôle d'écart non lancé : aucun code n'est modifié.
+
+### À vérifier au début du build
+
+- Le jeton de renouvellement de Cognito tient dans le stockage chiffré du téléphone (sa taille est à mesurer).
+- Le retour de Google vers l'application installée sur la tablette reste en plein écran.
+- `cfn-lint` et le premier déploiement valident les droits CloudFront de la CI.
+
+Sources lues le 24/12/2026 : [adresses de retour de Cognito](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-client-apps.html), [jetons de renouvellement](https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-refresh-token.html), [droits CloudFront](https://docs.aws.amazon.com/service-authorization/latest/reference/list_cloudfront.html), [connexion avec Expo](https://docs.expo.dev/versions/v58.0.0/sdk/auth-session/), [accès au réseau local dans Chrome](https://developer.chrome.com/blog/local-network-access), [sa livraison sur Android](https://groups.google.com/a/chromium.org/g/blink-dev/c/lRnFRIfzDMU).
 
 ## Spine impact and deferred
 

@@ -126,7 +126,7 @@ Commande d'une lumière, étape par étape :
 **4. VinZ ouvre l'application au bureau** (E06-REQ-09)
 
 1. Le panneau « La maison ne répond pas » s'affiche sur l'accueil grisé, avec l'heure du dernier état connu.
-2. Aucune commande n'est possible. La story 3 apportera l'accès distant.
+2. Aucune commande n'est possible. La story 3 apportera l'accès distant ; ses textes proposés, à valider, sont dans l'[arch-epic, AD-20](../arch-epic-application-v1/arch-epic-application-v1.md#ad-20--ce-que-lécran-dit-de-laccès).
 
 **5. Caro appaire un nouveau téléphone** (story 4, E06-REQ-26, 36, 37 ; à détailler avec la story 5.4)
 

@@ -1,9 +1,9 @@
 ---
-title: "Conception technique de l'epic E05 : accès distant (stories 1 et 2)"
+title: "Conception technique de l'epic E05 : accès distant (stories 1 à 3)"
 template: arch-epic
 status: final
 created: "2026-12-22"
-updated: "2026-12-23"
+updated: "2026-12-24"
 sources:
   - _bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/epic-acces-distant.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/tickets/story-commander-une-lumiere-a-distance.md
@@ -26,7 +26,7 @@ sources:
 
 # Conception technique de l'epic E05 : accès distant
 
-> **Story 1 : conception validée par VinZ & Caro le 22/12/2026, en service.** Story 2 (compte Google) : [conception validée le 23/12/2026](#story-2--se-connecter-avec-son-compte-google).
+> **Story 1 : conception validée par VinZ & Caro le 22/12/2026, en service.** Story 2 (compte Google) : [conception validée le 23/12/2026](#story-2--se-connecter-avec-son-compte-google). **Story 3 (toute la maison) : [conception proposée, à valider](#story-3--consulter-et-piloter-toute-la-maison-à-distance).**
 
 ## Table of Contents
 
@@ -43,6 +43,7 @@ sources:
 - [Stack](#stack)
 - [Vérification de conception](#vérification-de-conception) : modules et diagrammes à venir
 - [Story 2 : se connecter avec son compte Google](#story-2--se-connecter-avec-son-compte-google) : AD-12 à AD-18, étapes humaines, choix
+- [Story 3 : consulter et piloter toute la maison à distance](#story-3--consulter-et-piloter-toute-la-maison-à-distance) : AD-19 à AD-24, étapes de livraison
 - [Spine impact and deferred](#spine-impact-and-deferred) : documents touchés, suite de l'epic
 - [Assumptions](#assumptions)
 - [Open questions](#open-questions)
@@ -522,6 +523,201 @@ Par VinZ & Caro, le 23/12/2026.
 | Rattacher les comptes à la main ou automatiquement ? | À la main : deux commandes, une fois (AD-13) |
 
 Sources lues le 23/12/2026 : [Google dans Cognito](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-social-idp-google.html), [rattachement](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-identity-federation-consolidate-users.html), [`AdminLinkProviderForUser`](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_AdminLinkProviderForUser.html), [« pre sign-up »](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-lambda-pre-sign-up.html), [droits Cognito](https://docs.aws.amazon.com/service-authorization/latest/reference/list_cognito-idp.html), [public d'une application Google](https://support.google.com/cloud/answer/15549945?hl=en), [erreur du rattachement automatique](https://repost.aws/questions/QUgWVkIodQS1W3Yj8MYjInbA/cognito-auth-flow-fails-with-already-found-an-entry-for-username-username).
+
+## Story 3 : consulter et piloter toute la maison à distance
+
+> **Conception proposée le 24/12/2026, à valider par VinZ & Caro.** Aucun code écrit. Décisions AD-19 à AD-24, [ADR-0015](../../../../../docs/architecture/adr/0015-api-locale-relayee-a-distance.md). Fiche : [Consulter et piloter toute la maison à distance](../tickets/story-consulter-et-piloter-toute-la-maison-a-distance.md), E05-REQ-23 à 25, 39, 40 et 43. L'application et la version web : [arch-epic d'E06, story 3](../../epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md#story-3--lapplication-hors-de-la-maison-et-sur-le-web).
+
+### Ce qui manque aujourd'hui
+
+| Constat (commit `fb2aab6`) | Conséquence |
+| --- | --- |
+| Le hub en service n'accepte d'AWS que `marche` et `niveau` d'une lumière | Aucun état ne se lit de loin : **sans mise à jour du hub, l'application n'a rien à afficher à l'extérieur** |
+| Il refuse un message d'une autre forme par `requete_invalide`, version 1, et l'écrit au journal | AWS peut être livré d'abord et reconnaître un hub trop ancien (AD-22) |
+| Toute l'API locale passe par une table de routes (`Serveur.Routes`) et un contrôle du jeton (`authentifier`) | La même table peut servir au canal distant, avec une autre identité (AD-19) |
+| Une lecture complète de l'accueil pèse 14 ko (6 requêtes, mesurées avec la vraie configuration) | Elle tient dans un message d'IoT Core (128 ko au plus) |
+| `/configuration`, `/journal`, `/equipements/hors-inventaire` et le maillage Zigbee contiennent des adresses matérielles ou IP | Refusés à distance (E05-REQ-12, AD-20) |
+| Portainer n'est pas joignable de l'extérieur | Aucune nouvelle variable obligatoire pour le hub |
+| `openapi.yaml`, `config/` et `hub.yml` font partie de `CHEMINS_PUBLICATION` | Les modifier met à jour le Pi, même sans changer le code du hub (AD-24) |
+
+```mermaid
+sequenceDiagram
+  participant A as Application ou web
+  participant G as API Gateway
+  participant L as API distante
+  participant H as Hub, paquet distant
+  participant R as Hub, routes de l'API locale
+  A->>G: GET /api/v1/maison + jeton Cognito
+  G->>L: jeton vérifié
+  L->>L: groupe administrateurs
+  L->>H: message direct, version 2
+  H->>H: échéance, rôle, route ouverte à distance
+  H->>R: même traitement qu'en local
+  R-->>H: statut et corps
+  H-->>L: réponse
+  L-->>A: même statut, même corps qu'en local
+```
+
+### Messages, version 2
+
+Mêmes sujets MQTT, donc aucun droit IoT à changer.
+
+```json
+{ "version": 2, "commandeId": "01a2ba10-…",
+  "emiseLe": "2026-12-24T10:00:00.120Z", "expireLe": "2026-12-24T10:00:04.120Z",
+  "auteur": { "sujet": "<sub Cognito>", "role": "admin" }, "nature": "humain",
+  "methode": "POST", "chemin": "/api/v1/groupes/01a29a8d-…/commandes",
+  "corps": { "capacite": "marche", "valeur": false } }
+```
+
+```json
+{ "version": 2, "commandeId": "01a2ba10-…", "statut": 207,
+  "corps": { "commandeId": "…", "groupe": { }, "resultats": [ ], "delaiMs": 63.4 },
+  "delaiHubMs": 64.1 }
+```
+
+| Champ | Valeurs possibles |
+| --- | --- |
+| `methode` | `GET`, `POST`, `PUT` |
+| `chemin` | Chemin de l'API locale avec ses paramètres, 512 caractères au plus |
+| `corps` | Objet JSON de 4096 octets au plus ; absent pour une lecture |
+| `statut`, `corps` de la réponse | Ceux de l'API locale, erreurs comprises ([docs/hub/api.md](../../../../../docs/hub/api.md#erreurs)) |
+
+### Nouvelle route `GET /api/v1/maison`
+
+Une seule lecture pour l'accueil, en local comme à distance. Elle réunit les réponses actuelles, sans en changer la forme :
+
+```json
+{ "version": "0.1.0-20261224-…", "statuts": [ ], "pieces": [ ], "equipements": [ ], "groupes": [ ],
+  "alertes": [ ], "coupeesAuMur": ["01a29939-1f6a-…"] }
+```
+
+`alertes` contient les alertes ouvertes, dans la même limite de 50 que `/alertes`. `coupeesAuMur` liste les lumières coupées au mur ; elle évite de lire la carte Zigbee. Les routes actuelles restent.
+
+### Refus propres au canal
+
+Ils s'ajoutent à ceux de la [story 1](#refus-et-échecs).
+
+| Statut | `motif` | Cas | La maison a pu changer ? |
+| --- | --- | --- | --- |
+| 403 | `hors_perimetre_distant` | Route fermée à distance, ou inconnue du hub | Non |
+| 502 | `reponse_trop_grande` | Réponse du hub de plus de 100 ko | Oui, pour une commande |
+| 503 | `hub_a_mettre_a_jour` | Le hub ne connaît que les messages de version 1 | Non |
+
+### AD-19 — À distance, la même API qu'à la maison
+- **Binds:** E05-REQ-23 à 25, 43, INV-6
+- **Prevents:** un second format de messages à écrire, dans le hub et dans AWS, à chaque nouvel écran.
+- **Rule:** Le message porte une requête de l'API locale. Le hub la fait traiter par ses propres routes et renvoie le statut et le corps, sans les transformer.
+- **Rule:** L'API distante ne connaît aucune route : elle accepte `GET`, `POST` et `PUT` sous `/api/v1/`, vérifie le groupe, transmet et attend. Elle n'écrit dans ses journaux ni le corps, ni les paramètres.
+- **Rule:** L'identité vient du message, jamais d'un en-tête : `sujet` Cognito, rôle `admin`, origine `distante` écrite par le hub. Aucun jeton du hub ne circule (ADR-0005).
+- **Rule:** Le paquet `distant` ne dépend pas d'`api` : le programme principal lui passe la fonction qui exécute une requête.
+- **Rule:** Le `commandeId` d'AWS suit la commande jusqu'au journal, y compris pour un groupe.
+
+| Critère | **A. Relayer l'API locale** | B. Un message par usage | C. Copie de l'état dans AWS |
+| --- | --- | --- | --- |
+| Écran suivant (scénarios, chauffage) | Routes déjà ouvertes | Hub et AWS à modifier | Hub et AWS à modifier |
+| Mises à jour du hub pendant l'absence | Une | Une par écran | Une par écran |
+| Lecture sans internet à la maison | Refusée tout de suite | Idem | Dernière copie, peut-être fausse |
+| Données de la maison gardées par AWS | Aucune | Aucune | Oui |
+| Délai d'une lecture | Un aller-retour, comme une commande | Idem | Plus court |
+| Code à écrire | Faible | Fort | Fort |
+
+### AD-20 — Le hub garde la liste de ce qui est ouvert à distance
+- **Binds:** E05-REQ-12, 23 à 25, INV-3
+- **Prevents:** une route ajoutée un jour pour la maison et ouverte au monde sans que personne ne l'ait décidé.
+- **Rule:** Chaque route de la table du hub dit si elle est ouverte à distance. Par défaut, non. Un test compare cette liste à celle de `openapi.yaml` (`x-distante: true`).
+- **Remplace :** le périmètre d'AD-5, limité aux lumières. Le reste d'AD-5 tient : c'est le hub qui décide, pas AWS.
+
+| Ouvert à distance | Fermé à distance |
+| --- | --- |
+| Lire : `maison`, `hub`, `profil`, `pieces`, `equipements`, `groupes`, `statuts`, `alertes`, `scenarios`, `mesures-techniques`, jours fériés | `configuration`, `journal`, `equipements/hors-inventaire`, `supervision/zigbee` et relevé du maillage, `openapi.yaml` |
+| Commander : équipements et groupes, **volets et thermostat compris** | |
+| Régler : mode, Été, état d'un scénario | |
+
+- **À savoir :** qui contrôlerait votre compte AWS ou l'un des deux comptes Google pourrait ouvrir les volets. Le hub fait confiance à AWS pour l'identité (AD-5). Protections : compte Google rattaché à la main, validation en deux étapes, aucune inscription, journal complet, coupure par `NESTOR_IA_DISTANT_URL`. Cette coupure demande Portainer, donc d'être à la maison ; de loin, on désactive le compte dans Cognito ou le certificat du hub dans IoT Core.
+
+### AD-21 — Des délais assez longs pour les volets
+- **Binds:** E05-REQ-08, 25, OKR-3
+- **Prevents:** un volet qui part après que l'écran a affiché un échec.
+- **Rule:** L'échéance reste à 4 s. L'attente de la réponse passe de 7 à 10 s : 4 s d'échéance, 5 s laissées à la box Tydom (E02 AD-5), 1 s de marge. La fonction a 13 s au plus. L'application attend 14 s pour une commande et 8 s pour une lecture.
+- **Rule:** Ces valeurs changent ensemble, comme en AD-3. Le délai d'une lumière ne change pas : la réponse part dès la confirmation.
+- **Rule:** Ni AWS, ni le hub, ni l'application ne renvoient une commande.
+
+### AD-22 — AWS d'abord, le hub ensuite, sans rien casser
+- **Binds:** E05-REQ-43, AD-9
+- **Prevents:** un ordre de livraison imposé alors que le Pi n'est pas accessible.
+- **Rule:** L'API distante n'envoie plus que des messages de version 2. À la réponse `requete_invalide` de version 1 d'un hub ancien, elle répond 503 `hub_a_mettre_a_jour`.
+- **Rule:** Le nouveau hub accepte encore la version 1. Revenir à l'ancienne API distante reste donc possible.
+- **Écart assumé avec AD-9** (« le hub d'abord ») : entre les deux fusions, les commandes de lumière par Bruno ne marchent plus. Aucune application ne s'en sert aujourd'hui.
+- **Rule:** Après `hub_a_mettre_a_jour`, l'application n'interroge plus d'elle-même : chaque refus s'écrit sur la carte SD du Pi. Un bouton « Réessayer » suffit.
+
+### AD-23 — L'état d'AWS vu par le hub
+- **Binds:** E05-REQ-39, 40, E01 AD-39
+- **Prevents:** une panne d'AWS prise pour une panne de la maison.
+- **Rule:** L'API distante gagne `GET /etat`, sans jeton, qui répond 204 sans interroger la maison. Le hub la lit toutes les 5 minutes, ainsi que la page publique de configuration de Cognito.
+- **Rule:** Deux mesures, `api_distante` et `comptes_distants`, valent `normale` ou `injoignable`. Deux alertes, `api_distante_en_panne` et `comptes_distants_en_panne`, s'ouvrent après 3 échecs de suite si la mesure `acces_distant` est `normale`.
+- **Rule:** Les deux adresses sont des variables facultatives de Portainer. Sans elles, ni mesure ni alerte.
+- **Quand :** au retour (étape C), car il faut Portainer. En attendant, la mise à jour du hub reste la plus petite possible.
+- **Écarté pour l'instant :** le coût dans le synoptique et l'alerte envoyée par AWS quand le hub se tait, à étudier avec les notifications (E06, story 5).
+
+### AD-24 — Une seule mise à jour du hub, qu'une PR suffit à annuler
+- **Binds:** INV-1, INV-7
+- **Prevents:** une maison en panne que personne ne peut réparer de loin.
+- **Rule:** L'étape B ne touche ni aux passerelles, ni aux scénarios, ni aux fichiers de `/donnees`, ni à `config/`, ni aux variables. Aucune donnée ne change de forme : revenir à l'image précédente ne perd rien.
+- **Rule:** Rien d'autre n'est fusionné côté hub en même temps. Les PR 108 et 120 attendent le retour.
+- **Rule:** Une erreur du traitement distant ne peut pas arrêter le hub : elle est rattrapée et répond `erreur_interne`.
+- **Retour arrière à distance :** annuler la fusion par une PR. Une fois ses tests passés et la PR fusionnée, la CI republie en 6 minutes environ (relevé sur les fusions du 23/12), puis Portainer relit la branche `deploy` toutes les 5 minutes.
+- **Limite :** cela suppose le Pi, le NAS (qui porte Portainer) et la Freebox en marche. Une panne de l'un d'eux n'est pas réparable de loin, avec ou sans cette mise à jour. Hub arrêté, les scénarios d'éclairage s'arrêtent aussi ; volets et chauffage automatiques restent dans Domoticz jusqu'à la PR 108.
+
+### Étapes de livraison
+
+| Étape | Contenu | Le Pi est-il mis à jour ? | Vérifiable à distance |
+| --- | --- | --- | --- |
+| **A. AWS, web et connexion** | API distante version 2, hébergement web, connexion Google dans l'application et sur le web (E06) | **Non** | Oui : connexion, installation sur la tablette, compte inconnu refusé, message « hub à mettre à jour » |
+| **B. Hub** | Messages version 2, routes ouvertes, `GET /maison` ; l'application s'en sert | **Oui, une fois** | Oui : états comparés à Domoticz Ext, commandes, version du hub affichée |
+| **C. Au retour** | État des services AWS (AD-23), accès local de la tablette (E06 AD-19), 100 commandes mesurées | Oui | Non : demande le Wi-Fi ou Portainer |
+
+Pour que l'étape A ne touche pas au Pi, elle ne modifie aucun fichier de `CHEMINS_PUBLICATION`. En particulier : ni `hub.yml` (la version web a son propre workflow), ni `openapi.yaml`. La PR le prouve par la liste de ses fichiers.
+
+### Coût
+
+Hypothèse : 1 heure d'écran allumé par jour en tout, une lecture toutes les 10 s, soit 10 800 lectures par mois. Mêmes prix de Paris qu'en story 1.
+
+| Poste | Calcul | Par mois |
+| --- | --- | --- |
+| Réponses de 14 à 17 ko | 4 unités de 5 ko, publiées puis reçues | 0,10 $ |
+| Messages directs | 1 unité par lecture | 0,02 $ |
+| Lambda, 0,6 s à 256 Mo | 1 620 Go-secondes | 0,02 $ |
+| API Gateway | 10 800 requêtes | 0,01 $ |
+| Version web (CloudFront, S3) | Sous la limite gratuite de CloudFront ; quelques Mo sur S3 | moins de 0,01 $ |
+| **Total ajouté** | | **environ 0,20 $** |
+
+L'epic reste sous sa limite de 0,50 $. Un écran laissé ouvert toute la journée coûterait environ 4 $ par mois : l'application arrête donc de lire quand elle n'est plus visible, et ralentit après 10 minutes sans geste (E06 AD-16). Le budget de 1 $ prévient par courriel.
+
+### Droits et étapes humaines
+
+1. **AWS**, avant la fusion de l'étape A : mettre à jour la pile d'amorçage avec le nouveau `amorce.yaml`, dans la console, faisable de n'importe où. Elle donne à la CI le droit de créer l'hébergement web (E06 AD-18).
+2. **Le second compte Google** (facultatif) : il n'est pas encore rattaché. Tant qu'il ne l'est pas, une seule personne a l'accès distant. Le rattachement à la main de la story 2 (AD-13) se fait depuis un navigateur ; sinon, la story 4 l'apportera.
+
+### Tests
+
+- **Go, hub :** chaque route de la table, ouverte ou fermée, par le canal distant ; mêmes statuts et corps qu'en local ; versions 1 et 2 ; erreur interne sans arrêt du hub ; réponse trop grande.
+- **Go, API distante :** transmission sans changement, hub ancien, délais, rien de privé dans les journaux.
+- **Pile sans internet :** le faux AWS porte les messages version 2 ; Playwright joue les parcours de l'application par ce chemin (E06).
+- **Bruno :** `maison/lire.bru` en local ; le dossier `distant/` gagne les lectures, un groupe, un volet et le mode.
+
+### Vérification de conception
+
+- Graphify : `traiter` (paquet `distant`) n'est appelé que par `recevoir`, `authentifier` que par `Handler`, et `origine` par les cinq routes qui écrivent. Le relais s'insère à ces trois endroits.
+- Archify, à modifier après validation : aucun module de plus dans `architecture-hub`, aucun lien `distant` vers `api`. `architecture-globale` : l'hébergement web. `erd-modele` : rien en étape B ; deux mesures et deux alertes en étape C.
+- Contrôle d'écart non lancé : aucun code n'est modifié.
+
+### À vérifier au début du build
+
+- Délai d'une lecture complète de bout en bout. Une commande de lumière a mis 459 ms à la recette de la story 1.
+- Un message de 17 ko passe par la connexion Paho du hub et par celle de la fonction.
+
+Sources lues le 24/12/2026 : [messages directs](https://docs.aws.amazon.com/iot/latest/developerguide/direct-messaging.html), [unités facturées d'IoT Core](https://aws.amazon.com/iot-core/pricing/additional-details/), [taille des messages](https://docs.aws.amazon.com/guidance/latest/connected-mobility-on-aws/rd-design.html), [CORS et jetons dans API Gateway](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-cors.html), [offre gratuite de CloudFront](https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/).
 
 ## Spine impact and deferred
 
