@@ -200,10 +200,20 @@ La mesure `freebox` est toujours suivie, sans déclaration.
 | Mesures `mosquitto`, `zigbee2mqtt` | `normale`, `injoignable` (muet depuis 5 min) ; absentes si aucun équipement `zigbee2mqtt`. Mosquitto muet, seule son alerte s'ouvre |
 | Mesure `raspberry_pi` | `normale`, `degradee` (une alerte `pi_*` ouverte) ; détail dans `pi` |
 | Mesure `acces_distant` | `normale` (liaison AWS ouverte), `injoignable` (fermée) ; absente sans `NESTOR_IA_DISTANT_URL` |
-| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee`, `equipement_muet`, `equipement_injoignable`, `pile_faible`, `lien_faible`, `passerelle_muette`, `nas_injoignable`, `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque`, `acces_distant_coupe` (liaison AWS fermée 5 min, sauf si `internet_coupe`), `sauvegarde_en_echec` (sans cible : sauvegarde sans l'archive de Zigbee2MQTT, ou aucune réussite depuis 48 h), `tydom_non_autorisee` (accès à la box absent, illisible ou refusé, ou certificat changé ; ouverte aussitôt, remplace `passerelle_muette`) |
+| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee`, `equipement_muet`, `equipement_injoignable`, `pile_faible`, `lien_faible`, `passerelle_muette`, `nas_injoignable`, `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque`, `acces_distant_coupe`, `notifications_en_echec` (liaison AWS fermée 5 min, sauf si `internet_coupe`), `sauvegarde_en_echec` (sans cible : sauvegarde sans l'archive de Zigbee2MQTT, ou aucune réussite depuis 48 h), `tydom_non_autorisee` (accès à la box absent, illisible ou refusé, ou certificat changé ; ouverte aussitôt, remplace `passerelle_muette`) |
 | Alerte `etat` | `ouverte`, `resolue` ; une seule alerte ouverte par type et cible, 200 résolues gardées |
 
 Relevé toutes les 10 s (AD-24 ; 1 s dans la pile de tests, par `NESTOR_IA_FREEBOX_PERIODE`). Les adresses des téléphones viennent de `NESTOR_IA_TELEPHONES` seulement : jamais dans un fichier, l'API, le journal ou les logs.
+
+## Notifications des téléphones (E06 AD-41 à AD-50)
+
+| Famille (canal Android) | Alertes | Envoi |
+|---|---|---|
+| `ouvertures` | `ouverture_oubliee` (story 3.3) | tout de suite |
+| `pannes` | gravité `erreur`, sauf `notifications_en_echec` | après 2 minutes, groupées |
+| `a_surveiller` | gravité `alerte` | un résumé silencieux à 19 h |
+
+Une même condition n'est notifiée qu'une fois par 24 h (sauf les ouvertures). Quand les alertes d'une notification sont résolues, « Terminé » la remplace. Mesure technique `notifications` : `normale` ou `injoignable`, absente sans clé ; l'alerte `notifications_en_echec` s'ouvre après 1 heure d'échec avec internet en marche.
 
 ## Phases, mode et Été
 
@@ -310,6 +320,7 @@ Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée,
 | `tydom.acces` | Identifiant, mot de passe et empreinte du certificat de la box Tydom, chiffrés avec la même clé ; créé par `tydom autoriser` |
 | `distant.cle` | Clé privée de la liaison AWS (P-256), créée par `distant preparer`, chiffrée avec la même clé ; non sauvegardée |
 | `etats.json` | Présence, mesures, alertes, phase, mode, Été, état et dernier déclenchement des scénarios, et dernière sauvegarde (à chaque changement) et états des équipements (au plus une fois par minute et à l'arrêt) ; illisible, il est renommé `etats.json.illisible` |
+| `notifications.json` | Téléphones inscrits aux notifications (identifiant, adresse d'envoi Firebase, `actives`, sujet du jeton, dates) et ce qui leur a été envoyé ; droits 0600, hors de la sauvegarde du NAS : chaque téléphone se réinscrit |
 
 Au redémarrage, un équipement reprend son dernier état (niveau mémorisé compris) sans qu'aucune commande soit envoyée.
 

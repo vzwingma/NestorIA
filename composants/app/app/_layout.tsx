@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { FournisseurMaison, useMaison } from '../src/donnees/maison';
+import { FournisseurNotifications } from '../src/donnees/notifications';
 import { accents, c } from '../src/theme';
 import { Icone, type NomIcone } from '../src/ui/base';
 import { Connexion } from '../src/ui/Connexion';
@@ -65,7 +66,9 @@ export default function Racine() {
     <SafeAreaProvider>
       <QueryClientProvider client={client}>
         <FournisseurMaison>
-          <Cadre />
+          <FournisseurNotifications>
+            <Cadre />
+          </FournisseurNotifications>
         </FournisseurMaison>
       </QueryClientProvider>
     </SafeAreaProvider>

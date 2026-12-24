@@ -36,11 +36,13 @@ const (
 	SauvegardeEnEchec = "sauvegarde_en_echec" // story 4, lot 3 (AD-37)
 	// E02 (AD-10) : remplace passerelle_muette pour la box Tydom.
 	TydomNonAutorisee = "tydom_non_autorisee"
-	GenreEquipement   = "equipement"
-	GenreMesure       = "mesure"
-	Ouverte           = "ouverte"
-	Resolue           = "resolue"
-	resoluesGardees   = 200
+	// E06 (AD-50) : lue dans l'application, puisqu'elle ne peut pas être notifiée.
+	NotificationsEnEchec = "notifications_en_echec"
+	GenreEquipement      = "equipement"
+	GenreMesure          = "mesure"
+	Ouverte              = "ouverte"
+	Resolue              = "resolue"
+	resoluesGardees      = 200
 )
 
 // Gravités d'une alerte (E06 AD-12).

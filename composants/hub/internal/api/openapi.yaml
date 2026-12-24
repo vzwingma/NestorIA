@@ -698,6 +698,135 @@ paths:
                     items: { $ref: "#/components/schemas/Alerte" }
         "400": { $ref: "#/components/responses/Probleme" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+  /api/v1/notifications:
+    get:
+      tags: [surveillance]
+      operationId: lireNotifications
+      x-distante: true
+      summary: Téléphones inscrits aux notifications (E06-REQ-68)
+      description: |
+        Rôle admin seulement. « reglees » dit si la clé Firebase est présente
+        sur le hub. L'adresse d'envoi n'est jamais relue.
+      responses:
+        "200":
+          description: État et téléphones inscrits
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reglees, appareils]
+                additionalProperties: false
+                properties:
+                  reglees: { type: boolean }
+                  appareils:
+                    type: array
+                    items: { $ref: "#/components/schemas/Telephone" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403":
+          description: Rôle autre que admin (motif role_insuffisant)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/notifications/appareils/{id}:
+    put:
+      tags: [surveillance]
+      operationId: inscrireAppareil
+      x-distante: true
+      summary: Inscrit un téléphone, renouvelle son adresse ou le coupe (E06-REQ-74)
+      description: |
+        Rôle admin seulement. Chaque demande est journalisée, sans l'adresse
+        d'envoi. Un téléphone est oublié quand Firebase ne le connaît plus, ou
+        après 90 jours sans réinscription.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifiant tiré par l'application à la première inscription
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [adresse, actives]
+              additionalProperties: false
+              properties:
+                adresse: { type: string, minLength: 1, maxLength: 1024, description: Adresse d'envoi donnée par Firebase }
+                actives: { type: boolean }
+      responses:
+        "200":
+          description: Téléphone inscrit
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Telephone" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403":
+          description: Rôle autre que admin (motif role_insuffisant)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "500":
+          description: Inscription non enregistrée (motif erreur_interne)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Clé Firebase absente (motif notifications_non_reglees) ou journal impossible à écrire (motif journal_indisponible)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/notifications/appareils/{id}/essai:
+    post:
+      tags: [surveillance]
+      operationId: essayerNotification
+      x-distante: true
+      summary: Envoie une notification d'essai à un téléphone inscrit
+      description: Rôle admin seulement.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifiant tiré par l'application à la première inscription
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Firebase a accepté l'envoi
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [envoye]
+                additionalProperties: false
+                properties:
+                  envoye: { type: boolean }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403":
+          description: Rôle autre que admin (motif role_insuffisant)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "404":
+          description: Téléphone non inscrit (motif introuvable)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "502":
+          description: Firebase a refusé l'envoi (motif envoi_refuse)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Clé Firebase absente (motif notifications_non_reglees)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
   /api/v1/supervision/zigbee:
     get:
       tags: [surveillance]
@@ -1133,7 +1262,7 @@ components:
         status: { type: integer }
         motif:
           type: string
-          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible, releve_en_cours, role_insuffisant, hors_perimetre_distant, expiree, reponse_trop_grande, erreur_interne]
+          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible, releve_en_cours, role_insuffisant, hors_perimetre_distant, expiree, reponse_trop_grande, erreur_interne, notifications_non_reglees, envoi_refuse]
           description: hors_perimetre_distant, expiree et reponse_trop_grande n'existent qu'à distance
         detail: { type: string }
     Statut:
@@ -1181,6 +1310,14 @@ components:
             declares: { type: integer, minimum: 0 }
             connectes: { type: integer, minimum: 0 }
             coupesAuMur: { type: integer, minimum: 0 }
+    Telephone:
+      type: object
+      required: [id, actives, vuLe]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        actives: { type: boolean }
+        vuLe: { type: string, format: date-time, description: Dernière inscription ou dernier renouvellement }
     CarteZigbee:
       type: object
       required: [pieces]
@@ -1245,7 +1382,7 @@ components:
       required: [cle, nom]
       additionalProperties: false
       properties:
-        cle: { type: string, enum: [freebox, player, nas, deconz, tydom, mosquitto, zigbee2mqtt, raspberry_pi, acces_distant] }
+        cle: { type: string, enum: [freebox, player, nas, deconz, tydom, mosquitto, zigbee2mqtt, raspberry_pi, acces_distant, notifications] }
         nom: { type: string }
         etat: { type: string, enum: [normale, degradee, injoignable] }
         connexion: { type: string, description: "freebox seule : up, going_up, going_down ou down" }
@@ -1270,7 +1407,7 @@ components:
       additionalProperties: false
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
-        type: { type: string, enum: [internet_coupe, freebox_muette, freebox_non_autorisee, horloge_non_synchronisee, equipement_muet, equipement_injoignable, pile_faible, lien_faible, passerelle_muette, pi_memoire, pi_processeur, pi_temperature, pi_disque, nas_injoignable, acces_distant_coupe, sauvegarde_en_echec, tydom_non_autorisee] }
+        type: { type: string, enum: [internet_coupe, freebox_muette, freebox_non_autorisee, horloge_non_synchronisee, equipement_muet, equipement_injoignable, pile_faible, lien_faible, passerelle_muette, pi_memoire, pi_processeur, pi_temperature, pi_disque, nas_injoignable, acces_distant_coupe, sauvegarde_en_echec, tydom_non_autorisee, notifications_en_echec] }
         cible:
           type: object
           description: Objet concerné ; absent si l'alerte concerne le hub

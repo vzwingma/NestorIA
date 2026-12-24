@@ -252,7 +252,13 @@ func demarrer() (func(), error) {
 		finiScenarios := make(chan struct{})
 		go func() { defer close(finiScenarios); moteur.Surveiller(ctxScenarios) }()
 		arrets = append(arrets, func() { arretScenarios(); <-finiScenarios })
-		srv := &api.Serveur{Scenarios: moteur, Sauvegarde: quotidienne, Machine: releveur, Phases: calendrier, Supervision: superviseur, Maison: maison, Alertes: registre, Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
+		envois, arretEnvois, err := demarrerNotifications(registre, dir, log)
+		if err != nil {
+			arreter()
+			return nil, err
+		}
+		arrets = append(arrets, arretEnvois)
+		srv := &api.Serveur{Notifications: envois, Scenarios: moteur, Sauvegarde: quotidienne, Machine: releveur, Phases: calendrier, Supervision: superviseur, Maison: maison, Alertes: registre, Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
 		interne = srv
 		ts := httptest.NewServer(srv.Handler())
 		arrets = append(arrets, ts.Close)

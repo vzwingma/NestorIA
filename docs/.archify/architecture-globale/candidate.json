@@ -265,7 +265,8 @@
           "line": 14
         }
       ]
-    }
+    },
+    {"id": "firebase", "type": "external", "label": "Firebase", "sublabel": "notifications", "tag": "E06"}
   ],
   "boundaries": [
     {
@@ -586,7 +587,9 @@
           "line": 99
         }
       ]
-    }
+    },
+    {"id": "hub-firebase", "from": "hub", "to": "firebase", "label": "HTTPS sortant"},
+    {"id": "firebase-app", "from": "firebase", "to": "app", "label": "Notifications"}
   ],
   "cards": [
     {
