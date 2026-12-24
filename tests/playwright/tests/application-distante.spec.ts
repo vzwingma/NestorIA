@@ -16,6 +16,9 @@ async function connecter(page: Page) {
   await expect(plan(page)).toBeVisible();
 }
 
+// Aucune pièce n'est ouverte au départ.
+const ouvrirSalon = (page: Page) => page.getByRole('button', { name: /^Salon,/ }).click();
+
 const refuser = (page: Page, chemin: string, status: number, motif: string) =>
   page.route(chemin, (route) => route.fulfill({ status, contentType: 'application/problem+json', body: JSON.stringify({ motif }) }));
 
@@ -36,6 +39,7 @@ test('la connexion Google ouvre la maison, sans code dans l’adresse', async ({
 
 test('une lumière se commande à distance', async ({ page }) => { // E06-REQ-25
   await connecter(page);
+  await ouvrirSalon(page);
   const avant = (await lumiere(page).getAttribute('aria-label')) ?? '';
   await lumiere(page).click();
   await expect(lumiere(page)).toHaveAccessibleName(avant.includes('Allumée') ? /Éteinte/ : /Allumée/);
@@ -114,6 +118,7 @@ test('une commande sans réponse n’est pas renvoyée', async ({ page }) => { /
     commandes++;
     return route.fulfill({ status: 504, contentType: 'application/problem+json', body: '{"motif":"sans_reponse"}' });
   });
+  await ouvrirSalon(page);
   await lumiere(page).click();
   await expect(page.getByTestId('message')).toContainText('peut-être été exécutée');
   expect(commandes).toBe(1);
