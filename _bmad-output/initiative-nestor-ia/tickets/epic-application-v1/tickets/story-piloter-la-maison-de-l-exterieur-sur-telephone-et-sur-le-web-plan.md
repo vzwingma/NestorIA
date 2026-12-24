@@ -124,3 +124,8 @@ deferred:
 - Playwright contre le hub et les simulateurs lancés à la main (pas de Docker en session) -- 21 parcours réussis.
 
 **Non vérifié en étape A :** déploiement réel sur AWS et droits de la pile d'amorçage ; lecture d'un 401 de la passerelle par une page web ; téléphone, 4G et tablette.
+
+## Recette à distance (2026-12-24)
+
+- Web et application essayés par VinZ & Caro de l'extérieur : connexion Google, commandes et état à jour dans les deux sens avec Domoticz.
+- La story reste `in-progress` : étape C au retour (tablette, accès local, mesures).
