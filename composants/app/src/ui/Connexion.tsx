@@ -42,7 +42,7 @@ export function Connexion() {
   const maisonPossible = Platform.OS !== 'web' || !m.distantPossible;
 
   return (
-    <ScrollView contentContainerStyle={[s.ecran, { paddingTop: 72 }]}>
+    <ScrollView contentContainerStyle={[s.ecran, { paddingTop: 72, width: '100%', maxWidth: 420, alignSelf: 'center' }]}>
       <Image accessibilityLabel="NestorIA" source={portraits.jaune} style={{ width: 96, height: 96, borderRadius: 48, alignSelf: 'center' }} />
       <Text style={s.titre}>{maisonPossible ? 'Relier ce téléphone' : 'Votre maison, à distance'}</Text>
       {m.acces === 'refuse' && <Text style={[s.texte, { color: c.panneEncre }]}>L'accès de ce téléphone a été refusé ou a expiré.</Text>}

@@ -83,6 +83,10 @@ Supervision :
 - **E06-REQ-20 — Synoptique technique :** L'application shall montrer l'état des composants de NestorIA, du NAS, de la Freebox et des services AWS supervisés.
 - **E06-REQ-21 — Cartes Zigbee :** L'application shall afficher la carte par pièce et le maillage avec la qualité des liens.
 - **E06-REQ-22 — Configuration en lecture seule :** L'application shall afficher les fichiers de configuration chargés par le hub sans permettre de les modifier.
+- **E06-REQ-47 — Bilan en tête :** L'application shall afficher en tête de chaque synoptique le nombre de pannes et de points à surveiller.
+- **E06-REQ-48 — Une seule cause :** WHILE une passerelle est injoignable, l'application shall signaler cette panne une fois et montrer ses équipements « Sans nouvelles ».
+- **E06-REQ-49 — Relevé à la demande :** WHEN un administrateur demande un relevé du maillage sur le Wi-Fi, l'application shall le demander au hub et afficher son heure.
+- **E06-REQ-50 — Écrans techniques à la maison :** WHILE la version web sur tablette ou ordinateur passe par l'accès local, l'application shall proposer Technique, Zigbee et Configuration. Sinon : la vue Maison seule.
 
 De l'extérieur et sur le web :
 
@@ -104,7 +108,16 @@ Notifications :
 
 - **E06-REQ-28 — Notification d'alerte :** WHEN le hub ouvre une alerte à notifier, NestorIA shall prévenir les téléphones des administrateurs.
 - **E06-REQ-29 — Notifications regroupées :** NestorIA shall envoyer une seule notification par alerte ouverte, hors rappels d'ouverture oubliée.
-- **E06-REQ-30 — Notification sans internet :** WHILE internet est coupé, l'application shall signaler les alertes sur un téléphone connecté au Wi-Fi de la maison.
+- **E06-REQ-30 — Alertes sans internet :** WHILE internet est coupé, l'application ouverte sur le Wi-Fi de la maison shall afficher les alertes en cours.
+- **E06-REQ-67 — Appui sur une notification :** WHEN un administrateur appuie sur une notification, l'application shall ouvrir l'alerte concernée.
+- **E06-REQ-68 — Choix par téléphone :** WHEN un administrateur active ou coupe les notifications d'un téléphone, NestorIA shall appliquer ce choix à ce seul téléphone.
+- **E06-REQ-69 — Résumé quotidien :** WHILE des alertes à surveiller n'ont pas été signalées, NestorIA shall les réunir en une notification silencieuse par jour.
+- **E06-REQ-70 — Fin d'alerte :** WHEN une alerte notifiée se termine, NestorIA shall remplacer sa notification par une notification silencieuse « Terminé ».
+- **E06-REQ-71 — Rattrapage :** WHEN internet revient, NestorIA shall notifier les alertes encore ouvertes qui n'ont pas pu l'être.
+- **E06-REQ-72 — Maison muette :** IF la maison ne donne plus signe de vie à AWS pendant 15 minutes, THEN AWS shall prévenir les administrateurs par courriel.
+- **E06-REQ-73 — Envoi en panne :** IF les notifications ne partent plus depuis 1 heure alors qu'internet marche, THEN le hub shall ouvrir une alerte.
+- **E06-REQ-74 — Essai :** WHEN un administrateur demande un essai, NestorIA shall envoyer une notification à ce téléphone.
+- **E06-REQ-75 — Rappel d'ouverture :** WHEN le hub émet un rappel d'ouverture oubliée, NestorIA shall le notifier à la place de la notification précédente.
 
 Scénarios :
 
@@ -116,6 +129,16 @@ Chauffage et historique :
 
 - **E06-REQ-31 — Chauffage :** WHEN un administrateur règle la consigne ou le hors gel, l'application shall afficher la valeur confirmée par le hub.
 - **E06-REQ-33 — Laisser ouvert :** WHEN un administrateur choisit « Laisser ouvert » sur une ouverture oubliée, l'application shall faire taire ses rappels.
+- **E06-REQ-77 — Un réglage, une commande :** WHEN un administrateur termine un réglage de la consigne, l'application shall envoyer une seule commande, avec la dernière valeur choisie.
+- **E06-REQ-78 — Demande en attente :** WHILE le thermostat n'a pas confirmé une consigne, l'application shall afficher la valeur demandée et la valeur en place.
+- **E06-REQ-79 — Demande sans suite :** IF le thermostat ne confirme pas une demande affichée, THEN l'application shall le dire et donner la consigne en place.
+- **E06-REQ-80 — Limites du hub :** L'application shall régler la consigne entre les limites, au pas et au hors gel publiés par le hub.
+- **E06-REQ-81 — Prochain réglage :** WHERE un scénario actif règle le chauffage, l'application shall afficher l'heure et la valeur du prochain réglage automatique.
+- **E06-REQ-82 — Chauffage arrêté :** WHILE le thermostat est arrêté hors du hub, l'application shall avertir qu'une consigne peut rester sans effet.
+- **E06-REQ-83 — Rappels arrêtés :** WHILE les rappels d'une ouverture sont arrêtés, l'application shall l'indiquer à la place du bouton.
+- **E06-REQ-84 — Onglet Températures :** WHEN un administrateur ouvre l'onglet « Températures », l'application shall afficher le thermostat, puis la température et l'humidité de chaque pièce mesurée.
+- **E06-REQ-85 — Températures sur le plan :** WHERE l'écran est large et en paysage, l'onglet « Températures » shall afficher les mesures sur le plan et le thermostat à droite.
+- **E06-REQ-86 — Mesure ancienne :** IF le capteur d'une pièce est injoignable, THEN l'application shall afficher l'heure de sa dernière mesure.
 - **E06-REQ-34 — Graphes :** WHEN un administrateur choisit une mesure et une période, l'application shall afficher son historique et signaler les périodes sans donnée.
 
 ## Story Coverage Matrix
@@ -123,12 +146,12 @@ Chauffage et historique :
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
 | **S1** | Voir et piloter la maison depuis son téléphone, sur le Wi-Fi | E06-REQ-01 à 18, 35, 40, 43, 44, 45 | INV-1, INV-3, INV-6 | OKR-3, OKR-4 |
-| **S2** | Voir ce qui ne va pas : synoptiques, cartes Zigbee, configuration | E06-REQ-19 à 22 | INV-3 | OKR-5 |
+| **S2** | Voir ce qui ne va pas : synoptiques, cartes Zigbee, configuration | E06-REQ-19 à 22, 47 à 50 | INV-3 | OKR-5 |
 | **S3** | Piloter la maison de l'extérieur, sur téléphone et sur le web | E06-REQ-23 à 25, 41, 42, 46 | INV-2, INV-3, INV-6 | OKR-3 |
 | **S4** | Appairer son téléphone et révoquer un téléphone perdu | E06-REQ-26, 27, 36, 37 | INV-1, INV-3 | — |
 | **S8** | Suivre les scénarios et les activer ou désactiver | E06-REQ-32, 38, 39 | INV-3, INV-6 | OKR-4 |
-| **S5** | Être prévenu d'une alerte sur son téléphone | E06-REQ-28 à 30 | INV-1, INV-3 | OKR-5 |
-| **S6** | Régler le chauffage et faire taire une ouverture oubliée | E06-REQ-31, 33 | INV-1, INV-6 | OKR-4 |
+| **S5** | Être prévenu d'une alerte sur son téléphone | E06-REQ-28 à 30, 67 à 75 | INV-1, INV-2, INV-3, INV-6 | OKR-5 |
+| **S6** | Régler le chauffage et faire taire une ouverture oubliée | E06-REQ-31, 33, 77 à 86 | INV-1, INV-6 | OKR-4 |
 | **S7** | Consulter l'historique des mesures en graphes | E06-REQ-34 | INV-3 | OKR-4 |
 
 ## Done when
@@ -167,6 +190,7 @@ Chauffage et historique :
 - Decision: 2026-12-23 (VinZ & Caro) — réglage des lumières validé pour la v1 : allumer, éteindre, intensité. Le thermostat reprend le cadran de l'application actuelle.
 - Parked: 2026-12-23 (VinZ & Caro) — modifier aussi la chaleur du blanc (Lumière Salon, Cuisine, Chambre Nous) ou la couleur (Lumière TV G.), selon la lumière. Au backlog de l'initiative ; suppose d'abord de nouvelles capacités dans le hub.
 - Assumption: consigne de 10 à 30 °C et hors gel à 10 °C, valeurs retenues par la story 2.2 : le vrai thermostat ne descend pas plus bas.
+- Decision: 2026-12-25 (VinZ & Caro) — conception de S6 validée (E06 AD-51 à AD-57, E06-REQ-77 à 86), avec un onglet « Températures » : thermostat et mesures de chaque pièce. Elle demande un ajout au hub, les limites du thermostat, et le contrat des rappels de la story 3 d'E03.
 - Decision: 2026-12-23 (VinZ & Caro) — appairage ergonomique : l'interface web ou tablette affiche le QR code et propose d'associer un compte Google pour l'accès distant. Écrans en S4 ; code et rattachement côté hub et AWS en story 5.4.
 - Decision: 2026-12-23 (VinZ & Caro) — sur la tablette (Android 12), pas d'APK : la version web installée en mode « application », comme leur application de budget. Elle arrive avec S3. Les deux téléphones sont sous Android 17.
 - Decision: 2026-12-23 (VinZ & Caro) — la tablette peut avoir besoin d'internet, mais dispose des mêmes accès local et distant que les téléphones.
@@ -178,6 +202,7 @@ Chauffage et historique :
 - Assumption: découpage en huit stories proposé par Sofia, validé par VinZ & Caro le 23/12/2026. S1 n'attend que des stories déjà construites. S2 vient ensuite car elle ne dépend de rien d'autre ; les autres suivent l'ordre où E02, E03 et E05 livrent.
 - Assumption: S2 à S8 restent des entrées courtes. Chacune reçoit sa fiche et sa conception avant d'être construite.
 - Decision: 2026-12-23 (VinZ & Caro) — S1 commence avec un QR code provisoire, sans attendre l'appairage (story 5.4). S4 le remplace : écart temporaire avec l'ADR-0005.
-- Question: une notification sans internet (E06-REQ-30) demande à Android de garder l'application active en arrière-plan. Coût en batterie et fiabilité à essayer avant de concevoir S5.
 - Parked: rôle `enfant`, reporté d'E01 : aucun écran dédié tant que l'enfant n'utilise pas l'application.
 - Decision: 2026-12-24 (VinZ & Caro) — S3 passe avant S2, car la famille est hors de la maison. Conception validée (E06 AD-15 à AD-20) ; E06-REQ-46 ajoutée.
+- Decision: 2026-12-25 (VinZ & Caro) — conception de S5 validée (E06 AD-41 à AD-50) ; E06-REQ-67 à 75 ajoutées. E06-REQ-30 réécrite : sans internet, un courriel d'AWS et un rattrapage remplacent la notification sur le Wi-Fi (AD-48).
+- Decision: 2026-12-25 (VinZ & Caro) — pour l'instant, sur téléphone, l'onglet « État » ne montre que la vue Maison ; Technique, Zigbee et Configuration seulement sur le web et la tablette, en Wi-Fi. Conception de S2 ajustée (E06 AD-21 à AD-28, E06-REQ-47 à 50) ; ces trois écrans attendent l'étape C de S3.

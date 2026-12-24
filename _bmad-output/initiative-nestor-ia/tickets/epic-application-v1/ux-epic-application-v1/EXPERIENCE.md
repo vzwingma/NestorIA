@@ -13,6 +13,12 @@ updated: 2026-12-23
 
 Application Android en portrait, utilisée debout, d'une main, souvent le soir. Une version web reprend les mêmes écrans (story 3). L'identité visuelle est dans [DESIGN.md](DESIGN.md).
 
+## Écran large en paysage (web et tablette)
+
+Décision de VinZ & Caro, 24/12/2026. À partir de 900 px de large, en paysage : le bandeau reste en haut, le plan occupe les deux tiers à gauche, et un panneau à droite porte la pièce choisie (détails, commandes, groupes). Sans pièce choisie, le panneau invite à en toucher une et montre les groupes de la maison. Le panneau défile seul. La mire de connexion et le panneau de réglage restent étroits et centrés. Le téléphone ne change pas.
+
+Retours du 25/12/2026, sur tous les écrans : le bandeau est le panneau de statut (phase, lumières, volets, présence) ; le statut d'une pièce (température, humidité, ouvertures) est regroupé ; « Groupes de la pièce » a la même taille que « Autres groupes de la maison » ; un volet en mouvement affiche seulement « Vers N % », son icône animée. Sur écran large seulement : « Tout éteindre » et « Fermer les volets » rejoignent les groupes de la maison dans le panneau, qui a le même haut et le même bas que le plan. Sur téléphone, ces deux boutons restent dans le bandeau.
+
 ## Information Architecture
 
 | Écran | Accès | Contenu, de haut en bas |
@@ -20,12 +26,92 @@ Application Android en portrait, utilisée debout, d'une main, souvent le soir. 
 | Maison | Onglet, ouverture | Bandeau de la phase : phase, résumé, « Tout éteindre », « Fermer les volets » ; plan de l'appartement avec son contour de présence ; pièce choisie, ses tuiles et ses groupes ; les autres groupes de la maison dans un cadre |
 | Réglage d'une lumière | Appui long | Nom, état, curseur d'intensité si la lumière en a une, Éteindre, Allumer |
 | Réglage d'un volet | Appui long | Nom, position, curseur, Fermer, 5 %, Ouvrir |
-| Réglage du chauffage (story 6) | Appui sur la tuile du thermostat | Cadran de l'application actuelle : arc et curseur à glisser, consigne au centre, boutons − et + d'un demi-degré ; mesure ; état de la demande ; « Hors gel, 10° » ; bornes de 10 à 30 °C (story 2.2) |
+| Températures (story 6) | Onglet, ou appui sur la tuile du thermostat | Cadran de l'application actuelle : arc et curseur à glisser, consigne au centre, boutons − et + d'un demi-degré ; mesure ; état de la demande ; « Hors gel, 10° » ; bornes de 10 à 30 °C (story 2.2) ; puis température et humidité de chaque pièce |
 | Alertes | Onglet | Nombre d'alertes en cours, sans sous-titre ; trois filtres à cocher ensemble, « erreurs », « alertes », « terminées », le nombre en grand au-dessus du nom ; au départ erreurs et alertes ; les terminées, estompées |
 | Réglages | Onglet | Synthèse de NestorIA : en ligne ou hors ligne, version du hub, durée de la dernière réponse ; puis des catégories, chacune avec son titre et sa carte : « Maison » (mode, Été), « Ce téléphone » (accès, version de l'application). Une nouvelle catégorie s'ajoute à la suite |
 | Relier ce téléphone | Premier lancement | Explication, Scanner le code, Coller le code à la main |
 
 Sur le plan, une pièce montre son nom, sa température, ses lumières allumées et ses volets, en toutes lettres. Aucune n’est ouverte au départ ; touchée, elle montre sous le plan, dans un cadre, son nom, ses ouvertures, sa température et son humidité, puis ses tuiles de même taille : lumières et volets ; puis les groupes dont au moins un membre est dans la pièce. Les capteurs et les boutons n'ont pas de tuile. Le couloir, les WC et les rangements, absents de la configuration, ne sont pas dessinés.
+
+## Onglet État (story 2, proposé le 24/12/2026, à valider)
+
+Un onglet de plus, « État » ; sa place est fixée avec celle des autres onglets (E06 AD-57). Alertes dit ce qui s'est passé, dans l'ordre du temps ; État dit où se trouve le problème et ce qui marche encore. Aucune commande de la maison n'y est possible.
+
+**Qui voit quoi** (VinZ & Caro, 25/12/2026) : pour l'instant, le téléphone ne montre que la vue Maison, sans boutons de vue. Technique, Zigbee et Configuration n'apparaissent que sur le web et la tablette, sur le Wi-Fi de la maison ; à distance, ils ne montrent eux aussi que la vue Maison.
+
+| Vue | Contenu, de haut en bas | Image |
+| --- | --- | --- |
+| Maison, à l'ouverture, partout | Bilan ; plan, chaque pièce avec son état ; « Ce qui ne va pas », ou les équipements de la pièce touchée ; télévision (Player Freebox) | [plan](mockups/etat-maison.png), [écran large](mockups/etat-maison-large.png), [pièce](mockups/etat-piece.png), [passerelle en panne](mockups/etat-passerelle.png) |
+| Technique (web et tablette, Wi-Fi) | Bilan ; schéma des composants et de leurs liaisons ; « Ce qui ne va pas », ou le détail du composant touché ; « Configuration du hub » | [schéma](mockups/etat-technique.png), [avec Mosquitto](mockups/etat-technique-mosquitto.png) |
+| Zigbee (web et tablette, Wi-Fi) | Nombre d'équipements qui répondent ; plan avec les équipements et leurs liens ; détail de la pièce touchée ; heure du relevé, « Refaire le relevé » | [carte](mockups/etat-zigbee-large.png) |
+| Configuration du hub (web et tablette, Wi-Fi) | Un fichier par ligne à gauche, avec un nom clair ; un appui montre son texte à droite ; aucune modification | [configuration](mockups/etat-configuration.png) |
+
+| État d'un équipement ou d'un composant | Affichage | Compté |
+| --- | --- | --- |
+| Alerte ouverte de gravité `erreur` | Rouge sombre, message du hub et heure | Panne |
+| Injoignable, sans alerte ouverte | Rouge sombre, « Injoignable, pas encore d'alerte » | Panne |
+| Alerte ouverte de gravité `alerte` | Jaune, message du hub et heure | À surveiller |
+| Passerelle injoignable | Gris pointillé, « Sans nouvelles » | Non : seule la passerelle compte |
+| Lumière coupée au mur | Gris, « Coupée au mur » | Non |
+| Jamais lu depuis le démarrage du hub | Gris, « Pas encore de nouvelles » | Non |
+| Player inactif | Gris, « Éteint ou en veille » | Non |
+| Le reste | « Répond » | Non |
+
+- Une pièce prend l'état le plus grave de ses équipements et l'écrit : « 1 panne, 1 à surveiller », « Tout va bien ».
+- Un bouton de vue porte le nombre de ses pannes et de ses points à surveiller. L'onglet n'a pas de pastille : celle d'Alertes suffit.
+- Sur la carte Zigbee, un trait relie chaque équipement à son meilleur lien. Toucher un équipement, sur le plan ou dans la liste de sa pièce, montre tous ses liens et leur qualité sur 255.
+- La carte dit « liens relevés », jamais « chemin suivi » : le hub ne connaît pas le trajet des messages.
+- Un capteur à pile peut n'avoir aucun lien relevé tout en marchant. C'est écrit « Aucun lien relevé », sans couleur de panne.
+- Sur un téléphone ou à distance, une panne du NAS ou du Raspberry Pi se lit dans Alertes. Une passerelle en panne reste visible dans la vue Maison.
+- Écran large : plan ou schéma aux deux tiers à gauche, détail à droite, comme l'accueil.
+- Maison injoignable : même voile et même panneau que l'accueil, avec les dernières valeurs lues.
+- TalkBack lit le plan et le schéma comme une liste : « Chambre A, 1 panne, 1 à surveiller, bouton », « NAS, injoignable depuis 21 h 35, bouton ».
+
+### Places sur la carte Zigbee
+
+Données par VinZ & Caro le 25/12/2026. En % de la pièce, depuis son coin haut gauche.
+
+| Pièce | Équipement | Place | x, y |
+| --- | --- | --- | --- |
+| Salon | Prise TV D. | À gauche, au-dessus de TV G. | 17, 42 |
+| Salon | TV G. | À gauche, sous la prise | 17, 73 |
+| Salon | Lumière Salon | Au centre | 50, 51 |
+| Salon | Balcon G | En haut, à gauche de Balcon D, les deux centrés | 33, 22 |
+| Salon | Balcon D | En haut, à droite de Balcon G | 67, 22 |
+| Salon | Temp Salon | En bas à droite | 86, 80 |
+| Chambre A | Fenêtre | En haut, au milieu | 50, 22 |
+| Chambre A | Veilleuse | En haut à gauche | 20, 22 |
+| Chambre A | Temp A | En haut à droite | 80, 22 |
+| Chambre A | Lumière A | Au centre | 50, 51 |
+| Chambre A | Interrupteur | En bas à droite | 80, 80 |
+| Chambre Nous | Lumière Nous | Au centre | 50, 51 |
+| Chambre Nous | Temp Nous | En bas à gauche | 19, 83 |
+| Cuisine | Lumière Cuisine | Au centre | 50, 41 |
+| Cuisine | Temp Cuisine | En bas, au milieu | 50, 79 |
+| Entrée | ConBee | À gauche, à mi-hauteur | 15, 50 |
+| Entrée | Porte | En bas, au milieu | 50, 79 |
+| Salle de bain | Temp Sdb | Inchangée | 49, 51 |
+
+La pièce « Chambre Bébé » devient « Chambre A » partout, comme les noms de ses équipements (VinZ & Caro, 25/12/2026) : changement de la configuration et de l'application, dans une PR à part.
+
+## Températures, chauffage et ouverture oubliée (story 6)
+
+Validé par VinZ & Caro le 25/12/2026. Images : [onglet Températures](mockups/onglet-temperatures.png), [états du cadran](mockups/chauffage-etats.png), dessinés avant l'onglet et inchangés.
+
+| Élément | Règle |
+| --- | --- |
+| Onglet « Températures » | Téléphone : le thermostat, puis trois tuiles par ligne, une par pièce mesurée. Écran large : plan avec température et humidité à gauche, thermostat dans le panneau à droite. Les mesures se lisent, sans appui |
+| Mesure ancienne | Capteur injoignable : valeur estompée, « Mesure de 08:12 ». Jamais reçue : « Inconnu ». Sans capteur : pas de tuile, le nom seul sur le plan |
+| Tuile du thermostat, dans le Salon | « Chauffage, 21° ». En attente : « 21°, 19,5° demandés ». Régime arrêté : « Arrêté ». Un appui ouvre l'onglet « Températures » |
+| Cadran | Dans l'onglet, sur les deux formats. Seul le curseur glisse ; « − » et « + » changent d'un pas. Départ au doigt levé, ou 1 s après le dernier appui |
+| Titre du cadran | « À envoyer », « Demandée » ou « Consigne » |
+| Sous le cadran | « Consigne confirmée par le thermostat », ou « En attente du thermostat, réglé sur 21°. Cela peut prendre quelques minutes. », ou « Le thermostat n'a pas confirmé 19,5°. Il reste réglé sur 21°. » |
+| Prochain réglage | « Réglage automatique à 23:00 : 19° » ; le lendemain : « demain à 05:30 ». Absent si aucun n'est connu |
+| Hors gel | Bouton « Hors gel, 10° », sans confirmation. Déjà en place : « Hors gel actif », bloqué. Si un réglage automatique doit l'enlever : « Pour garder le hors gel en votre absence, passez la maison en Vacances. » |
+| Chauffage arrêté ailleurs | « Chauffage arrêté depuis l'application Tydom. Une consigne peut rester sans effet. » Le cadran reste utilisable |
+| Ouverture oubliée | Bouton « Laisser ouvert » sur l'alerte, et sous l'ouverture dans sa pièce. Ensuite : « Rappels arrêtés jusqu'à la fermeture ». L'alerte reste en cours |
+
+TalkBack lit « Consigne, 21 degrés, réglable » ; les gestes de volume changent d'un pas.
 
 ## Voice and Tone
 

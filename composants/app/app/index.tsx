@@ -1,17 +1,18 @@
 // Onglet Maison : bandeau de la phase, plan, pièce choisie (EXPERIENCE.md).
 import { useEffect, useState } from 'react';
-import { Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   aUneTuile, estLumiere, estVolets, etatEquipement, etatGroupe, groupesDe,
-  heure, nombre, nomPhase, pluriel, statut,
+  heure, nombre, nomPhase, pluriel, resumeVolets, statut,
 } from '../src/domaine/affichage';
 import { PHRASES_CAUSE } from '../src/domaine/refus';
 import type { Equipement, Groupe } from '../src/domaine/types';
 import { useMaison } from '../src/donnees/maison';
+import { ecranLarge } from '../src/ui/ecran';
 import * as stockage from '../src/donnees/stockage';
 import { accents, c, phases } from '../src/theme';
-import { Bouton, Feuille, Icone, s } from '../src/ui/base';
+import { Bouton, Feuille, Icone, s, type NomIcone } from '../src/ui/base';
 import { Plan } from '../src/ui/Plan';
 import { ReglageLumiere, ReglageVolet } from '../src/ui/Reglage';
 import { Tuile } from '../src/ui/Tuile';
@@ -19,11 +20,34 @@ import { Tuile } from '../src/ui/Tuile';
 // La pièce ouverte, dans son cadre.
 const st = StyleSheet.create({
   piece: { backgroundColor: c.bandeau, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', borderRadius: 20, padding: 12, gap: 14 },
+  // Écran large en paysage : le plan sur les deux tiers, la pièce à droite.
+  colonnes: { flex: 1, flexDirection: 'row', gap: 16, padding: 16 },
+  gauche: { flex: 2 },
+  droite: { flex: 1, alignSelf: 'flex-start' },
+  // Le statut se lit seulement : à plat, sans le relief de ce qui se touche.
+  statut: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 8, alignItems: 'center' },
+  statutPiece: { backgroundColor: c.fond, borderRadius: 12, padding: 10 },
+  maison: { borderWidth: 1, borderColor: c.controle, borderRadius: 20, padding: 10, gap: 10 },
 });
 
 const ouverture = (v: boolean | undefined) => {
   if (v === undefined) return 'inconnu';
   return v ? 'ouverte' : 'fermée';
+};
+
+function Etat({ icone, texte, encre }: Readonly<{ icone: NomIcone; texte: string; encre: string }>) {
+  return (
+    <View style={[s.ligne, { gap: 4 }]}>
+      <Icone name={icone} size={18} color={encre} />
+      <Text style={[s.texte, { color: encre }]}>{texte}</Text>
+    </View>
+  );
+}
+
+// Absents aussi dit par le contour du plan.
+const PRESENCE: Record<string, [NomIcone, string]> = {
+  presents: ['home-account', 'Présents'],
+  absents: ['home-export-outline', 'Absents'],
 };
 
 function PanneauInjoignable({ depuis }: Readonly<{ depuis?: string }>) {
@@ -50,6 +74,8 @@ function PanneauInjoignable({ depuis }: Readonly<{ depuis?: string }>) {
 export default function EcranMaison() {
   const m = useMaison();
   const marge = useSafeAreaInsets();
+  const fenetre = useWindowDimensions();
+  const [zone, setZone] = useState({ width: 0, height: 0 });
   const [choisie, setChoisie] = useState('');
   const [reglage, setReglage] = useState('');
   const [confirmation, setConfirmation] = useState(false);
@@ -112,6 +138,7 @@ export default function EcranMaison() {
         attente={m.attente.has(e.id)}
         bloquee={m.injoignable || coupee || panne}
         coupee={coupee}
+        enMouvement={!!e.mouvement}
         onPress={() => {
           if (!volet) void m.commander(e, 'marche', !e.etat.marche);
           else if (e.mouvement) regler(e.id);
@@ -151,82 +178,125 @@ export default function EcranMaison() {
   const regle = maison.equipements.find((e) => e.id === reglage);
   const groupes = groupesDe(maison.groupes, maison.equipements, piece?.id ?? '');
 
+  const large = ecranLarge(fenetre);
+  const volets = maison.equipements.filter((e) => e.type === 'volet');
+  const [iconePresence, textePresence] = PRESENCE[String(statut(maison.statuts, 'presence')?.valeur)] ?? ['home-search-outline', 'Présence inconnue'];
+  const raccourcis = (
+    <View testID="raccourcis" style={s.ligne}>
+      {toutes && (
+        <Bouton large titre="Tout éteindre" fond={large ? undefined : bandeau.bouton} encre={large ? undefined : bandeau.boutonEncre}
+          desactive={m.injoignable || m.attente.has(toutes.id)}
+          onPress={() => { if (lumieres.length) void m.commanderGroupe(toutes, 'marche', false); }} />
+      )}
+      {tousVolets && (
+        <Bouton large titre="Fermer les volets" fond={large ? undefined : bandeau.bouton} encre={large ? undefined : bandeau.boutonEncre}
+          desactive={m.injoignable || m.attente.has(tousVolets.id)}
+          onPress={() => { if (voletsOuverts.length) setConfirmation(true); }} />
+      )}
+    </View>
+  );
+  const entete = (
+    <View testID="bandeau" style={[s.ecran, { backgroundColor: bandeau.fond }]}>
+      <View style={[s.ligne, { justifyContent: 'space-between' }]}>
+        <Text style={[s.titre, { color: bandeau.encre }]}>{nomPhase(phase)}</Text>
+        {m.voie === 'distante' && (
+          <View testID="a-distance" style={[s.ligne, { gap: 4 }]}>
+            <Icone name="cloud-outline" size={18} color={bandeau.encre} />
+            <Text style={[s.texte, { color: bandeau.encre }]}>À distance</Text>
+          </View>
+        )}
+      </View>
+      <View testID="statut" style={st.statut}>
+        <Etat icone="lightbulb-outline" encre={bandeau.encre} texte={lumieres.length === 0 ? 'Aucune lumière allumée' : allumage(lumieres.length)} />
+        {volets.length > 0 && <Etat icone="window-shutter" encre={bandeau.encre} texte={resumeVolets(volets).texte} />}
+        {!m.injoignable && <Etat icone={iconePresence} encre={bandeau.encre} texte={textePresence} />}
+      </View>
+      {!large && raccourcis}
+    </View>
+  );
+  const detail = piece && (
+    <View testID="piece" style={st.piece}>
+    <Text style={s.section}>{piece.nom}</Text>
+    {/* Mesures et ouvertures : à plat, pour ne pas les prendre pour des boutons. */}
+    {(temperature !== undefined || humidite !== undefined || ouvertures.length > 0) && (
+      <View testID="statut-piece" style={[st.statut, st.statutPiece]}>
+        {(temperature !== undefined || humidite !== undefined) && (
+          <View testID="releves" accessible style={[s.ligne, { flexWrap: 'nowrap' }]}>
+            <Icone name="thermometer" size={26} color={c.encreDouce} />
+            <View>
+              {temperature !== undefined && (
+                <Text style={[s.texte, { fontSize: 22, fontWeight: '700' }]}>{`${nombre(temperature)}°`}</Text>
+              )}
+              {humidite !== undefined && <Text style={[s.doux, { fontSize: 13 }]}>{`Humidité ${nombre(Math.round(humidite))} %`}</Text>}
+            </View>
+          </View>
+        )}
+        {ouvertures.length > 0 && (
+          <View testID="ouvertures" style={{ gap: 6 }}>
+            {ouvertures.map((o) => (
+              <View key={o.id} accessible style={[s.ligne, { flexWrap: 'nowrap' }]}>
+                <Icone name={o.etat.ouvert ? 'window-open-variant' : 'window-closed-variant'} size={20} color={o.etat.ouvert ? c.attention : c.encreDouce} />
+                <Text style={s.doux}>{o.nom}</Text>
+                <Text style={o.etat.ouvert ? [s.texte, { color: c.attention, fontWeight: '700' }] : s.doux}>{ouverture(o.etat.ouvert)}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+      </View>
+    )}
+    <View testID="tuiles" style={s.ligne}>{ici.filter(aUneTuile).map(tuileEquipement)}</View>
+    {!appris && <Text style={s.doux}>Appui long sur une tuile pour régler</Text>}
+    {groupes.ici.length > 0 && (
+      <>
+        <Text style={s.doux}>Groupes de la pièce</Text>
+        <View testID="groupes-piece" style={s.ligne}>{groupes.ici.map(tuileGroupe)}</View>
+      </>
+    )}
+    </View>
+  );
+  // Sur écran large, les raccourcis de toute la maison rejoignent ses groupes.
+  const maisonEntiere = (large || groupes.autres.length > 0) && (
+    <View testID="maison" style={[st.maison, !large && { marginTop: 12 }]}>
+      <Text style={s.doux}>{piece ? 'Autres groupes de la maison' : 'Groupes de la maison'}</Text>
+      {large && raccourcis}
+      {groupes.autres.length > 0 && <View testID="groupes" style={s.ligne}>{groupes.autres.map(tuileGroupe)}</View>}
+    </View>
+  );
+  // Le plan et le panneau ont le même haut et le même bas.
+  const hauteurPlan = Math.max(280, Math.min(zone.width * 0.9, zone.height));
+
   return (
     <View style={{ flex: 1 }}>
       {/* La barre d'état garde la couleur du bandeau, et rien ne défile dessous. */}
       <View style={{ height: marge.top, backgroundColor: bandeau.fond }} />
-      <ScrollView refreshControl={<RefreshControl refreshing={false} onRefresh={m.relire} />}>
-        <View testID="bandeau" style={[s.ecran, { backgroundColor: bandeau.fond }]}>
-          <View style={[s.ligne, { justifyContent: 'space-between' }]}>
-            <Text style={[s.titre, { color: bandeau.encre }]}>{nomPhase(phase)}</Text>
-            {m.voie === 'distante' && (
-              <View testID="a-distance" style={[s.ligne, { gap: 4 }]}>
-                <Icone name="cloud-outline" size={18} color={bandeau.encre} />
-                <Text style={[s.texte, { color: bandeau.encre }]}>À distance</Text>
-              </View>
-            )}
-          </View>
-          <Text style={[s.texte, { color: bandeau.encre }]}>
-            {lumieres.length === 0 ? 'Aucune lumière allumée' : allumage(lumieres.length)}
-          </Text>
-          <View style={s.ligne}>
-            {toutes && (
-              <Bouton large titre="Tout éteindre" fond={bandeau.bouton} encre={bandeau.boutonEncre} desactive={m.injoignable || m.attente.has(toutes.id)}
-                onPress={() => { if (lumieres.length) void m.commanderGroupe(toutes, 'marche', false); }} />
-            )}
-            {tousVolets && (
-              <Bouton large titre="Fermer les volets" fond={bandeau.bouton} encre={bandeau.boutonEncre} desactive={m.injoignable || m.attente.has(tousVolets.id)}
-                onPress={() => { if (voletsOuverts.length) setConfirmation(true); }} />
-            )}
-          </View>
-        </View>
-
-        <View style={s.ecran}>
-          <Plan maison={maison} choisie={choisie} choisir={choisir} accent={accent} injoignable={m.injoignable} />
-          {piece && (
-            <View testID="piece" style={st.piece}>
-            <Text style={s.section}>{piece.nom}</Text>
-            {/* Mesures et ouvertures : à plat, pour ne pas les prendre pour des boutons. */}
-            {(temperature !== undefined || humidite !== undefined) && (
-              <View testID="releves" accessible style={[s.ligne, { flexWrap: 'nowrap' }]}>
-                <Icone name="thermometer" size={26} color={c.encreDouce} />
-                <View>
-                  {temperature !== undefined && (
-                    <Text style={[s.texte, { fontSize: 22, fontWeight: '700' }]}>{`${nombre(temperature)}°`}</Text>
-                  )}
-                  {humidite !== undefined && <Text style={[s.doux, { fontSize: 13 }]}>{`Humidité ${nombre(Math.round(humidite))} %`}</Text>}
-                </View>
-              </View>
-            )}
-            {ouvertures.length > 0 && (
-              <View testID="ouvertures" style={{ gap: 6 }}>
-                {ouvertures.map((o) => (
-                  <View key={o.id} accessible style={[s.ligne, { flexWrap: 'nowrap' }]}>
-                    <Icone name={o.etat.ouvert ? 'window-open-variant' : 'window-closed-variant'} size={20} color={o.etat.ouvert ? c.attention : c.encreDouce} />
-                    <Text style={s.doux}>{o.nom}</Text>
-                    <Text style={o.etat.ouvert ? [s.texte, { color: c.attention, fontWeight: '700' }] : s.doux}>{ouverture(o.etat.ouvert)}</Text>
-                  </View>
-                ))}
-              </View>
-            )}
-            <View testID="tuiles" style={s.ligne}>{ici.filter(aUneTuile).map(tuileEquipement)}</View>
-            {!appris && <Text style={s.doux}>Appui long sur une tuile pour régler</Text>}
-            {groupes.ici.length > 0 && (
-              <>
-                <Text style={s.section}>Groupes de la pièce</Text>
-                <View testID="groupes-piece" style={s.ligne}>{groupes.ici.map(tuileGroupe)}</View>
-              </>
-            )}
+      {large ? (
+        <>
+          {entete}
+          <View style={st.colonnes}>
+            <View testID="gauche" style={st.gauche} onLayout={(e) => setZone(e.nativeEvent.layout)}>
+              <ScrollView>
+                <Plan maison={maison} choisie={choisie} choisir={choisir} accent={accent} injoignable={m.injoignable} hauteur={hauteurPlan} />
+              </ScrollView>
             </View>
-          )}
-          {groupes.autres.length > 0 && (
-            <View style={{ borderWidth: 1, borderColor: c.controle, borderRadius: 20, padding: 10, gap: 10, marginTop: 12 }}>
-              <Text style={s.doux}>{piece ? 'Autres groupes de la maison' : 'Groupes de la maison'}</Text>
-              <View testID="groupes" style={s.ligne}>{groupes.autres.map(tuileGroupe)}</View>
+            <View testID="panneau" style={[st.droite, { height: hauteurPlan }]}>
+              <ScrollView contentContainerStyle={{ gap: 14 }}>
+                {detail}
+                {maisonEntiere}
+                {!piece && <Text style={s.doux}>Touchez une pièce du plan pour la commander.</Text>}
+              </ScrollView>
             </View>
-          )}
-        </View>
-      </ScrollView>
+          </View>
+        </>
+      ) : (
+        <ScrollView refreshControl={<RefreshControl refreshing={false} onRefresh={m.relire} />}>
+          {entete}
+          <View style={s.ecran}>
+            <Plan maison={maison} choisie={choisie} choisir={choisir} accent={accent} injoignable={m.injoignable} />
+            {detail}
+            {maisonEntiere}
+          </View>
+        </ScrollView>
+      )}
 
       {/* Maison injoignable : dernier état connu, grisé et sans commande. */}
       {m.injoignable && (
