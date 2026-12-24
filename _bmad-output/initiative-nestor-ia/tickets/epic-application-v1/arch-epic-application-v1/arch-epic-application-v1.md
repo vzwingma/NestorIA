@@ -375,7 +375,7 @@ Versions React Native et modules : celles qu'Expo SDK 58 impose, à vérifier au
 | La version web passe toujours par AWS, même à la maison, jusqu'à l'étape C de la story 3 (AD-19) | Les écrans techniques attendent cette étape (AD-28) |
 | Relevé réel du 22/12/2026 : 57 liens entre 12 équipements et la ConBee ; 5 capteurs à pile sans aucun lien | Tout tracer est illisible ; l'absence de lien n'est pas une panne (AD-25) |
 
-Aucune route, aucun champ et aucune donnée enregistrée ne s'ajoutent.
+Aucune route et aucune donnée enregistrée ne s'ajoutent. Seule la place des équipements sur la carte Zigbee ajoute un champ facultatif (AD-25).
 
 ```mermaid
 flowchart LR
@@ -431,15 +431,18 @@ flowchart LR
 - **Rule:** L'application connaît la place de chaque clé : accès distant en haut, Freebox, puis Raspberry Pi avec le hub et les passerelles Zigbee, le NAS, la box Tydom. Une mesure absente n'est pas dessinée.
 - **Rule:** Une clé inconnue s'affiche sous le schéma, dans « Autres composants », avec son nom et son état.
 - **Rule:** Le composant « Hub NestorIA » vient de la version du hub et des alertes sans cible. S'il ne répond pas, tout l'onglet suit la règle « maison injoignable ».
-- **Rule:** Les places de `mosquitto`, `zigbee2mqtt`, `api_distante` et `comptes_distants` sont prévues dès maintenant. Le contrat n'est pas modifié pour elles.
+- **Rule:** Mosquitto a sa place dans le cadre du Raspberry Pi, entre le hub et Zigbee2MQTT (VinZ & Caro, 25/12/2026). Le hub donne déjà la mesure `mosquitto`, mais seulement si un équipement passe par Zigbee2MQTT. Mosquitto apparaît donc le jour de la bascule (E04), quand Zigbee2MQTT remplace deCONZ, sans nouvelle version de l'application.
+- **Rule:** Les places de `zigbee2mqtt`, `api_distante` et `comptes_distants` sont prévues dès maintenant. Le contrat n'est pas modifié pour elles.
 
 ### AD-25 — Une carte Zigbee, avec le meilleur lien de chacun
 - **Binds:** E06-REQ-21, 49, E06 AD-11
 - **Prevents:** 57 traits croisés sur le plan.
-- **Rule:** Le plan de l'accueil porte les équipements Zigbee dans leur pièce. L'application calcule leur place dans la pièce ; rien n'est ajouté à `config/`.
+- **Rule:** Le plan de l'accueil porte les équipements Zigbee dans leur pièce, à la place donnée par VinZ & Caro le 25/12/2026 ([tableau](../ux-epic-application-v1/EXPERIENCE.md#places-sur-la-carte-zigbee)).
+- **Rule:** Cette place est dans la configuration du hub, comme celle des pièces (AD-11) : champ facultatif `plan: {x, y}` de `config/equipements.yaml`, en % de la pièce. `GET /supervision/zigbee` la renvoie. Le hub refuse au démarrage une valeur hors de 0 à 100.
+- **Rule:** Un équipement sans `plan` est placé par l'application dans un espace libre de sa pièce.
 - **Rule:** Au repos, un seul trait par équipement : son lien de plus forte qualité, dans un sens ou dans l'autre. Un équipement choisi montre tous les siens.
 - **Rule:** L'épaisseur suit la qualité. Un trait n'est coloré comme faible que si le hub a ouvert `lien_faible` pour cet équipement.
-- **Rule:** La ConBee se place au centre du plan, sans pièce : le hub ne sait pas où elle est. Les nœuds inconnus du hub sont listés sous la carte.
+- **Rule:** La ConBee est dans l'Entrée : `config/supervision.yaml` porte `zigbee.coordinateur` (`pieceId`, `plan`), facultatif et renvoyé par la même route. Sans lui, elle n'est pas dessinée. Les nœuds inconnus du hub sont listés sous la carte.
 - **Rule:** « Refaire le relevé » appelle la route existante, puis relit la carte toutes les 5 s, pendant 3 minutes au plus, jusqu'à une nouvelle heure de relevé.
 
 | Critère | **A. Plan et liens sur une carte (proposé)** | B. Liste par pièce et graphe séparés | C. Tous les liens, toujours |
@@ -475,14 +478,15 @@ flowchart LR
 | Lot | Contenu | Quand | Le Pi est-il mis à jour ? |
 | --- | --- | --- | --- |
 | **1. Maison** | Onglet « État » et vue Maison, sur téléphone, web et tablette | Dès maintenant ; vérifiable à distance | Non |
-| **2. Technique** | Vues Technique et Zigbee, configuration, sur web et tablette | Après l'étape C de la story 3, au retour | Non pour ce lot ; l'étape C, elle, met le hub à jour |
+| **2. Technique** | Vues Technique et Zigbee, configuration, sur web et tablette ; places de la carte dans le hub | Après l'étape C de la story 3, au retour | Oui, une fois, pour les places (AD-25) ; peut partir avec l'étape C |
 
 - **Dépendance :** l'étape C (AD-19) donne à la tablette un accès local et fait accepter l'origine du site par le hub. Elle doit couvrir aussi l'ordinateur et les trois routes d'AD-26. Si elle échoue, le lot 2 attend le HTTPS du hub (story 5.4).
 - **Rule:** Après le lot 1, une personne lance le workflow Application et installe l'APK. Le lot 2 ne change rien sur le téléphone.
 
 ### Tests et recette
 
-- **Unitaires :** ordre des états (AD-22), regroupement par cause (AD-23), clé et cible inconnues, meilleur lien, équipement sans lien, place des équipements dans une pièce.
+- **Unitaires :** ordre des états (AD-22), regroupement par cause (AD-23), clé et cible inconnues, meilleur lien, équipement sans lien, équipement sans place.
+- **Hub :** places lues, renvoyées, absentes, hors limites ; contrat, Bruno et test d'intégration de `GET /supervision/zigbee`.
 - **Vues proposées :** les quatre cas du tableau d'AD-21, et le retour à Maison quand l'accès local se perd.
 - **Playwright :** les cas de la [fiche](../tickets/story-voir-ce-qui-ne-va-pas-dans-la-maison.md#verification), en local et par le canal distant, aux tailles d'un téléphone, d'une tablette et d'un ordinateur.
 - **À distance :** la vue Maison comparée à Domoticz Ext et à l'onglet Alertes.
@@ -490,7 +494,7 @@ flowchart LR
 
 ### Vérification de conception
 
-- Archify : aucun composant, aucune dépendance, aucun champ nouveau, donc aucun diagramme à modifier.
+- Archify : aucun composant ni dépendance de plus. `erd-modele` et `docs/hub/modele-donnees.md` : ajouter au build `plan` de l'équipement et `zigbee.coordinateur`.
 - Contrôle d'écart non lancé : aucun code n'est modifié.
 - Aucun ADR : aucune décision d'architecture n'est modifiée. ADR-0016 reste libre.
 

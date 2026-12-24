@@ -45,7 +45,7 @@ Un administrateur ouvre l'onglet « État » et sait en un coup d'œil ce qui es
 | E06-REQ-19 | Capteur simulé rendu muet ; volet simulé injoignable ; Player éteint | Pièces en panne sur le plan ; même message que l'API des alertes ; Player neutre, sans panne | Playwright |
 | E06-REQ-20 | NAS simulé éteint, puis revenu | NAS en panne avec l'heure et sa dernière sauvegarde, puis normal ; les autres composants inchangés | Playwright |
 | E06 AD-24 | Mesure d'une clé inconnue de l'application | Composant affiché dans « Autres composants » | Test unitaire |
-| E06-REQ-21 | Maillage simulé ; équipement sans lien ; maillage absent | Équipements dans leur pièce, meilleur lien tracé ; « Aucun lien relevé » ; carte sans trait et phrase | Playwright, test unitaire |
+| E06-REQ-21 | Maillage simulé ; équipement sans lien ; maillage absent | Équipements à leur place dans leur pièce, meilleur lien tracé ; « Aucun lien relevé » ; carte sans trait et phrase | Playwright, test unitaire |
 | E06-REQ-22 | Ouverture de `supervision.yaml` | Texte identique à celui de l'API ; aucun champ modifiable | Playwright |
 | E06-REQ-47 | Une panne et une pile faible, puis aucune alerte | « 1 panne, 1 point à surveiller », puis « Tout va bien » | Playwright |
 | E06 AD-22 | Lumière coupée au mur ; prise injoignable sans alerte ouverte | « Coupée au mur », non comptée ; « Injoignable, pas encore d'alerte », comptée en panne | Test unitaire |
@@ -66,5 +66,7 @@ Verify: un équipement simulé rendu muet et un NAS éteint apparaissent en pann
 
 - Assumption: un équipement injoignable compte comme une panne même avant l'alerte du hub, pour garder le rouge de l'accueil.
 - Decision: 2026-12-25 (VinZ & Caro) — pour l'instant, vue Maison seule sur téléphone ; Technique, Zigbee et Configuration sur le web et la tablette, en Wi-Fi seulement (AD-21, AD-26).
+- Decision: 2026-12-25 (VinZ & Caro) — place de chaque équipement sur la carte Zigbee, dans la configuration du hub (AD-25) ; Mosquitto dans la vue Technique (AD-24) ; « Bébé » devient « A », dans une PR à part.
+- Assumption: demandés tous deux « en haut à droite », la veilleuse est en haut et le capteur de température juste dessous.
 - Assumption: un navigateur de téléphone suit la règle du téléphone : écran dont le plus petit côté fait moins de 600 px.
 - Dependency: ces trois écrans attendent l'accès local du web et de la tablette, étape C de la story 3 (AD-28).

@@ -42,7 +42,7 @@ Un quatrième onglet, « État », entre Alertes et Réglages. Alertes dit ce qu
 | Vue | Contenu, de haut en bas | Image |
 | --- | --- | --- |
 | Maison, à l'ouverture, partout | Bilan ; plan, chaque pièce avec son état ; « Ce qui ne va pas », ou les équipements de la pièce touchée ; télévision (Player Freebox) | [plan](mockups/etat-maison.png), [écran large](mockups/etat-maison-large.png), [pièce](mockups/etat-piece.png), [passerelle en panne](mockups/etat-passerelle.png) |
-| Technique (web et tablette, Wi-Fi) | Bilan ; schéma des composants et de leurs liaisons ; « Ce qui ne va pas », ou le détail du composant touché ; « Configuration du hub » | [schéma](mockups/etat-technique.png) |
+| Technique (web et tablette, Wi-Fi) | Bilan ; schéma des composants et de leurs liaisons ; « Ce qui ne va pas », ou le détail du composant touché ; « Configuration du hub » | [schéma](mockups/etat-technique.png), [avec Mosquitto](mockups/etat-technique-mosquitto.png) |
 | Zigbee (web et tablette, Wi-Fi) | Nombre d'équipements qui répondent ; plan avec les équipements et leurs liens ; détail de la pièce touchée ; heure du relevé, « Refaire le relevé » | [carte](mockups/etat-zigbee-large.png) |
 | Configuration du hub (web et tablette, Wi-Fi) | Un fichier par ligne à gauche, avec un nom clair ; un appui montre son texte à droite ; aucune modification | [configuration](mockups/etat-configuration.png) |
 
@@ -65,7 +65,34 @@ Un quatrième onglet, « État », entre Alertes et Réglages. Alertes dit ce qu
 - Sur un téléphone ou à distance, une panne du NAS ou du Raspberry Pi se lit dans Alertes. Une passerelle en panne reste visible dans la vue Maison.
 - Écran large : plan ou schéma aux deux tiers à gauche, détail à droite, comme l'accueil.
 - Maison injoignable : même voile et même panneau que l'accueil, avec les dernières valeurs lues.
-- TalkBack lit le plan et le schéma comme une liste : « Chambre Bébé, 1 panne, 1 à surveiller, bouton », « NAS, injoignable depuis 21 h 35, bouton ».
+- TalkBack lit le plan et le schéma comme une liste : « Chambre A, 1 panne, 1 à surveiller, bouton », « NAS, injoignable depuis 21 h 35, bouton ».
+
+### Places sur la carte Zigbee
+
+Données par VinZ & Caro le 25/12/2026. En % de la pièce, depuis son coin haut gauche.
+
+| Pièce | Équipement | Place | x, y |
+| --- | --- | --- | --- |
+| Salon | Prise TV D. | À gauche, au-dessus de TV G. | 17, 42 |
+| Salon | TV G. | À gauche, sous la prise | 17, 73 |
+| Salon | Lumière Salon | Au centre | 50, 51 |
+| Salon | Balcon G | En haut | 45, 22 |
+| Salon | Balcon D | En haut, à droite de Balcon G | 79, 22 |
+| Salon | Temp Salon | En bas à droite | 86, 80 |
+| Chambre A | Fenêtre | En haut, au milieu | 46, 22 |
+| Chambre A | Veilleuse | En haut à droite | 80, 22 |
+| Chambre A | Temp A | À droite, sous la veilleuse | 80, 49 |
+| Chambre A | Lumière A | Au centre | 46, 51 |
+| Chambre A | Interrupteur | En bas à droite | 80, 80 |
+| Chambre Nous | Lumière Nous | Au centre | 50, 51 |
+| Chambre Nous | Temp Nous | En bas à gauche | 19, 83 |
+| Cuisine | Lumière Cuisine | Au centre | 50, 41 |
+| Cuisine | Temp Cuisine | En bas, au milieu | 50, 79 |
+| Entrée | ConBee | À gauche, à mi-hauteur | 15, 50 |
+| Entrée | Porte | En bas, au milieu | 50, 79 |
+| Salle de bain | Temp Sdb | Inchangée | 49, 51 |
+
+La pièce « Chambre Bébé » devient « Chambre A » partout, comme les noms de ses équipements (VinZ & Caro, 25/12/2026) : changement de la configuration et de l'application, dans une PR à part.
 
 ## Voice and Tone
 
