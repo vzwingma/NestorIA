@@ -54,6 +54,7 @@ Onglet « Scénarios », juste avant Réglages, dans la version web. Avec l'ongl
 | Phase inconnue | Une seule liste, « Le hub ne connaît pas encore l'heure : les horaires sont suspendus. » |
 | Maison injoignable | Dernière lecture grisée et bouton bloqué, ou panneau seul si rien n'a été lu |
 
+- Les phases autres que l'actuelle sont estompées, en-tête et cartes, à 65 % d'opacité (VinZ & Caro, 25/12/2026). Une carte en échec ou manquée garde sa pleine couleur. Le texte secondaire y prend la couleur `ink`, pour rester lisible. Phase inconnue : rien n'est estompé.
 - Moins de 900 px de large ou en portrait : les colonnes s'empilent dans l'ordre du jour.
 - Les phases reprennent les couleurs `phase-…` de [DESIGN.md](DESIGN.md), réservées jusqu'ici au bandeau : ici aussi, elles désignent une phase.
 - Une carte se lit d'un bloc par un lecteur d'écran : « 1 h 00, Extinction de 1 h, désactivé, bouton ».
