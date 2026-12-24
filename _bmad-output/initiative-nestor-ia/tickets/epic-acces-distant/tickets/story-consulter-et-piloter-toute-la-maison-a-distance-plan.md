@@ -3,7 +3,7 @@ title: "Consulter et piloter toute la maison à distance"
 type: feature
 ticket: '3'
 created: '2026-12-24'
-status: in-progress
+status: built
 baseline_revision: 'c74555beffa4381889fa53532693ec456d9a3590'
 route: 'full'
 route_source: 'auto'
@@ -102,3 +102,10 @@ deferred: []
 - Étape B : `cd composants/hub && go vet ./... && go test -race ./...` -- réussi ; 13 parcours à distance par le faux AWS et le vrai binaire du hub -- réussis.
 
 **Non vérifié en étape A :** déploiement réel sur AWS et droits de la pile d'amorçage ; lecture d'un 401 de la passerelle par une page web ; téléphone, 4G et tablette.
+
+## Recette à distance (2026-12-24)
+
+- Déployée (PR 122 et 123) ; hub mis à jour à la main par Portainer, la mise à jour automatique n'ayant pas pris l'image.
+- Essai réel par VinZ & Caro : connexion depuis le web et l'application, commandes vues dans Domoticz, changements de Domoticz vus dans NestorIA.
+- Journaux de l'API distante sur les premières minutes : 26 lectures et 6 commandes, toutes en 200 ; délai médian 94 ms, p95 693 ms, maximum 700 ms.
+- Reste avant `done` : mesure sur 100 commandes et 100 lectures (OKR-3).
