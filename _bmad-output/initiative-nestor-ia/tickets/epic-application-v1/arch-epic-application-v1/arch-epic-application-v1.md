@@ -19,7 +19,7 @@ sources:
 
 # Conception technique de l'epic E06 : application v1
 
-> **Story 1 : conception validée** (VinZ & Caro, 23/12/2026) et construite. **Story 3 : [conception validée le 24/12/2026](#story-3--lapplication-hors-de-la-maison-et-sur-le-web).**
+> **Story 1 : conception validée** (VinZ & Caro, 23/12/2026) et construite. **Story 3 : [conception validée le 24/12/2026](#story-3--lapplication-hors-de-la-maison-et-sur-le-web).** **Story 5 : [conception validée le 25/12/2026](#story-5--être-prévenu-dune-alerte-sur-son-téléphone).**
 
 ## Table of Contents
 
@@ -36,6 +36,7 @@ sources:
 - [Vérification de conception](#vérification-de-conception)
 - [Story 2 : voir ce qui ne va pas](#story-2--voir-ce-qui-ne-va-pas) : AD-21 à AD-28, ajustées le 25/12/2026
 - [Story 3 : l'application hors de la maison et sur le web](#story-3--lapplication-hors-de-la-maison-et-sur-le-web) : AD-15 à AD-20
+- [Story 5 : être prévenu d'une alerte sur son téléphone](#story-5--être-prévenu-dune-alerte-sur-son-téléphone) : AD-41 à AD-50
 - [Story 6 : régler le chauffage et faire taire une ouverture oubliée](#story-6--régler-le-chauffage-et-faire-taire-une-ouverture-oubliée) : AD-51 à AD-57
 - [Story 8 : suivre et activer les scénarios](#story-8--suivre-et-activer-les-scénarios) : AD-31 à AD-35
 - [Spine impact and deferred](#spine-impact-and-deferred)
@@ -646,6 +647,292 @@ flowchart TB
 
 Sources lues le 24/12/2026 : [adresses de retour de Cognito](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-client-apps.html), [jetons de renouvellement](https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-refresh-token.html), [droits CloudFront](https://docs.aws.amazon.com/service-authorization/latest/reference/list_cloudfront.html), [connexion avec Expo](https://docs.expo.dev/versions/v58.0.0/sdk/auth-session/), [accès au réseau local dans Chrome](https://developer.chrome.com/blog/local-network-access), [sa livraison sur Android](https://groups.google.com/a/chromium.org/g/blink-dev/c/lRnFRIfzDMU).
 
+## Story 5 : être prévenu d'une alerte sur son téléphone
+
+> **Conception validée par VinZ & Caro le 25/12/2026**, courriel d'AWS quand la maison se tait compris. Aucun code écrit. Décisions AD-41 à AD-50, [ADR-0019](../../../../../docs/architecture/adr/0019-notifications-envoyees-par-le-hub-firebase.md). Fiche : [Être prévenu d'une alerte sur son téléphone](../tickets/story-etre-prevenu-d-une-alerte-sur-son-telephone.md), E06-REQ-28 à 30 et 67 à 75.
+
+### Ce que l'existant impose
+
+| Constat (commit `94520fb`) | Conséquence |
+| --- | --- |
+| Le hub connaît déjà chaque alerte, son début, sa fin et sa gravité (AD-12) | Il décide seul de ce qui mérite une notification |
+| Son registre signale qu'une alerte a changé, sans dire laquelle | La story 3.3 ajoute le fait précis (`ouverte`, `rappel`, `resolue`, `rappels_arretes`) ; cette story s'y abonne |
+| Un seul des deux comptes Google est rattaché à l'accès distant | L'inscription d'un téléphone doit aussi marcher par le Wi-Fi, sans Google |
+| L'API distante relaie toute route que le hub ouvre (E05 AD-19, 20), en `GET`, `POST` et `PUT` | Aucun code à changer dans AWS pour inscrire un téléphone ; pas de `DELETE` |
+| Android n'affiche une notification, application fermée, que par le service de Google (Firebase, « FCM ») ou par un service permanent | Internet est nécessaire pour prévenir un téléphone fermé (AD-48) |
+| Internet coupé, Pi éteint ou courant coupé : le hub ne peut rien envoyer | Quelqu'un d'autre doit s'en rendre compte : AWS (AD-49) |
+
+### Vue d'ensemble
+
+```mermaid
+flowchart LR
+  subgraph Maison
+    AL[Alertes du hub] --> N[Paquet notifications<br/>trie, regroupe, envoie]
+  end
+  N -->|HTTPS sortant| F[Firebase, Google]
+  F --> T1[Téléphone 1]
+  F --> T2[Téléphone 2]
+  N -.->|liaison existante| IOT[AWS IoT Core]
+  IOT -->|15 min de silence| M[Courriel d'AWS]
+  M --> T1
+  M --> T2
+```
+
+```mermaid
+sequenceDiagram
+  participant R as Registre des alertes
+  participant N as Notifications
+  participant F as Firebase
+  participant T as Téléphones inscrits
+  R->>N: alerte ouverte
+  N->>N: à notifier ? déjà prévenu ? attendre 2 min les autres pannes
+  N->>F: un envoi par téléphone
+  F->>T: notification, même application fermée
+  T->>T: appui : l'onglet Alertes s'ouvre sur l'alerte
+  R->>N: alerte résolue
+  N->>F: même étiquette, sans son
+  F->>T: « Terminé » remplace la notification
+```
+
+### Contrats
+
+Trois routes de l'API locale, ouvertes aussi à distance, réservées au rôle `admin` :
+
+| Route | Rôle |
+| --- | --- |
+| `GET /api/v1/notifications` | Dit si l'envoi est réglé et liste les téléphones inscrits, sans leur adresse d'envoi |
+| `PUT /api/v1/notifications/appareils/{id}` | Inscrit ce téléphone, renouvelle son adresse, ou le coupe |
+| `POST /api/v1/notifications/appareils/{id}/essai` | Envoie une notification d'essai à ce téléphone |
+
+```json
+{ "adresse": "<adresse donnée par Firebase>", "actives": true }
+```
+
+```json
+{ "reglees": true, "appareils": [ { "id": "01a2bb10-…", "actives": true, "vuLe": "2026-12-24T10:00:00Z" } ] }
+```
+
+| Champ | Valeurs possibles |
+| --- | --- |
+| `{id}` | UUID tiré par l'application à la première inscription, gardé sur le téléphone |
+| `adresse` | Texte opaque de 1024 caractères au plus ; jamais relu par l'API ni écrit dans les logs |
+| `actives` | `true`, `false` |
+| `vuLe` | Dernière inscription ou dernier renouvellement |
+
+Refus en plus de ceux de l'[API](../../../../../docs/hub/api.md#erreurs) : 503 `notifications_non_reglees` (clé Firebase absente), 404 `introuvable` (téléphone non inscrit), 502 `envoi_refuse` (Firebase a refusé l'essai).
+
+Message remis à Firebase, un par téléphone. Le bloc `notification` est affiché par Android lui-même, sans réveiller l'application :
+
+```json
+{ "message": {
+    "token": "<adresse>",
+    "notification": { "title": "Ouverture oubliée", "body": "Porte : ouverte depuis 5 minutes." },
+    "data": { "alerteId": "01a2bb1f-…" },
+    "android": { "priority": "high", "ttl": "86400s",
+      "notification": { "channel_id": "ouvertures", "tag": "01a2bb1f-…", "visibility": "PRIVATE" } } } }
+```
+
+### Données
+
+| Objet | Changement |
+| --- | --- |
+| `/donnees/notifications.json`, droits 0600 | Nouveau : téléphones inscrits (`id`, adresse, `actives`, sujet du jeton, `vuLe`) et, par alerte, ce qui a déjà été envoyé |
+| Sauvegarde sur le NAS | Ce fichier n'y entre pas : chaque téléphone se réinscrit à l'ouverture de l'application |
+| Mesure technique `notifications` | `normale`, `injoignable` ; absente sans clé Firebase |
+| Alerte `notifications_en_echec` | Gravité `erreur`, `cible` : `{ genre: mesure, id: notifications }` |
+| Variable `NESTOR_IA_NOTIFICATIONS_CLE` | Clé du compte de service Firebase, en base64, dans Portainer seulement |
+| `config/*.yaml` | Aucun changement |
+
+Retour arrière : une version antérieure du hub ignore ce fichier et cette variable.
+
+### AD-41 — Le hub envoie lui-même, par Firebase
+- **Binds:** E06-REQ-28, INV-1, INV-2, [ADR-0019](../../../../../docs/architecture/adr/0019-notifications-envoyees-par-le-hub-firebase.md)
+- **Prevents:** une chaîne de services à entretenir entre l'alerte et le téléphone.
+- **Rule:** Un nouveau paquet `notifications` s'abonne aux alertes, trie et appelle l'API HTTP v1 de Firebase, en HTTPS sortant. Aucune bibliothèque de plus : la signature vient de `golang-jwt`, déjà présente.
+- **Rule:** Un envoi ne bloque jamais une alerte, une commande ou un scénario. Sans clé, le hub fonctionne comme aujourd'hui.
+- **Rule:** L'APK utilise `expo-notifications` avec l'adresse Firebase native. Ni compte Expo, ni service d'envoi d'Expo.
+
+| Critère | **A. Hub vers Firebase (retenu)** | B. Hub vers AWS, puis Firebase | C. Service d'envoi d'Expo | D. ntfy, sans Google |
+| --- | --- | --- | --- | --- |
+| Pièces à ajouter | Un paquet du hub | Fonction, table et droits AWS, plus un paquet du hub | Un paquet du hub, un compte Expo | Un serveur joignable, une seconde application |
+| AWS en panne | Les notifications partent | Rien ne part | Les notifications partent | Selon le serveur |
+| Téléphone sans compte Google rattaché | Inscrit sur le Wi-Fi | À concevoir | Inscrit sur le Wi-Fi | Oui |
+| Qui lit le texte | Google | AWS et Google | Expo et Google | Le serveur ntfy |
+| Prévient si le hub est arrêté | Non : voir AD-49 | Possible | Non | Non |
+| Coût mensuel | 0 € | Quelques centimes au plus | 0 € | 0 € ou un serveur |
+
+### AD-42 — Trois familles, trois façons de déranger
+- **Binds:** E06-REQ-28, 69, contre-mesure de 3 notifications par jour
+- **Prevents:** un téléphone qui sonne pour une pile à 19 %, ou une porte ouverte annoncée le lendemain.
+- **Rule:** Le hub choisit la famille d'après le `type` et la `gravite` (AD-12). Un type inconnu suit sa gravité. Le tri est une table du paquet `notifications` : la story 3.5 (ouvertures et fermetures, maison vide) pourra y ajouter une notification immédiate.
+
+| Famille (canal Android) | Alertes | Quand | Son au départ |
+| --- | --- | --- | --- |
+| **Ouvertures** | `ouverture_oubliee` et ses rappels (story 3.3) | Tout de suite | Oui |
+| **Pannes** | Toutes les alertes de gravité `erreur`, sauf `notifications_en_echec` | Après 2 minutes, si la panne dure encore | Oui |
+| **À surveiller** | Les autres alertes de gravité `alerte` : pile, lien Zigbee, horloge, Raspberry Pi | Un seul résumé par jour, à 19 h, s'il y a du nouveau | Non |
+
+- **Rule:** Chaque famille est un canal Android : chacun règle le son, la vibration ou la coupure dans les réglages de son téléphone. La nuit relève du mode « Ne pas déranger » du téléphone ; NestorIA n'ajoute pas d'horaire.
+- **Rule:** Une même condition (même type, même équipement) qui revient n'est notifiée qu'une fois par 24 h, sauf les ouvertures.
+- **Limite:** pas de plafond dur à 3 par jour : il cacherait une vraie panne. Le hub compte les envois dans ses logs, et la moyenne se vérifie à la recette.
+
+### AD-43 — Une notification par alerte, même après une coupure
+- **Binds:** E06-REQ-29, 70, 71
+- **Prevents:** dix notifications pour une passerelle en panne, ou les mêmes à chaque redémarrage du hub.
+- **Rule:** Les pannes ouvertes pendant les 2 minutes d'attente partent ensemble : « 4 pannes dans la maison », suivi des messages.
+- **Rule:** Le hub enregistre ce qu'il a envoyé, par téléphone. Un redémarrage ne renvoie rien.
+- **Rule:** Quand toutes les alertes d'une notification sont résolues, un second envoi de même étiquette la remplace par « Terminé », sans son. Une alerte résolue avant son envoi n'est jamais notifiée.
+- **Rule:** Un envoi échoué est retenté avec un délai croissant de 1 à 15 minutes, tant que l'alerte est ouverte. Au retour d'internet, les alertes encore ouvertes partent en une notification, avec leur heure de début.
+- **Limite:** un envoi dont la réponse se perd peut arriver deux fois. L'étiquette fait que la seconde remplace la première.
+
+### AD-44 — Les rappels d'ouverture viennent de la story 3.3
+- **Binds:** E06-REQ-75, E03-REQ-31 à 34
+- **Prevents:** deux horloges de rappel, une dans les scénarios et une dans les notifications.
+- **Rule:** La story 3.3 décide quand rappeler. Chaque fait `ouverte` ou `rappel` donne une notification, soit 3 au plus par ouverture. La clé anti-doublon est l'alerte et le nombre de rappels.
+- **Rule:** Un rappel remplace la notification précédente et sonne de nouveau. Un rappel manqué pendant une coupure n'est pas rejoué : seul l'état actuel part.
+- **Rule:** « Laisser ouvert » arrête aussi les notifications. Le bouton est sur l'alerte dans l'application (story 6), pas dans la notification.
+- **Délais** (VinZ & Caro, 25/12/2026, story 3.3) : la porte alerte à 30 s, puis 5 et 30 minutes ; les balcons et la fenêtre de la chambre Bébé à 15 min, puis 45 min et 2 h.
+- **Domoticz :** ses alertes d'ouverture restent en service jusqu'à la recette. Une personne coupe alors, dans `Devices_Ouvertures.lua`, la seule surveillance de la durée (le SMS). Le message à chaque ouverture et fermeture y reste jusqu'à la story 3.5. D'ici à la recette, certaines alertes arrivent deux fois.
+- **Dépendance:** contrat d'alerte de la story 3.3. Sans elle, cette story se livre avec les pannes et le résumé.
+
+### AD-45 — Un texte utile, et ce que Google voit
+- **Binds:** INV-3, OQ-16
+- **Prevents:** une donnée privée envoyée sans décision.
+- **Rule:** Le texte est le message de l'alerte : nom de l'équipement, état, durée. Il ne contient ni nom de personne, ni présence, ni adresse, ni jeton.
+- **Rule:** La visibilité est `PRIVATE` : un écran verrouillé réglé pour masquer le contenu sensible n'affiche que l'application.
+- **À savoir:** Firebase transporte ce texte. Google peut donc lire « Porte : ouverte depuis 5 minutes ». OQ-16 ne parlait que d'AWS : choix nouveau, validé le 25/12/2026.
+
+| Critère | **A. Texte de l'alerte (retenu)** | B. « Nouvelle alerte dans la maison » | C. Texte chiffré pour chaque téléphone |
+| --- | --- | --- | --- |
+| Utile sans ouvrir l'application | Oui | Non | Oui |
+| Google lit le contenu | Oui | Non | Non |
+| Code propre à Android | Aucun | Aucun | Module natif à écrire et à maintenir |
+
+### AD-46 — Chaque téléphone s'inscrit, à la maison ou dehors
+- **Binds:** E06-REQ-68, 74, INV-3
+- **Prevents:** une liste de téléphones tenue à la main, ou un téléphone oublié qui reçoit tout pour toujours.
+- **Rule:** L'application s'inscrit par l'accès en cours, local ou distant. Elle recommence quand son adresse Firebase change, et une fois par semaine à l'ouverture.
+- **Rule:** Le hub oublie un téléphone que Firebase déclare inconnu (`UNREGISTERED`), ou qui ne s'est pas réinscrit depuis 90 jours, durée de l'accès provisoire (AD-5).
+- **Rule:** Seuls les administrateurs s'inscrivent. L'auteur de l'inscription est au journal (INV-6).
+- **Limite:** un téléphone perdu reçoit encore les alertes jusqu'à sa coupure par `PUT … "actives": false`. La révocation (stories 4 et 5.5) devra aussi effacer son inscription.
+- **Limite:** la personne sans compte Google rattaché s'inscrit la première fois sur le Wi-Fi de la maison, donc au retour.
+
+### AD-47 — Dans l'application : demander une fois, ouvrir au bon endroit
+- **Binds:** E06-REQ-67, 68, 74
+- **Prevents:** une permission demandée sans explication, qu'Android ne reproposera pas.
+- **Rule:** Après la première connexion réussie, une carte propose « Être prévenu des alertes », avec « Activer » et « Plus tard ». La permission Android n'est demandée qu'après « Activer ».
+- **Rule:** Réglages, catégorie « Ce téléphone », gagne une ligne « Notifications » : activées, coupées ou refusées par Android ; un interrupteur ; « Envoyer un essai » ; un lien vers les réglages Android des trois familles.
+- **Rule:** Un appui ouvre l'onglet Alertes sur l'alerte, mise en évidence. Si elle est terminée ou absente, l'écran le dit ; si la maison ne répond pas, le texte de la notification reste affiché.
+- **Rule:** Application à l'écran, aucune notification ne s'affiche : la pastille de l'onglet Alertes suffit.
+- **Rule:** L'icône est une silhouette blanche de NestorIA, à dessiner et à valider au build (DESIGN.md).
+- **Hors périmètre:** le web et la tablette. Leurs notifications passent par un autre mécanisme.
+
+### AD-48 — Internet coupé : l'essentiel, sans service permanent
+- **Binds:** E06-REQ-30, 71, OQ-15
+- **Prevents:** une icône permanente et une batterie usée sur chaque téléphone, pour un cas rare.
+- **Constat:** la tâche périodique d'Expo exige une connexion : son code Android impose `NetworkType.CONNECTED` (`expo-background-task`, lu le 24/12/2026). Elle risque donc de ne pas partir quand la box a perdu internet [À CONFIRMER sur téléphone]. Elle ne passe de toute façon qu'au mieux toutes les 15 minutes.
+- **Rule:** internet coupé, un téléphone connecté au Wi-Fi montre les alertes quand l'application est ouverte, comme aujourd'hui. Le courriel d'AWS (AD-49) prévient, par le réseau mobile, que la maison est coupée. Au retour d'internet, les alertes encore ouvertes partent (AD-43).
+- **Écart validé le 25/12/2026:** E06-REQ-30 et OQ-15 prévoyaient une notification sur le Wi-Fi local. Le choix retenu couvre l'information principale, « la maison est coupée », mais pas une fenêtre oubliée pendant la coupure.
+
+| Critère | **A. Courriel, puis rattrapage (retenu)** | B. Service permanent dans l'APK | C. Lecture toutes les 15 minutes |
+| --- | --- | --- | --- |
+| Pi arrêté ou courant coupé | Prévenu | Détectable, à la maison seulement | Idem |
+| Fenêtre oubliée pendant une coupure | Au retour d'internet | En quelques secondes, à la maison | En 15 minutes ou plus, sans garantie |
+| Hors de la maison | Prévenu | Rien | Rien |
+| Batterie et écran | Aucun effet | Icône permanente ; consommation à mesurer | Faible |
+| Code | Modèle AWS seulement | Module Android natif | Module natif, sans la contrainte d'Expo |
+| Essai possible avant le 4 janvier | Oui | Non | Non |
+
+### AD-49 — AWS prévient quand la maison se tait
+- **Binds:** E06-REQ-72, E05 AD-23 (point laissé à cette story)
+- **Prevents:** une maison coupée du monde que personne ne remarque, surtout pendant une absence.
+- **Rule:** Une alarme CloudWatch additionne les signes de vie (`Ping.Success`) et les réponses (`PublishIn.Success`) reçus par IoT Core. Aucun pendant 15 minutes : un courriel part par SNS. Un second part au retour.
+- **Rule:** Il faut les deux mesures. Le hub n'envoie plus de signe de vie quand il répond à l'application : le 24/12 à 22 h 31 UTC, on relève 0 signe de vie et 55 réponses en 5 minutes. Avec une seule mesure, l'alarme aurait sonné à tort. Leur somme n'est jamais passée sous 5 par tranche de 5 minutes, sur 30 heures.
+- **Rule:** Aucun changement dans le hub. L'absence de donnée compte comme un silence.
+- **Rule:** Le texte du courriel est neutre : « La maison ne répond plus depuis 15 minutes : internet, le courant ou le hub. »
+- **Limite:** l'alarme voit toutes les liaisons IoT du compte AWS. Il n'y en a qu'une aujourd'hui ; un autre projet IoT dans ce compte la fausserait.
+- **Limite:** une mise à jour du Pi ne déclenche rien si elle dure moins de 15 minutes.
+
+| Critère | **A. Alarme et courriel (retenu)** | B. Fonction AWS qui envoie aussi par Firebase |
+| --- | --- | --- |
+| Canal | Courriel, notifié par l'application de messagerie | Notification NestorIA |
+| À garder dans AWS | Une adresse de courriel par personne | Clé Firebase et adresses des téléphones |
+| Code | Aucun | Fonction, stockage, synchronisation avec le hub |
+| Tombe en panne avec Firebase | Non | Oui |
+
+### AD-50 — Le canal se surveille lui-même
+- **Binds:** E06-REQ-73, E01 AD-39, AD-42
+- **Prevents:** un silence pris pour « tout va bien ».
+- **Rule:** La mesure `notifications` passe à `injoignable` au premier envoi refusé ou sans réponse, et revient à `normale` au premier envoi réussi. Sans envoi, le hub vérifie sa clé auprès de Google une fois par jour.
+- **Rule:** L'alerte `notifications_en_echec` s'ouvre après 1 heure d'échec avec internet en marche. Elle se lit dans l'application, puisqu'elle ne peut pas être notifiée.
+- **Rule:** Les logs disent la famille, le nombre de téléphones et le résultat, jamais l'adresse ni la clé.
+
+### Android : ce qui peut encore bloquer
+
+- Une application arrêtée par « Forcer l'arrêt » ne reçoit plus rien jusqu'à sa réouverture.
+- Samsung peut mettre une application en veille. À régler sur « Jamais en veille » à la recette, si l'essai arrive en retard.
+- Téléphone éteint ou sans réseau : Firebase garde le message 24 heures.
+
+### Livraison
+
+| Étape | Contenu | Le Pi est-il mis à jour ? | Vérifiable à distance |
+| --- | --- | --- | --- |
+| **1. Maison muette** | Alarme et courriel (AD-49) dans `distant.yaml` ; droits CloudWatch et SNS de la CI dans `amorce.yaml` | Non : `deploy/aws` ne fait pas partie de `CHEMINS_PUBLICATION` | Oui, par l'état de l'alarme ; la coupure réelle attend le retour |
+| **2. Notifications** | Hub, application, APK | **Oui, une fois** | Oui, avec Portainer joignable : essai, puis une vraie alerte |
+| **3. Au retour** | Inscription sur le Wi-Fi, internet coupé, coupure de l'alerte Domoticz, moyenne sur un mois | Non | Non |
+
+Les deux premières étapes sont indépendantes. Elles suivent l'ordre des PR : après la story 3.3 pour les rappels.
+
+**Étapes humaines**, à écrire dans le wiki au build :
+
+1. **Firebase**, 10 minutes, dans un navigateur : créer un projet gratuit, sans Analytics ; y déclarer l'application Android `io.github.vzwingma.nestor.ia` ; télécharger `google-services.json`.
+2. **GitHub** : mettre ce fichier dans un secret du dépôt. Il n'ouvre aucun droit d'envoi, mais le dépôt est public.
+3. **Google Cloud** : créer un compte de service qui n'a que le rôle « Firebase Cloud Messaging API Admin », et sa clé. La mettre dans Portainer. Volée, elle permettrait d'envoyer de fausses notifications, et rien d'autre.
+4. **AWS** : mettre à jour la pile d'amorçage avant l'étape 1, puis confirmer l'abonnement reçu par courriel, une fois par personne.
+5. **Téléphones** : installer le nouvel APK, activer, envoyer un essai.
+
+Aucune clé ne passe par une session d'agent.
+
+### Coût
+
+| Poste | Prix | Par mois |
+| --- | --- | --- |
+| Firebase Cloud Messaging | Gratuit, offre Spark, sans carte bancaire | 0 $ |
+| Alarme CloudWatch, 2 mesures | 10 gratuites, puis 0,10 $ chacune ; le compte n'a aucune alarme à Paris | 0 $ |
+| Courriels SNS | 1 000 gratuits, puis 2 $ les 100 000 | 0 $ |
+| **Total** | | **0 $**, 0,20 $ si l'offre gratuite d'alarmes est prise ailleurs |
+
+### Tests et recette
+
+- **Go, hub :** tri de chaque type, attente et regroupement, une fois par 24 h, redémarrage, rattrapage, `UNREGISTERED`, clé absente ou refusée, aucune adresse ni clé dans les logs. Un faux Firebase rejoint `nestor-ia-sim`.
+- **Intégration et Bruno :** les trois routes, en local et par le canal distant.
+- **Playwright :** carte de proposition, ligne de Réglages, ouverture sur une alerte. Le navigateur ne reçoit pas de vraie notification.
+- **AWS :** `cfn-lint`, puis alarme mise en état d'alerte à la main par une personne.
+- **Recette sur les deux Samsung :** application ouverte, fermée, téléphone en veille une nuit ; appui ; panne provoquée ; porte laissée ouverte ; internet coupé 20 minutes.
+
+### Stack
+
+| Nom | Version | Usage |
+| --- | --- | --- |
+| `expo-notifications` | ~58.1.12 (Expo SDK 58) | Permission, canaux, adresse, appui |
+| Firebase, API HTTP v1 | `v1/projects/{projet}/messages:send` | Envoi |
+
+Google remplace peu à peu l'adresse `token` par un identifiant d'installation (`fid`). Pendant la transition, `token` accepte les deux : le hub garde donc une valeur opaque.
+
+### Vérification de conception
+
+- Archify, à modifier au build : module `notifications` dans `architecture-hub` (il dépend d'`alertes`) ; Firebase et l'alarme dans `architecture-globale` ; appareils, mesure et alerte dans `erd-modele`.
+- `docs/architecture/architecture.md` place les notifications dans AWS (§4) : à corriger au build, avec l'ADR-0019.
+- Contrôle d'écart non lancé : aucun code n'est modifié.
+
+### À vérifier au début du build
+
+- Le remplacement par étiquette change bien de canal, et n'émet aucun son pour « Terminé ».
+- L'APK construit par GitHub Actions embarque `google-services.json`, avec l'icône changée par AD-14.
+- L'alarme à deux mesures passe en alerte quand aucune des deux n'a de donnée.
+
+Sources lues le 24/12/2026 : [notifications d'Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/sdk/notifications.md), [envoi direct par Firebase](https://docs.expo.dev/push-notifications/sending-notifications-custom.md), [tâches en arrière-plan d'Expo](https://docs.expo.dev/versions/v58.0.0/sdk/background-task.md), [format des messages Firebase](https://firebase.google.com/docs/reference/fcm/rest/v1/projects.messages.md.txt), [compte de service](https://firebase.google.com/docs/cloud-messaging/send/v1-api.md.txt), [durée de vie des adresses](https://firebase.google.com/docs/cloud-messaging/manage-tokens), [prix de Firebase](https://firebase.google.com/pricing/?hl=fr), [mesures d'IoT Core](https://docs.aws.amazon.com/iot/latest/developerguide/metrics_dimensions.html), [prix de CloudWatch](https://aws.amazon.com/cloudwatch/pricing/). Prix de SNS à Paris et mesures d'IoT Core lus dans le compte AWS, en lecture seule.
+
 ## Story 6 : régler le chauffage et faire taire une ouverture oubliée
 
 > **Conception validée par VinZ & Caro le 25/12/2026, avec l'onglet « Températures » qu'ils ont demandé.** Le build attend leur demande. Décisions AD-51 à AD-57. Fiche : [Régler le chauffage et faire taire une ouverture oubliée](../tickets/story-regler-le-chauffage-et-faire-taire-une-ouverture-oubliee.md), E06-REQ-31, 33 et 77 à 86.
@@ -936,7 +1223,6 @@ Mis à jour au build, pas dans cette PR : `docs/architecture/architecture.md`, l
 | --- | --- |
 | 3 | Tablette : version web installée en plein écran (E06-REQ-41), avec les mêmes accès local et distant que les téléphones (E06-REQ-42 ; internet peut lui être nécessaire). À essayer : appel du hub depuis une page HTTPS, origine web à autoriser dans le hub, certificat du hub sur la tablette après la story 5.4. Son accès partagé, avec peut-être son propre profil ; bascule entre local et distant ; hébergement du web sur AWS ; connexion Google (E05, story 5.2) ; adresses de retour à déclarer |
 | 4 | QR code demandé au hub par le web ou la tablette, échangé sur le Wi-Fi ; compte Google facultatif (routes conçues en story 5.4) ; certificat de l'autorité privée NestorIA dans l'application (ADR-0005) |
-| 5 | Envoi par Firebase ou par le service d'Expo ; notification sans internet ; tri des alertes à notifier |
 | 6 | Conception validée ci-dessus (AD-51 à AD-57) |
 | 8 | Frise des phases, scénarios et actions, sur grand écran d'abord ; routes `scenarios` d'E03, livrées par la story 3.2 ; leur passage par l'accès distant (E05, story 5.3) pour le web |
 | 7 | Bibliothèque de graphes ; périodes et résumés de l'historique |

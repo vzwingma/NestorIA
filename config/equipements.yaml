@@ -3,7 +3,7 @@
 # pilotés par deCONZ jusqu'à la bascule Zigbee2MQTT (ADR-0006, story 1.5).
 # adresse.uniqueid : MAC et endpoint deCONZ, sans cluster ; un capteur climat
 # rassemble ses ressources -0402 (température) et -0405 (humidité), la
-# pression (-0403) est ignorée. L'interrupteur de la veilleuse bébé (type
+# pression (-0403) est ignorée. L'interrupteur de la veilleuse A (type
 # bouton) est seulement supervisé : deCONZ garde les actions de ses appuis
 # jusqu'à E04 (AD-43).
 equipements:
@@ -82,28 +82,28 @@ equipements:
     adresse: { uniqueid: "00:15:8d:00:8c:7a:7a:c1-01" }
   - id: 01a29939-2257-7d83-92fc-0b7c59303399
     alias: lumiere-bebe
-    nom: Lumière Bébé
+    nom: Lumière A
     pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57
     type: lumiere
     protocole: deconz
     adresse: { uniqueid: "00:17:88:01:0b:1d:30:2f-0b" }
   - id: 01a29939-22a8-78e8-8f4b-94ecc5b99574
     alias: prise-veilleuse-bebe
-    nom: Prise Veilleuse Bébé
+    nom: Prise Veilleuse A
     pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57
     type: lumiere_switch
     protocole: deconz
     adresse: { uniqueid: "54:ef:44:10:00:21:2e:b6-01" }
   - id: 01a29939-22f3-7cd0-abe2-800593dbf1b7
     alias: climat-chambre-bebe
-    nom: Temp+H Chambre Bébé
+    nom: Temp+H Chambre A
     pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57
     type: capteur_climat
     protocole: deconz
     adresse: { uniqueid: "00:15:8d:00:07:05:02:c8-01" }
   - id: 01a29939-233a-7efe-bcc7-aa19e63a648d
     alias: fenetre-bebe
-    nom: Fenêtre bébé
+    nom: Fenêtre A
     pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57
     type: capteur_ouverture
     protocole: deconz
@@ -124,7 +124,7 @@ equipements:
     adresse: { uniqueid: "00:15:8d:00:06:c3:cb:a4-01" }
   - id: 01a29b0c-3c00-7b95-8c52-2f2ffe579791
     alias: bouton-veilleuse-bebe
-    nom: Interrupteur Veilleuse Bébé
+    nom: Interrupteur Veilleuse A
     pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57
     type: bouton
     protocole: deconz
@@ -147,8 +147,8 @@ equipements:
     adresse: { endpoint: "1612171455/1612171455" }
   - id: 01a29b0c-8a9e-7325-b547-1c3a9e966b65
     alias: volet-bebe
-    nom: Volet Bébé
-    pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57 # Chambre Bébé
+    nom: Volet A
+    pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57 # Chambre A
     type: volet
     protocole: tydom
     adresse: { endpoint: "1612171345/1612171343" }
