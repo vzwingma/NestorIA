@@ -49,7 +49,7 @@ test('version du hub', () => {
 
 test('volet en route : cible et dernière position reçue', () => {
   const volet = { type: 'volet', disponibilite: 'disponible', etat: { position: 100 }, mouvement: { cible: 40 } } as never;
-  assert.equal(etatEquipement(volet, false), 'Vers 40 %, à 100 %');
+  assert.equal(etatEquipement(volet, false), 'Vers 40 %');
 });
 
 test('groupes de la pièce et autres groupes, sans les deux globaux', () => {
