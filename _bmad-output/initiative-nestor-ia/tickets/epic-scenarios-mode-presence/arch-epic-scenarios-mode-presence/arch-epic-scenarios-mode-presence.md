@@ -1,9 +1,9 @@
 ---
-title: "Conception technique de l'epic E03 : scénarios, mode et présence (stories 3.1, 3.2 et 3.4)"
+title: "Conception technique de l'epic E03 : scénarios, mode et présence (stories 3.1 à 3.4)"
 template: arch-epic
 status: accepted
 created: "2026-12-22"
-updated: "2026-12-23"
+updated: "2026-12-24"
 sources:
   - _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/epic-scenarios-mode-presence.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/tickets/story-connaitre-la-phase-de-la-journee-et-le-mode-du-domicile.md
@@ -21,7 +21,7 @@ sources:
 - **[Story 3.1](../tickets/story-connaitre-la-phase-de-la-journee-et-le-mode-du-domicile.md), phase et mode : validée par VinZ & Caro le 22/12/2026**, livrée. Elle ne commande aucun équipement. Les sections jusqu'à « Recette sur le Pi » la décrivent.
 - **[Story 3.2](../tickets/story-eclairer-la-maison-selon-la-phase-et-la-presence.md), éclairage et moteur de scénarios : relue par VinZ & Caro le 23/12/2026, corrections intégrées ; la fusion de la PR 86 vaut validation.** Elle a sa propre section, [Story 2](#story-2--éclairage-et-moteur-de-scénarios).
 - **[Story 3.4](../tickets/story-piloter-les-volets-et-le-chauffage-selon-la-phase-le-mode-et-la-presence.md), volets et chauffage : proposée le 23/12/2026 ; la fusion de la PR 105 vaut validation.** Elle a sa propre section, [Story 4](#story-4--volets-et-chauffage).
-- La story 3 recevra sa section avant son build.
+- **[Story 3.3](../tickets/story-etre-alerte-d-une-ouverture-oubliee.md), ouvertures oubliées : proposée le 24/12/2026 ; la fusion de sa PR vaut validation.** Elle a sa propre section, [Story 3](#story-3--ouvertures-oubliées).
 
 ## Table of Contents
 
@@ -35,6 +35,7 @@ sources:
 - [Recette sur le Pi](#recette-sur-le-pi)
 - [Vérification de conception](#vérification-de-conception)
 - [Story 2 : éclairage et moteur de scénarios](#story-2--éclairage-et-moteur-de-scénarios) : options, `scenarios.yaml`, routes, journal, AD-9 à AD-18, passage de Domoticz à NestorIA
+- [Story 3 : ouvertures oubliées](#story-3--ouvertures-oubliées) : délais, options, alerte et rappels, route « laisser ouvert », AD-40 à AD-46
 - [Story 4 : volets et chauffage](#story-4--volets-et-chauffage) : valeurs, choix faits, `scenarios.yaml` étendu, AD-19 à AD-25, passage de Domoticz à NestorIA
 - [Spine impact and deferred](#spine-impact-and-deferred)
 - [Assumptions](#assumptions)
@@ -681,6 +682,233 @@ Voir [Story 4](#story-4--volets-et-chauffage). Le moteur, le journal et les rout
 - `tests/config/scenarios.yaml` ne vise que des lumières simulées qu'aucun autre parcours ne vérifie, pour ne pas les rendre instables.
 - Le contrôle d'écart n'a pas été lancé : aucun code n'est modifié.
 
+## Story 3 : ouvertures oubliées
+
+**Proposée le 24/12/2026 ; la fusion de sa PR vaut validation, aucun code avant.** Exigences : E03-REQ-30 à 34 et 70 à 78. [Fiche de la story](../tickets/story-etre-alerte-d-une-ouverture-oubliee.md).
+
+**En bref.** Le hub surveille quatre capteurs : la porte d'entrée, les deux balcons et la fenêtre de la chambre de l'enfant. Une ouverture qui dure ouvre une alerte, rappelée deux fois. « Laisser ouvert » arrête les rappels ; la fermeture résout l'alerte. Une route s'ajoute. Aucun équipement n'est commandé. La notification sur le téléphone vient avec E06, story 5.
+
+### Ce que fera la maison
+
+| Ouverture | Alerte | Rappels | Origine |
+| --- | --- | --- | --- |
+| Porte | 30 s | 5 min, 30 min | PRD, OQ-15 (19/12/2026) |
+| Balcon D, Balcon G, Fenêtre bébé | 15 min | 45 min, 2 h | **Décision** de VinZ & Caro, 24/12/2026 : aérer n'alerte pas. Remplace, pour elles, les 30 s, 5 min et 30 min du PRD |
+
+Les délais se comptent depuis l'ouverture. Changer une valeur = modifier le fichier et publier une image.
+
+| Situation | Résultat |
+| --- | --- |
+| Porte ouverte 20 s, refermée, rouverte 20 s | Rien : chaque ouverture repart de zéro |
+| Porte ouverte 40 min | Alerte à 30 s, rappels à 5 et 30 min, puis silence ; l'alerte reste visible |
+| « Laisser ouvert » à 2 min | Plus de rappel ; l'alerte reste ouverte jusqu'à la fermeture |
+| Fermeture, puis nouvelle ouverture | L'alerte se résout ; la nouvelle ouverture est surveillée comme la première |
+| Capteur injoignable pendant l'ouverture | Rien de nouveau tant qu'il se tait ; l'alerte reste ouverte |
+| Hub arrêté de la 3e à la 40e minute | Au retour, un seul rappel, pas deux |
+| Personne à la maison, Vacances, nuit, Été | Mêmes règles ; le message immédiat maison vide vient avec la story 5 |
+
+### Décisions de VinZ & Caro
+
+Réponses du 24 et du 25/12/2026.
+
+| Question | Décision |
+| --- | --- |
+| Délais des fenêtres | 15 min, puis 45 min et 2 h : aérer n'alerte pas. La porte garde 30 s, 5 min et 30 min |
+| Message à chaque ouverture et fermeture, envoyé par Domoticz | Présents : non repris, seuls les oublis préviennent. Maison vide : repris, dans une story à part (E03-REQ-79, story 5), à concevoir |
+
+### Constats dans l'existant
+
+| Constat | Source | Conséquence |
+| --- | --- | --- |
+| Domoticz ne surveille la durée que pour la Porte. Les trois autres donnent seulement un message à l'ouverture et à la fermeture | `Devices_Ouvertures.lua` | Surveiller les quatre est une demande du PRD (UJ-4), pas une reprise |
+| Ses alertes partent à 30 s, 1 min 30, 3 min, 5 min, 7 min 30… sans fin | Même script : l'intervalle grandit de 30 s à chaque tour | Remplacé par des délais déclarés, avec une fin (OQ-15) |
+| Le minuteur d'une ouverture survit à la fermeture. Refermer puis rouvrir vite laisse deux minuteurs actifs : alertes en trop, durée annoncée fausse | Même script : `emitEvent` jamais annulé | Non repris (AD-41) |
+| La fermeture de la porte relance la lecture de la Freebox | Même script | Inutile : le hub lit la Freebox toutes les 10 s |
+| Le registre garde une alerte ouverte par type et par cible, et la conserve au redémarrage | `internal/alertes` | Réutilisé ; il ne connaît pas encore les rappels |
+| `equipement_muet` et `equipement_injoignable` signalent déjà un capteur en panne | `internal/supervision` | La story ne les double pas (AD-43) |
+
+### Options
+
+| Option | Pour | Contre |
+| --- | --- | --- |
+| **A. Liste dans `supervision.yaml`, paquet `ouvertures` (recommandée)** | Petit ; ne touche ni au moteur ni à `scenarios.yaml` | Pas désactivable depuis l'écran des scénarios |
+| B. Règle dans `scenarios.yaml` | Un seul endroit pour les automatismes | Le moteur lance des actions à un instant ; il faudrait lui apprendre la durée, la répétition et l'arrêt d'un rappel. Conflit avec la story 4, en attente de fusion |
+| C. Contrôle dans `supervision` | Aucun paquet de plus | Ce contrôle passe toutes les 10 min ; il faut la seconde |
+
+### Modèle de données
+
+**`config/supervision.yaml`**, nouvelle section obligatoire (`[]` si aucune ouverture) :
+
+```yaml
+ouvertures:                                               # délais en secondes depuis l'ouverture
+  - equipementId: 01a29939-23c8-7d27-863c-ed51cc726657    # Porte
+    alerteSecondes: 30
+    rappelsSecondes: [300, 1800]                          # 5 min, 30 min
+  - equipementId: 01a29939-20e4-7b72-b7af-df34bbb2ee9d    # Balcon G
+    alerteSecondes: 900
+    rappelsSecondes: [2700, 7200]                         # 45 min, 2 h
+```
+
+Balcon D et Fenêtre bébé suivent la forme de Balcon G.
+
+| Champ | Valeurs possibles |
+| --- | --- |
+| `equipementId` | Équipement déclaré, de type `capteur_ouverture`, présent une seule fois |
+| `alerteSecondes` | 1 à 86 400 |
+| `rappelsSecondes` | 0 à 5 valeurs croissantes, supérieures à `alerteSecondes`, 86 400 au plus |
+
+Toute autre valeur refuse le démarrage, avec le fichier et la ligne.
+
+**Alerte** : un type de plus, `ouverture_oubliee`, de gravité `alerte` (E06 AD-12), avec pour cible le capteur. Deux champs facultatifs s'ajoutent, présents pour ce type seulement :
+
+| Champ | Sens |
+| --- | --- |
+| `depuis` | Heure de l'ouverture. `ouverteLe` reste l'heure de l'alerte |
+| `rappels.nombre` | Rappels déjà émis, 0 au début |
+| `rappels.dernierLe` | Heure du dernier rappel ; absent avant le premier |
+| `rappels.prochainLe` | Heure du prochain ; absent s'il n'y en a plus |
+| `rappels.arretesLe` | Heure de « laisser ouvert » ; absent sinon |
+
+`etats.json` garde ces champs avec l'alerte. Aucune migration : un ancien fichier se lit tel quel. Retour arrière : l'ancienne version ignore ces champs, mais une alerte `ouverture_oubliee` ouverte y reste affichée jusqu'au retour de la nouvelle. Fermer les ouvertures avant un retour arrière l'évite.
+
+### API
+
+| Méthode | Route | Contrat | Réponses |
+| --- | --- | --- | --- |
+| GET | `/api/v1/alertes`, `/api/v1/maison` | Existantes : `depuis` et `rappels` s'ajoutent à l'alerte | Inchangées |
+| PUT | `/api/v1/alertes/{id}/rappels` | **Nouvelle**, « laisser ouvert ». Corps `{ "valeur": "arretes" }` ; réponse : l'alerte. Ouverte à distance | 200, 400, 401, 403, 404, 409, 413, 422, 503 |
+
+```json
+{ "id": "…", "type": "ouverture_oubliee", "gravite": "alerte", "etat": "ouverte",
+  "cible": { "genre": "equipement", "id": "01a29939-23c8-7d27-863c-ed51cc726657" },
+  "message": "Porte : restée ouverte.",
+  "depuis": "2027-01-05T17:00:00Z", "ouverteLe": "2027-01-05T17:00:30Z",
+  "rappels": { "nombre": 1, "dernierLe": "2027-01-05T17:05:00Z", "prochainLe": "2027-01-05T17:30:00Z" } }
+```
+
+| Statut | `motif` | Cas | Journalisé |
+| --- | --- | --- | --- |
+| 200 | | Rappels arrêtés ; un second appel répond 200 sans changer `arretesLe` | Oui |
+| 400 | `requete_invalide` | Corps illisible | Oui, refus |
+| 403 | `role_insuffisant` | Rôle autre que `admin` | Oui, refus |
+| 404 | `introuvable` | Alerte inconnue | Oui, refus |
+| 409 | `alerte_resolue` (**nouveau**) | L'ouverture s'est refermée entre-temps | Oui, refus |
+| 413 | `corps_trop_grand` | Plus de 4 096 octets | Oui, refus |
+| 422 | `sans_rappel` (**nouveau**) | Alerte d'un autre type | Oui, refus |
+| 422 | `valeur_invalide` | Valeur autre que `arretes` | Oui, refus |
+| 503 | `journal_indisponible` | Journal non inscriptible ; les rappels continuent | Non, logs seulement |
+
+**Journal** : ligne `type: commande`, `action: laisser_ouvert`, `equipementId` du capteur. L'alerte et ses rappels ne sont pas des commandes : ils vont dans les logs, par exemple `WARN rappel 1 : Porte : ouverte depuis 5 min`.
+
+### Déroulement
+
+```mermaid
+sequenceDiagram
+  participant C as Capteur
+  participant O as Ouvertures
+  participant R as Registre des alertes
+  participant A as Administrateur
+  C-->>O: ouvert
+  Note over O: 30 s
+  O->>R: ouvrir ouverture_oubliee
+  Note over O: 5 min
+  O->>R: rappel 1
+  alt laisser ouvert
+    A->>R: PUT /alertes/{id}/rappels
+    Note over O,R: plus de rappel, alerte toujours ouverte
+  else rien
+    O->>R: rappel 2, le dernier, à 30 min
+  end
+  C-->>O: fermé
+  O->>R: résoudre
+```
+
+### Décisions de la story 3
+
+#### AD-40 — Les ouvertures surveillées sont déclarées avec leurs délais
+- **Binds:** E03-REQ-31, 32, 70, 77
+- **Prevents:** des délais écrits dans le code, ou les mêmes pour une porte et une fenêtre qu'on aère.
+- **Rule:** `supervision.yaml` liste chaque ouverture surveillée, son délai d'alerte et ses rappels. Un capteur absent de la liste n'ouvre pas cette alerte.
+- **Rule:** L'application lit `prochainLe` ; elle n'écrit aucun délai.
+- **Why:** l'ADR-0011 couvre les règles qui commandent des équipements. Ici, le hub signale un état, comme les autres seuils de ce fichier.
+
+#### AD-41 — L'état est relu chaque seconde, sans minuteur par ouverture
+- **Binds:** E03-REQ-31, 32, 34, 78, INV-1, INV-11
+- **Prevents:** un minuteur oublié qui alerte pour une porte déjà refermée, comme dans Domoticz.
+- **Rule:** Un paquet `ouvertures` lit chaque seconde l'état des capteurs déclarés et compare la durée d'ouverture aux délais. Une fermeture efface la durée.
+- **Rule:** Pendant la marche du hub, la durée se mesure avec l'horloge monotone : un recalage de l'heure ne crée ni ne retarde une alerte. L'alerte fonctionne donc sans heure sûre.
+- **Rule:** Le paquet n'importe que `modele` et `alertes`. `cmd/` lui fournit l'état des capteurs et l'heure par des fonctions. Il ne peut commander aucun équipement ; un test d'architecture le vérifie.
+- **Limite:** une fermeture suivie d'une réouverture en moins d'une seconde peut passer inaperçue.
+
+#### AD-42 — Un rappel est un fait du registre des alertes
+- **Binds:** E03-REQ-32, 75, E06-REQ-28, E06-REQ-29
+- **Prevents:** une nouvelle alerte à chaque rappel, ou une notification qui ne sait pas ce qui a changé.
+- **Rule:** L'alerte reste unique ; un rappel augmente `rappels.nombre`. Le couple `id` de l'alerte et `nombre` identifie chaque envoi.
+- **Rule:** Le registre annonce quatre faits, avec l'alerte : `ouverte`, `rappel`, `resolue`, `rappels_arretes`. La story 5 d'E06 s'y abonne. Cette story n'envoie rien : elle écrit dans les logs.
+- **Rule:** `message` ne donne pas la durée, qui serait vite fausse ; celui qui affiche la calcule avec `depuis`.
+
+#### AD-43 — Un capteur muet ne prouve rien
+- **Binds:** E03-REQ-74
+- **Prevents:** des rappels pour une fenêtre peut-être refermée, ou une alerte résolue parce que la pile est vide.
+- **Rule:** Tant que le capteur n'est pas `disponible`, aucune alerte ne s'ouvre, aucun rappel ne part, aucune alerte ne se résout.
+- **Rule:** À son retour, l'état reçu décide : fermé, l'alerte se résout ; ouvert, la surveillance reprend avec l'heure d'ouverture d'origine.
+- **Limite:** un capteur dont la pile meurt porte ouverte laisse l'alerte ouverte. L'alerte de capteur injoignable ou muet le signale.
+
+#### AD-44 — Au redémarrage, on reprend sans rafale
+- **Binds:** E03-REQ-73
+- **Prevents:** « laisser ouvert » oublié, ou plusieurs rappels d'un coup après une mise à jour.
+- **Rule:** Une alerte ouverte garde `depuis`, le nombre de rappels et leur arrêt. Si plusieurs rappels sont échus, un seul part, et `nombre` prend le rang du dernier échu.
+- **Rule:** Après un redémarrage, ces durées viennent des dates : aucun rappel d'une alerte conservée ne part avant une heure sûre (AD-5).
+- **Rule:** Une ouverture sans alerte au moment de l'arrêt repart de zéro à la première lecture : l'alerte peut arriver en retard, jamais en trop.
+- **Rule:** Une alerte conservée dont l'ouverture n'est plus déclarée se résout au démarrage.
+
+#### AD-45 — « Laisser ouvert » vaut jusqu'à la fermeture
+- **Binds:** E03-REQ-33, 71, 72, 76, 78, INV-3, INV-6
+- **Prevents:** une fenêtre plus jamais surveillée parce qu'on l'a fait taire une fois.
+- **Rule:** L'arrêt porte sur l'alerte, pas sur le capteur. L'alerte reste ouverte et visible ; l'ouverture suivante est surveillée normalement.
+- **Rule:** Mêmes règles que le mode (AD-6) : rôle `admin`, refus journalisés, rien ne change si le journal est indisponible.
+- **Rule:** La route est ouverte à distance : une notification arrive aussi hors de la maison.
+- **Rule:** Pas de « laisser ouvert » avant l'alerte, ni de reprise des rappels. À revoir si l'usage le demande.
+- **Why:** pas d'état `acquittee`, prévu par le PRD : il sortirait l'alerte des lectures `etat=ouverte`, alors que la fenêtre est toujours ouverte.
+
+#### AD-46 — Domoticz prévient jusqu'à la livraison des notifications
+- **Binds:** limite « jamais une règle à la fois dans Domoticz et dans NestorIA », E06 story 5
+- **Prevents:** une période sans aucun message en cas de porte oubliée.
+- **Rule:** Cette story ne change rien à `Devices_Ouvertures.lua`. La story 5 d'E06 y coupera la surveillance de la durée, quand ses notifications arriveront sur les téléphones. Le message à chaque ouverture et fermeture y reste jusqu'à la story 5 d'E03, qui coupera le script entier.
+- **Why:** la limite vise les règles qui commandent. Ici, les deux systèmes informent seulement ; un doublon ne gêne pas la maison.
+- **Limite:** la bascule Zigbee2MQTT (E04) coupe les capteurs de Domoticz. Faite avant la story 5 d'E06, elle laisse les alertes dans l'application seulement.
+
+Vérification : aucun AD n'ouvre de port, n'appelle internet ni ne dépend de l'IA. Une ouverture oubliée écrit au plus quatre fois `etats.json`, cinq avec « laisser ouvert ».
+
+### Mise en service et recette sur le Pi de la story 3
+
+Déployer l'image suffit ; aucune variable ni étape dans Portainer. Présence sur place nécessaire pour la recette.
+
+| Vérification | Attendu |
+| --- | --- |
+| Porte ouverte 31 min | Alerte vers 30 s, `rappels.nombre` à 1 vers 5 min, à 2 vers 30 min |
+| Porte refermée | Alerte résolue en quelques secondes |
+| Porte ouverte, « laisser ouvert » par Bruno à 1 min | Aucun rappel à 5 min ; une ligne `laisser_ouvert` au journal |
+| Porte refermée puis rouverte 30 s | Nouvelle alerte |
+| Fenêtre bébé ouverte au-delà de son délai | Alerte à l'heure déclarée |
+| Hub redémarré, porte ouverte et rappels arrêtés | Même alerte, toujours sans rappel |
+| Internet coupé | Rien ne change |
+
+### Vérification de conception de la story 3
+
+- Archify, `architecture-hub`, au build : module `ouvertures` ; liens `ouvertures` → `alertes` (ouvre, rappelle, résout) et `ouvertures` → `modele`. Le lien `api` → `alertes` existe déjà.
+- Archify, `erd-modele`, au build : champs `depuis` et `rappels` de l'alerte ; `ouvertures` dans la supervision.
+- Au build aussi : `openapi.yaml` et types de l'application, [api.md](../../../../../docs/hub/api.md), [modele-donnees.md](../../../../../docs/hub/modele-donnees.md), page Exploitation du wiki.
+- Dans la pile de tests, `tests/config/supervision.yaml` déclare des délais de quelques secondes.
+- Le contrôle d'écart n'a pas été lancé : aucun code n'est modifié. Pas d'ADR : ces choix se défont sans migration.
+
+### Hors de la story 3
+
+- Notification et bouton : E06, stories 5 et 6.
+- Message à chaque ouverture et fermeture maison vide : story 5 (E03-REQ-79). À y traiter : un téléphone hors du Wi-Fi peut faire croire à une absence.
+- Alerte en quittant la maison avec une ouverture ouverte : idée pour plus tard.
+- Limite connue : le registre garde les 200 dernières alertes résolues, tous types confondus. Des ouvertures oubliées fréquentes raccourcissent l'historique des pannes.
+
 ## Story 4 : volets et chauffage
 
 **Proposée le 23/12/2026, choix de VinZ & Caro intégrés. La fusion de la PR 105 vaut validation ; aucun code avant.** Exigences : E03-REQ-26, 29, 30, 35 à 38, 42 à 46 et 58 à 61. Elle passe avant la bascule Zigbee2MQTT (E04), à leur demande, pour que la maison ne dépende plus des automatismes de Domoticz.
@@ -967,7 +1195,7 @@ Laissé à `bmad-build` : noms des fichiers et fonctions, valeurs de référence
 
 Laissé aux stories suivantes : actions sur les équipements, rejeu de la phase, lever du soleil + 30 min, paramètres des scénarios (OQ-2), notifications.
 
-Story 3.4 : pas d'ADR, elle applique l'ADR-0011.
+Story 3.4 : pas d'ADR, elle applique l'ADR-0011. Story 3.3 : pas d'ADR.
 
 ## Assumptions
 
@@ -977,4 +1205,4 @@ Story 3.4 : pas d'ADR, elle applique l'ADR-0011.
 
 ## Open questions
 
-Aucune pour la story 3.1. Aucune pour la story 3.2 : voir [Points tranchés](#points-tranchés). Aucune pour la story 3.4 : voir [Choix de VinZ & Caro](#choix-de-vinz--caro).
+Aucune pour la story 3.1. Aucune pour la story 3.2 : voir [Points tranchés](#points-tranchés). Aucune pour la story 3.4 : voir [Choix de VinZ & Caro](#choix-de-vinz--caro). Aucune pour la story 3.3 : voir [Décisions de VinZ & Caro](#décisions-de-vinz--caro).
