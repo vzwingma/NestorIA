@@ -105,6 +105,15 @@ Notifications :
 - **E06-REQ-28 — Notification d'alerte :** WHEN le hub ouvre une alerte à notifier, NestorIA shall prévenir les téléphones des administrateurs.
 - **E06-REQ-29 — Notifications regroupées :** NestorIA shall envoyer une seule notification par alerte ouverte, hors rappels d'ouverture oubliée.
 - **E06-REQ-30 — Notification sans internet :** WHILE internet est coupé, l'application shall signaler les alertes sur un téléphone connecté au Wi-Fi de la maison.
+- **E06-REQ-67 — Appui sur une notification :** WHEN un administrateur appuie sur une notification, l'application shall ouvrir l'alerte concernée.
+- **E06-REQ-68 — Choix par téléphone :** WHEN un administrateur active ou coupe les notifications d'un téléphone, NestorIA shall appliquer ce choix à ce seul téléphone.
+- **E06-REQ-69 — Résumé quotidien :** WHILE des alertes à surveiller n'ont pas été signalées, NestorIA shall les réunir en une notification silencieuse par jour.
+- **E06-REQ-70 — Fin d'alerte :** WHEN une alerte notifiée se termine, NestorIA shall remplacer sa notification par une notification silencieuse « Terminé ».
+- **E06-REQ-71 — Rattrapage :** WHEN internet revient, NestorIA shall notifier les alertes encore ouvertes qui n'ont pas pu l'être.
+- **E06-REQ-72 — Maison muette :** IF la maison ne donne plus signe de vie à AWS pendant 15 minutes, THEN AWS shall prévenir les administrateurs par courriel.
+- **E06-REQ-73 — Envoi en panne :** IF les notifications ne partent plus depuis 1 heure alors qu'internet marche, THEN le hub shall ouvrir une alerte.
+- **E06-REQ-74 — Essai :** WHEN un administrateur demande un essai, NestorIA shall envoyer une notification à ce téléphone.
+- **E06-REQ-75 — Rappel d'ouverture :** WHEN le hub émet un rappel d'ouverture oubliée, NestorIA shall le notifier à la place de la notification précédente.
 
 Scénarios :
 
@@ -127,7 +136,7 @@ Chauffage et historique :
 | **S3** | Piloter la maison de l'extérieur, sur téléphone et sur le web | E06-REQ-23 à 25, 41, 42, 46 | INV-2, INV-3, INV-6 | OKR-3 |
 | **S4** | Appairer son téléphone et révoquer un téléphone perdu | E06-REQ-26, 27, 36, 37 | INV-1, INV-3 | — |
 | **S8** | Suivre les scénarios et les activer ou désactiver | E06-REQ-32, 38, 39 | INV-3, INV-6 | OKR-4 |
-| **S5** | Être prévenu d'une alerte sur son téléphone | E06-REQ-28 à 30 | INV-1, INV-3 | OKR-5 |
+| **S5** | Être prévenu d'une alerte sur son téléphone | E06-REQ-28 à 30, 67 à 75 | INV-1, INV-2, INV-3, INV-6 | OKR-5 |
 | **S6** | Régler le chauffage et faire taire une ouverture oubliée | E06-REQ-31, 33 | INV-1, INV-6 | OKR-4 |
 | **S7** | Consulter l'historique des mesures en graphes | E06-REQ-34 | INV-3 | OKR-4 |
 
@@ -181,3 +190,4 @@ Chauffage et historique :
 - Question: une notification sans internet (E06-REQ-30) demande à Android de garder l'application active en arrière-plan. Coût en batterie et fiabilité à essayer avant de concevoir S5.
 - Parked: rôle `enfant`, reporté d'E01 : aucun écran dédié tant que l'enfant n'utilise pas l'application.
 - Decision: 2026-12-24 (VinZ & Caro) — S3 passe avant S2, car la famille est hors de la maison. Conception validée (E06 AD-15 à AD-20) ; E06-REQ-46 ajoutée.
+- Assumption: 2026-12-24 — S5 conçue, à valider (E06 AD-41 à AD-50) ; E06-REQ-67 à 75 ajoutées. E06-REQ-30 changerait de sens : courriel d'AWS et rattrapage au lieu d'une notification sur le Wi-Fi (AD-48).
