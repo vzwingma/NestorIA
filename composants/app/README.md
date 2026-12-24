@@ -12,6 +12,7 @@ npm run web     # version web dans dist/, jouée par Playwright
 
 - `app/` : les écrans ; `src/domaine/` : la logique sans React ; `src/donnees/` : lectures, commandes et stockage.
 - Accès distant : `src/domaine/acces.ts` choisit la voie et le rythme des lectures, `src/donnees/connexion.ts` gère le compte Google. Les adresses viennent de `EXPO_PUBLIC_DISTANT` (APK) ou de `/acces.json` (web) ; sans elles, l'application reste locale.
+- Onglet Scénarios (web et tablette seulement) : `app/scenarios.tsx` ; place et état de chaque scénario dans `src/domaine/scenarios.ts`.
 - Version web : `public/` (page, manifeste, icônes) ; `outils/preparer-web.mjs` la prépare pour sa mise en ligne par le workflow Version web.
 - Parcours Playwright : `application-web.spec.ts` (à la maison) et `application-distante.spec.ts` (en ligne, faux Cognito), servis par `tests/playwright/relais.mjs`.
 - L'APK est construit par le workflow Application (`docs/exploitation/deploiement.md#application-android`).

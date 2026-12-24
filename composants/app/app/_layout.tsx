@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { FournisseurMaison, useMaison } from '../src/donnees/maison';
 import { accents, c } from '../src/theme';
@@ -16,6 +16,8 @@ const client = new QueryClient({
 const ONGLETS: [string, string, NomIcone][] = [
   ['index', 'Maison', 'home-outline'],
   ['alertes', 'Alertes', 'bell-outline'],
+  // Sur le web et la tablette seulement (E06 story 8).
+  ...(Platform.OS === 'web' ? [['scenarios', 'Scénarios', 'calendar-clock'] as [string, string, NomIcone]] : []),
   ['reglages', 'Réglages', 'cog-outline'],
 ];
 
@@ -46,6 +48,7 @@ function Ecrans() {
         <Tabs.Screen key={o.nom} name={o.nom} options={o.options} />
       ))}
       <Tabs.Screen name="connexion" options={{ href: null }} />
+      {Platform.OS !== 'web' && <Tabs.Screen name="scenarios" options={{ href: null }} />}
     </Tabs>
   );
 }

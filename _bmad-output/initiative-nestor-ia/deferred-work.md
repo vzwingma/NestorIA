@@ -9,3 +9,7 @@
 - source_plan: `_bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/tickets/story-commander-une-lumiere-a-distance-plan.md`
   summary: Les droits de la CI couvrent toute l'API Gateway, les comptes Cognito et les certificats IoT de la région, pas seulement `nestor-ia-*` (E05 AD-9).
   evidence: `deploy/aws/amorce.yaml`, blocs `ApiEtComptes`, `Comptes`, `CertificatDuHub` ; restreindre par étiquette, à éprouver après un premier déploiement réel.
+
+- source_plan: `_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/tickets/story-suivre-les-scenarios-et-les-activer-ou-desactiver-plan.md`
+  summary: Après un changement de mode ou d'Été qui déplace une phase, un scénario de cette phase déjà passé peut perdre son « Fait » ou son échec à l'écran (AD-33).
+  evidence: `Cycle()` recalcule les débuts avec le mode du moment, alors que `derniere.prevueLe` garde l'ancien ; AD-33 demande l'égalité.
