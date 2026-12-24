@@ -493,6 +493,56 @@ Resources:
         - Notification: {NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 100}
           Subscribers: [{SubscriptionType: EMAIL, Address: !Ref CourrielAlertes}]
 
+  # La maison muette (E06 AD-49). Une seconde personne s'abonne au sujet dans
+  # la console SNS.
+  MaisonMuette:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: nestor-ia-maison-muette
+      DisplayName: NestorIA
+      Subscription:
+        - {Protocol: email, Endpoint: !Ref CourrielAlertes}
+      Tags: [{Key: projet, Value: nestor-ia}]
+
+  # Signes de vie et réponses du hub : il n'envoie plus de signe de vie tant
+  # qu'il répond à l'application, d'où la somme des deux. Les métriques d'IoT
+  # Core valent pour tout le compte, qui n'a que cette liaison.
+  AlarmeMaisonMuette:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: nestor-ia-maison-muette
+      AlarmDescription: "La maison ne répond plus depuis 15 minutes : internet, le courant ou le hub."
+      ComparisonOperator: LessThanThreshold
+      Threshold: 1
+      EvaluationPeriods: 3
+      DatapointsToAlarm: 3
+      TreatMissingData: breaching
+      AlarmActions: [!Ref MaisonMuette]
+      OKActions: [!Ref MaisonMuette]
+      Metrics:
+        - Id: vie
+          Label: Messages du hub
+          Expression: FILL(signes, 0) + FILL(reponses, 0)
+        - Id: signes
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/IoT
+              MetricName: Ping.Success
+              Dimensions: [{Name: Protocol, Value: MQTT}]
+            Period: 300
+            Stat: Sum
+        - Id: reponses
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/IoT
+              MetricName: PublishIn.Success
+              Dimensions: [{Name: Protocol, Value: MQTT}]
+            Period: 300
+            Stat: Sum
+      Tags: [{Key: projet, Value: nestor-ia}]
+
 Outputs:
   Empreinte:
     Value: !Ref Empreinte
