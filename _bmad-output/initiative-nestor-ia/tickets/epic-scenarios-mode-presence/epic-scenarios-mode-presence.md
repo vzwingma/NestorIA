@@ -185,7 +185,8 @@ Volets et chauffage :
 - Decision: 2026-12-23 (VinZ & Caro) — story 4 : un retour pendant la Soirée applique la consigne du soir, 19 °C, comme Domoticz.
 - Decision: 2026-12-23 (VinZ & Caro) — story 4 : 17 °C en simple absence ; 10 °C seulement en Vacances, maison vide.
 - Decision: 2026-12-23 (VinZ & Caro) — story 4 : activer ou désactiver Vacances ou l'Été prend effet tout de suite (E03-REQ-45).
-- Proposal: 2026-12-24 (Sofia, REPLAN de la story 3) — E03-REQ-31 et 32 reformulées : les délais viennent de la configuration, par ouverture. E03-REQ-70 à 78 s'ajoutent. Proposé : porte à 30 s, 5 min et 30 min (OQ-15) ; balcons et fenêtre de l'enfant à 15 min, 45 min et 2 h. À trancher par VinZ & Caro.
+- Proposal: 2026-12-24 (Sofia, REPLAN de la story 3) — E03-REQ-31 et 32 reformulées : les délais viennent de la configuration, par ouverture. E03-REQ-70 à 78 s'ajoutent.
+- Decision: 2026-12-24 (VinZ & Caro) — story 3 : balcons et fenêtre de l'enfant alertent après 15 min, avec rappels à 45 min et 2 h. La porte garde 30 s, 5 min et 30 min (OQ-15).
 - Proposal: 2026-12-24 — story 3 : le message de Domoticz à chaque ouverture et fermeture n'est pas repris. À trancher par VinZ & Caro.
 - Proposal: 2026-12-24 — story 3 : `Devices_Ouvertures.lua` reste actif dans Domoticz jusqu'aux notifications d'E06 (story 5).
 - Note: 2026-12-24 — la story 3 numérote à partir d'AD-40 et d'E03-REQ-70, pour ne pas croiser les conceptions menées en parallèle. Remplace AD-26 et E03-REQ-62.

@@ -78,6 +78,6 @@ Verify: la porte reste ouverte : alerte à 30 s, rappels à 5 et 30 minutes ; «
 ## Notes
 
 - Decision: 2026-12-19 (VinZ & Caro, OQ-15) — trois signaux, 30 s, 5 min et 30 min, puis arrêt, avec « laisser ouvert ».
-- Question: délais des balcons et de la fenêtre de l'enfant ; proposition : 15 min, 45 min et 2 h.
+- Decision: 2026-12-24 (VinZ & Caro) — balcons et fenêtre de l'enfant : 15 min, 45 min et 2 h. La porte garde 30 s, 5 min et 30 min.
 - Question: message à chaque ouverture et fermeture, envoyé par Domoticz ; proposition : ne pas le reprendre.
-- La fiche passe à `refined: true` une fois ces deux questions tranchées. La fusion de la PR vaut validation de la conception ; aucun code avant.
+- La fiche passe à `refined: true` une fois cette question tranchée. La fusion de la PR vaut validation de la conception ; aucun code avant.

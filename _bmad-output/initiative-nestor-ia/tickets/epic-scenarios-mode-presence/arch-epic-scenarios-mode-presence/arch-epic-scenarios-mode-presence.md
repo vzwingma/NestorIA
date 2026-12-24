@@ -693,7 +693,7 @@ Voir [Story 4](#story-4--volets-et-chauffage). Le moteur, le journal et les rout
 | Ouverture | Alerte | Rappels | Origine |
 | --- | --- | --- | --- |
 | Porte | 30 s | 5 min, 30 min | PRD, OQ-15 (19/12/2026) |
-| Balcon D, Balcon G, Fenêtre bébé | 15 min | 45 min, 2 h | **Proposition, à trancher par VinZ & Caro** : le PRD dit 30 s, 5 min, 30 min |
+| Balcon D, Balcon G, Fenêtre bébé | 15 min | 45 min, 2 h | **Décision** de VinZ & Caro, 24/12/2026 : aérer n'alerte pas. Remplace, pour elles, les 30 s, 5 min et 30 min du PRD |
 
 Les délais se comptent depuis l'ouverture. Changer une valeur = modifier le fichier et publier une image.
 
@@ -711,7 +711,6 @@ Les délais se comptent depuis l'ouverture. Changer une valeur = modifier le fic
 
 | Question | Proposition | Autre choix |
 | --- | --- | --- |
-| Délais des fenêtres | 15 min, puis 45 min et 2 h : aérer n'alerte pas | 30 s partout, comme le PRD |
 | Message à chaque ouverture et fermeture, envoyé par Domoticz | Non repris : la cible est de 3 notifications par jour au plus | Le reprendre dans E06, story 5, toujours ou maison vide seulement |
 
 ### Constats dans l'existant
@@ -1202,4 +1201,4 @@ Story 3.4 : pas d'ADR, elle applique l'ADR-0011. Story 3.3 : pas d'ADR.
 
 ## Open questions
 
-Aucune pour la story 3.1. Aucune pour la story 3.2 : voir [Points tranchés](#points-tranchés). Aucune pour la story 3.4 : voir [Choix de VinZ & Caro](#choix-de-vinz--caro). Deux pour la story 3.3 : voir [Points à trancher](#points-à-trancher).
+Aucune pour la story 3.1. Aucune pour la story 3.2 : voir [Points tranchés](#points-tranchés). Aucune pour la story 3.4 : voir [Choix de VinZ & Caro](#choix-de-vinz--caro). Une pour la story 3.3 : voir [Points à trancher](#points-à-trancher).
