@@ -156,4 +156,11 @@ test('sur un écran large, le plan est à gauche et la pièce à droite', async 
   expect(gauche.width).toBeGreaterThan(panneau.width * 1.8);
   expect(panneau.x).toBeGreaterThanOrEqual(gauche.x + gauche.width);
   await expect(page.getByTestId('panneau').getByTestId('piece')).toBeVisible();
+  // Statut dans le bandeau, raccourcis de la maison à droite, panneau aligné sur le plan.
+  await expect(page.getByTestId('statut')).toContainText(/lumière/);
+  await expect(page.getByTestId('bandeau').getByRole('button')).toHaveCount(0);
+  await expect(page.getByTestId('maison').getByRole('button', { name: 'Tout éteindre' })).toBeAttached();
+  const plan = (await page.getByTestId('plan').boundingBox())!;
+  expect(Math.abs(plan.y - panneau.y)).toBeLessThan(2);
+  expect(Math.abs(plan.height - panneau.height)).toBeLessThan(2);
 });

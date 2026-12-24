@@ -17,6 +17,8 @@ Application Android en portrait, utilisée debout, d'une main, souvent le soir. 
 
 Décision de VinZ & Caro, 24/12/2026. À partir de 900 px de large, en paysage : le bandeau reste en haut, le plan occupe les deux tiers à gauche, et un panneau à droite porte la pièce choisie (détails, commandes, groupes). Sans pièce choisie, le panneau invite à en toucher une et montre les groupes de la maison. Le panneau défile seul. La mire de connexion et le panneau de réglage restent étroits et centrés. Le téléphone ne change pas.
 
+Retours du 25/12/2026, sur tous les écrans : le bandeau est le panneau de statut (phase, lumières, volets, présence) ; le statut d'une pièce (température, humidité, ouvertures) est regroupé ; « Groupes de la pièce » a la même taille que « Autres groupes de la maison » ; un volet en mouvement affiche seulement « Vers N % », son icône animée. Sur écran large seulement : « Tout éteindre » et « Fermer les volets » rejoignent les groupes de la maison dans le panneau, qui a le même haut et le même bas que le plan. Sur téléphone, ces deux boutons restent dans le bandeau.
+
 ## Information Architecture
 
 | Écran | Accès | Contenu, de haut en bas |
