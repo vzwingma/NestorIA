@@ -493,7 +493,7 @@ func (b *Box) traiter(c *websocket.Conn, a Appel, numero string) {
 			Name  string
 			Value float64
 		}
-		if thermostat := m[1]+"/"+m[2] == AdresseThermostat; thermostat {
+		if m[1]+"/"+m[2] == AdresseThermostat {
 			if refuser || json.Unmarshal([]byte(a.Corps), &d) != nil || len(d) != 1 || d[0].Name != "setpoint" {
 				statut = 503
 			} else {
