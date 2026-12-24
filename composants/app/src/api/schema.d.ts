@@ -43,6 +43,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/maison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tout l'accueil en une lecture (E05-REQ-23, 24)
+         * @description Réunit la version, les statuts, les pièces, les équipements, les
+         *     groupes et les 50 dernières alertes ouvertes, dans la forme des routes
+         *     séparées. « coupeesAuMur » liste les lumières coupées au mur.
+         */
+        get: operations["lireMaison"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pieces": {
         parameters: {
             query?: never;
@@ -706,8 +728,11 @@ export interface components {
             type: string;
             title: string;
             status: number;
-            /** @enum {string} */
-            motif: "non_authentifie" | "requete_invalide" | "introuvable" | "capacite_absente" | "valeur_invalide" | "injoignable" | "sans_accuse" | "annulee" | "remplacee" | "methode_non_prevue" | "corps_trop_grand" | "journal_indisponible" | "releve_en_cours" | "role_insuffisant";
+            /**
+             * @description hors_perimetre_distant, expiree et reponse_trop_grande n'existent qu'à distance
+             * @enum {string}
+             */
+            motif: "non_authentifie" | "requete_invalide" | "introuvable" | "capacite_absente" | "valeur_invalide" | "injoignable" | "sans_accuse" | "annulee" | "remplacee" | "methode_non_prevue" | "corps_trop_grand" | "journal_indisponible" | "releve_en_cours" | "role_insuffisant" | "hors_perimetre_distant" | "expiree" | "reponse_trop_grande" | "erreur_interne";
             detail: string;
         };
         /**
@@ -924,6 +949,35 @@ export interface operations {
                         alias?: components["schemas"]["Alias"];
                         /** @enum {string} */
                         couleur?: "jaune" | "bleu";
+                    };
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+        };
+    };
+    lireMaison: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Maison */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        version: string;
+                        statuts: components["schemas"]["Statut"][];
+                        pieces: components["schemas"]["Piece"][];
+                        equipements: components["schemas"]["Equipement"][];
+                        groupes: components["schemas"]["Groupe"][];
+                        alertes: components["schemas"]["Alerte"][];
+                        coupeesAuMur: components["schemas"]["Uuid"][];
                     };
                 };
             };

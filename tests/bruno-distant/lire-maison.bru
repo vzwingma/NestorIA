@@ -1,0 +1,17 @@
+meta {
+  name: Lire toute la maison à distance (E05-REQ-23)
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{apiUrl}}/api/v1/maison
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.equipements.length: gt 0
+  res.body.coupeesAuMur: isDefined
+}

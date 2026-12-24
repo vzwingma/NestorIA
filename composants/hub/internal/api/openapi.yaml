@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: NestorIA, API locale du hub
-  version: 0.9.0
+  version: 0.10.0
   description: |
     API REST locale du hub NestorIA, servie sur le réseau de la maison et
     utilisable sans internet (INV-1). Toute route exige un jeton d'appareil
@@ -23,6 +23,9 @@ info:
 
     Une méthode non prévue sur une route de ce document reçoit 405 (motif
     methode_non_prevue) avec l'en-tête Allow, ou 401 sans jeton valide.
+
+    x-distante: true : opération ouverte aussi à distance, par AWS (E05 AD-20).
+    Les autres y reçoivent 403 (motif hors_perimetre_distant).
 servers:
   - url: http://localhost:8080
     description: Hub local
@@ -41,6 +44,7 @@ paths:
     get:
       tags: [equipements]
       operationId: lireHub
+      x-distante: true
       summary: Version du hub en service (E06 AD-13)
       responses:
         "200":
@@ -58,6 +62,7 @@ paths:
     get:
       tags: [equipements]
       operationId: lireProfil
+      x-distante: true
       summary: Profil de l'appelant (E06 AD-10)
       description: |
         Profil retrouvé par le sujet du jeton, jamais celui d'un autre. Sans
@@ -76,10 +81,51 @@ paths:
                   alias: { $ref: "#/components/schemas/Alias" }
                   couleur: { type: string, enum: [jaune, bleu] }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+  /api/v1/maison:
+    get:
+      tags: [equipements]
+      operationId: lireMaison
+      x-distante: true
+      summary: Tout l'accueil en une lecture (E05-REQ-23, 24)
+      description: |
+        Réunit la version, les statuts, les pièces, les équipements, les
+        groupes et les 50 dernières alertes ouvertes, dans la forme des routes
+        séparées. « coupeesAuMur » liste les lumières coupées au mur.
+      responses:
+        "200":
+          description: Maison
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [version, statuts, pieces, equipements, groupes, alertes, coupeesAuMur]
+                additionalProperties: false
+                properties:
+                  version: { type: string }
+                  statuts:
+                    type: array
+                    items: { $ref: "#/components/schemas/Statut" }
+                  pieces:
+                    type: array
+                    items: { $ref: "#/components/schemas/Piece" }
+                  equipements:
+                    type: array
+                    items: { $ref: "#/components/schemas/Equipement" }
+                  groupes:
+                    type: array
+                    items: { $ref: "#/components/schemas/Groupe" }
+                  alertes:
+                    type: array
+                    items: { $ref: "#/components/schemas/Alerte" }
+                  coupeesAuMur:
+                    type: array
+                    items: { $ref: "#/components/schemas/Uuid" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
   /api/v1/pieces:
     get:
       tags: [equipements]
       operationId: listerPieces
+      x-distante: true
       summary: Liste les pièces déclarées, avec la mesure de leur capteur climat
       description: |
         Une pièce qui a un capteur climat porte sa mesure (température et
@@ -103,6 +149,7 @@ paths:
     get:
       tags: [equipements]
       operationId: listerEquipements
+      x-distante: true
       summary: Liste les équipements, leur état et leur disponibilité
       parameters:
         - name: pieceId
@@ -155,6 +202,7 @@ paths:
     get:
       tags: [equipements]
       operationId: lireEquipement
+      x-distante: true
       summary: Lit un équipement
       responses:
         "200":
@@ -170,6 +218,7 @@ paths:
     post:
       tags: [equipements]
       operationId: commanderEquipement
+      x-distante: true
       summary: Commande une capacité et renvoie l'état confirmé, ou le mouvement accepté d'un volet
       description: |
         Une lumière confirme son nouvel état (200). Un volet met plusieurs
@@ -248,6 +297,7 @@ paths:
     get:
       tags: [groupes]
       operationId: listerGroupes
+      x-distante: true
       summary: Liste les groupes, leurs membres et leur état
       responses:
         "200":
@@ -269,6 +319,7 @@ paths:
     get:
       tags: [groupes]
       operationId: lireGroupe
+      x-distante: true
       summary: Lit un groupe
       responses:
         "200":
@@ -284,6 +335,7 @@ paths:
     post:
       tags: [groupes]
       operationId: commanderGroupe
+      x-distante: true
       summary: Commande chaque équipement d'un groupe, groupes imbriqués compris
       description: |
         Chaque équipement final est commandé une fois, tous en même temps. Un
@@ -365,6 +417,7 @@ paths:
     get:
       tags: [configuration]
       operationId: listerJoursFeries
+      x-distante: true
       summary: Jours fériés de métropole calculés par le hub (E03-REQ-47)
       parameters:
         - name: annee
@@ -402,6 +455,7 @@ paths:
     get:
       tags: [surveillance]
       operationId: listerStatuts
+      x-distante: true
       summary: "Statuts de la maison : présence, mode, Été et phase (E01-REQ-49, E03-REQ-01)"
       responses:
         "200":
@@ -421,6 +475,7 @@ paths:
     put:
       tags: [surveillance]
       operationId: choisirMode
+      x-distante: true
       summary: Choisit le mode du domicile (E03-REQ-14)
       description: |
         Rôle admin seulement. Chaque demande est journalisée, refus compris.
@@ -468,6 +523,7 @@ paths:
     put:
       tags: [surveillance]
       operationId: choisirEte
+      x-distante: true
       summary: Active ou désactive le réglage Été (E03-REQ-49)
       description: |
         Rôle admin seulement. Chaque demande est journalisée, refus compris.
@@ -515,6 +571,7 @@ paths:
     get:
       tags: [scenarios]
       operationId: listerScenarios
+      x-distante: true
       summary: Phases du cycle et scénarios, avec leur état et leurs déclenchements (E03-REQ-50, 57)
       responses:
         "200":
@@ -544,6 +601,7 @@ paths:
     put:
       tags: [scenarios]
       operationId: choisirEtatScenario
+      x-distante: true
       summary: Active ou désactive un scénario (E03-REQ-51)
       description: |
         Rôle admin seulement. Chaque demande est journalisée, refus compris.
@@ -596,6 +654,7 @@ paths:
     get:
       tags: [surveillance]
       operationId: listerMesuresTechniques
+      x-distante: true
       summary: Mesures techniques, la Freebox puis les appareils de mesures.yaml (E01-REQ-49)
       responses:
         "200":
@@ -615,6 +674,7 @@ paths:
     get:
       tags: [surveillance]
       operationId: listerAlertes
+      x-distante: true
       summary: Alertes, la plus récente en premier (E01-REQ-24)
       parameters:
         - name: etat
@@ -1073,7 +1133,8 @@ components:
         status: { type: integer }
         motif:
           type: string
-          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible, releve_en_cours, role_insuffisant]
+          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible, releve_en_cours, role_insuffisant, hors_perimetre_distant, expiree, reponse_trop_grande, erreur_interne]
+          description: hors_perimetre_distant, expiree et reponse_trop_grande n'existent qu'à distance
         detail: { type: string }
     Statut:
       type: object

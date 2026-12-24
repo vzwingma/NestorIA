@@ -1,0 +1,19 @@
+meta {
+  name: Remettre le mode normal
+  type: http
+  seq: 11
+}
+
+put {
+  url: {{apiUrl}}/api/v1/statuts/mode
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "valeur": "normal" }
+}
+
+assert {
+  res.status: eq 200
+}

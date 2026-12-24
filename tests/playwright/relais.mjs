@@ -2,7 +2,8 @@
 // (E06 AD-8) :
 // - port 4173 : comme à la maison, « /api » est relayé vers le hub ;
 // - port 4174 : comme en ligne, avec un faux Cognito et une fausse API
-//   distante, qui parle au hub à la place d'AWS (E06 story 3).
+//   distante, qui passe par le faux AWS IoT Core (« nestor-ia-sim aws ») comme
+//   la vraie : mêmes messages, même traitement par le hub (E05 AD-19).
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer, request } from 'node:http';
@@ -41,7 +42,9 @@ createServer((req, res) => {
 const port = Number(process.env.NESTOR_IA_RELAIS_DISTANT_PORT ?? 4174);
 const origine = `http://localhost:${port}`;
 const distant = { api: origine, connexion: `${origine}/cognito`, client: 'clientdetest' };
-const jeton = process.env.NESTOR_IA_JETON ?? '';
+const aws = process.env.NESTOR_IA_SIM_AWS_URL ?? 'http://localhost:9104';
+// Un profil de tests/config/profils.yaml.
+const auteur = { sujet: 'admin-e2e', role: 'admin' };
 
 // La vraie règle de sécurité du site, lue dans le modèle AWS.
 const modele = readFileSync(join(import.meta.dirname, '../../deploy/aws/distant.yaml'), 'utf8');
@@ -87,16 +90,21 @@ async function cognito(req, res, url) {
   return json(res, 200, { ...nouveau, token_type: 'Bearer', expires_in: 3600 });
 }
 
-const lireHub = async (chemin) =>
-  (await fetch(new URL(`/api/v1${chemin}`, hub), { headers: { Authorization: `Bearer ${jeton}` } })).json();
-
-/** « GET /api/v1/maison », en attendant que le hub la serve (E05 story 3, étape B). */
-async function maison(res) {
-  const [version, statuts, pieces, equipements, groupes, alertes, carte] = await Promise.all(
-    ['/hub', '/statuts', '/pieces', '/equipements', '/groupes', '/alertes?etat=ouverte', '/supervision/zigbee'].map(lireHub),
-  );
-  const coupeesAuMur = carte.pieces.flatMap((p) => p.equipements.filter((e) => e.coupeAuMur).map((e) => e.equipementId));
-  json(res, 200, { ...version, ...statuts, ...pieces, ...equipements, ...groupes, ...alertes, coupeesAuMur });
+/** Ce que fait composants/cloud : une requête, un message de version 2. */
+async function parAws(req, res) {
+  let texte = '';
+  for await (const morceau of req) texte += morceau;
+  const maintenant = Date.now();
+  const r = await fetch(`${aws}/commandes/hub-e2e`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      version: 2, commandeId: randomUUID(), emiseLe: new Date(maintenant), expireLe: new Date(maintenant + 4000),
+      auteur, nature: 'humain', methode: req.method, chemin: req.url, ...(texte && { corps: JSON.parse(texte) }),
+    }),
+  });
+  const { statut, corps } = await r.json();
+  json(res, statut, corps ?? {});
 }
 
 createServer((req, res) => {
@@ -104,9 +112,7 @@ createServer((req, res) => {
   if (url.pathname.startsWith('/cognito/')) return cognito(req, res, url);
   if (url.pathname.startsWith('/api/')) {
     if (!acces.has((req.headers.authorization ?? '').replace('Bearer ', ''))) return json(res, 401, { message: 'Unauthorized' });
-    if (url.pathname.startsWith('/api/v1/supervision/')) return json(res, 403, { motif: 'hors_perimetre_distant' });
-    if (url.pathname === '/api/v1/maison') return maison(res).catch(() => res.destroy());
-    return relayer(req, res, { ...req.headers, authorization: `Bearer ${jeton}` });
+    return parAws(req, res).catch(() => json(res, 503, { motif: 'hub_injoignable' }));
   }
   if (url.pathname === '/acces.json') return json(res, 200, distant);
   const f = fichier(req);

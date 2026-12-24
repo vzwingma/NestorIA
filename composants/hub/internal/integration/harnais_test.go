@@ -89,6 +89,7 @@ var (
 	routeur   routers.Router
 	couvertes sync.Map // "METHODE /chemin/{modele}" -> true
 	jetonOK   string
+	interne   *api.Serveur // nil face à un hub déjà démarré
 )
 
 func TestMain(m *testing.M) {
@@ -252,6 +253,7 @@ func demarrer() (func(), error) {
 		go func() { defer close(finiScenarios); moteur.Surveiller(ctxScenarios) }()
 		arrets = append(arrets, func() { arretScenarios(); <-finiScenarios })
 		srv := &api.Serveur{Scenarios: moteur, Sauvegarde: quotidienne, Machine: releveur, Phases: calendrier, Supervision: superviseur, Maison: maison, Alertes: registre, Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
+		interne = srv
 		ts := httptest.NewServer(srv.Handler())
 		arrets = append(arrets, ts.Close)
 		baseURL = ts.URL
