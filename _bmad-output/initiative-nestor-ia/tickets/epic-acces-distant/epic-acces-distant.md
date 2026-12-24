@@ -169,4 +169,4 @@ Historique :
 - Decision: 2026-12-22 (VinZ & Caro) — la partie AWS se déploie avec le hub, à chaque fusion sur `main`, seulement si elle a changé, sans tag ni approbation. Remplace le déploiement par tag envisagé le même jour.
 - Decision: 2026-12-22 (VinZ & Caro) — les services AWS au-delà de la liaison sont suivis en S3 (E05-REQ-39, 40) ; S1 ne change pas. Ils rejoignent la supervision technique commune et son synoptique (E01 AD-42).
 - Decision: 2026-12-24 (VinZ & Caro) — travail à distance, Pi inaccessible de l'extérieur ; priorité aux applications mobile et web, donc à S3.
-- Assumption: S3 proposée le 24/12/2026, à valider : l'API locale est relayée à distance (AD-19, ADR-0015), en trois étapes dont une seule met à jour le hub pendant l'absence (AD-24). E05-REQ-43 ajoutée.
+- Decision: 2026-12-24 (VinZ & Caro) — conception de S3 validée : l'API locale est relayée à distance (AD-19, ADR-0015), en trois étapes dont une seule met à jour le hub pendant l'absence (AD-24). E05-REQ-43 ajoutée.

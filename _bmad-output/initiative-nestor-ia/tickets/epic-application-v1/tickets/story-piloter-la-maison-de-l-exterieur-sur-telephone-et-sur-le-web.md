@@ -8,14 +8,14 @@ okrs: [OKR-3]
 invariants: [INV-1, INV-2, INV-3, INV-6]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/EXPERIENCE.md, _bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/arch-epic-acces-distant/arch-epic-acces-distant.md, docs/exploitation/deploiement.md]
 after: [1, "5.3"]
-refined: false
+refined: true
 hitl: true
 risk: medium
 ---
 
 # Piloter la maison de l'extérieur, sur téléphone et sur le web
 
-> Conception proposée le 24/12/2026, **à valider par VinZ & Caro**. Aucun code écrit.
+> **Conception validée par VinZ & Caro le 24/12/2026**, mise à jour du hub pendant l'absence comprise.
 
 ## Description
 

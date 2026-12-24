@@ -19,7 +19,7 @@ sources:
 
 # Conception technique de l'epic E06 : application v1
 
-> **Story 1 : conception validée** (VinZ & Caro, 23/12/2026) et construite. **Story 3 : [conception proposée, à valider](#story-3--lapplication-hors-de-la-maison-et-sur-le-web).**
+> **Story 1 : conception validée** (VinZ & Caro, 23/12/2026) et construite. **Story 3 : [conception validée le 24/12/2026](#story-3--lapplication-hors-de-la-maison-et-sur-le-web).**
 
 ## Table of Contents
 
@@ -361,7 +361,7 @@ Versions React Native et modules : celles qu'Expo SDK 58 impose, à vérifier au
 
 ## Story 3 : l'application hors de la maison et sur le web
 
-> **Conception proposée le 24/12/2026, à valider par VinZ & Caro.** Aucun code écrit. Décisions AD-15 à AD-20. Fiche : [Piloter la maison de l'extérieur, sur téléphone et sur le web](../tickets/story-piloter-la-maison-de-l-exterieur-sur-telephone-et-sur-le-web.md), E06-REQ-23 à 25, 41, 42 et 46. Elle s'appuie sur la [story 3 d'E05](../../epic-acces-distant/arch-epic-acces-distant/arch-epic-acces-distant.md#story-3--consulter-et-piloter-toute-la-maison-à-distance), qui fixe aussi les étapes A, B et C.
+> **Conception validée par VinZ & Caro le 24/12/2026**, mise à jour du hub pendant l'absence comprise. Décisions AD-15 à AD-20. Fiche : [Piloter la maison de l'extérieur, sur téléphone et sur le web](../tickets/story-piloter-la-maison-de-l-exterieur-sur-telephone-et-sur-le-web.md), E06-REQ-23 à 25, 41, 42 et 46. Elle s'appuie sur la [story 3 d'E05](../../epic-acces-distant/arch-epic-acces-distant/arch-epic-acces-distant.md#story-3--consulter-et-piloter-toute-la-maison-à-distance), qui fixe aussi les étapes A, B et C.
 
 ### Ce qu'exige la connexion depuis l'extérieur
 

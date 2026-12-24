@@ -180,4 +180,4 @@ Chauffage et historique :
 - Decision: 2026-12-23 (VinZ & Caro) — S1 commence avec un QR code provisoire, sans attendre l'appairage (story 5.4). S4 le remplace : écart temporaire avec l'ADR-0005.
 - Question: une notification sans internet (E06-REQ-30) demande à Android de garder l'application active en arrière-plan. Coût en batterie et fiabilité à essayer avant de concevoir S5.
 - Parked: rôle `enfant`, reporté d'E01 : aucun écran dédié tant que l'enfant n'utilise pas l'application.
-- Assumption: 2026-12-24 — S3 passe avant S2, car la famille est hors de la maison. Conception proposée, à valider (E06 AD-15 à AD-20) ; E06-REQ-46 ajoutée.
+- Decision: 2026-12-24 (VinZ & Caro) — S3 passe avant S2, car la famille est hors de la maison. Conception validée (E06 AD-15 à AD-20) ; E06-REQ-46 ajoutée.

@@ -8,14 +8,14 @@ okrs: [OKR-3]
 invariants: [INV-1, INV-3, INV-6]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/epic-acces-distant.md, _bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/arch-epic-acces-distant/arch-epic-acces-distant.md, docs/architecture/adr/0015-api-locale-relayee-a-distance.md, docs/hub/api.md, docs/exploitation/deploiement.md, deploy/aws/distant.yaml]
 after: [2]
-refined: false
+refined: true
 hitl: true
 risk: high
 ---
 
 # Consulter et piloter toute la maison à distance
 
-> Conception proposée le 24/12/2026, **à valider par VinZ & Caro**. Aucun code écrit.
+> **Conception validée par VinZ & Caro le 24/12/2026**, mise à jour du hub pendant l'absence comprise.
 
 ## Description
 
@@ -65,4 +65,4 @@ Verify: en 4G, l'état de chaque pièce correspond à Domoticz Ext ; une lumièr
 
 - Decision: 2026-12-24 (VinZ & Caro) — travail à distance : le Pi n'est pas accessible de l'extérieur, les états se vérifient par Domoticz Ext ; priorité aux applications mobile et web.
 - Assumption: trois étapes. A (AWS) ne touche pas au Pi ; B (hub) le met à jour une fois ; C (E05-REQ-39, 40) attend le retour.
-- Open question: l'étape B se fait-elle pendant l'absence ou au retour ?
+- Decision: 2026-12-24 (VinZ & Caro) — conception validée ; l'étape B met à jour le hub pendant l'absence. Retour le 4 janvier 2027, avec téléphone, tablette et PC.

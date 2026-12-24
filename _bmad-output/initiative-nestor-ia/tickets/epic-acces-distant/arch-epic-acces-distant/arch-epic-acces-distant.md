@@ -26,7 +26,7 @@ sources:
 
 # Conception technique de l'epic E05 : accès distant
 
-> **Story 1 : conception validée par VinZ & Caro le 22/12/2026, en service.** Story 2 (compte Google) : [conception validée le 23/12/2026](#story-2--se-connecter-avec-son-compte-google). **Story 3 (toute la maison) : [conception proposée, à valider](#story-3--consulter-et-piloter-toute-la-maison-à-distance).**
+> **Story 1 : conception validée par VinZ & Caro le 22/12/2026, en service.** Story 2 (compte Google) : [conception validée le 23/12/2026](#story-2--se-connecter-avec-son-compte-google). **Story 3 (toute la maison) : [conception validée le 24/12/2026](#story-3--consulter-et-piloter-toute-la-maison-à-distance).**
 
 ## Table of Contents
 
@@ -526,7 +526,7 @@ Sources lues le 23/12/2026 : [Google dans Cognito](https://docs.aws.amazon.com/c
 
 ## Story 3 : consulter et piloter toute la maison à distance
 
-> **Conception proposée le 24/12/2026, à valider par VinZ & Caro.** Aucun code écrit. Décisions AD-19 à AD-24, [ADR-0015](../../../../../docs/architecture/adr/0015-api-locale-relayee-a-distance.md). Fiche : [Consulter et piloter toute la maison à distance](../tickets/story-consulter-et-piloter-toute-la-maison-a-distance.md), E05-REQ-23 à 25, 39, 40 et 43. L'application et la version web : [arch-epic d'E06, story 3](../../epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md#story-3--lapplication-hors-de-la-maison-et-sur-le-web).
+> **Conception validée par VinZ & Caro le 24/12/2026**, mise à jour du hub pendant l'absence comprise. Décisions AD-19 à AD-24, [ADR-0015](../../../../../docs/architecture/adr/0015-api-locale-relayee-a-distance.md). Fiche : [Consulter et piloter toute la maison à distance](../tickets/story-consulter-et-piloter-toute-la-maison-a-distance.md), E05-REQ-23 à 25, 39, 40 et 43. L'application et la version web : [arch-epic d'E06, story 3](../../epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md#story-3--lapplication-hors-de-la-maison-et-sur-le-web).
 
 ### Ce qui manque aujourd'hui
 

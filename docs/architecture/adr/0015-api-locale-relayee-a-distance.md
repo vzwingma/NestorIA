@@ -1,6 +1,6 @@
 # ADR-0015 : L'API locale du hub, relayée à distance
 
-- Statut : Proposé (à valider par VinZ & Caro)
+- Statut : Accepté (validé par VinZ & Caro le 2026-12-24)
 - Date : 2026-12-24
 
 ## Contexte
