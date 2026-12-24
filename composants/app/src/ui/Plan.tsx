@@ -18,13 +18,15 @@ function Ligne({ fait, encre }: Readonly<{ fait: Fait; encre: string }>) {
 }
 
 export function Plan({
-  maison, choisie, choisir, accent, injoignable,
+  maison, choisie, choisir, accent, injoignable, hauteur,
 }: Readonly<{
   maison: Maison;
   choisie: string;
   choisir: (id: string) => void;
   accent: { fond: string; encre: string };
   injoignable: boolean;
+  /** Sur écran large ; sinon la hauteur suit la largeur de la fenêtre. */
+  hauteur?: number;
 }>) {
   const largeur = useWindowDimensions().width;
   const presence = statut(maison.statuts, 'presence')?.valeur;
@@ -78,7 +80,7 @@ export function Plan({
       {places.length > 0 && (
         <View
           testID="plan"
-          style={[s.contour, { borderColor: contour, borderStyle: absents ? 'dashed' : 'solid', height: Math.min(largeur, 520) * 0.72 }]}
+          style={[s.contour, { borderColor: contour, borderStyle: absents ? 'dashed' : 'solid', height: hauteur ?? Math.min(largeur, 520) * 0.72 }]}
         >
           <View style={s.interieur}>
             {places.map((p) =>
