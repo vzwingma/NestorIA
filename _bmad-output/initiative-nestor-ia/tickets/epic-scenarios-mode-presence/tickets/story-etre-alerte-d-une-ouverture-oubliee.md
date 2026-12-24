@@ -8,7 +8,7 @@ okrs: [OKR-1]
 invariants: [INV-1, INV-3, INV-6, INV-11]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/epic-scenarios-mode-presence.md, _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence.md]
 after: ["1.3", "1.5"]
-refined: false
+refined: true
 hitl: false
 risk: medium
 ---
@@ -41,7 +41,7 @@ La porte d'entrée, un balcon ou la fenêtre de la chambre de l'enfant reste ouv
 - Binding invariants : `INV-1` (local d'abord), `INV-3` (identité obligatoire), `INV-6` (journal complet), `INV-11` (règles déterministes)
 - Must not change : les autres types d'alerte et leur forme ; `scenarios.yaml` et le moteur de scénarios ; la supervision des capteurs (pile, silence, lien).
 - Must not change : aucun équipement n'est commandé.
-- Non-goal : notification et écran (E06) ; coupure de `Devices_Ouvertures.lua` dans Domoticz (AD-46) ; règle propre à l'absence ou à la nuit ; reprise des rappels après « laisser ouvert ».
+- Non-goal : notification et écran (E06) ; coupure de `Devices_Ouvertures.lua` dans Domoticz (AD-46) ; message à chaque ouverture maison vide (story 5) ; règle propre à la nuit ; reprise des rappels après « laisser ouvert ».
 - Livrables de test (E01-REQ-46 à 48) : requête Bruno, test d'intégration et parcours Playwright pour la route nouvelle et pour `GET /api/v1/alertes`.
 
 ## Verification
@@ -79,5 +79,5 @@ Verify: la porte reste ouverte : alerte à 30 s, rappels à 5 et 30 minutes ; «
 
 - Decision: 2026-12-19 (VinZ & Caro, OQ-15) — trois signaux, 30 s, 5 min et 30 min, puis arrêt, avec « laisser ouvert ».
 - Decision: 2026-12-24 (VinZ & Caro) — balcons et fenêtre de l'enfant : 15 min, 45 min et 2 h. La porte garde 30 s, 5 min et 30 min.
-- Question: message à chaque ouverture et fermeture, envoyé par Domoticz ; proposition : ne pas le reprendre.
-- La fiche passe à `refined: true` une fois cette question tranchée. La fusion de la PR vaut validation de la conception ; aucun code avant.
+- Decision: 2026-12-25 (VinZ & Caro) — présents, seuls les oublis préviennent. Maison vide, chaque ouverture et fermeture prévient : story 5 (E03-REQ-79).
+- La fusion de la PR vaut validation de la conception ; aucun code avant.

@@ -705,13 +705,16 @@ Les délais se comptent depuis l'ouverture. Changer une valeur = modifier le fic
 | Fermeture, puis nouvelle ouverture | L'alerte se résout ; la nouvelle ouverture est surveillée comme la première |
 | Capteur injoignable pendant l'ouverture | Rien de nouveau tant qu'il se tait ; l'alerte reste ouverte |
 | Hub arrêté de la 3e à la 40e minute | Au retour, un seul rappel, pas deux |
-| Personne à la maison, Vacances, nuit, Été | Mêmes règles |
+| Personne à la maison, Vacances, nuit, Été | Mêmes règles ; le message immédiat maison vide vient avec la story 5 |
 
-### Points à trancher
+### Décisions de VinZ & Caro
 
-| Question | Proposition | Autre choix |
-| --- | --- | --- |
-| Message à chaque ouverture et fermeture, envoyé par Domoticz | Non repris : la cible est de 3 notifications par jour au plus | Le reprendre dans E06, story 5, toujours ou maison vide seulement |
+Réponses du 24 et du 25/12/2026.
+
+| Question | Décision |
+| --- | --- |
+| Délais des fenêtres | 15 min, puis 45 min et 2 h : aérer n'alerte pas. La porte garde 30 s, 5 min et 30 min |
+| Message à chaque ouverture et fermeture, envoyé par Domoticz | Présents : non repris, seuls les oublis préviennent. Maison vide : repris, dans une story à part (E03-REQ-79, story 5), à concevoir |
 
 ### Constats dans l'existant
 
@@ -871,7 +874,7 @@ sequenceDiagram
 #### AD-46 — Domoticz prévient jusqu'à la livraison des notifications
 - **Binds:** limite « jamais une règle à la fois dans Domoticz et dans NestorIA », E06 story 5
 - **Prevents:** une période sans aucun message en cas de porte oubliée.
-- **Rule:** Cette story ne coupe pas `Devices_Ouvertures.lua`. La story 5 d'E06 le coupera quand ses notifications arriveront sur les téléphones.
+- **Rule:** Cette story ne change rien à `Devices_Ouvertures.lua`. La story 5 d'E06 y coupera la surveillance de la durée, quand ses notifications arriveront sur les téléphones. Le message à chaque ouverture et fermeture y reste jusqu'à la story 5 d'E03, qui coupera le script entier.
 - **Why:** la limite vise les règles qui commandent. Ici, les deux systèmes informent seulement ; un doublon ne gêne pas la maison.
 - **Limite:** la bascule Zigbee2MQTT (E04) coupe les capteurs de Domoticz. Faite avant la story 5 d'E06, elle laisse les alertes dans l'application seulement.
 
@@ -902,7 +905,8 @@ Déployer l'image suffit ; aucune variable ni étape dans Portainer. Présence s
 ### Hors de la story 3
 
 - Notification et bouton : E06, stories 5 et 6.
-- Alerte en quittant la maison avec une ouverture ouverte, ou à l'ouverture maison vide : idées pour plus tard.
+- Message à chaque ouverture et fermeture maison vide : story 5 (E03-REQ-79). À y traiter : un téléphone hors du Wi-Fi peut faire croire à une absence.
+- Alerte en quittant la maison avec une ouverture ouverte : idée pour plus tard.
 - Limite connue : le registre garde les 200 dernières alertes résolues, tous types confondus. Des ouvertures oubliées fréquentes raccourcissent l'historique des pannes.
 
 ## Story 4 : volets et chauffage
@@ -1201,4 +1205,4 @@ Story 3.4 : pas d'ADR, elle applique l'ADR-0011. Story 3.3 : pas d'ADR.
 
 ## Open questions
 
-Aucune pour la story 3.1. Aucune pour la story 3.2 : voir [Points tranchés](#points-tranchés). Aucune pour la story 3.4 : voir [Choix de VinZ & Caro](#choix-de-vinz--caro). Une pour la story 3.3 : voir [Points à trancher](#points-à-trancher).
+Aucune pour la story 3.1. Aucune pour la story 3.2 : voir [Points tranchés](#points-tranchés). Aucune pour la story 3.4 : voir [Choix de VinZ & Caro](#choix-de-vinz--caro). Aucune pour la story 3.3 : voir [Décisions de VinZ & Caro](#décisions-de-vinz--caro).

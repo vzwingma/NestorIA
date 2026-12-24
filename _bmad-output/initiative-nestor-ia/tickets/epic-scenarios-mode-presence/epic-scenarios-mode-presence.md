@@ -29,7 +29,7 @@ La famille retrouve les automatismes de Domoticz dans NestorIA, exécutés à l'
 
 | ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Stories |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| OKR-1 | Part des équipements, groupes et règles Domoticz reproduits et testés | 0 % | 100 % | Passable + 0 régression | Bien + simplification IA | Inventaire coché : phases, présence et mode, éclairage, ouvertures | S1, S2, S3, S4 |
+| OKR-1 | Part des équipements, groupes et règles Domoticz reproduits et testés | 0 % | 100 % | Passable + 0 régression | Bien + simplification IA | Inventaire coché : phases, présence et mode, éclairage, ouvertures | S1, S2, S3, S4, S5 |
 | OKR-2 | Déclenchements exécutés à l'heure (±30 s), sans erreur | Inconnu | ≥ 99 % | ≥ 99,5 % | ≥ 99,9 % | Journal du hub, bilan hebdomadaire | S2, S4 |
 
 ## Invariants
@@ -106,6 +106,7 @@ Ouvertures oubliées :
 - **E03-REQ-76 — Alerte sans rappel :** IF « laisser ouvert » vise une alerte résolue ou d'un autre type, THEN le hub shall refuser la demande avec son motif.
 - **E03-REQ-77 — Délais invalides :** IF une ouverture déclarée est invalide, THEN le hub shall refuser de démarrer en nommant le fichier, la ligne et l'erreur.
 - **E03-REQ-78 — Nouvelle ouverture :** WHEN une ouverture se rouvre après une fermeture, le hub shall la surveiller à nouveau depuis le début.
+- **E03-REQ-79 — Passage maison vide :** WHILE la présence est Absents, WHEN une ouverture surveillée s'ouvre ou se ferme, le hub shall le signaler aussitôt.
 
 Volets et chauffage :
 
@@ -131,6 +132,7 @@ Volets et chauffage :
 | **S2** | Éclairer selon la phase et la présence, premier usage du moteur de scénarios | E03-REQ-19 à 30, 50 à 57 | INV-1, INV-3, INV-6, INV-11 | OKR-1, OKR-2 |
 | **S3** | Être alerté d'une ouverture oubliée | E03-REQ-30 à 34, 70 à 78 | INV-1, INV-3, INV-6, INV-11 | OKR-1 |
 | **S4** | Piloter les volets et le chauffage selon la phase, le mode et la présence | E03-REQ-26, 29, 30, 35 à 38, 42 à 46, 58 à 61 | INV-1, INV-6, INV-11 | OKR-1, OKR-2 |
+| **S5** | Être prévenu d'une ouverture quand la maison est vide | E03-REQ-79 | INV-1, INV-11 | OKR-1 |
 
 ## Done when
 
@@ -187,6 +189,6 @@ Volets et chauffage :
 - Decision: 2026-12-23 (VinZ & Caro) — story 4 : activer ou désactiver Vacances ou l'Été prend effet tout de suite (E03-REQ-45).
 - Proposal: 2026-12-24 (Sofia, REPLAN de la story 3) — E03-REQ-31 et 32 reformulées : les délais viennent de la configuration, par ouverture. E03-REQ-70 à 78 s'ajoutent.
 - Decision: 2026-12-24 (VinZ & Caro) — story 3 : balcons et fenêtre de l'enfant alertent après 15 min, avec rappels à 45 min et 2 h. La porte garde 30 s, 5 min et 30 min (OQ-15).
-- Proposal: 2026-12-24 — story 3 : le message de Domoticz à chaque ouverture et fermeture n'est pas repris. À trancher par VinZ & Caro.
-- Proposal: 2026-12-24 — story 3 : `Devices_Ouvertures.lua` reste actif dans Domoticz jusqu'aux notifications d'E06 (story 5).
+- Decision: 2026-12-25 (VinZ & Caro) — « A + C » : présents, seules les ouvertures oubliées préviennent ; maison vide, chaque ouverture et fermeture prévient. Le second cas devient la story 5 (E03-REQ-79), à concevoir.
+- Proposal: 2026-12-24 — story 3 : `Devices_Ouvertures.lua` garde sa surveillance de la durée jusqu'aux notifications d'E06 (story 5), et son message à chaque ouverture jusqu'à la story 5 d'E03.
 - Note: 2026-12-24 — la story 3 numérote à partir d'AD-40 et d'E03-REQ-70, pour ne pas croiser les conceptions menées en parallèle. Remplace AD-26 et E03-REQ-62.
