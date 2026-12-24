@@ -40,7 +40,7 @@ Les deux administrateurs reçoivent une notification quand quelque chose ne va p
 
 - Binding invariants : `INV-1` (local d'abord), `INV-2` (aucun port entrant), `INV-3` (identité obligatoire), `INV-6` (journal complet)
 - Must not change : l'ouverture et la résolution des alertes ; le fonctionnement du hub sans clé Firebase.
-- Non-goal : notifications sur le web et la tablette ; Signal (E11) ; bouton d'action dans la notification ; horaires de nuit propres à NestorIA ; révocation d'un téléphone (story 4).
+- Non-goal : notifications sur le web et la tablette ; Signal (E11) ; bouton d'action dans la notification ; horaires de nuit propres à NestorIA ; révocation d'un téléphone (story 4) ; message à chaque ouverture ou fermeture, maison vide (story 3.5).
 
 ## Verification
 
@@ -73,4 +73,4 @@ Verify: une vraie panne provoquée, application fermée et téléphone en 4G, ar
 
 - Decision: 2026-12-25 (VinZ & Caro) — conception validée. Internet coupé : courriel d'AWS après 15 minutes de silence, puis rattrapage au retour ; pas de service permanent sur les téléphones (AD-48, AD-49).
 - Decision: 2026-12-25 (VinZ & Caro) — le texte des alertes peut passer par Google (AD-45) ; résumé des alertes à surveiller à 19 h (AD-42).
-- Assumption: les alertes d'ouverture de Domoticz restent en service jusqu'à la recette, puis une personne les coupe (AD-44).
+- Assumption: les alertes d'ouverture de Domoticz restent en service jusqu'à la recette, puis une personne coupe la surveillance de la durée ; le message à chaque ouverture et fermeture reste jusqu'à la story 3.5 (AD-44).

@@ -621,7 +621,7 @@ Retour arrière : une version antérieure du hub ignore ce fichier et cette vari
 ### AD-42 — Trois familles, trois façons de déranger
 - **Binds:** E06-REQ-28, 69, contre-mesure de 3 notifications par jour
 - **Prevents:** un téléphone qui sonne pour une pile à 19 %, ou une porte ouverte annoncée le lendemain.
-- **Rule:** Le hub choisit la famille d'après le `type` et la `gravite` (AD-12). Un type inconnu suit sa gravité.
+- **Rule:** Le hub choisit la famille d'après le `type` et la `gravite` (AD-12). Un type inconnu suit sa gravité. Le tri est une table du paquet `notifications` : la story 3.5 (ouvertures et fermetures, maison vide) pourra y ajouter une notification immédiate.
 
 | Famille (canal Android) | Alertes | Quand | Son au départ |
 | --- | --- | --- | --- |
@@ -648,8 +648,9 @@ Retour arrière : une version antérieure du hub ignore ce fichier et cette vari
 - **Rule:** La story 3.3 décide quand rappeler. Chaque fait `ouverte` ou `rappel` donne une notification, soit 3 au plus par ouverture. La clé anti-doublon est l'alerte et le nombre de rappels.
 - **Rule:** Un rappel remplace la notification précédente et sonne de nouveau. Un rappel manqué pendant une coupure n'est pas rejoué : seul l'état actuel part.
 - **Rule:** « Laisser ouvert » arrête aussi les notifications. Le bouton est sur l'alerte dans l'application (story 6), pas dans la notification.
-- **Domoticz :** ses alertes d'ouverture restent en service jusqu'à la recette. Une personne coupe alors `Devices_Ouvertures.lua`. D'ici là, certaines alertes arrivent deux fois.
-- **Dépendance:** contrat proposé par la story 3.3, pas encore validé. Sans elle, cette story se livre avec les pannes et le résumé.
+- **Délais** (VinZ & Caro, 25/12/2026, story 3.3) : la porte alerte à 30 s, puis 5 et 30 minutes ; les balcons et la fenêtre de la chambre Bébé à 15 min, puis 45 min et 2 h.
+- **Domoticz :** ses alertes d'ouverture restent en service jusqu'à la recette. Une personne coupe alors, dans `Devices_Ouvertures.lua`, la seule surveillance de la durée (le SMS). Le message à chaque ouverture et fermeture y reste jusqu'à la story 3.5. D'ici à la recette, certaines alertes arrivent deux fois.
+- **Dépendance:** contrat d'alerte de la story 3.3. Sans elle, cette story se livre avec les pannes et le résumé.
 
 ### AD-45 — Un texte utile, et ce que Google voit
 - **Binds:** INV-3, OQ-16
