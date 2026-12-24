@@ -1,8 +1,25 @@
 // Adresse du hub, fixée à la construction (E06 AD-6), et accès au réseau local
 // d'Android 17.
 import { PermissionsAndroid, Platform, type Permission } from 'react-native';
+import { estLeHub } from '../domaine/acces';
 
 export const HUB = Platform.OS === 'web' ? '' : (process.env.EXPO_PUBLIC_HUB_URL ?? '');
+
+/** Le hub est-il là ? Demandé sans jeton, en 1 s au plus (AD-15). La version
+ *  web en ligne n'a pas d'accès local ; celle des parcours de test, si. */
+export async function hubReconnu(distant: boolean): Promise<boolean> {
+  if (Platform.OS === 'web') return !distant;
+  const abandon = new AbortController();
+  const minuterie = setTimeout(() => abandon.abort(), 1000);
+  try {
+    const r = await fetch(`${HUB}/`, { signal: abandon.signal });
+    return estLeHub(r.status, await r.json());
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(minuterie);
+  }
+}
 
 export async function accesReseauLocal(): Promise<boolean> {
   if (Platform.OS !== 'android' || Number(Platform.Version) < 37) return true;

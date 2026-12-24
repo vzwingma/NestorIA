@@ -19,5 +19,10 @@ export interface Maison {
   groupes: Groupe[];
   statuts: Statut[];
   alertes: Alerte[];
+  /** Lumières coupées au mur, données par la lecture à distance. */
+  coupeesAuMur?: string[];
   luLe: string;
 }
+
+/** Réponse de `GET /api/v1/maison` (E05 story 3). */
+export type MaisonRecue = Omit<Maison, 'luLe'> & { version: string };

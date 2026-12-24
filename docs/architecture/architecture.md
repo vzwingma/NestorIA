@@ -72,6 +72,7 @@ flowchart TB
   end
   subgraph AWS
     API[API + Cognito<br/>admins, invités, enfant]
+    SITE[Version web<br/>S3 + CloudFront]
     AGENT[Agent IA Go<br/>Claude, outils du hub]
     SCLI[signal-cli<br/>petite instance ARM]
     IOT[AWS IoT Core<br/>MQTT, certificat client]
@@ -90,6 +91,7 @@ flowchart TB
   end
   APP --> API
   WEB --> API
+  SITE -->|page, sans donnée| WEB
   SIG <--> SCLI
   SCLI --> AGENT
   API --> AGENT

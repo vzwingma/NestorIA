@@ -3,9 +3,10 @@ import { useEffect, useState } from 'react';
 import { Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  aUneTuile, estCoupeeAuMur, estLumiere, estVolets, etatEquipement, etatGroupe, groupesDe,
+  aUneTuile, estLumiere, estVolets, etatEquipement, etatGroupe, groupesDe,
   heure, nombre, nomPhase, pluriel, statut,
 } from '../src/domaine/affichage';
+import { PHRASES_CAUSE } from '../src/domaine/refus';
 import type { Equipement, Groupe } from '../src/domaine/types';
 import { useMaison } from '../src/donnees/maison';
 import * as stockage from '../src/donnees/stockage';
@@ -27,14 +28,20 @@ const ouverture = (v: boolean | undefined) => {
 
 function PanneauInjoignable({ depuis }: Readonly<{ depuis?: string }>) {
   const m = useMaison();
+  let raison = 'Vérifiez le Wi-Fi de la maison.';
+  if (m.cause) raison = PHRASES_CAUSE[m.cause];
+  else if (m.reseauInterdit) raison = 'Autorisez l’accès au réseau local.';
   return (
     <View style={[s.carte, { backgroundColor: c.panne }, depuis ? { position: 'absolute', left: 16, right: 16, bottom: 16 } : null]}>
       <Text style={[s.section, { color: c.panneEncre }]}>La maison ne répond pas</Text>
       <Text style={[s.texte, { color: c.panneEncre }]}>
-        {m.reseauInterdit ? 'Autorisez l’accès au réseau local.' : 'Vérifiez le Wi-Fi de la maison.'}
+        {raison}
         {depuis ? ` Dernier état connu à ${depuis}.` : ''}
       </Text>
       {m.reseauInterdit && <Bouton titre="Ouvrir les réglages Android" onPress={() => void Linking.openSettings()} />}
+      {m.cause === 'google_requis' && <Bouton titre="Se connecter avec Google" onPress={() => void m.connecterGoogle()} />}
+      {m.cause === 'compte_inconnu' && <Bouton titre="Se déconnecter de Google" onPress={() => void m.deconnecterGoogle()} />}
+      {!!m.erreurGoogle && <Text style={[s.texte, { color: c.panneEncre }]}>{m.erreurGoogle}</Text>}
       <Bouton titre="Réessayer maintenant" onPress={m.relire} />
     </View>
   );
@@ -81,7 +88,7 @@ export default function EcranMaison() {
   };
 
   const tuileEquipement = (e: Equipement) => {
-    const coupee = estCoupeeAuMur(m.carte, e.id);
+    const coupee = m.coupees.has(e.id);
     const panne = !coupee && e.disponibilite === 'injoignable';
     let fond = c.surface;
     let encre = c.encre;
@@ -150,7 +157,15 @@ export default function EcranMaison() {
       <View style={{ height: marge.top, backgroundColor: bandeau.fond }} />
       <ScrollView refreshControl={<RefreshControl refreshing={false} onRefresh={m.relire} />}>
         <View testID="bandeau" style={[s.ecran, { backgroundColor: bandeau.fond }]}>
-          <Text style={[s.titre, { color: bandeau.encre }]}>{nomPhase(phase)}</Text>
+          <View style={[s.ligne, { justifyContent: 'space-between' }]}>
+            <Text style={[s.titre, { color: bandeau.encre }]}>{nomPhase(phase)}</Text>
+            {m.voie === 'distante' && (
+              <View testID="a-distance" style={[s.ligne, { gap: 4 }]}>
+                <Icone name="cloud-outline" size={18} color={bandeau.encre} />
+                <Text style={[s.texte, { color: bandeau.encre }]}>À distance</Text>
+              </View>
+            )}
+          </View>
           <Text style={[s.texte, { color: bandeau.encre }]}>
             {lumieres.length === 0 ? 'Aucune lumière allumée' : allumage(lumieres.length)}
           </Text>
