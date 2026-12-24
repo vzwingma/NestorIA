@@ -104,7 +104,7 @@ Notifications :
 
 - **E06-REQ-28 — Notification d'alerte :** WHEN le hub ouvre une alerte à notifier, NestorIA shall prévenir les téléphones des administrateurs.
 - **E06-REQ-29 — Notifications regroupées :** NestorIA shall envoyer une seule notification par alerte ouverte, hors rappels d'ouverture oubliée.
-- **E06-REQ-30 — Notification sans internet :** WHILE internet est coupé, l'application shall signaler les alertes sur un téléphone connecté au Wi-Fi de la maison.
+- **E06-REQ-30 — Alertes sans internet :** WHILE internet est coupé, l'application ouverte sur le Wi-Fi de la maison shall afficher les alertes en cours.
 - **E06-REQ-67 — Appui sur une notification :** WHEN un administrateur appuie sur une notification, l'application shall ouvrir l'alerte concernée.
 - **E06-REQ-68 — Choix par téléphone :** WHEN un administrateur active ou coupe les notifications d'un téléphone, NestorIA shall appliquer ce choix à ce seul téléphone.
 - **E06-REQ-69 — Résumé quotidien :** WHILE des alertes à surveiller n'ont pas été signalées, NestorIA shall les réunir en une notification silencieuse par jour.
@@ -187,7 +187,6 @@ Chauffage et historique :
 - Assumption: découpage en huit stories proposé par Sofia, validé par VinZ & Caro le 23/12/2026. S1 n'attend que des stories déjà construites. S2 vient ensuite car elle ne dépend de rien d'autre ; les autres suivent l'ordre où E02, E03 et E05 livrent.
 - Assumption: S2 à S8 restent des entrées courtes. Chacune reçoit sa fiche et sa conception avant d'être construite.
 - Decision: 2026-12-23 (VinZ & Caro) — S1 commence avec un QR code provisoire, sans attendre l'appairage (story 5.4). S4 le remplace : écart temporaire avec l'ADR-0005.
-- Question: une notification sans internet (E06-REQ-30) demande à Android de garder l'application active en arrière-plan. Coût en batterie et fiabilité à essayer avant de concevoir S5.
 - Parked: rôle `enfant`, reporté d'E01 : aucun écran dédié tant que l'enfant n'utilise pas l'application.
 - Decision: 2026-12-24 (VinZ & Caro) — S3 passe avant S2, car la famille est hors de la maison. Conception validée (E06 AD-15 à AD-20) ; E06-REQ-46 ajoutée.
-- Assumption: 2026-12-24 — S5 conçue, à valider (E06 AD-41 à AD-50) ; E06-REQ-67 à 75 ajoutées. E06-REQ-30 changerait de sens : courriel d'AWS et rattrapage au lieu d'une notification sur le Wi-Fi (AD-48).
+- Decision: 2026-12-25 (VinZ & Caro) — conception de S5 validée (E06 AD-41 à AD-50) ; E06-REQ-67 à 75 ajoutées. E06-REQ-30 réécrite : sans internet, un courriel d'AWS et un rattrapage remplacent la notification sur le Wi-Fi (AD-48).

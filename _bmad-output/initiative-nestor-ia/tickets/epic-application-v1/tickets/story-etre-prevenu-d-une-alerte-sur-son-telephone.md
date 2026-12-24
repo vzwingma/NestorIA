@@ -8,14 +8,14 @@ okrs: [OKR-5]
 invariants: [INV-1, INV-2, INV-3, INV-6]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence.md, docs/architecture/adr/0019-notifications-envoyees-par-le-hub-firebase.md, docs/exploitation/deploiement.md]
 after: [1, "5.3", "3.3"]
-refined: false
+refined: true
 hitl: true
 risk: medium
 ---
 
 # Être prévenu d'une alerte sur son téléphone
 
-> **Conception proposée le 24/12/2026, à valider par VinZ & Caro.** Aucun code avant leur accord.
+> **Conception validée par VinZ & Caro le 25/12/2026.** Aucun code écrit : le build attend leur demande.
 
 ## Description
 
@@ -25,7 +25,7 @@ Les deux administrateurs reçoivent une notification quand quelque chose ne va p
 
 - **E06-REQ-28 — Notification d'alerte :** WHEN le hub ouvre une alerte à notifier, NestorIA shall prévenir les téléphones des administrateurs.
 - **E06-REQ-29 — Notifications regroupées :** NestorIA shall envoyer une seule notification par alerte ouverte, hors rappels d'ouverture oubliée.
-- **E06-REQ-30 — Notification sans internet :** WHILE internet est coupé, l'application shall signaler les alertes sur un téléphone connecté au Wi-Fi de la maison.
+- **E06-REQ-30 — Alertes sans internet :** WHILE internet est coupé, l'application ouverte sur le Wi-Fi de la maison shall afficher les alertes en cours.
 - **E06-REQ-67 — Appui sur une notification :** WHEN un administrateur appuie sur une notification, l'application shall ouvrir l'alerte concernée.
 - **E06-REQ-68 — Choix par téléphone :** WHEN un administrateur active ou coupe les notifications d'un téléphone, NestorIA shall appliquer ce choix à ce seul téléphone.
 - **E06-REQ-69 — Résumé quotidien :** WHILE des alertes à surveiller n'ont pas été signalées, NestorIA shall les réunir en une notification silencieuse par jour.
@@ -71,7 +71,6 @@ Verify: une vraie panne provoquée, application fermée et téléphone en 4G, ar
 
 ## Notes
 
-- Question: sans internet, le courriel d'AWS et le rattrapage suffisent-ils, ou faut-il un service permanent dans l'application (AD-48) ? E06-REQ-30 serait alors à réécrire ou à garder.
-- Question: accord pour que le texte des alertes passe par Google (AD-45) ?
-- Assumption: résumé des alertes à surveiller à 19 h (AD-42).
+- Decision: 2026-12-25 (VinZ & Caro) — conception validée. Internet coupé : courriel d'AWS après 15 minutes de silence, puis rattrapage au retour ; pas de service permanent sur les téléphones (AD-48, AD-49).
+- Decision: 2026-12-25 (VinZ & Caro) — le texte des alertes peut passer par Google (AD-45) ; résumé des alertes à surveiller à 19 h (AD-42).
 - Assumption: les alertes d'ouverture de Domoticz restent en service jusqu'à la recette, puis une personne les coupe (AD-44).

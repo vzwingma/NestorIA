@@ -19,7 +19,7 @@ sources:
 
 # Conception technique de l'epic E06 : application v1
 
-> **Story 1 : conception validée** (VinZ & Caro, 23/12/2026) et construite. **Story 3 : [conception validée le 24/12/2026](#story-3--lapplication-hors-de-la-maison-et-sur-le-web).**
+> **Story 1 : conception validée** (VinZ & Caro, 23/12/2026) et construite. **Story 3 : [conception validée le 24/12/2026](#story-3--lapplication-hors-de-la-maison-et-sur-le-web).** **Story 5 : [conception validée le 25/12/2026](#story-5--être-prévenu-dune-alerte-sur-son-téléphone).**
 
 ## Table of Contents
 
@@ -35,7 +35,7 @@ sources:
 - [Stack](#stack)
 - [Vérification de conception](#vérification-de-conception)
 - [Story 3 : l'application hors de la maison et sur le web](#story-3--lapplication-hors-de-la-maison-et-sur-le-web) : AD-15 à AD-20
-- [Story 5 : être prévenu d'une alerte sur son téléphone](#story-5--être-prévenu-dune-alerte-sur-son-téléphone) : AD-41 à AD-50, proposées
+- [Story 5 : être prévenu d'une alerte sur son téléphone](#story-5--être-prévenu-dune-alerte-sur-son-téléphone) : AD-41 à AD-50
 - [Spine impact and deferred](#spine-impact-and-deferred)
 - [Assumptions](#assumptions)
 - [Questions tranchées par la validation du 23/12/2026](#questions-tranchées-par-la-validation-du-23122026)
@@ -506,7 +506,7 @@ Sources lues le 24/12/2026 : [adresses de retour de Cognito](https://docs.aws.am
 
 ## Story 5 : être prévenu d'une alerte sur son téléphone
 
-> **Conception proposée le 24/12/2026, à valider par VinZ & Caro.** Aucun code écrit. Décisions AD-41 à AD-50, [ADR-0019](../../../../../docs/architecture/adr/0019-notifications-envoyees-par-le-hub-firebase.md). Fiche : [Être prévenu d'une alerte sur son téléphone](../tickets/story-etre-prevenu-d-une-alerte-sur-son-telephone.md), E06-REQ-28 à 30 et 67 à 75.
+> **Conception validée par VinZ & Caro le 25/12/2026**, courriel d'AWS quand la maison se tait compris. Aucun code écrit. Décisions AD-41 à AD-50, [ADR-0019](../../../../../docs/architecture/adr/0019-notifications-envoyees-par-le-hub-firebase.md). Fiche : [Être prévenu d'une alerte sur son téléphone](../tickets/story-etre-prevenu-d-une-alerte-sur-son-telephone.md), E06-REQ-28 à 30 et 67 à 75.
 
 ### Ce que l'existant impose
 
@@ -656,9 +656,9 @@ Retour arrière : une version antérieure du hub ignore ce fichier et cette vari
 - **Prevents:** une donnée privée envoyée sans décision.
 - **Rule:** Le texte est le message de l'alerte : nom de l'équipement, état, durée. Il ne contient ni nom de personne, ni présence, ni adresse, ni jeton.
 - **Rule:** La visibilité est `PRIVATE` : un écran verrouillé réglé pour masquer le contenu sensible n'affiche que l'application.
-- **À savoir:** Firebase transporte ce texte. Google peut donc lire « Porte : ouverte depuis 5 minutes ». OQ-16 ne parlait que d'AWS : c'est un choix nouveau à valider.
+- **À savoir:** Firebase transporte ce texte. Google peut donc lire « Porte : ouverte depuis 5 minutes ». OQ-16 ne parlait que d'AWS : choix nouveau, validé le 25/12/2026.
 
-| Critère | **A. Texte de l'alerte (proposé)** | B. « Nouvelle alerte dans la maison » | C. Texte chiffré pour chaque téléphone |
+| Critère | **A. Texte de l'alerte (retenu)** | B. « Nouvelle alerte dans la maison » | C. Texte chiffré pour chaque téléphone |
 | --- | --- | --- | --- |
 | Utile sans ouvrir l'application | Oui | Non | Oui |
 | Google lit le contenu | Oui | Non | Non |
@@ -687,10 +687,10 @@ Retour arrière : une version antérieure du hub ignore ce fichier et cette vari
 - **Binds:** E06-REQ-30, 71, OQ-15
 - **Prevents:** une icône permanente et une batterie usée sur chaque téléphone, pour un cas rare.
 - **Constat:** la tâche périodique d'Expo exige une connexion : son code Android impose `NetworkType.CONNECTED` (`expo-background-task`, lu le 24/12/2026). Elle risque donc de ne pas partir quand la box a perdu internet [À CONFIRMER sur téléphone]. Elle ne passe de toute façon qu'au mieux toutes les 15 minutes.
-- **Rule proposée:** internet coupé, un téléphone connecté au Wi-Fi montre les alertes quand l'application est ouverte, comme aujourd'hui. Le courriel d'AWS (AD-49) prévient, par le réseau mobile, que la maison est coupée. Au retour d'internet, les alertes encore ouvertes partent (AD-43).
-- **Écart à valider:** E06-REQ-30 et OQ-15 prévoyaient une notification sur le Wi-Fi local. La proposition couvre l'information principale, « la maison est coupée », mais pas une fenêtre oubliée pendant la coupure.
+- **Rule:** internet coupé, un téléphone connecté au Wi-Fi montre les alertes quand l'application est ouverte, comme aujourd'hui. Le courriel d'AWS (AD-49) prévient, par le réseau mobile, que la maison est coupée. Au retour d'internet, les alertes encore ouvertes partent (AD-43).
+- **Écart validé le 25/12/2026:** E06-REQ-30 et OQ-15 prévoyaient une notification sur le Wi-Fi local. Le choix retenu couvre l'information principale, « la maison est coupée », mais pas une fenêtre oubliée pendant la coupure.
 
-| Critère | **A. Courriel, puis rattrapage (proposé)** | B. Service permanent dans l'APK | C. Lecture toutes les 15 minutes |
+| Critère | **A. Courriel, puis rattrapage (retenu)** | B. Service permanent dans l'APK | C. Lecture toutes les 15 minutes |
 | --- | --- | --- | --- |
 | Pi arrêté ou courant coupé | Prévenu | Détectable, à la maison seulement | Idem |
 | Fenêtre oubliée pendant une coupure | Au retour d'internet | En quelques secondes, à la maison | En 15 minutes ou plus, sans garantie |

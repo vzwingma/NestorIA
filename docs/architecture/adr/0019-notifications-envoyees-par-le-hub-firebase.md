@@ -1,6 +1,6 @@
 # ADR-0019 : Notifications envoyées par le hub, par Firebase
 
-- Statut : Proposé (à valider par VinZ & Caro)
+- Statut : Accepté (validé par VinZ & Caro le 2026-12-25)
 - Date : 2026-12-24
 
 ## Contexte
