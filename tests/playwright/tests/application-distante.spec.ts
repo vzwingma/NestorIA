@@ -175,7 +175,11 @@ test('le site refuse un script étranger et une page qui l’encadre', async ({ 
 test('se déconnecter efface l’accès et le dernier état', async ({ page }) => { // E06 AD-17
   await connecter(page);
   await page.getByRole('tab', { name: 'Réglages' }).click();
+  // La page part fermer la session Cognito, puis revient : la recharger pendant
+  // ce trajet échouerait.
+  const retour = page.waitForEvent('load');
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await retour;
   await expect(google(page)).toBeVisible();
   const reste = await page.evaluate(() => Object.keys(localStorage));
   expect(reste).not.toContain('nestor-ia.google');
