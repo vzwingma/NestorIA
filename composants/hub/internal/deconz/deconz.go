@@ -81,7 +81,7 @@ type Adaptateur struct {
 	rest        *client
 	delaiAccuse time.Duration
 	log         *slog.Logger
-	vie         context.Context
+	ferme       <-chan struct{} // fermé par Fermer
 	arreter     context.CancelFunc
 	fini        chan struct{}
 	ordre       atomic.Uint64
@@ -152,7 +152,7 @@ func Nouveau(opts Options, equipements []modele.Equipement, log *slog.Logger) (*
 		}
 	}
 	ctx, arreter := context.WithCancel(context.Background())
-	a.vie, a.arreter = ctx, arreter
+	a.ferme, a.arreter = ctx.Done(), arreter
 	go a.boucle(ctx)
 	return a, nil
 }
@@ -795,10 +795,18 @@ func (a *Adaptateur) envoyer(ctx context.Context, eq modele.Equipement, at *atte
 	at.depuis, at.ordreEnvoi = envoi.heure, envoi.ordre
 	a.mu.Unlock()
 	// Même remplacé, un PUT parti conserve le créneau jusqu'à la fin de son
-	// émission bornée. Annuler l'attente du client n'annule pas cet envoi.
+	// émission bornée. Annuler l'attente du client n'annule pas cet envoi ;
+	// fermer l'adaptateur, si.
 	fin, _ := ctx.Deadline()
-	contexteEnvoi, annuler := context.WithDeadline(a.vie, fin)
+	contexteEnvoi, annuler := context.WithDeadline(context.WithoutCancel(ctx), fin)
 	defer annuler()
+	go func() {
+		select {
+		case <-a.ferme:
+			annuler()
+		case <-contexteEnvoi.Done():
+		}
+	}()
 	err = a.rest.commanderEtat(contexteEnvoi, id, corps)
 	a.mu.Lock()
 	at.finEnvoi = a.horodater().ordre

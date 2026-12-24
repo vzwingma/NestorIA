@@ -18,6 +18,8 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 
 | Méthode | Route | Rôle | Réponses | Story |
 |---|---|---|---|---|
+| GET | `/api/v1/hub` | Version du hub en service | 200, 401 | 6.1 |
+| GET | `/api/v1/profil` | Profil de l'appelant : `{ "id", "alias", "couleur": "jaune"\|"bleu" }`, retrouvé par le sujet du jeton ; `{}` sans profil | 200, 401 | 6.1 |
 | GET | `/api/v1/pieces` | Liste des pièces, avec la `mesure` de leur capteur climat (1.5) | 200, 401 | 1.1 |
 | GET | `/api/v1/equipements` | Équipements avec état et disponibilité ; filtre `?pieceId=` | 200, 400, 401 | 1.1 |
 | GET | `/api/v1/equipements/hors-inventaire` | Équipements vus par une passerelle sans entrée dans la configuration ; aucune commande possible | 200, 401 | 1.5 |
@@ -140,7 +142,7 @@ Seule la consigne se commande : `{ "capacite": "consigne", "valeur": 19.5 }`, de
 
 ## Configuration (écran technique)
 
-`GET /api/v1/configuration` → `{ "empreinte": "<sha256>", "fichiers": [{ "nom": "pieces.yaml", "contenu": "…" }, { "nom": "equipements.yaml", "contenu": "…" }, { "nom": "groupes.yaml", "contenu": "…" }, { "nom": "mesures.yaml", "contenu": "…" }, { "nom": "phases.yaml", "contenu": "…" }, { "nom": "supervision.yaml", "contenu": "…" }, { "nom": "scenarios.yaml", "contenu": "…" }] }`, en lecture seule.
+`GET /api/v1/configuration` → `{ "empreinte": "<sha256>", "fichiers": [{ "nom": "pieces.yaml", "contenu": "…" }, { "nom": "equipements.yaml", "contenu": "…" }, { "nom": "groupes.yaml", "contenu": "…" }, { "nom": "mesures.yaml", "contenu": "…" }, { "nom": "profils.yaml", "contenu": "…" }, { "nom": "phases.yaml", "contenu": "…" }, { "nom": "supervision.yaml", "contenu": "…" }, { "nom": "scenarios.yaml", "contenu": "…" }] }`, en lecture seule.
 
 `GET /api/v1/configuration/jours-feries?annee=2027` → `{ "annee": 2027, "joursFeries": [{ "date": "2027-01-01", "nom": "Jour de l'an" }, …] }` : les 11 fériés calculés par le hub, sans internet.
 
@@ -172,7 +174,7 @@ Lecture seule ; les valeurs possibles sont dans [modele-donnees.md](modele-donne
 
 - `GET /api/v1/statuts` → `{ "statuts": [{ "cle": "presence", "nom": "Présence", "valeur": "presents", "depuis": "…", "misAJour": "…", "telephones": { "declares": 2, "connectes": 1 } }, { "cle": "mode", "nom": "Mode", "valeur": "normal" }, { "cle": "ete", "nom": "Été", "valeur": "inactif" }, { "cle": "phase", "nom": "Phase", "valeur": "soiree", "depuis": "…", "misAJour": "…", "prochaine": { "valeur": "nuit", "prevueLe": "…" } }] }`. Jamais quels téléphones. `depuis` est absent pour un mode ou un Été jamais choisi ; `prochaine` est absente quand la phase vaut `inconnue`.
 - `GET /api/v1/mesures-techniques` → `{ "mesures": [{ "cle": "freebox", "nom": "Freebox", "etat": "normale", "connexion": "up", "versionApi": "16.1", "depuis": "…", "misAJour": "…" }, …] }` ; `etat` et `misAJour` absents si jamais lue.
-- `GET /api/v1/alertes?etat=ouverte|resolue&limite=1..200` (50 par défaut) → `{ "alertes": [{ "id", "type", "cible": { "genre": "mesure", "id": "freebox" }, "etat", "message", "ouverteLe", "resolueLe" }] }`, la plus récente d'abord ; `cible` absente si l'alerte concerne le hub ; `genre` vaut `mesure` ou `equipement` (l'`id` est alors l'UUID de l'équipement).
+- `GET /api/v1/alertes?etat=ouverte|resolue&limite=1..200` (50 par défaut) → `{ "alertes": [{ "id", "type", "cible": { "genre": "mesure", "id": "freebox" }, "etat", "message", "ouverteLe", "resolueLe", "gravite" }] }`, la plus récente d'abord ; `gravite` vaut `erreur` (quelque chose ne marche plus) ou `alerte` (à surveiller), déduite du `type` ; `cible` absente si l'alerte concerne le hub ; `genre` vaut `mesure` ou `equipement` (l'`id` est alors l'UUID de l'équipement).
 - `statuts` porte aussi `{ "cle": "equipements_connectes", "valeur": "14", "equipements": { "declares": 17, "connectes": 14, "coupesAuMur": 3 } }`.
 - `mesures-techniques` rend dans l'ordre `freebox`, les appareils de `mesures.yaml` (`player`, `nas`), `deconz` (`normale`, `injoignable`, si un équipement l'utilise), `tydom`, `mosquitto`, `zigbee2mqtt` (mêmes valeurs, même condition) puis `raspberry_pi` (`normale`, `degradee`), avec `"pi": { "memoirePct": 50, "memoireDisponibleMo": 461, "memoireDisponibleMinMo": 440, "processeurPct": 12, "temperatureC": 48.3, "disquePct": 42 }`. `acces_distant` (`normale`, `injoignable`) vient en dernier, si l'accès distant est réglé. La mesure `nas` porte `sauvegardeLe`, la dernière sauvegarde réussie, dès qu'il y en a une.
 

@@ -1,0 +1,13 @@
+# Profils des personnes : couleur d'accent de l'application (E06 AD-10).
+# sujet : valeur de « --sujet » au moment d'émettre le jeton de la personne ; le sub Cognito,
+# pour que le journal montre le même auteur à la maison et à distance.
+# Dépôt public : ni nom, ni courriel. Un profil ne donne aucun droit.
+profils:
+  - id: 01a2b5c0-0000-7000-8000-000000000001
+    alias: adulte-v
+    sujet: a1b920de-8001-7097-94fc-c2d065e0856c
+    couleur: jaune
+  - id: 01a2b5c0-0000-7000-8000-000000000002
+    alias: adulte-c
+    sujet: adulte-c
+    couleur: bleu

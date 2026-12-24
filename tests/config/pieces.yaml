@@ -5,6 +5,7 @@ pieces:
     alias: salon
     nom: Salon
     ordre: 1
+    plan: {x: 0, y: 0, largeur: 60, hauteur: 100}
   - id: 01a28e1d-9f68-793a-8213-af5fbae01a7c
     alias: chambre
     nom: Chambre

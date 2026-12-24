@@ -1,0 +1,126 @@
+// Ce que l'écran écrit (E06-REQ-01, 08, 10 ; EXPERIENCE.md).
+import type { Alerte, CarteZigbee, Equipement, Groupe, Piece, Statut } from './types';
+
+export const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+
+export const nombre = (n: number) => n.toLocaleString('fr-FR');
+
+function resumeVolets(volets: Equipement[]): { texte: string; court: string } {
+  const ouverts = volets.filter((v) => v.etat.ouvert).length;
+  if (ouverts === 0) return { texte: 'Volets fermés', court: 'Fermés' };
+  if (ouverts === volets.length) return { texte: 'Volets ouverts', court: 'Ouverts' };
+  const court = `${ouverts} ${ouverts > 1 ? 'ouverts' : 'ouvert'}`;
+  return { texte: `${pluriel(ouverts, 'volet')} ${ouverts > 1 ? 'ouverts' : 'ouvert'}`, court };
+}
+
+export const estLumiere = (e: Equipement) => e.type === 'lumiere' || e.type === 'lumiere_switch';
+export const aUneTuile = (e: Equipement) => estLumiere(e) || e.type === 'prise' || e.type === 'volet';
+
+export function estCoupeeAuMur(carte: CarteZigbee | undefined, id: string): boolean {
+  return !!carte?.pieces.some((p) => p.equipements.some((e) => e.equipementId === id && e.coupeAuMur));
+}
+
+export function etatEquipement(e: Equipement, coupee: boolean): string {
+  if (coupee) return 'Coupée au mur';
+  if (e.disponibilite === 'injoignable') return 'Injoignable';
+  if (e.type === 'volet') {
+    if (e.mouvement) {
+      const recue = e.etat.position;
+      return recue === undefined ? `Vers ${e.mouvement.cible} %` : `Vers ${e.mouvement.cible} %, à ${recue} %`;
+    }
+    const p = e.etat.position;
+    if (p === undefined) return 'Inconnu';
+    if (p === 0) return 'Fermé';
+    return p === 100 ? 'Ouvert' : `Ouvert à ${p} %`;
+  }
+  if (e.etat.marche === undefined) return 'Inconnu';
+  if (!e.etat.marche) return 'Éteinte';
+  return e.etat.niveau !== undefined && e.capacites.includes('niveau') ? `Allumée, ${e.etat.niveau} %` : 'Allumée';
+}
+
+export const estVolets = (g: Groupe) => g.famille === 'volets';
+
+export function etatGroupe(g: Groupe, equipements: Equipement[]): string {
+  const membres = equipements.filter((e) => g.equipementIds.includes(e.id) && !g.indisponibles.includes(e.id));
+  if (estVolets(g)) {
+    const ouverts = membres.filter((e) => e.etat.ouvert).length;
+    if (!g.etat.ouvert) return 'Inconnu';
+    if (g.etat.ouvert.mixte) return `${ouverts} sur ${membres.length} ouverts`;
+    return g.etat.ouvert.valeur ? 'Ouverts' : 'Fermés';
+  }
+  const allumes = membres.filter((e) => e.etat.marche).length;
+  if (!g.etat.marche) return 'Inconnu';
+  if (g.etat.marche.mixte) return `${allumes} sur ${membres.length} allumées`;
+  return g.etat.marche.valeur ? 'Allumées' : 'Éteintes';
+}
+
+/** Toute la maison : commandés par les raccourcis du bandeau, sans tuile. */
+const GLOBAUX = new Set(['toutes-lumieres', 'tous-volets']);
+
+/** Groupes de la pièce (au moins un membre ici), puis les autres. */
+export function groupesDe(groupes: Groupe[], equipements: Equipement[], pieceId: string): { ici: Groupe[]; autres: Groupe[] } {
+  const ici: Groupe[] = [];
+  const autres: Groupe[] = [];
+  for (const g of groupes) {
+    if (GLOBAUX.has(g.alias ?? '')) continue;
+    const present = g.equipementIds.some((id) => equipements.find((e) => e.id === id)?.pieceId === pieceId);
+    (present ? ici : autres).push(g);
+  }
+  return { ici, autres };
+}
+
+export type Fait = { genre: 'temperature' | 'lumieres' | 'volets'; texte: string; court: string };
+
+/** Ce qu'une case du plan montre : température, lumières allumées, volets. Les pannes restent aux Alertes. */
+export function resumePiece(piece: Piece, equipements: Equipement[]): Fait[] {
+  const ici = equipements.filter((e) => e.pieceId === piece.id);
+  const faits: Fait[] = [];
+  if (piece.mesure?.temperature !== undefined) {
+    const t = `${nombre(piece.mesure.temperature)}°`;
+    faits.push({ genre: 'temperature', texte: t, court: t });
+  }
+  const allumees = ici.filter((e) => estLumiere(e) && e.etat.marche && e.disponibilite !== 'injoignable').length;
+  if (allumees) {
+    const t = `${allumees} allumée${allumees > 1 ? 's' : ''}`;
+    faits.push({ genre: 'lumieres', texte: t, court: t });
+  }
+  const volets = ici.filter((e) => e.type === 'volet');
+  if (volets.length) faits.push({ genre: 'volets', ...resumeVolets(volets) });
+  return faits;
+}
+
+export const statut = (statuts: Statut[], cle: Statut['cle']) => statuts.find((s) => s.cle === cle);
+
+const PHASES: Record<string, string> = {
+  petit_matin: 'Petit matin',
+  reveil: 'Réveil',
+  journee: 'Journée',
+  soiree: 'Soirée',
+  nuit: 'Nuit',
+};
+export const nomPhase = (v: unknown) => PHASES[String(v)] ?? 'Phase inconnue';
+
+export type Filtre = 'erreurs' | 'alertes' | 'terminees';
+
+/** Filtre d'une alerte : une gravité absente ou inconnue compte comme erreur (E06 AD-12). */
+function filtreDe(a: Alerte): Filtre {
+  if (a.etat === 'resolue') return 'terminees';
+  return a.gravite === 'alerte' ? 'alertes' : 'erreurs';
+}
+
+/** Alertes des filtres cochés : erreurs, puis alertes, puis terminées. */
+export function filtrer(alertes: Alerte[], filtres: readonly Filtre[]): Alerte[] {
+  const ordre: Filtre[] = ['erreurs', 'alertes', 'terminees'];
+  return ordre.filter((f) => filtres.includes(f)).flatMap((f) => alertes.filter((a) => filtreDe(a) === f));
+}
+
+/** « Hub 0.1.0 du 23/12/2026 » ; une version d'une autre forme telle quelle. */
+export function versionLisible(v: string): string {
+  const m = /^(\d+\.\d+\.\d+)-(\d{4})(\d{2})(\d{2})-/.exec(v);
+  return m ? `Hub ${m[1]} du ${m[4]}/${m[3]}/${m[2]}` : `Hub ${v}`;
+}
+
+export const heure = (iso: string) =>
+  new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+export const jourEtHeure = (iso: string) =>
+  `${new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })} à ${heure(iso)}`;
