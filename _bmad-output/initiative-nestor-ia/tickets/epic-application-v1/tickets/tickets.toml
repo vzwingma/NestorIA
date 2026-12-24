@@ -88,13 +88,13 @@ refine = true
 id = 6
 type = "story"
 title = "Régler le chauffage et faire taire une ouverture oubliée"
-description = "Un administrateur règle la consigne ou le hors gel, et fait taire une ouverture oubliée."
+description = "Un administrateur règle la consigne ou le hors gel dans un onglet « Températures », y lit les mesures de chaque pièce, et fait taire une ouverture oubliée."
 verify = "Une consigne réglée dans l'application est celle du thermostat simulé ; « Laisser ouvert » arrête les rappels."
-covers = ["E06-REQ-31", "E06-REQ-33"]
+covers = ["E06-REQ-31", "E06-REQ-33", "E06-REQ-77", "E06-REQ-78", "E06-REQ-79", "E06-REQ-80", "E06-REQ-81", "E06-REQ-82", "E06-REQ-83", "E06-REQ-84", "E06-REQ-85", "E06-REQ-86"]
 okrs = ["OKR-4"]
 invariants = ["INV-1", "INV-6"]
 after = [1, "2.2", "3.3"]
-hitl = false
+hitl = true
 risk = "medium"
 refine = true
 
