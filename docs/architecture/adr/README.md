@@ -15,5 +15,6 @@ Chaque décision structurante de NestorIA est consignée ici (format : contexte,
 | [0011](0011-scenarios-declares-dans-la-configuration.md) | Scénarios déclarés dans la configuration, repris à Domoticz story par story | Accepté | 2026-12-23 |
 | [0013](0013-connexion-google-comptes-rattaches.md) | Connexion Google par Cognito, comptes rattachés à l'avance | Accepté | 2026-12-23 |
 | [0014](0014-application-expo-react-native.md) | Application Android et web avec Expo et React Native | Accepté | 2026-12-23 |
+| [0015](0015-api-locale-relayee-a-distance.md) | L'API locale du hub, relayée à distance | Accepté | 2026-12-24 |
 
 Référence : [architecture cible](../architecture.md).

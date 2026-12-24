@@ -84,6 +84,7 @@ Toute la maison à distance :
 - **E05-REQ-25 — Groupes à distance :** WHEN un administrateur commande un groupe à distance, le hub shall appliquer la commande à chaque membre du périmètre distant.
 - **E05-REQ-39 — État des services AWS :** Le hub shall publier l'état de l'API distante et de la connexion aux comptes comme mesures techniques.
 - **E05-REQ-40 — Service AWS en panne :** IF l'API distante ou la connexion aux comptes est en panne alors que la liaison avec AWS fonctionne, THEN le hub shall ouvrir une alerte.
+- **E05-REQ-43 — Hub trop ancien :** IF le hub ne sait pas traiter une demande distante, THEN l'API distante shall répondre « hub_a_mettre_a_jour » sans rien exécuter.
 
 Téléphones à la maison :
 
@@ -115,7 +116,7 @@ Historique :
 | --- | --- | --- | --- | --- |
 | **S1** | Commander une lumière à distance, de l'API AWS à l'ampoule et retour, avec un premier compte administrateur | E05-REQ-01 à 19 | INV-1, INV-2, INV-3, INV-6, INV-7 | OKR-3 |
 | **S2** | Se connecter avec son compte Google, pour les deux administrateurs | E05-REQ-20 à 22 | INV-3, INV-6 | — |
-| **S3** | Consulter et piloter toute la maison à distance | E05-REQ-23 à 25, 39, 40 | INV-1, INV-3, INV-6 | OKR-3 |
+| **S3** | Consulter et piloter toute la maison à distance | E05-REQ-23 à 25, 39, 40, 43 | INV-1, INV-3, INV-6 | OKR-3 |
 | **S4** | Appairer un téléphone au hub, en local et en HTTPS | E05-REQ-26 à 31, 41, 42 | INV-1, INV-3 | — |
 | **S5** | Révoquer un téléphone perdu, même de loin | E05-REQ-32 à 35 | INV-3, INV-6 | — |
 | **S6** | Conserver l'historique des mesures dans le cloud | E05-REQ-36 à 38 | INV-1 | — |
@@ -167,3 +168,5 @@ Historique :
 - Decision: 2026-12-22 (VinZ & Caro) — les noms d'équipements et de pièces peuvent passer par AWS, ce qui précise OQ-16 du PRD : l'interdiction vise les noms de personnes. S1 n'en envoie aucun ; S3 en a besoin pour afficher la maison.
 - Decision: 2026-12-22 (VinZ & Caro) — la partie AWS se déploie avec le hub, à chaque fusion sur `main`, seulement si elle a changé, sans tag ni approbation. Remplace le déploiement par tag envisagé le même jour.
 - Decision: 2026-12-22 (VinZ & Caro) — les services AWS au-delà de la liaison sont suivis en S3 (E05-REQ-39, 40) ; S1 ne change pas. Ils rejoignent la supervision technique commune et son synoptique (E01 AD-42).
+- Decision: 2026-12-24 (VinZ & Caro) — travail à distance, Pi inaccessible de l'extérieur ; priorité aux applications mobile et web, donc à S3.
+- Decision: 2026-12-24 (VinZ & Caro) — conception de S3 validée : l'API locale est relayée à distance (AD-19, ADR-0015), en trois étapes dont une seule met à jour le hub pendant l'absence (AD-24). E05-REQ-43 ajoutée.
