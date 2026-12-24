@@ -15,7 +15,7 @@ risk: low
 
 # Suivre les scénarios et les activer ou désactiver
 
-> **Conception proposée le 24/12/2026, à valider par VinZ & Caro. Aucun code avant.**
+> **Conception validée par VinZ & Caro le 25/12/2026**, pour le web et la tablette. Le build attend leur demande.
 
 ## Description
 
@@ -35,6 +35,7 @@ Un administrateur ouvre l'écran « Scénarios » de la version web, sur un ordi
 - Binding invariants : `INV-3` (identité obligatoire), `INV-6` (journal complet)
 - Must not change : le hub, l'API, `config/` et `openapi.yaml`. La fusion ne met pas le Pi à jour.
 - Must not change : les écrans Maison, Alertes et Réglages.
+- Non-goal : l'onglet « Scénarios » dans l'application du téléphone (APK).
 - Non-goal : lancer un scénario à la main, le modifier, ou le désactiver pour une durée.
 - Non-goal : historique des déclenchements au-delà du dernier ; le journal reste fermé à distance (E05 AD-20).
 - Touch point : volets et chauffage automatiques (story 3.4, PR 108) ; l'écran les affiche dès leur mise en service.
@@ -65,5 +66,5 @@ Verify: à distance, « Extinction de 1 h » désactivée ne part pas à 1 h, so
 ## Notes
 
 - Decision: 2026-12-23 (VinZ & Caro) — « un synoptique clair dans l'IHM web, des scénarios, des phases et des actions correspondantes afin de pouvoir suivre et/ou activer/désactiver un scénario ».
-- Question: écran sur le web et la tablette seulement (proposé), ou aussi dans l'application du téléphone ?
+- Decision: 2026-12-25 (VinZ & Caro) — conception validée ; écran sur le web et la tablette seulement, pas dans l'application du téléphone.
 - Assumption: risque ramené de moyen à faible, car le hub ne change pas.

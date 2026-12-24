@@ -506,7 +506,7 @@ Sources lues le 24/12/2026 : [adresses de retour de Cognito](https://docs.aws.am
 
 ## Story 8 : suivre et activer les scénarios
 
-> **Proposée le 24/12/2026, à valider par VinZ & Caro. Aucun code avant.** Décisions AD-31 à AD-35. Fiche : [Suivre les scénarios et les activer ou désactiver](../tickets/story-suivre-les-scenarios-et-les-activer-ou-desactiver.md), E06-REQ-32, 38, 39 et 57 à 59. Écran : [EXPERIENCE.md](../ux-epic-application-v1/EXPERIENCE.md#écran-des-scénarios-story-8).
+> **Conception validée par VinZ & Caro le 25/12/2026.** Le build attend leur demande. Décisions AD-31 à AD-35. Fiche : [Suivre les scénarios et les activer ou désactiver](../tickets/story-suivre-les-scenarios-et-les-activer-ou-desactiver.md), E06-REQ-32, 38, 39 et 57 à 59. Écran : [EXPERIENCE.md](../ux-epic-application-v1/EXPERIENCE.md#écran-des-scénarios-story-8).
 
 **En bref.** Un écran de plus dans la version web. Il lit et règle les scénarios par deux routes que le hub a déjà, ouvertes à distance. **Rien ne change sur le Pi** : la fusion publie seulement le site.
 
@@ -578,7 +578,7 @@ sequenceDiagram
 - **Rule:** Sans déclencheur horaire, ou sans heure connue, le scénario va dans « Quand quelque chose change ».
 - **Rule:** Ses autres déclencheurs s'écrivent sur sa carte ou dans son détail ; il n'est pas répété.
 
-| Critère | **A. Cinq colonnes, une par phase (proposé)** | B. Ligne du temps à l'échelle | C. Liste avec interrupteurs |
+| Critère | **A. Cinq colonnes, une par phase (retenu)** | B. Ligne du temps à l'échelle | C. Liste avec interrupteurs |
 | --- | --- | --- | --- |
 | Voir le lien phase, scénario, action | Direct | Direct | À lire ligne par ligne |
 | Petit matin et Réveil (45 et 20 min) | Même largeur que les autres | Illisibles : 1 à 3 % de la largeur | Sans objet |
@@ -623,7 +623,7 @@ L'écran sait afficher dès le départ `rejeu`, `mode`, `ete`, `position`, `cons
 | --- | --- |
 | Fusion de la PR de build | Le workflow Hub passe ses tests sans publier d'image, puis `web.yml` met le site à jour |
 | Web et tablette | Nouvel onglet à la prochaine ouverture |
-| Téléphone | Rien, sauf si vous choisissez l'écran sur le téléphone : nouvel APK à installer |
+| Téléphone | Rien : l'onglet n'existe que dans la version web |
 | Retour arrière | Annuler la fusion ; le hub et l'état des scénarios ne sont pas touchés |
 
 Ni variable, ni ressource AWS, ni droit de plus.
@@ -641,9 +641,9 @@ Ni variable, ni ressource AWS, ni droit de plus.
 - Au build : `README.md` de l'application, page Exploitation du wiki.
 - Contrôle d'écart non lancé : aucun code n'est modifié.
 
-### Question ouverte de la story 8
+### Question tranchée de la story 8
 
-Où montrer l'écran ? **Proposé : web et tablette**, comme demandé le 23/12/2026. L'ajouter au téléphone ne coûte presque rien à construire, car la version étroite sert déjà au navigateur, mais demande un nouvel APK sur chaque téléphone.
+Où montrer l'écran ? **Web et tablette** (VinZ & Caro, 25/12/2026). L'ajouter plus tard au téléphone ne coûte presque rien à construire, car la version étroite sert déjà au navigateur, mais demande un nouvel APK sur chaque téléphone.
 
 ## Spine impact and deferred
 

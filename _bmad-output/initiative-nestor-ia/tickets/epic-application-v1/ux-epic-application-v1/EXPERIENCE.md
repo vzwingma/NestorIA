@@ -33,7 +33,7 @@ Sur le plan, une pièce montre son nom, sa température, ses lumières allumées
 
 ## Écran des scénarios (story 8)
 
-> Proposé le 24/12/2026, à valider par VinZ & Caro. Exigences E06-REQ-32, 38, 39 et 57 à 59.
+> Validé par VinZ & Caro le 25/12/2026. Exigences E06-REQ-32, 38, 39 et 57 à 59.
 
 Onglet « Scénarios », juste avant Réglages, dans la version web. Avec l'onglet « État » proposé par la story 2, l'ordre devient : Maison, Alertes, État, Scénarios, Réglages ; les images ne montrent pas « État ». Images, avec des résultats inventés : [les six scénarios actuels](mockups/scenarios-web.png), [avec les volets et le chauffage](mockups/scenarios-web-volets-chauffage.png), [détail](mockups/scenarios-detail.png), [fenêtre étroite](mockups/scenarios-etroit.png).
 
