@@ -7,7 +7,7 @@
     "output": "docs/.archify/architecture-hub/architecture-hub.html",
     "quality_profile": "showcase",
     "parentHref": "architecture-globale.html",
-    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "0a1acbcbbdf6784529d57a71e02a07d180c1e9d3" }
+    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "a12503c859083dbf40042e35c8d797186d273749" }
   },
   "layout": { "mode": "auto" },
   "components": [
@@ -53,8 +53,7 @@
     { "id": "tydom", "type": "backend", "label": "Adaptateur Tydom", "sublabel": "volets, position mémorisée", "sources": [{ "path": "composants/hub/internal/tydom/tydom.go" }] },
     { "id": "relaistls", "type": "security", "label": "nestor-ia-tydom-tls", "sublabel": "processus à part, même conteneur", "sources": [{ "path": "composants/hub/cmd/nestor-ia-tydom-tls/main.go" }], "drilldowns": [{ "label": "Processus et conteneur", "href": "liaison-tydom.html" }] },
     { "id": "boxtydom", "type": "external", "label": "Box Tydom", "sublabel": "volets" },
-    {"id": "notifications", "type": "backend", "label": "Notifications", "sublabel": "tri et envoi des alertes", "sources": [{"path": "composants/hub/internal/notifications/notifications.go"}]},
-    {"id": "firebase", "type": "external", "label": "Firebase", "sublabel": "Google, HTTPS sortant"}
+    {"id": "notifications", "type": "backend", "label": "Notifications", "sublabel": "envoi par Firebase", "sources": [{"path": "composants/hub/internal/notifications/notifications.go"}]}
   ],
   "connections": [
     { "id": "requete", "from": "app", "to": "api", "label": "Requêtes + jeton", "variant": "emphasis" },
@@ -140,9 +139,7 @@
     { "id": "simtydproto", "from": "sim", "to": "tydom", "label": "Protocole déclaré", "variant": "dashed" },
     {"id": "apinot", "from": "api", "to": "notifications", "label": "Essai"},
     {"id": "notal", "from": "notifications", "to": "alertes", "label": "Alertes"},
-    {"id": "notfb", "from": "notifications", "to": "firebase", "label": "Envoi"},
-    {"id": "notsec", "from": "notifications", "to": "secrets", "label": "Fichier"},
-    {"id": "notmod", "from": "notifications", "to": "modele", "label": "Mesure"}
+    {"id": "notsec", "from": "notifications", "to": "secrets", "label": "Fichier"}
   ],
   "cards": [
     { "dot": "cyan", "title": "Hors internet", "items": ["Le hub pilote la maison en local ; MQTT, deCONZ, la box Tydom et la Freebox sont joignables sans internet."] },
