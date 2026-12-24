@@ -1,10 +1,13 @@
 import * as Haptics from 'expo-haptics';
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { c } from '../theme';
-import { Icone, type NomIcone } from './base';
+import { Icone, relief, type NomIcone } from './base';
+
+// Hachures d'une tuile coupée au mur : rien à signaler, mais rien à commander.
+const HACHURES = Array.from({ length: 14 }, (_, i) => i * 22 - 110);
 
 export function Tuile({
-  nom, etat, icone, fond = c.surface, encre = c.encre, attente, bloquee, onPress, onLongPress,
+  nom, etat, icone, fond = c.surface, encre = c.encre, attente, bloquee, coupee = false, onPress, onLongPress,
 }: Readonly<{
   nom: string;
   etat: string;
@@ -13,6 +16,7 @@ export function Tuile({
   encre?: string;
   attente: boolean;
   bloquee: boolean;
+  coupee?: boolean;
   onPress: () => void;
   onLongPress?: () => void;
 }>) {
@@ -30,8 +34,15 @@ export function Tuile({
         onPress();
       }}
       onLongPress={onLongPress}
-      style={[s.tuile, { backgroundColor: fond }]}
+      style={[s.tuile, coupee ? s.coupee : [relief, { backgroundColor: fond }]]}
     >
+      {coupee && (
+        <View testID="hachures" pointerEvents="none" style={s.hachures}>
+          {HACHURES.map((x) => (
+            <View key={x} style={[s.trait, { left: x }]} />
+          ))}
+        </View>
+      )}
       {attente ? <ActivityIndicator color={encre} /> : <Icone name={icone} size={24} color={encre} />}
       <Text numberOfLines={2} style={[s.nom, { color: encre }]}>{nom}</Text>
       <Text numberOfLines={2} style={[s.etat, { color: encre }]}>{etat}</Text>
@@ -44,4 +55,7 @@ const s = StyleSheet.create({
   tuile: { width: '31.5%', minHeight: 136, borderRadius: 14, padding: 10, gap: 4 },
   nom: { fontSize: 14, lineHeight: 18, fontWeight: '600', minHeight: 36 },
   etat: { fontSize: 13 },
+  coupee: { backgroundColor: 'transparent', borderWidth: 1, borderStyle: 'dashed', borderColor: c.encreDouce, overflow: 'hidden' },
+  hachures: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  trait: { position: 'absolute', top: -60, width: 5, height: 280, backgroundColor: 'rgba(255,255,255,0.07)', transform: [{ rotate: '45deg' }] },
 });

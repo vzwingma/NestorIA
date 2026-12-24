@@ -7,11 +7,12 @@ test.describe.configure({ mode: 'serial' });
 
 const jeton = () => process.env.NESTOR_IA_JETON ?? '';
 
-async function relier(page: Page) {
+async function relier(page: Page, ouvrirSalon = true) {
   await page.goto('/');
   await page.getByLabel("Code d'accès").fill(`nestor-ia:1:${jeton()}`);
   await page.getByRole('button', { name: 'Relier avec ce code' }).click();
   await expect(page.getByTestId('plan')).toBeVisible();
+  if (ouvrirSalon) await page.getByRole('button', { name: /^Salon,/ }).click();
 }
 
 const tuile = (page: Page, nom: string) => page.getByTestId('tuiles').getByRole('button', { name: new RegExp(`^${nom},`) });
@@ -31,8 +32,15 @@ test('un code étranger est refusé, puis le code du hub relie le téléphone', 
   await page.getByLabel("Code d'accès").fill('https://exemple.org');
   await page.getByRole('button', { name: 'Relier avec ce code' }).click();
   await expect(page.getByText('Ce code ne vient pas de NestorIA.')).toBeVisible();
-  await relier(page);
-  await expect(page.getByRole('button', { name: /^Salon, .*choisie/ })).toBeVisible();
+  await relier(page, false);
+  // Aucune pièce ouverte au départ ; le second appui referme.
+  await expect(page.getByTestId('piece')).toBeHidden();
+  const salon = page.getByRole('button', { name: /^Salon,/ });
+  await salon.click();
+  await expect(page.getByTestId('piece')).toBeVisible();
+  await expect(salon).toHaveAccessibleName(/choisie/);
+  await salon.click();
+  await expect(page.getByTestId('piece')).toBeHidden();
 });
 
 test('une lumière se commande, se règle, et un changement fait ailleurs se voit', async ({ page }) => {

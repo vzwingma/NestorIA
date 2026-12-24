@@ -1,6 +1,6 @@
 // Onglet Maison : bandeau de la phase, plan, pièce choisie (EXPERIENCE.md).
 import { useEffect, useState } from 'react';
-import { Linking, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   aUneTuile, estCoupeeAuMur, estLumiere, estVolets, etatEquipement, etatGroupe, groupesDe,
@@ -10,10 +10,15 @@ import type { Equipement, Groupe } from '../src/domaine/types';
 import { useMaison } from '../src/donnees/maison';
 import * as stockage from '../src/donnees/stockage';
 import { accents, c, phases } from '../src/theme';
-import { Bouton, Feuille, s } from '../src/ui/base';
+import { Bouton, Feuille, Icone, s } from '../src/ui/base';
 import { Plan } from '../src/ui/Plan';
 import { ReglageLumiere, ReglageVolet } from '../src/ui/Reglage';
 import { Tuile } from '../src/ui/Tuile';
+
+// La pièce ouverte, dans son cadre.
+const st = StyleSheet.create({
+  piece: { backgroundColor: c.bandeau, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', borderRadius: 20, padding: 12, gap: 14 },
+});
 
 const ouverture = (v: boolean | undefined) => {
   if (v === undefined) return 'inconnu';
@@ -44,7 +49,6 @@ export default function EcranMaison() {
   const [appris, setAppris] = useState(false);
 
   useEffect(() => {
-    void stockage.lire<string>('piece').then((p) => p && setChoisie(p));
     void stockage.lire<boolean>('appui-long').then((v) => setAppris(!!v));
   }, []);
 
@@ -59,7 +63,8 @@ export default function EcranMaison() {
 
   const accent = accents[m.couleur];
   const allumage = (n: number) => `${pluriel(n, 'lumière')} ${n > 1 ? 'allumées' : 'allumée'}`;
-  const piece = maison.pieces.find((p) => p.id === choisie) ?? maison.pieces[0];
+  // Aucune pièce ouverte au départ ; un second appui sur la pièce la referme.
+  const piece = maison.pieces.find((p) => p.id === choisie);
   const phase = String(statut(maison.statuts, 'phase')?.valeur ?? 'inconnue');
   const bandeau = phases[phase] ?? phases.inconnue;
   const lumieres = maison.equipements.filter((e) => estLumiere(e) && e.etat.marche && e.disponibilite !== 'injoignable');
@@ -67,10 +72,7 @@ export default function EcranMaison() {
   const toutes = maison.groupes.find((g) => g.alias === 'toutes-lumieres');
   const tousVolets = maison.groupes.find((g) => g.alias === 'tous-volets');
 
-  const choisir = (id: string) => {
-    setChoisie(id);
-    stockage.garder('piece', id);
-  };
+  const choisir = (id: string) => setChoisie((avant) => (avant === id ? '' : id));
   const regler = (id: string) => {
     if (m.injoignable) return;
     setReglage(id);
@@ -83,12 +85,14 @@ export default function EcranMaison() {
     const panne = !coupee && e.disponibilite === 'injoignable';
     let fond = c.surface;
     let encre = c.encre;
-    if (panne) [fond, encre] = [c.panne, c.panneEncre];
+    if (coupee) encre = c.encreDouce;
+    else if (panne) [fond, encre] = [c.panne, c.panneEncre];
     else if (e.type === 'volet' && e.etat.ouvert) fond = c.voletOuvert;
-    else if (!coupee && e.etat.marche) [fond, encre] = [accent.fond, accent.encre];
+    else if (e.etat.marche) [fond, encre] = [accent.fond, accent.encre];
     const volet = e.type === 'volet';
-    let icone: 'window-shutter' | 'power-socket-fr' | 'lightbulb-outline' = 'lightbulb-outline';
-    if (volet) icone = 'window-shutter';
+    let icone: 'window-shutter' | 'power-socket-fr' | 'lightbulb-outline' | 'power-plug-off-outline' = 'lightbulb-outline';
+    if (coupee) icone = 'power-plug-off-outline';
+    else if (volet) icone = 'window-shutter';
     else if (e.type === 'prise') icone = 'power-socket-fr';
     return (
       <Tuile
@@ -100,6 +104,7 @@ export default function EcranMaison() {
         encre={encre}
         attente={m.attente.has(e.id)}
         bloquee={m.injoignable || coupee || panne}
+        coupee={coupee}
         onPress={() => {
           if (!volet) void m.commander(e, 'marche', !e.etat.marche);
           else if (e.mouvement) regler(e.id);
@@ -133,11 +138,11 @@ export default function EcranMaison() {
     );
   };
 
-  const ici = maison.equipements.filter((e) => e.pieceId === piece.id);
+  const ici = maison.equipements.filter((e) => e.pieceId === piece?.id);
   const ouvertures = ici.filter((e) => e.type === 'capteur_ouverture');
-  const { temperature, humidite } = piece.mesure ?? {};
+  const { temperature, humidite } = piece?.mesure ?? {};
   const regle = maison.equipements.find((e) => e.id === reglage);
-  const groupes = groupesDe(maison.groupes, maison.equipements, piece.id);
+  const groupes = groupesDe(maison.groupes, maison.equipements, piece?.id ?? '');
 
   return (
     <View style={{ flex: 1 }}>
@@ -162,37 +167,46 @@ export default function EcranMaison() {
         </View>
 
         <View style={s.ecran}>
-          <Plan maison={maison} choisie={piece.id} choisir={choisir} accent={accent} injoignable={m.injoignable} />
-          <Text style={s.section}>{piece.nom}</Text>
-          {(temperature !== undefined || humidite !== undefined) && (
-            <View testID="releves" accessible style={[s.carte, { gap: 0, paddingVertical: 10 }]}>
-              {temperature !== undefined && (
-                <Text style={[s.texte, { fontSize: 22, fontWeight: '700' }]}>{`${nombre(temperature)}°`}</Text>
-              )}
-              {humidite !== undefined && <Text style={[s.doux, { fontSize: 13 }]}>{`Humidité ${nombre(Math.round(humidite))} %`}</Text>}
-            </View>
-          )}
-          {ouvertures.length > 0 && (
-            <View testID="ouvertures" style={[s.carte, { gap: 6 }]}>
-              {ouvertures.map((o) => (
-                <View key={o.id} accessible style={[s.ligne, { justifyContent: 'space-between' }]}>
-                  <Text style={s.texte}>{o.nom}</Text>
-                  <Text style={o.etat.ouvert ? [s.texte, { color: c.attention, fontWeight: '700' }] : s.doux}>{ouverture(o.etat.ouvert)}</Text>
+          <Plan maison={maison} choisie={choisie} choisir={choisir} accent={accent} injoignable={m.injoignable} />
+          {piece && (
+            <View testID="piece" style={st.piece}>
+            <Text style={s.section}>{piece.nom}</Text>
+            {/* Mesures et ouvertures : à plat, pour ne pas les prendre pour des boutons. */}
+            {(temperature !== undefined || humidite !== undefined) && (
+              <View testID="releves" accessible style={[s.ligne, { flexWrap: 'nowrap' }]}>
+                <Icone name="thermometer" size={26} color={c.encreDouce} />
+                <View>
+                  {temperature !== undefined && (
+                    <Text style={[s.texte, { fontSize: 22, fontWeight: '700' }]}>{`${nombre(temperature)}°`}</Text>
+                  )}
+                  {humidite !== undefined && <Text style={[s.doux, { fontSize: 13 }]}>{`Humidité ${nombre(Math.round(humidite))} %`}</Text>}
                 </View>
-              ))}
+              </View>
+            )}
+            {ouvertures.length > 0 && (
+              <View testID="ouvertures" style={{ gap: 6 }}>
+                {ouvertures.map((o) => (
+                  <View key={o.id} accessible style={[s.ligne, { flexWrap: 'nowrap' }]}>
+                    <Icone name={o.etat.ouvert ? 'window-open-variant' : 'window-closed-variant'} size={20} color={o.etat.ouvert ? c.attention : c.encreDouce} />
+                    <Text style={s.doux}>{o.nom}</Text>
+                    <Text style={o.etat.ouvert ? [s.texte, { color: c.attention, fontWeight: '700' }] : s.doux}>{ouverture(o.etat.ouvert)}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+            <View testID="tuiles" style={s.ligne}>{ici.filter(aUneTuile).map(tuileEquipement)}</View>
+            {!appris && <Text style={s.doux}>Appui long sur une tuile pour régler</Text>}
+            {groupes.ici.length > 0 && (
+              <>
+                <Text style={s.section}>Groupes de la pièce</Text>
+                <View testID="groupes-piece" style={s.ligne}>{groupes.ici.map(tuileGroupe)}</View>
+              </>
+            )}
             </View>
-          )}
-          <View testID="tuiles" style={s.ligne}>{ici.filter(aUneTuile).map(tuileEquipement)}</View>
-          {!appris && <Text style={s.doux}>Appui long sur une tuile pour régler</Text>}
-          {groupes.ici.length > 0 && (
-            <>
-              <Text style={s.section}>Groupes de la pièce</Text>
-              <View testID="groupes-piece" style={s.ligne}>{groupes.ici.map(tuileGroupe)}</View>
-            </>
           )}
           {groupes.autres.length > 0 && (
             <View style={{ borderWidth: 1, borderColor: c.controle, borderRadius: 20, padding: 10, gap: 10, marginTop: 12 }}>
-              <Text style={s.doux}>Autres groupes de la maison</Text>
+              <Text style={s.doux}>{piece ? 'Autres groupes de la maison' : 'Groupes de la maison'}</Text>
               <View testID="groupes" style={s.ligne}>{groupes.autres.map(tuileGroupe)}</View>
             </View>
           )}
