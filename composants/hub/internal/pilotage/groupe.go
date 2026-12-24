@@ -2,6 +2,7 @@ package pilotage
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"time"
 
@@ -55,6 +56,13 @@ func Diffuser(ctx context.Context, p Commandeur, ordres []Ordre) []Resultat {
 		attente.Add(1)
 		go func() {
 			defer attente.Done()
+			// Une panique ici arrêterait tout le hub, sans personne pour le
+			// relancer (E05 AD-24) : le membre est en échec.
+			defer func() {
+				if p := recover(); p != nil {
+					out[i] = Resultat{Ordre: o, Err: fmt.Errorf("erreur interne : %v", p), Fin: time.Now()}
+				}
+			}()
 			_, err := p.Commander(ctx, o.Equipement.ID, o.Capacite, o.Valeur)
 			out[i] = Resultat{Ordre: o, Err: err, Fin: time.Now()}
 		}()

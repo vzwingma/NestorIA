@@ -39,11 +39,15 @@ func (s *Serveur) trouverGroupe(id string) (modele.Groupe, bool) {
 }
 
 func (s *Serveur) listerGroupes(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
+	ecrireJSON(w, http.StatusOK, map[string]any{"groupes": s.vuesGroupes()})
+}
+
+func (s *Serveur) vuesGroupes() []vueGroupe {
 	out := make([]vueGroupe, 0, len(s.Groupes))
 	for _, g := range s.Groupes {
 		out = append(out, s.vueGroupe(g))
 	}
-	ecrireJSON(w, http.StatusOK, map[string]any{"groupes": out})
+	return out
 }
 
 func (s *Serveur) lireGroupe(w http.ResponseWriter, r *http.Request, _ *jeton.Revendications) {
@@ -63,6 +67,7 @@ func (s *Serveur) commanderGroupe(w http.ResponseWriter, r *http.Request, rev *j
 	entree := journal.Entree{
 		Heure: recu, Type: "commande", Auteur: &journal.Auteur{Sujet: rev.Subject, Role: rev.Role},
 		Origine: origine(r, rev), Nature: journal.NatureHumain, Action: "commande_groupe", GroupeID: id,
+		CommandeID: commandeDe(r),
 	}
 	g, ok := s.trouverGroupe(id)
 	if !ok {

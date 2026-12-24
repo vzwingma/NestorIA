@@ -20,6 +20,7 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 |---|---|---|---|---|
 | GET | `/api/v1/hub` | Version du hub en service | 200, 401 | 6.1 |
 | GET | `/api/v1/profil` | Profil de l'appelant : `{ "id", "alias", "couleur": "jaune"\|"bleu" }`, retrouvé par le sujet du jeton ; `{}` sans profil | 200, 401 | 6.1 |
+| GET | `/api/v1/maison` | Tout l'accueil en une lecture : `version`, `statuts`, `pieces`, `equipements`, `groupes`, `alertes` (50 dernières ouvertes), dans la forme des routes séparées, et `coupeesAuMur` (lumières coupées au mur) | 200, 401 | 5.3 |
 | GET | `/api/v1/pieces` | Liste des pièces, avec la `mesure` de leur capteur climat (1.5) | 200, 401 | 1.1 |
 | GET | `/api/v1/equipements` | Équipements avec état et disponibilité ; filtre `?pieceId=` | 200, 400, 401 | 1.1 |
 | GET | `/api/v1/equipements/hors-inventaire` | Équipements vus par une passerelle sans entrée dans la configuration ; aucune commande possible | 200, 401 | 1.5 |
@@ -205,12 +206,20 @@ Motifs propres au canal distant :
 | 403 | `hors_perimetre_distant` | route ou équipement fermé à distance | non |
 | 503 | `hub_injoignable` | hub non connecté à AWS | non |
 | 503 | `hub_a_mettre_a_jour` | hub qui ne connaît pas encore les messages version 2 | non |
-| 504 | `expiree` | commande arrivée après son échéance de 4 s | non |
+| 502 | `reponse_trop_grande` | réponse du hub de plus de 100 ko | oui pour une commande |
+| 504 | `expiree` | demande arrivée après son échéance de 4 s | non |
 | 504 | `sans_reponse` | aucune réponse en 10 s | oui pour une commande, état inconnu |
 
 Le hub et la fonction échangent par IoT Core : `nestor-ia/{hubId}/commandes` (message direct, jamais mis en attente) et `nestor-ia/{hubId}/reponses/{commandeId}`. Exemples de messages : [`composants/cloud/testdata/messages`](../../composants/cloud/testdata/messages).
 
-> **Étape en cours (E05 story 3)** : le hub ne parle encore que la version 1 des messages. Jusqu'à sa mise à jour, toute demande distante reçoit `hub_a_mettre_a_jour`.
+Ouvert à distance (`x-distante: true` dans `openapi.yaml`, comparé par un test à la table du hub ; une route sans cette marque est fermée) :
+
+| Ouvert | Fermé |
+|---|---|
+| Lire `maison`, `hub`, `profil`, `pieces`, `equipements`, `groupes`, `statuts`, `scenarios`, `mesures-techniques`, `alertes`, jours fériés | `configuration`, `journal`, `equipements/hors-inventaire`, `supervision/zigbee` et son maillage, `openapi.yaml` |
+| Commander équipements et groupes, volets compris ; régler mode, Été, état d'un scénario | |
+
+L'identité vient du message (`sujet` Cognito, rôle `admin`), jamais d'un en-tête ; le journal porte l'origine `distante` et le `commandeId` d'AWS. Le hub accepte encore les commandes de lumière de la version 1.
 
 ## Entrée du journal
 

@@ -38,7 +38,7 @@ func (s *Serveur) choisir(w http.ResponseWriter, r *http.Request, rev *jeton.Rev
 	recu, _ := r.Context().Value(cleRecu{}).(time.Time)
 	entree := journal.Entree{
 		Heure: recu, Type: "commande", Auteur: &journal.Auteur{Sujet: rev.Subject, Role: rev.Role},
-		Origine: origine(r, rev), Nature: journal.NatureHumain, Action: cle,
+		Origine: origine(r, rev), Nature: journal.NatureHumain, Action: cle, CommandeID: commandeDe(r),
 	}
 	refuser := s.refus(w, &entree)
 	if rev.Role != jeton.RoleAdmin {
