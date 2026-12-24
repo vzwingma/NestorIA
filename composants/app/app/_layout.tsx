@@ -8,7 +8,7 @@ import { accents, c } from '../src/theme';
 import { Icone, type NomIcone } from '../src/ui/base';
 import { Connexion } from '../src/ui/Connexion';
 
-// Le hub est sur le Wi-Fi : les lectures ne dépendent pas d'internet (E06 AD-7).
+// À la maison, le hub est sur le Wi-Fi : les lectures ne dépendent pas d'internet (E06 AD-7).
 const client = new QueryClient({
   defaultOptions: { queries: { networkMode: 'always' }, mutations: { networkMode: 'always' } },
 });
@@ -45,7 +45,18 @@ function Ecrans() {
       {onglets.map((o) => (
         <Tabs.Screen key={o.nom} name={o.nom} options={o.options} />
       ))}
+      <Tabs.Screen name="connexion" options={{ href: null }} />
     </Tabs>
+  );
+}
+
+function Cadre() {
+  const { geste } = useMaison();
+  return (
+    <View style={{ flex: 1, backgroundColor: c.fond }} onTouchStart={geste} onPointerDown={geste}>
+      <StatusBar style="light" />
+      <Ecrans />
+    </View>
   );
 }
 
@@ -54,10 +65,7 @@ export default function Racine() {
     <SafeAreaProvider>
       <QueryClientProvider client={client}>
         <FournisseurMaison>
-          <View style={{ flex: 1, backgroundColor: c.fond }}>
-            <StatusBar style="light" />
-            <Ecrans />
-          </View>
+          <Cadre />
         </FournisseurMaison>
       </QueryClientProvider>
     </SafeAreaProvider>

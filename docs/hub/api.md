@@ -194,18 +194,23 @@ Lecture seule ; les valeurs possibles sont dans [modele-donnees.md](modele-donne
 
 ## API distante (AWS)
 
-Commander une lumière de l'extérieur (E05 story 5.1). La fonction [`composants/cloud`](../../composants/cloud) sert la même route et le même corps que l'API locale, derrière API Gateway ; contrat : [`contrat-distant.yaml`](../../composants/cloud/contrat-distant.yaml). Le jeton est un jeton d'accès Cognito (scope `nestor-ia/commander`, groupe `administrateurs`). Une fois Google réglé, c'est la seule façon de se connecter à distance ([ADR-0013](../architecture/adr/0013-connexion-google-comptes-rattaches.md)) : un compte Google non rattaché n'obtient aucun jeton. L'auteur au journal reste le `sub` du compte Cognito, que les jetons locaux doivent aussi porter en `sujet`. Recette avec Bruno : [`tests/bruno-distant`](../../tests/bruno-distant), sur le vrai compte, hors CI.
+L'API distante transmet au hub les requêtes de l'API locale : mêmes chemins, mêmes corps, mêmes réponses ([ADR-0015](../architecture/adr/0015-api-locale-relayee-a-distance.md)). La fonction [`composants/cloud`](../../composants/cloud) ne connaît pas les routes : le hub seul décide lesquelles sont ouvertes à distance. Contrat : [`contrat-distant.yaml`](../../composants/cloud/contrat-distant.yaml).
 
-Seuls `marche` et `niveau` des équipements `lumiere` et `lumiere_switch` sont permis. La réponse ajoute `commandeId` et `delaiHubMs`, et ne porte ni nom ni pièce. Motifs propres au canal distant :
+Le jeton est un jeton d'accès Cognito (scope `nestor-ia/commander`, groupe `administrateurs`). Une fois Google réglé, c'est la seule façon de se connecter à distance ([ADR-0013](../architecture/adr/0013-connexion-google-comptes-rattaches.md)) : un compte Google non rattaché n'obtient aucun jeton. L'auteur au journal reste le `sub` du compte Cognito, que les jetons locaux doivent aussi porter en `sujet`. Recette avec Bruno : [`tests/bruno-distant`](../../tests/bruno-distant), sur le vrai compte, hors CI.
 
-| Statut | `motif` | Cas | La lumière a pu changer ? |
+Motifs propres au canal distant :
+
+| Statut | `motif` | Cas | La maison a pu changer ? |
 |---|---|---|---|
-| 403 | `hors_perimetre_distant` | équipement non commandable à distance | non |
+| 403 | `hors_perimetre_distant` | route ou équipement fermé à distance | non |
 | 503 | `hub_injoignable` | hub non connecté à AWS | non |
+| 503 | `hub_a_mettre_a_jour` | hub qui ne connaît pas encore les messages version 2 | non |
 | 504 | `expiree` | commande arrivée après son échéance de 4 s | non |
-| 504 | `sans_reponse` | aucune réponse en 7 s | oui, état inconnu |
+| 504 | `sans_reponse` | aucune réponse en 10 s | oui pour une commande, état inconnu |
 
-Le hub et la fonction échangent par IoT Core : `nestor-ia/{hubId}/commandes` (message direct, jamais mis en attente) et `nestor-ia/{hubId}/reponses/{commandeId}`. Exemples de messages : [`composants/cloud/testdata/messages`](../../composants/cloud/testdata/messages), lus par les tests des deux côtés.
+Le hub et la fonction échangent par IoT Core : `nestor-ia/{hubId}/commandes` (message direct, jamais mis en attente) et `nestor-ia/{hubId}/reponses/{commandeId}`. Exemples de messages : [`composants/cloud/testdata/messages`](../../composants/cloud/testdata/messages).
+
+> **Étape en cours (E05 story 3)** : le hub ne parle encore que la version 1 des messages. Jusqu'à sa mise à jour, toute demande distante reçoit `hub_a_mettre_a_jour`.
 
 ## Entrée du journal
 

@@ -25,7 +25,7 @@ export default function EcranAlertes() {
   const cocher = (f: Filtre) => setCoches((avant) => (avant.includes(f) ? avant.filter((x) => x !== f) : [...avant, f]));
   // Les alertes terminées ne sont demandées que quand l'onglet est à l'écran.
   const visible = useIsFocused();
-  const resolues = useQuery({ queryKey: ['resolues'], queryFn: m.lireResolues, enabled: m.actif && visible, refetchInterval: 5000, retry: false });
+  const resolues = useQuery({ queryKey: ['resolues', m.voie], queryFn: m.lireResolues, enabled: m.actif && !m.injoignable && visible, refetchInterval: m.periode, retry: false });
   const alertes = [...(m.maison?.alertes ?? []), ...(resolues.data ?? [])];
   const enCours = m.maison?.alertes.length ?? 0;
   const accent = accents[m.couleur];
