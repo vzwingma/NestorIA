@@ -5,7 +5,7 @@ export const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : '
 
 export const nombre = (n: number) => n.toLocaleString('fr-FR');
 
-function resumeVolets(volets: Equipement[]): { texte: string; court: string } {
+export function resumeVolets(volets: Equipement[]): { texte: string; court: string } {
   const ouverts = volets.filter((v) => v.etat.ouvert).length;
   if (ouverts === 0) return { texte: 'Volets fermés', court: 'Fermés' };
   if (ouverts === volets.length) return { texte: 'Volets ouverts', court: 'Ouverts' };
@@ -24,10 +24,8 @@ export function etatEquipement(e: Equipement, coupee: boolean): string {
   if (coupee) return 'Coupée au mur';
   if (e.disponibilite === 'injoignable') return 'Injoignable';
   if (e.type === 'volet') {
-    if (e.mouvement) {
-      const recue = e.etat.position;
-      return recue === undefined ? `Vers ${e.mouvement.cible} %` : `Vers ${e.mouvement.cible} %, à ${recue} %`;
-    }
+    // La position reçue en cours de route arrive trop tard pour être juste.
+    if (e.mouvement) return `Vers ${e.mouvement.cible} %`;
     const p = e.etat.position;
     if (p === undefined) return 'Inconnu';
     if (p === 0) return 'Fermé';
