@@ -10,6 +10,11 @@ export type Alerte = S['Alerte'];
 export type CarteZigbee = S['CarteZigbee'];
 export type ResultatGroupe = S['ResultatGroupe'];
 export type Capacite = S['Capacite'];
+export type Scenario = Omit<S['Scenario'], 'actions'> & {
+  // « valeurRetenue » : donnée par le hub à partir de la story 3.4 d'E03.
+  actions: (S['Scenario']['actions'][number] & { valeurRetenue?: number })[];
+};
+export type LimitesConsigne = S['Limites']['consigne'];
 export type Couleur = 'jaune' | 'bleu';
 
 /** Ce que le hub a donné à la dernière lecture réussie. */

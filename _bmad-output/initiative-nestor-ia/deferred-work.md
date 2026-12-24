@@ -9,3 +9,7 @@
 - source_plan: `_bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/tickets/story-commander-une-lumiere-a-distance-plan.md`
   summary: Les droits de la CI couvrent toute l'API Gateway, les comptes Cognito et les certificats IoT de la région, pas seulement `nestor-ia-*` (E05 AD-9).
   evidence: `deploy/aws/amorce.yaml`, blocs `ApiEtComptes`, `Comptes`, `CertificatDuHub` ; restreindre par étiquette, à éprouver après un premier déploiement réel.
+
+- source_plan: `_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/tickets/story-regler-le-chauffage-et-faire-taire-une-ouverture-oubliee-plan.md`
+  summary: Bouton « Laisser ouvert » et rappels arrêtés dans l'application (story 6.6, E06-REQ-33 et 83, AD-56).
+  evidence: attend la story 3.3 d'E03 (alerte d'ouverture oubliée et route des rappels), pas encore construite ; la conception permet de livrer le chauffage seul.

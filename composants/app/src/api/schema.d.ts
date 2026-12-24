@@ -564,6 +564,17 @@ export interface components {
             misAJour?: string;
             mouvement?: components["schemas"]["Mouvement"];
             demande?: components["schemas"]["Demande"];
+            limites?: components["schemas"]["Limites"];
+        };
+        /** @description Limites de réglage, présentes pour un thermostat (E06 AD-54) */
+        Limites: {
+            consigne: {
+                min: number;
+                max: number;
+                pas: number;
+                /** @description Consigne du hors gel */
+                horsGel: number;
+            };
         };
         /** @description Consigne acceptée par la box, pas encore confirmée par le thermostat ; effacée à la confirmation ou au bout de 5 min */
         Demande: {

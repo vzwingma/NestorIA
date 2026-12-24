@@ -1,9 +1,11 @@
 // Plan de l'appartement, d'après la place des pièces donnée par le hub (E06 AD-11).
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { resumePiece, statut, type Fait } from '../domaine/affichage';
+import { releve } from '../domaine/chauffage';
 import type { Maison, Piece } from '../domaine/types';
 import { c } from '../theme';
 import { Icone } from './base';
+import { Mesure } from './Mesure';
 
 const ICONES = { lumieres: 'lightbulb-on-outline', volets: 'window-shutter' } as const;
 
@@ -18,12 +20,14 @@ function Ligne({ fait, encre }: Readonly<{ fait: Fait; encre: string }>) {
 }
 
 export function Plan({
-  maison, choisie, choisir, accent, injoignable, hauteur,
+  maison, choisie, choisir, accent, injoignable, hauteur, mesures = false,
 }: Readonly<{
   maison: Maison;
-  choisie: string;
-  choisir: (id: string) => void;
-  accent: { fond: string; encre: string };
+  choisie?: string;
+  choisir?: (id: string) => void;
+  accent?: { fond: string; encre: string };
+  /** Onglet « Températures » : les mesures seules, sans appui (E06 AD-51). */
+  mesures?: boolean;
   injoignable: boolean;
   /** Sur écran large ; sinon la hauteur suit la largeur de la fenêtre. */
   hauteur?: number;
@@ -35,10 +39,22 @@ export function Plan({
   const autres = maison.pieces.filter((p) => !p.plan);
   let contour = c.absents;
   if (!injoignable && presence === 'presents') contour = c.presents;
+  const mesure = (p: Piece, place?: object) => {
+    const r = releve(p, maison.equipements);
+    return (
+      <View key={p.id} accessible accessibilityLabel={[p.nom, r?.temperature, r?.humidite, r?.ancienne].filter(Boolean).join(', ')} style={[s.case, place]}>
+        <View style={[s.piece, { backgroundColor: c.surface }]}>
+          <Text numberOfLines={2} style={[s.nom, { color: c.encre }]}>{p.nom}</Text>
+          {r && <Mesure releve={r} grande />}
+        </View>
+      </View>
+    );
+  };
   const piece = (p: Piece, place?: object) => {
+    if (mesures) return mesure(p, place);
     const lignes = resumePiece(p, maison.equipements);
     const allumee = lignes.some((l) => l.genre === 'lumieres');
-    const encre = allumee ? accent.encre : c.encre;
+    const encre = allumee ? accent!.encre : c.encre;
     const volets = maison.equipements.filter((e) => e.pieceId === p.id && e.type === 'volet');
     const ici = p.id === choisie;
     return (
@@ -47,10 +63,10 @@ export function Plan({
         accessibilityRole="button"
         accessibilityState={{ selected: ici }}
         accessibilityLabel={[p.nom, ...lignes.map((l) => l.texte), ici ? 'choisie' : ''].filter(Boolean).join(', ')}
-        onPress={() => choisir(p.id)}
+        onPress={() => choisir?.(p.id)}
         style={[s.case, place]}
       >
-        <View style={[s.piece, { backgroundColor: allumee ? accent.fond : c.surface }, ici && s.choisie]}>
+        <View style={[s.piece, { backgroundColor: allumee ? accent!.fond : c.surface }, ici && s.choisie]}>
           {volets.length > 0 && (
             <View style={s.barres}>
               {volets.map((v) => (

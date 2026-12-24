@@ -1,12 +1,13 @@
 // Onglet Maison : bandeau de la phase, plan, pièce choisie (EXPERIENCE.md).
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   aUneTuile, estLumiere, estVolets, etatEquipement, etatGroupe, groupesDe,
-  heure, nombre, nomPhase, pluriel, resumeVolets, statut,
+  nombre, nomPhase, pluriel, resumeVolets, statut,
 } from '../src/domaine/affichage';
-import { PHRASES_CAUSE } from '../src/domaine/refus';
+import { etatChauffage } from '../src/domaine/chauffage';
 import type { Equipement, Groupe } from '../src/domaine/types';
 import { useMaison } from '../src/donnees/maison';
 import { ecranLarge } from '../src/ui/ecran';
@@ -15,6 +16,7 @@ import { accents, c, phases } from '../src/theme';
 import { Bouton, Feuille, Icone, s, type NomIcone } from '../src/ui/base';
 import { Plan } from '../src/ui/Plan';
 import { ReglageLumiere, ReglageVolet } from '../src/ui/Reglage';
+import { PanneauInjoignable, Surcouches } from '../src/ui/Surcouches';
 import { Tuile } from '../src/ui/Tuile';
 
 // La pièce ouverte, dans son cadre.
@@ -49,27 +51,6 @@ const PRESENCE: Record<string, [NomIcone, string]> = {
   presents: ['home-account', 'Présents'],
   absents: ['home-export-outline', 'Absents'],
 };
-
-function PanneauInjoignable({ depuis }: Readonly<{ depuis?: string }>) {
-  const m = useMaison();
-  let raison = 'Vérifiez le Wi-Fi de la maison.';
-  if (m.cause) raison = PHRASES_CAUSE[m.cause];
-  else if (m.reseauInterdit) raison = 'Autorisez l’accès au réseau local.';
-  return (
-    <View style={[s.carte, { backgroundColor: c.panne }, depuis ? { position: 'absolute', left: 16, right: 16, bottom: 16 } : null]}>
-      <Text style={[s.section, { color: c.panneEncre }]}>La maison ne répond pas</Text>
-      <Text style={[s.texte, { color: c.panneEncre }]}>
-        {raison}
-        {depuis ? ` Dernier état connu à ${depuis}.` : ''}
-      </Text>
-      {m.reseauInterdit && <Bouton titre="Ouvrir les réglages Android" onPress={() => void Linking.openSettings()} />}
-      {m.cause === 'google_requis' && <Bouton titre="Se connecter avec Google" onPress={() => void m.connecterGoogle()} />}
-      {m.cause === 'compte_inconnu' && <Bouton titre="Se déconnecter de Google" onPress={() => void m.deconnecterGoogle()} />}
-      {!!m.erreurGoogle && <Text style={[s.texte, { color: c.panneEncre }]}>{m.erreurGoogle}</Text>}
-      <Bouton titre="Réessayer maintenant" onPress={m.relire} />
-    </View>
-  );
-}
 
 export default function EcranMaison() {
   const m = useMaison();
@@ -244,7 +225,15 @@ export default function EcranMaison() {
         )}
       </View>
     )}
-    <View testID="tuiles" style={s.ligne}>{ici.filter(aUneTuile).map(tuileEquipement)}</View>
+    <View testID="tuiles" style={s.ligne}>
+      {ici.filter(aUneTuile).map(tuileEquipement)}
+      {/* Le thermostat se règle dans son onglet (E06 AD-51). */}
+      {ici.filter((e) => e.type === 'thermostat').map((e) => (
+        <Tuile key={e.id} nom={e.nom} etat={etatChauffage(e)} icone="thermometer"
+          fond={e.disponibilite === 'injoignable' ? c.panne : c.surface} encre={e.disponibilite === 'injoignable' ? c.panneEncre : c.encre}
+          attente={false} bloquee={false} onPress={() => router.navigate('/temperatures')} />
+      ))}
+    </View>
     {!appris && <Text style={s.doux}>Appui long sur une tuile pour régler</Text>}
     {groupes.ici.length > 0 && (
       <>
@@ -298,18 +287,7 @@ export default function EcranMaison() {
         </ScrollView>
       )}
 
-      {/* Maison injoignable : dernier état connu, grisé et sans commande. */}
-      {m.injoignable && (
-        <>
-          <View pointerEvents="none" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(11,19,38,0.55)' }} />
-          <PanneauInjoignable depuis={heure(maison.luLe)} />
-        </>
-      )}
-      {!!m.message && (
-        <View accessibilityLiveRegion="polite" style={[s.carte, { position: 'absolute', left: 16, right: 16, bottom: 16, backgroundColor: c.controle }]}>
-          <Text testID="message" style={s.texte}>{m.message}</Text>
-        </View>
-      )}
+      <Surcouches />
 
       {regle?.type === 'volet' && (
         <ReglageVolet nom={regle.nom} etat={etatEquipement(regle, false)} position={regle.mouvement?.cible ?? regle.etat.position}

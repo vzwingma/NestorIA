@@ -873,7 +873,7 @@ components:
         niveau: { type: integer, minimum: 1, maximum: 100, description: "Niveau mémorisé, gardé quand la lumière est éteinte" }
         ouvert: { type: boolean }
         position: { type: integer, minimum: 0, maximum: 100, description: "Dernière position reçue, 100 = ouvert en grand" }
-        consigne: { type: number, minimum: 5, maximum: 30 }
+        consigne: { type: number, minimum: 10, maximum: 30 }
         temperature: { type: number }
         humidite: { type: number }
         regime:
@@ -902,6 +902,22 @@ components:
           description: Heure du dernier message reçu de l'équipement ; absente si aucun
         mouvement: { $ref: "#/components/schemas/Mouvement" }
         demande: { $ref: "#/components/schemas/Demande" }
+        limites: { $ref: "#/components/schemas/Limites" }
+    Limites:
+      type: object
+      description: Limites de réglage, présentes pour un thermostat (E06 AD-54)
+      required: [consigne]
+      additionalProperties: false
+      properties:
+        consigne:
+          type: object
+          required: [min, max, pas, horsGel]
+          additionalProperties: false
+          properties:
+            min: { type: number }
+            max: { type: number }
+            pas: { type: number }
+            horsGel: { type: number, description: "Consigne du hors gel" }
     Demande:
       type: object
       description: Consigne acceptée par la box, pas encore confirmée par le thermostat ; effacée à la confirmation ou au bout de 5 min
