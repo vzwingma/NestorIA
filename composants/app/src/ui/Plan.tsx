@@ -35,10 +35,6 @@ export function Plan({
   const autres = maison.pieces.filter((p) => !p.plan);
   let contour = c.absents;
   if (!injoignable && presence === 'presents') contour = c.presents;
-  let mention = '';
-  if (absents) mention = 'Absents';
-  else if (!injoignable && presence !== 'presents') mention = 'Présence inconnue';
-
   const piece = (p: Piece, place?: object) => {
     const lignes = resumePiece(p, maison.equipements);
     const allumee = lignes.some((l) => l.genre === 'lumieres');
@@ -75,8 +71,7 @@ export function Plan({
 
   return (
     <View style={s.tout}>
-      {/* Présents : dit par le contour, et en texte pour TalkBack. */}
-      {mention ? <Text style={s.mention}>{mention}</Text> : !injoignable && <Text style={s.lu}>Présents</Text>}
+      {/* La présence se lit sur le contour, et en texte dans le bandeau. */}
       {places.length > 0 && (
         <View
           testID="plan"
@@ -114,6 +109,4 @@ const s = StyleSheet.create({
   temperature: { fontSize: 21, fontWeight: '300', marginBottom: 2 },
   fait: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   detail: { fontSize: 12, flexShrink: 1 },
-  mention: { color: c.encreDouce, fontSize: 14 },
-  lu: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
 });
