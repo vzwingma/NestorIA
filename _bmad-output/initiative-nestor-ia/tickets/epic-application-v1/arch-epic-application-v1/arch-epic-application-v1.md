@@ -35,7 +35,7 @@ sources:
 - [Stack](#stack)
 - [Vérification de conception](#vérification-de-conception)
 - [Story 3 : l'application hors de la maison et sur le web](#story-3--lapplication-hors-de-la-maison-et-sur-le-web) : AD-15 à AD-20
-- [Story 6 : régler le chauffage et faire taire une ouverture oubliée](#story-6--régler-le-chauffage-et-faire-taire-une-ouverture-oubliée) : AD-51 à AD-56
+- [Story 6 : régler le chauffage et faire taire une ouverture oubliée](#story-6--régler-le-chauffage-et-faire-taire-une-ouverture-oubliée) : AD-51 à AD-57
 - [Spine impact and deferred](#spine-impact-and-deferred)
 - [Assumptions](#assumptions)
 - [Questions tranchées par la validation du 23/12/2026](#questions-tranchées-par-la-validation-du-23122026)
@@ -506,9 +506,9 @@ Sources lues le 24/12/2026 : [adresses de retour de Cognito](https://docs.aws.am
 
 ## Story 6 : régler le chauffage et faire taire une ouverture oubliée
 
-> **Conception proposée le 24/12/2026, à valider par VinZ & Caro. Aucun code avant.** Décisions AD-51 à AD-56. Fiche : [Régler le chauffage et faire taire une ouverture oubliée](../tickets/story-regler-le-chauffage-et-faire-taire-une-ouverture-oubliee.md), E06-REQ-31, 33 et 77 à 83.
+> **Conception validée par VinZ & Caro le 25/12/2026, avec l'onglet « Températures » qu'ils ont demandé.** Le build attend leur demande. Décisions AD-51 à AD-57. Fiche : [Régler le chauffage et faire taire une ouverture oubliée](../tickets/story-regler-le-chauffage-et-faire-taire-une-ouverture-oubliee.md), E06-REQ-31, 33 et 77 à 86.
 
-**En bref.** Le Salon gagne une tuile « Chauffage » qui ouvre le cadran validé le 23/12/2026. Une ouverture oubliée gagne un bouton « Laisser ouvert ». Le hub reçoit un seul ajout, les limites du thermostat. Ni route, ni variable, ni ressource AWS de plus.
+**En bref.** L'application gagne un onglet « Températures » : le cadran validé le 23/12/2026 et les mesures de chaque pièce. Une ouverture oubliée gagne un bouton « Laisser ouvert ». Le hub reçoit un seul ajout, les limites du thermostat. Ni route, ni variable, ni ressource AWS de plus.
 
 ![États du cadran et bouton « Laisser ouvert »](../ux-epic-application-v1/mockups/chauffage-etats.png)
 
@@ -521,7 +521,8 @@ Sources lues le 24/12/2026 : [adresses de retour de Cognito](https://docs.aws.am
 | Aucune route ne donne les bornes, le pas ni la valeur du hors gel | Champ `limites` à ajouter au hub (AD-54) |
 | Pendant une commande, l'application ignore un second appui sur le même équipement | Plusieurs appuis sur « + » se perdraient : à changer pour le cadran (AD-52) |
 | La story 3.4 (PR 108, pas encore fusionnée) change la consigne à certaines phases et garde un réglage manuel jusque-là (E03-REQ-26) | L'écran annonce ce prochain réglage (AD-55) |
-| La maquette du 23/12/2026 montre des réglages en page entière ; ceux des lumières et des volets ont été construits en panneau | Le chauffage prend le même panneau (AD-51) |
+| `GET /pieces` et `GET /maison` donnent déjà température, humidité et heure de chaque pièce ; l'Entrée n'a pas de capteur | Aucun ajout au hub pour l'onglet (AD-57) |
+| La story 2 ajoute « État » sur téléphone, la story 8 « Scénarios » sur le web | 5 onglets sur téléphone, 6 sur le web (AD-57) |
 
 ### Modèle et API
 
@@ -538,7 +539,7 @@ Ces valeurs sont celles que le hub contrôle déjà (E02 AD-13, AD-15). Rien n'e
 | Route utilisée | Quand |
 | --- | --- |
 | `POST /equipements/{id}/commandes`, `{ "capacite": "consigne", "valeur": 19.5 }` | Un réglage terminé |
-| `GET /scenarios` | À l'ouverture du cadran, puis chaque minute tant qu'il est ouvert |
+| `GET /scenarios` | À l'ouverture de l'onglet, puis chaque minute tant qu'il est affiché |
 | `PUT /alertes/{id}/rappels`, `{ "valeur": "arretes" }` | « Laisser ouvert » ; route conçue par la story 3.3 d'E03 |
 
 ### Déroulé d'un réglage
@@ -556,20 +557,23 @@ stateDiagram-v2
   SansSuite --> AEnvoyer: nouveau réglage
 ```
 
-### AD-51 — Une tuile dans la pièce, un cadran dans le panneau habituel
-- **Binds:** E06-REQ-31, 78, 82
-- **Prevents:** un écran de réglage différent de ceux des lumières et des volets.
-- **Rule:** Un `thermostat` a une tuile dans sa pièce. Un appui ouvre le cadran ; il ne commande rien.
-- **Rule:** Le cadran s'affiche dans le panneau des autres réglages, étroit et centré sur le web et la tablette.
-- **Rule:** « Mesure » est la température du thermostat. Celle de la pièce reste celle du capteur climat ; les deux peuvent différer.
-- **Rule:** Thermostat injoignable : tuile « Injoignable », sans réglage. Régime `arret` : le cadran reste utilisable, avec un avertissement.
-- **Écart avec la maquette :** panneau au lieu d'une page entière. Le dessin du cadran ne change pas.
+### AD-51 — Un onglet « Températures », seul endroit du cadran
+- **Binds:** E06-REQ-31, 78, 82, 84, 85
+- **Prevents:** un cadran caché derrière une tuile du Salon, ou deux cadrans à tenir d'accord.
+- **Rule:** Demande de VinZ & Caro du 25/12/2026. L'onglet se place après Maison. Sur téléphone : le thermostat, puis une tuile par pièce avec température et humidité.
+- **Rule:** Sur écran large en paysage : le plan à gauche, avec température et humidité dans chaque pièce, et le thermostat dans le panneau de droite. Même seuil et mêmes proportions que l'accueil.
+- **Rule:** Ce plan ne montre ni lumières ni volets. Les tuiles des pièces et le plan se lisent seulement ; un appui ne fait rien.
+- **Rule:** Le Salon garde une tuile « Chauffage » sur l'accueil. Un appui ouvre l'onglet ; il ne commande rien.
+- **Rule:** « Mesure du thermostat » peut différer de la température du Salon, qui vient du capteur climat.
+- **Rule:** Thermostat injoignable : cadran grisé, « Injoignable », sans réglage. Régime `arret` : le cadran reste utilisable, avec un avertissement.
+
+![Onglet « Températures », sur téléphone et sur grand écran](../ux-epic-application-v1/mockups/onglet-temperatures.png)
 
 ### AD-52 — Un réglage terminé, une seule commande
 - **Binds:** E06-REQ-77, INV-6
 - **Prevents:** six appuis sur « + » qui donnent six messages radio et six lignes de journal, ou dont cinq se perdent.
 - **Rule:** Curseur : la commande part quand le doigt se lève. « − » et « + » : elle part 1 s après le dernier appui. « Hors gel » : tout de suite, sans confirmation.
-- **Rule:** Fermer le panneau pendant cette seconde envoie la valeur affichée. Quitter l'application aussi.
+- **Rule:** Changer d'onglet pendant cette seconde envoie la valeur affichée. Quitter l'application aussi.
 - **Rule:** Si une commande est en cours, l'application garde la dernière valeur choisie et l'envoie après la réponse. Elle ne renvoie jamais une valeur d'elle-même (AD-4).
 - **Rule:** Seul le curseur se fait glisser. Toucher l'arc ailleurs ne fait rien, pour ne pas passer à 30° par erreur.
 
@@ -577,15 +581,15 @@ stateDiagram-v2
 - **Binds:** E06-REQ-31, 78, 79, E02 AD-14, E06 AD-4
 - **Prevents:** une consigne annoncée comme appliquée alors que le thermostat ne l'a pas reçue.
 - **Rule:** Le titre du cadran dit d'où vient la valeur : « À envoyer », « Demandée » (`demande` du hub) ou « Consigne » (`etat.consigne`).
-- **Rule:** Si la demande suivie disparaît et que la consigne en place est différente, l'application écrit « Le thermostat n'a pas confirmé 19,5°. Il reste réglé sur 21°. » jusqu'au prochain réglage ou à la fermeture.
+- **Rule:** Si la demande suivie disparaît et que la consigne en place est différente, l'application écrit « Le thermostat n'a pas confirmé 19,5°. Il reste réglé sur 21°. » jusqu'au prochain réglage ou au changement d'onglet.
 - **Rule:** Ce délai n'entre pas dans le délai ressenti (E06-REQ-18), qui mesure les commandes confirmées tout de suite.
-- **Limite:** panneau fermé, un échec ne se voit que par la consigne inchangée. Le hub n'ouvre pas d'alerte (E02 AD-14).
+- **Limite:** onglet fermé, un échec ne se voit que par la consigne inchangée. Le hub n'ouvre pas d'alerte (E02 AD-14).
 
 ### AD-54 — Les limites viennent du hub
 - **Binds:** E06-REQ-80, AD-2
 - **Prevents:** un APK à réinstaller sur chaque téléphone si le thermostat ou le hors gel change.
 - **Rule:** Le hub publie `limites` à partir des constantes de son contrôle des commandes. L'application n'écrit aucune de ces valeurs.
-- **Rule:** Sans `limites` (hub plus ancien), la tuile montre la consigne et la mesure, sans réglage. L'application peut donc être publiée avant la mise à jour du Pi.
+- **Rule:** Sans `limites` (hub plus ancien), l'onglet montre la consigne et les mesures, sans réglage. L'application peut donc être publiée avant la mise à jour du Pi.
 
 | Critère | **A. Champ `limites` du hub (proposé)** | B. Écrites dans l'application |
 | --- | --- | --- |
@@ -611,10 +615,19 @@ stateDiagram-v2
 - **Rule:** 409 `alerte_resolue` : « Déjà refermé. », puis relecture.
 - **Dépendance:** contrat proposé par la story 3.3, pas encore validé. S'il change, cette décision suit. Le bouton dans une notification appartient à la story 5.
 
+### AD-57 — Des mesures datées, et des onglets qui tiennent
+- **Binds:** E06-REQ-84, 85, 86
+- **Prevents:** une vieille température prise pour l'actuelle, ou un nom d'onglet coupé.
+- **Rule:** Les mesures sont celles déjà lues pour l'accueil : aucune requête, aucun coût de plus.
+- **Rule:** Capteur injoignable : dernière mesure estompée, avec « Mesure de 08:12 ». Capteur qui n'a rien publié : « Inconnu ».
+- **Rule:** Une pièce sans capteur climat n'a pas de tuile. Sur le plan, elle garde son nom seul.
+- **Rule:** Ordre des onglets : Maison, Températures, Alertes, État, Scénarios (web), Réglages. Chaque story ajoute le sien à sa place.
+- **À vérifier au build :** « Températures » entier avec 5 onglets sur les deux Samsung, à la taille de texte réglée. Sinon, raccourcir en « Temp. », lu en entier par TalkBack.
+
 ### Livraison de la story 6
 
 1. Hub : `limites` (`openapi.yaml`, Bruno, test d'intégration, Playwright). Corriger au passage la borne basse de `Etat.consigne` dans le contrat, restée à 5 °C.
-2. Application : tuile, cadran, « Laisser ouvert ». Une fusion publie le web ; l'APK se construit à la main (AD-9).
+2. Application : onglet, cadran, mesures des pièces, « Laisser ouvert ». Une fusion publie le web ; l'APK se construit à la main (AD-9).
 3. Étape humaine : mettre à jour la pile du hub dans Portainer, puis installer l'APK.
 
 La story 3.3 doit être livrée avant. Si elle prend du retard, le chauffage peut sortir seul. Retour arrière : revert de la PR, sans migration.
@@ -642,7 +655,7 @@ Mis à jour au build, pas dans cette PR : `docs/architecture/architecture.md`, l
 | 3 | Tablette : version web installée en plein écran (E06-REQ-41), avec les mêmes accès local et distant que les téléphones (E06-REQ-42 ; internet peut lui être nécessaire). À essayer : appel du hub depuis une page HTTPS, origine web à autoriser dans le hub, certificat du hub sur la tablette après la story 5.4. Son accès partagé, avec peut-être son propre profil ; bascule entre local et distant ; hébergement du web sur AWS ; connexion Google (E05, story 5.2) ; adresses de retour à déclarer |
 | 4 | QR code demandé au hub par le web ou la tablette, échangé sur le Wi-Fi ; compte Google facultatif (routes conçues en story 5.4) ; certificat de l'autorité privée NestorIA dans l'application (ADR-0005) |
 | 5 | Envoi par Firebase ou par le service d'Expo ; notification sans internet ; tri des alertes à notifier |
-| 6 | Conception proposée ci-dessus (AD-51 à AD-56) |
+| 6 | Conception validée ci-dessus (AD-51 à AD-57) |
 | 8 | Frise des phases, scénarios et actions, sur grand écran d'abord ; routes `scenarios` d'E03, livrées par la story 3.2 ; leur passage par l'accès distant (E05, story 5.3) pour le web |
 | 7 | Bibliothèque de graphes ; périodes et résumés de l'historique |
 

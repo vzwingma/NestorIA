@@ -123,6 +123,9 @@ Chauffage et historique :
 - **E06-REQ-81 — Prochain réglage :** WHERE un scénario actif règle le chauffage, l'application shall afficher l'heure et la valeur du prochain réglage automatique.
 - **E06-REQ-82 — Chauffage arrêté :** WHILE le thermostat est arrêté hors du hub, l'application shall avertir qu'une consigne peut rester sans effet.
 - **E06-REQ-83 — Rappels arrêtés :** WHILE les rappels d'une ouverture sont arrêtés, l'application shall l'indiquer à la place du bouton.
+- **E06-REQ-84 — Onglet Températures :** WHEN un administrateur ouvre l'onglet « Températures », l'application shall afficher le thermostat, puis la température et l'humidité de chaque pièce mesurée.
+- **E06-REQ-85 — Températures sur le plan :** WHERE l'écran est large et en paysage, l'onglet « Températures » shall afficher les mesures sur le plan et le thermostat à droite.
+- **E06-REQ-86 — Mesure ancienne :** IF le capteur d'une pièce est injoignable, THEN l'application shall afficher l'heure de sa dernière mesure.
 - **E06-REQ-34 — Graphes :** WHEN un administrateur choisit une mesure et une période, l'application shall afficher son historique et signaler les périodes sans donnée.
 
 ## Story Coverage Matrix
@@ -135,7 +138,7 @@ Chauffage et historique :
 | **S4** | Appairer son téléphone et révoquer un téléphone perdu | E06-REQ-26, 27, 36, 37 | INV-1, INV-3 | — |
 | **S8** | Suivre les scénarios et les activer ou désactiver | E06-REQ-32, 38, 39 | INV-3, INV-6 | OKR-4 |
 | **S5** | Être prévenu d'une alerte sur son téléphone | E06-REQ-28 à 30 | INV-1, INV-3 | OKR-5 |
-| **S6** | Régler le chauffage et faire taire une ouverture oubliée | E06-REQ-31, 33, 77 à 83 | INV-1, INV-6 | OKR-4 |
+| **S6** | Régler le chauffage et faire taire une ouverture oubliée | E06-REQ-31, 33, 77 à 86 | INV-1, INV-6 | OKR-4 |
 | **S7** | Consulter l'historique des mesures en graphes | E06-REQ-34 | INV-3 | OKR-4 |
 
 ## Done when
@@ -174,7 +177,7 @@ Chauffage et historique :
 - Decision: 2026-12-23 (VinZ & Caro) — réglage des lumières validé pour la v1 : allumer, éteindre, intensité. Le thermostat reprend le cadran de l'application actuelle.
 - Parked: 2026-12-23 (VinZ & Caro) — modifier aussi la chaleur du blanc (Lumière Salon, Cuisine, Chambre Nous) ou la couleur (Lumière TV G.), selon la lumière. Au backlog de l'initiative ; suppose d'abord de nouvelles capacités dans le hub.
 - Assumption: consigne de 10 à 30 °C et hors gel à 10 °C, valeurs retenues par la story 2.2 : le vrai thermostat ne descend pas plus bas.
-- Assumption: 2026-12-24 — S6 conçue (E06 AD-51 à AD-56, E06-REQ-77 à 83), à valider par VinZ & Caro. Elle demande un ajout au hub, les limites du thermostat, et le contrat des rappels de la story 3 d'E03.
+- Decision: 2026-12-25 (VinZ & Caro) — conception de S6 validée (E06 AD-51 à AD-57, E06-REQ-77 à 86), avec un onglet « Températures » : thermostat et mesures de chaque pièce. Elle demande un ajout au hub, les limites du thermostat, et le contrat des rappels de la story 3 d'E03.
 - Decision: 2026-12-23 (VinZ & Caro) — appairage ergonomique : l'interface web ou tablette affiche le QR code et propose d'associer un compte Google pour l'accès distant. Écrans en S4 ; code et rattachement côté hub et AWS en story 5.4.
 - Decision: 2026-12-23 (VinZ & Caro) — sur la tablette (Android 12), pas d'APK : la version web installée en mode « application », comme leur application de budget. Elle arrive avec S3. Les deux téléphones sont sous Android 17.
 - Decision: 2026-12-23 (VinZ & Caro) — la tablette peut avoir besoin d'internet, mais dispose des mêmes accès local et distant que les téléphones.

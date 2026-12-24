@@ -26,21 +26,23 @@ Retours du 25/12/2026, sur tous les écrans : le bandeau est le panneau de statu
 | Maison | Onglet, ouverture | Bandeau de la phase : phase, résumé, « Tout éteindre », « Fermer les volets » ; plan de l'appartement avec son contour de présence ; pièce choisie, ses tuiles et ses groupes ; les autres groupes de la maison dans un cadre |
 | Réglage d'une lumière | Appui long | Nom, état, curseur d'intensité si la lumière en a une, Éteindre, Allumer |
 | Réglage d'un volet | Appui long | Nom, position, curseur, Fermer, 5 %, Ouvrir |
-| Réglage du chauffage (story 6) | Appui sur la tuile du thermostat | Cadran de l'application actuelle : arc et curseur à glisser, consigne au centre, boutons − et + d'un demi-degré ; mesure ; état de la demande ; « Hors gel, 10° » ; bornes de 10 à 30 °C (story 2.2) |
+| Températures (story 6) | Onglet, ou appui sur la tuile du thermostat | Cadran de l'application actuelle : arc et curseur à glisser, consigne au centre, boutons − et + d'un demi-degré ; mesure ; état de la demande ; « Hors gel, 10° » ; bornes de 10 à 30 °C (story 2.2) ; puis température et humidité de chaque pièce |
 | Alertes | Onglet | Nombre d'alertes en cours, sans sous-titre ; trois filtres à cocher ensemble, « erreurs », « alertes », « terminées », le nombre en grand au-dessus du nom ; au départ erreurs et alertes ; les terminées, estompées |
 | Réglages | Onglet | Synthèse de NestorIA : en ligne ou hors ligne, version du hub, durée de la dernière réponse ; puis des catégories, chacune avec son titre et sa carte : « Maison » (mode, Été), « Ce téléphone » (accès, version de l'application). Une nouvelle catégorie s'ajoute à la suite |
 | Relier ce téléphone | Premier lancement | Explication, Scanner le code, Coller le code à la main |
 
 Sur le plan, une pièce montre son nom, sa température, ses lumières allumées et ses volets, en toutes lettres. Aucune n’est ouverte au départ ; touchée, elle montre sous le plan, dans un cadre, son nom, ses ouvertures, sa température et son humidité, puis ses tuiles de même taille : lumières et volets ; puis les groupes dont au moins un membre est dans la pièce. Les capteurs et les boutons n'ont pas de tuile. Le couloir, les WC et les rangements, absents de la configuration, ne sont pas dessinés.
 
-## Chauffage et ouverture oubliée (story 6, proposé)
+## Températures, chauffage et ouverture oubliée (story 6)
 
-Proposé le 24/12/2026, à valider par VinZ & Caro. États dessinés : [chauffage-etats](mockups/chauffage-etats.png).
+Validé par VinZ & Caro le 25/12/2026. Images : [onglet Températures](mockups/onglet-temperatures.png), [états du cadran](mockups/chauffage-etats.png), dessinés avant l'onglet et inchangés.
 
 | Élément | Règle |
 | --- | --- |
-| Tuile du thermostat | « Chauffage, 21° ». En attente : « 21°, 19,5° demandés ». Régime arrêté : « Arrêté ». Un appui ouvre le cadran |
-| Cadran | Dans le panneau des autres réglages. Seul le curseur glisse ; « − » et « + » changent d'un pas. Départ au doigt levé, ou 1 s après le dernier appui |
+| Onglet « Températures » | Téléphone : le thermostat, puis trois tuiles par ligne, une par pièce mesurée. Écran large : plan avec température et humidité à gauche, thermostat dans le panneau à droite. Les mesures se lisent, sans appui |
+| Mesure ancienne | Capteur injoignable : valeur estompée, « Mesure de 08:12 ». Jamais reçue : « Inconnu ». Sans capteur : pas de tuile, le nom seul sur le plan |
+| Tuile du thermostat, dans le Salon | « Chauffage, 21° ». En attente : « 21°, 19,5° demandés ». Régime arrêté : « Arrêté ». Un appui ouvre l'onglet « Températures » |
+| Cadran | Dans l'onglet, sur les deux formats. Seul le curseur glisse ; « − » et « + » changent d'un pas. Départ au doigt levé, ou 1 s après le dernier appui |
 | Titre du cadran | « À envoyer », « Demandée » ou « Consigne » |
 | Sous le cadran | « Consigne confirmée par le thermostat », ou « En attente du thermostat, réglé sur 21°. Cela peut prendre quelques minutes. », ou « Le thermostat n'a pas confirmé 19,5°. Il reste réglé sur 21°. » |
 | Prochain réglage | « Réglage automatique à 23:00 : 19° » ; le lendemain : « demain à 05:30 ». Absent si aucun n'est connu |
