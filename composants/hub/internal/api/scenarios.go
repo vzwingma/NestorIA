@@ -26,6 +26,7 @@ func (s *Serveur) choisirEtatScenario(w http.ResponseWriter, r *http.Request, re
 	entree := journal.Entree{
 		Heure: recu, Type: "commande", Auteur: &journal.Auteur{Sujet: rev.Subject, Role: rev.Role},
 		Origine: origine(r, rev), Nature: journal.NatureHumain, Action: "etat_scenario", ScenarioID: id,
+		CommandeID: commandeDe(r),
 	}
 	refuser := s.refus(w, &entree)
 	if rev.Role != jeton.RoleAdmin {
@@ -53,7 +54,7 @@ func (s *Serveur) choisirEtatScenario(w http.ResponseWriter, r *http.Request, re
 	entree.Valeur = d.Valeur
 	// AD-14 d'E01 : rien ne change si la demande ne peut pas être journalisée.
 	if err := s.Journal.Pret(); err != nil {
-		s.Log.Error("journal indisponible : scénario inchangé", "scenario", id, "erreur", err)
+		s.Log.Error("journal indisponible : scénario inchangé", "scenario", s.Noms.De(id), "erreur", err)
 		probleme(w, http.StatusServiceUnavailable, "journal_indisponible", "Le journal ne peut pas être écrit ; rien n'est changé.")
 		return
 	}

@@ -18,6 +18,9 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 
 | Méthode | Route | Rôle | Réponses | Story |
 |---|---|---|---|---|
+| GET | `/api/v1/hub` | Version du hub en service | 200, 401 | 6.1 |
+| GET | `/api/v1/profil` | Profil de l'appelant : `{ "id", "alias", "couleur": "jaune"\|"bleu" }`, retrouvé par le sujet du jeton ; `{}` sans profil | 200, 401 | 6.1 |
+| GET | `/api/v1/maison` | Tout l'accueil en une lecture : `version`, `statuts`, `pieces`, `equipements`, `groupes`, `alertes` (50 dernières ouvertes), dans la forme des routes séparées, et `coupeesAuMur` (lumières coupées au mur) | 200, 401 | 5.3 |
 | GET | `/api/v1/pieces` | Liste des pièces, avec la `mesure` de leur capteur climat (1.5) | 200, 401 | 1.1 |
 | GET | `/api/v1/equipements` | Équipements avec état et disponibilité ; filtre `?pieceId=` | 200, 400, 401 | 1.1 |
 | GET | `/api/v1/equipements/hors-inventaire` | Équipements vus par une passerelle sans entrée dans la configuration ; aucune commande possible | 200, 401 | 1.5 |
@@ -55,7 +58,7 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 }
 ```
 
-`etat` ne contient que les capacités dont une valeur a été reçue ; `niveau` reste en mémoire quand la lumière est éteinte. `misAJour` est l'heure du dernier message de l'équipement. `protocole` vaut `zigbee2mqtt`, `deconz` (transitoire, ADR-0006) ou `tydom` (volets et thermostat, ADR-0007) : il ne change rien d'autre à l'API.
+`etat` ne contient que les capacités dont une valeur a été reçue ; `niveau` reste en mémoire quand la lumière est éteinte. `misAJour` est l'heure du dernier message de l'équipement ; pour Zigbee2MQTT, celle de sa dernière émission (`last_seen`), même si le hub la reçoit plus tard. `protocole` vaut `zigbee2mqtt`, `deconz` (transitoire, ADR-0006) ou `tydom` (volets et thermostat, ADR-0007) : il ne change rien d'autre à l'API.
 
 ## Pièce et mesure
 
@@ -73,7 +76,7 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 
 ## Hors inventaire
 
-`GET /api/v1/equipements/hors-inventaire` → `{ "elements": [{ "protocole": "deconz", "uniqueid": "00:15:8d:00:07:b7:f6:fc-01", "nomPasserelle": "Interrupteur Veilleuse Bébé", "modele": "…", "fabricant": "…", "vuLe": "2026-12-21T08:00:00Z" }] }` : un élément par adresse, à déclarer dans `equipements.yaml` pour le piloter (E01-REQ-39). Pour Tydom, `uniqueid` vaut `<appareil>/<endpoint>`. Détail : [modele-donnees.md](modele-donnees.md#hors-inventaire).
+`GET /api/v1/equipements/hors-inventaire` → `{ "elements": [{ "protocole": "deconz", "uniqueid": "00:15:8d:00:07:b7:f6:fc-01", "nomPasserelle": "Interrupteur Veilleuse Bébé", "modele": "…", "fabricant": "…", "vuLe": "2026-12-21T08:00:00Z" }] }` : un élément par adresse, à déclarer dans `equipements.yaml` pour le piloter (E01-REQ-39). Pour Tydom, `uniqueid` vaut `<appareil>/<endpoint>` ; pour Zigbee2MQTT, le nom de l'équipement, son adresse IEEE par défaut. Détail : [modele-donnees.md](modele-donnees.md#hors-inventaire).
 
 ## Commander
 
@@ -88,7 +91,7 @@ Accusé selon la passerelle : Zigbee2MQTT, le message d'état qui suit `/set` (j
 
 deCONZ n'émet rien quand l'état ne change pas. Le succès du `PUT` suffit si l'état était fiable et toutes les valeurs demandées étaient déjà atteintes au début de l'envoi, sans observation contraire depuis. Si un envoi précédent a rendu l'état incertain, la commande doit recevoir toutes les valeurs demandées par le flux après le début de son envoi. Une relecture peut rétablir la confiance pour les commandes suivantes, mais ne confirme pas la commande en cours.
 
-Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `position`, nombre 5 à 30 par pas de 0,5 pour `consigne`. Règle de la mémoire : [modele-donnees.md](modele-donnees.md#état-binaire-et-niveau-mémorisé).
+Valeurs : booléen pour `marche` et `ouvert`, entier 0 à 100 pour `niveau` et `position`, nombre 10 à 30 par pas de 0,5 pour `consigne`. Règle de la mémoire : [modele-donnees.md](modele-donnees.md#état-binaire-et-niveau-mémorisé).
 
 ### Volets
 
@@ -140,7 +143,7 @@ Seule la consigne se commande : `{ "capacite": "consigne", "valeur": 19.5 }`, de
 
 ## Configuration (écran technique)
 
-`GET /api/v1/configuration` → `{ "empreinte": "<sha256>", "fichiers": [{ "nom": "pieces.yaml", "contenu": "…" }, { "nom": "equipements.yaml", "contenu": "…" }, { "nom": "groupes.yaml", "contenu": "…" }, { "nom": "mesures.yaml", "contenu": "…" }, { "nom": "phases.yaml", "contenu": "…" }, { "nom": "supervision.yaml", "contenu": "…" }, { "nom": "scenarios.yaml", "contenu": "…" }] }`, en lecture seule.
+`GET /api/v1/configuration` → `{ "empreinte": "<sha256>", "fichiers": [{ "nom": "pieces.yaml", "contenu": "…" }, { "nom": "equipements.yaml", "contenu": "…" }, { "nom": "groupes.yaml", "contenu": "…" }, { "nom": "mesures.yaml", "contenu": "…" }, { "nom": "profils.yaml", "contenu": "…" }, { "nom": "phases.yaml", "contenu": "…" }, { "nom": "supervision.yaml", "contenu": "…" }, { "nom": "scenarios.yaml", "contenu": "…" }] }`, en lecture seule.
 
 `GET /api/v1/configuration/jours-feries?annee=2027` → `{ "annee": 2027, "joursFeries": [{ "date": "2027-01-01", "nom": "Jour de l'an" }, …] }` : les 11 fériés calculés par le hub, sans internet.
 
@@ -159,7 +162,7 @@ Réponse 200 : le statut, `{ "cle": "mode", "nom": "Mode", "valeur": "vacances",
 
 Champs du fichier et règles : [modele-donnees.md](modele-donnees.md#scénarios-scenariosyaml).
 
-`GET /api/v1/scenarios` → `{ "phases": [{ "valeur": "petit_matin", "debut": "…" }, …], "scenarios": [ … ] }`. `phases` donne les cinq phases du cycle en cours ; elle est vide tant que la phase est `inconnue`. Chaque scénario porte `id`, `alias`, `nom`, `etat`, `quand`, `si`, `actions` (mêmes noms que le fichier), puis :
+`GET /api/v1/scenarios` → `{ "phases": [{ "valeur": "petit_matin", "debut": "…" }, …], "scenarios": [ …] }`. `phases` donne les cinq phases du cycle en cours ; elle est vide tant que la phase est `inconnue`. Chaque scénario porte `id`, `alias`, `nom`, `etat`, `quand`, `si`, `actions` (mêmes noms que le fichier), puis :
 
 - `prochaine` (`declencheur`, `prevueLe`) : prochain déclenchement horaire, sans présumer des conditions ; absente pour un scénario de présence seule, inactif, ou sans heure sûre ;
 - `derniere` (`declencheur`, `prevueLe`, `heure`, `resultat`, `motif`) : absente tant qu'il n'a jamais été déclenché. Un retour en pleine journée, conditions fausses, ne la modifie pas.
@@ -172,9 +175,9 @@ Lecture seule ; les valeurs possibles sont dans [modele-donnees.md](modele-donne
 
 - `GET /api/v1/statuts` → `{ "statuts": [{ "cle": "presence", "nom": "Présence", "valeur": "presents", "depuis": "…", "misAJour": "…", "telephones": { "declares": 2, "connectes": 1 } }, { "cle": "mode", "nom": "Mode", "valeur": "normal" }, { "cle": "ete", "nom": "Été", "valeur": "inactif" }, { "cle": "phase", "nom": "Phase", "valeur": "soiree", "depuis": "…", "misAJour": "…", "prochaine": { "valeur": "nuit", "prevueLe": "…" } }] }`. Jamais quels téléphones. `depuis` est absent pour un mode ou un Été jamais choisi ; `prochaine` est absente quand la phase vaut `inconnue`.
 - `GET /api/v1/mesures-techniques` → `{ "mesures": [{ "cle": "freebox", "nom": "Freebox", "etat": "normale", "connexion": "up", "versionApi": "16.1", "depuis": "…", "misAJour": "…" }, …] }` ; `etat` et `misAJour` absents si jamais lue.
-- `GET /api/v1/alertes?etat=ouverte|resolue&limite=1..200` (50 par défaut) → `{ "alertes": [{ "id", "type", "cible": { "genre": "mesure", "id": "freebox" }, "etat", "message", "ouverteLe", "resolueLe" }] }`, la plus récente d'abord ; `cible` absente si l'alerte concerne le hub ; `genre` vaut `mesure` ou `equipement` (l'`id` est alors l'UUID de l'équipement).
+- `GET /api/v1/alertes?etat=ouverte|resolue&limite=1..200` (50 par défaut) → `{ "alertes": [{ "id", "type", "cible": { "genre": "mesure", "id": "freebox" }, "etat", "message", "ouverteLe", "resolueLe", "gravite" }] }`, la plus récente d'abord ; `gravite` vaut `erreur` (quelque chose ne marche plus) ou `alerte` (à surveiller), déduite du `type` ; `cible` absente si l'alerte concerne le hub ; `genre` vaut `mesure` ou `equipement` (l'`id` est alors l'UUID de l'équipement).
 - `statuts` porte aussi `{ "cle": "equipements_connectes", "valeur": "14", "equipements": { "declares": 17, "connectes": 14, "coupesAuMur": 3 } }`.
-- `mesures-techniques` rend dans l'ordre `freebox`, les appareils de `mesures.yaml` (`player`, `nas`), `deconz` (`normale`, `injoignable`, si un équipement l'utilise), `tydom` (mêmes valeurs, même condition) puis `raspberry_pi` (`normale`, `degradee`), avec `"pi": { "memoirePct": 50, "memoireDisponibleMo": 461, "memoireDisponibleMinMo": 440, "processeurPct": 12, "temperatureC": 48.3, "disquePct": 42 }`. `acces_distant` (`normale`, `injoignable`) vient en dernier, si l'accès distant est réglé. La mesure `nas` porte `sauvegardeLe`, la dernière sauvegarde réussie, dès qu'il y en a une.
+- `mesures-techniques` rend dans l'ordre `freebox`, les appareils de `mesures.yaml` (`player`, `nas`), `deconz` (`normale`, `injoignable`, si un équipement l'utilise), `tydom`, `mosquitto`, `zigbee2mqtt` (mêmes valeurs, même condition) puis `raspberry_pi` (`normale`, `degradee`), avec `"pi": { "memoirePct": 50, "memoireDisponibleMo": 461, "memoireDisponibleMinMo": 440, "processeurPct": 12, "temperatureC": 48.3, "disquePct": 42 }`. `acces_distant` (`normale`, `injoignable`) vient en dernier, si l'accès distant est réglé. La mesure `nas` porte `sauvegardeLe`, la dernière sauvegarde réussie, dès qu'il y en a une.
 
 ## Supervision Zigbee
 
@@ -192,18 +195,31 @@ Lecture seule ; les valeurs possibles sont dans [modele-donnees.md](modele-donne
 
 ## API distante (AWS)
 
-Commander une lumière de l'extérieur (E05 story 5.1). La fonction [`composants/cloud`](../../composants/cloud) sert la même route et le même corps que l'API locale, derrière API Gateway ; contrat : [`contrat-distant.yaml`](../../composants/cloud/contrat-distant.yaml). Le jeton est un jeton d'accès Cognito (scope `nestor-ia/commander`, groupe `administrateurs`). Une fois Google réglé, c'est la seule façon de se connecter à distance ([ADR-0013](../architecture/adr/0013-connexion-google-comptes-rattaches.md)) : un compte Google non rattaché n'obtient aucun jeton. L'auteur au journal reste le `sub` du compte Cognito, que les jetons locaux doivent aussi porter en `sujet`. Recette avec Bruno : [`tests/bruno-distant`](../../tests/bruno-distant), sur le vrai compte, hors CI.
+L'API distante transmet au hub les requêtes de l'API locale : mêmes chemins, mêmes corps, mêmes réponses ([ADR-0015](../architecture/adr/0015-api-locale-relayee-a-distance.md)). La fonction [`composants/cloud`](../../composants/cloud) ne connaît pas les routes : le hub seul décide lesquelles sont ouvertes à distance. Contrat : [`contrat-distant.yaml`](../../composants/cloud/contrat-distant.yaml).
 
-Seuls `marche` et `niveau` des équipements `lumiere` et `lumiere_switch` sont permis. La réponse ajoute `commandeId` et `delaiHubMs`, et ne porte ni nom ni pièce. Motifs propres au canal distant :
+Le jeton est un jeton d'accès Cognito (scope `nestor-ia/commander`, groupe `administrateurs`). Une fois Google réglé, c'est la seule façon de se connecter à distance ([ADR-0013](../architecture/adr/0013-connexion-google-comptes-rattaches.md)) : un compte Google non rattaché n'obtient aucun jeton. L'auteur au journal reste le `sub` du compte Cognito, que les jetons locaux doivent aussi porter en `sujet`. Recette avec Bruno : [`tests/bruno-distant`](../../tests/bruno-distant), sur le vrai compte, hors CI.
 
-| Statut | `motif` | Cas | La lumière a pu changer ? |
+Motifs propres au canal distant :
+
+| Statut | `motif` | Cas | La maison a pu changer ? |
 |---|---|---|---|
-| 403 | `hors_perimetre_distant` | équipement non commandable à distance | non |
+| 403 | `hors_perimetre_distant` | route ou équipement fermé à distance | non |
 | 503 | `hub_injoignable` | hub non connecté à AWS | non |
-| 504 | `expiree` | commande arrivée après son échéance de 4 s | non |
-| 504 | `sans_reponse` | aucune réponse en 7 s | oui, état inconnu |
+| 503 | `hub_a_mettre_a_jour` | hub qui ne connaît pas encore les messages version 2 | non |
+| 502 | `reponse_trop_grande` | réponse du hub de plus de 100 ko | oui pour une commande |
+| 504 | `expiree` | demande arrivée après son échéance de 4 s | non |
+| 504 | `sans_reponse` | aucune réponse en 10 s | oui pour une commande, état inconnu |
 
-Le hub et la fonction échangent par IoT Core : `nestor-ia/{hubId}/commandes` (message direct, jamais mis en attente) et `nestor-ia/{hubId}/reponses/{commandeId}`. Exemples de messages : [`composants/cloud/testdata/messages`](../../composants/cloud/testdata/messages), lus par les tests des deux côtés.
+Le hub et la fonction échangent par IoT Core : `nestor-ia/{hubId}/commandes` (message direct, jamais mis en attente) et `nestor-ia/{hubId}/reponses/{commandeId}`. Exemples de messages : [`composants/cloud/testdata/messages`](../../composants/cloud/testdata/messages).
+
+Ouvert à distance (`x-distante: true` dans `openapi.yaml`, comparé par un test à la table du hub ; une route sans cette marque est fermée) :
+
+| Ouvert | Fermé |
+|---|---|
+| Lire `maison`, `hub`, `profil`, `pieces`, `equipements`, `groupes`, `statuts`, `scenarios`, `mesures-techniques`, `alertes`, jours fériés | `configuration`, `journal`, `equipements/hors-inventaire`, `supervision/zigbee` et son maillage, `openapi.yaml` |
+| Commander équipements et groupes, volets compris ; régler mode, Été, état d'un scénario | |
+
+L'identité vient du message (`sujet` Cognito, rôle `admin`), jamais d'un en-tête ; le journal porte l'origine `distante` et le `commandeId` d'AWS. Le hub accepte encore les commandes de lumière de la version 1.
 
 ## Entrée du journal
 

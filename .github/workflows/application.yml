@@ -1,0 +1,80 @@
+name: Application
+
+# Construit l'APK ici, avec Gradle, sans le service d'Expo (E06 AD-9).
+# Sur main, à la demande. Sur une PR qui touche à l'application, pour l'essayer avant la fusion.
+# Réglages facultatifs du dépôt :
+# - variable NESTOR_IA_HUB_URL : adresse du hub sur le Wi-Fi, fixée dans l'APK ;
+# - variable NESTOR_IA_WEB_URL : adresse de la version web (sortie « AdresseWeb »
+#   de la pile AWS), où l'APK prend les adresses de l'accès distant (E06 AD-18).
+#   Sans elle, l'application ne marche que sur le Wi-Fi ;
+# - secrets NESTOR_IA_ANDROID_CLES (magasin de clés en base64, alias « nestor-ia »)
+#   et NESTOR_IA_ANDROID_MOT_DE_PASSE. Sans eux, l'APK est signé avec la clé de
+#   test d'Android (voir docs/exploitation/deploiement.md).
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/application.yml
+      - composants/app/**
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: APK Android
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    defaults:
+      run:
+        working-directory: composants/app
+    env:
+      EXPO_PUBLIC_HUB_URL: ${{ vars.NESTOR_IA_HUB_URL || 'http://192.168.1.83:8080' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: composants/app/package-lock.json
+      - name: Java 17
+        run: echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+      - run: npm ci
+      - name: Accès distant
+        env:
+          WEB_URL: ${{ vars.NESTOR_IA_WEB_URL }}
+        run: |
+          if [ -n "$WEB_URL" ]; then
+            distant=$(curl --fail --silent --show-error --proto '=https' "${WEB_URL%/}/acces.json" | jq -ce '{api, connexion, client} | select(all(. != null))')
+            echo "EXPO_PUBLIC_DISTANT=$distant" >> "$GITHUB_ENV"
+          else
+            echo "::warning::APK sans accès distant : variable NESTOR_IA_WEB_URL absente"
+          fi
+      - name: Projet Android
+        run: npx expo prebuild --platform android --no-install
+      - name: Construction
+        env:
+          # Jamais transmis à une construction de PR.
+          CLES: ${{ github.ref == 'refs/heads/main' && secrets.NESTOR_IA_ANDROID_CLES || '' }}
+          MOT_DE_PASSE: ${{ github.ref == 'refs/heads/main' && secrets.NESTOR_IA_ANDROID_MOT_DE_PASSE || '' }}
+        working-directory: composants/app/android
+        run: |
+          signature=()
+          if [ -n "$CLES" ]; then
+            base64 --decode <<< "$CLES" > "$RUNNER_TEMP/cles.p12"
+            signature=(
+              "-Pandroid.injected.signing.store.file=$RUNNER_TEMP/cles.p12"
+              "-Pandroid.injected.signing.store.password=$MOT_DE_PASSE"
+              "-Pandroid.injected.signing.key.alias=nestor-ia"
+              "-Pandroid.injected.signing.key.password=$MOT_DE_PASSE")
+          else
+            echo "::warning::APK signé avec la clé de test d'Android (docs/exploitation/deploiement.md)"
+          fi
+          # Téléphones de la maison : 64 bits seulement.
+          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a "${signature[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nestor-ia-apk
+          path: composants/app/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 90

@@ -1,0 +1,18 @@
+# Application NestorIA
+
+Application Android (Expo / React Native, ADR-0014) qui parle au hub sur le Wi-Fi, et sinon passe par AWS (E06 AD-15) ; la même application sert de version web. Conception : epic E06 (`_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/`).
+
+```sh
+npm ci
+npm run api     # types de l'API, depuis le contrat du hub
+npm run types   # vérification TypeScript
+npm test        # logique (src/domaine) et configuration réseau
+npm run web     # version web dans dist/, jouée par Playwright
+```
+
+- `app/` : les écrans ; `src/domaine/` : la logique sans React ; `src/donnees/` : lectures, commandes et stockage.
+- Accès distant : `src/domaine/acces.ts` choisit la voie et le rythme des lectures, `src/donnees/connexion.ts` gère le compte Google. Les adresses viennent de `EXPO_PUBLIC_DISTANT` (APK) ou de `/acces.json` (web) ; sans elles, l'application reste locale.
+- Version web : `public/` (page, manifeste, icônes) ; `outils/preparer-web.mjs` la prépare pour sa mise en ligne par le workflow Version web.
+- Parcours Playwright : `application-web.spec.ts` (à la maison) et `application-distante.spec.ts` (en ligne, faux Cognito), servis par `tests/playwright/relais.mjs`.
+- L'APK est construit par le workflow Application (`docs/exploitation/deploiement.md#application-android`).
+- Une montée de version d'Expo se fait par `npx expo install --fix`, pas paquet par paquet.

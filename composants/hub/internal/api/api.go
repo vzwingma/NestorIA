@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
@@ -81,51 +82,69 @@ type Serveur struct {
 	Jetons      *jeton.Emetteur
 	Journal     *journal.Journal
 	Log         *slog.Logger
-	Version     string
-	Maison      Surveillance
-	Alertes     *alertes.Registre
-	Phases      *phases.Moteur
-	Scenarios   *scenarios.Moteur
-	Supervision Supervision
+	// LogCommandes et Noms : les lignes de commande des logs (AD-47).
+	LogCommandes *slog.Logger
+	Noms         modele.Noms
+	Version      string
+	Maison       Surveillance
+	Alertes      *alertes.Registre
+	Phases       *phases.Moteur
+	Scenarios    *scenarios.Moteur
+	Supervision  Supervision
 	// Distant : mesure de la liaison avec AWS ; nil si elle n'est pas réglée.
 	Distant    interface{ Mesures() []modele.Mesure }
 	Machine    Machine
 	Sauvegarde Sauvegarde
+
+	routesDistantes sync.Once
+	distantes       http.Handler
 }
 
 // Route de l'API : méthode, chemin au format OpenAPI et ServeMux.
 type Route struct {
 	Methode string
 	Chemin  string
-	h       func(http.ResponseWriter, *http.Request, *jeton.Revendications)
+	// Distante : ouverte aux requêtes venues d'AWS (E05 AD-20).
+	Distante bool
+	h        func(http.ResponseWriter, *http.Request, *jeton.Revendications)
 }
+
+// À distance, une route est ouverte ou fermée ; openapi.yaml le dit aussi
+// (x-distante), et un test compare les deux.
+const (
+	ouverte = true
+	fermee  = false
+)
 
 // Routes renvoie la table des routes ; elle sert à l'enregistrement et aux
 // tests de contrat (toute route doit figurer dans l'OpenAPI, dans Bruno et
 // dans les tests d'intégration).
 func (s *Serveur) Routes() []Route {
 	return []Route{
-		{"GET", "/api/v1/pieces", s.listerPieces},
-		{"GET", "/api/v1/equipements", s.listerEquipements},
-		{"GET", "/api/v1/equipements/hors-inventaire", s.listerHorsInventaire},
-		{"GET", "/api/v1/equipements/{id}", s.lireEquipement},
-		{"POST", "/api/v1/equipements/{id}/commandes", s.commander},
-		{"GET", "/api/v1/groupes", s.listerGroupes},
-		{"GET", "/api/v1/groupes/{id}", s.lireGroupe},
-		{"POST", "/api/v1/groupes/{id}/commandes", s.commanderGroupe},
-		{"GET", "/api/v1/statuts", s.listerStatuts},
-		{"PUT", "/api/v1/statuts/mode", s.choisirMode},
-		{"PUT", "/api/v1/statuts/ete", s.choisirEte},
-		{"GET", "/api/v1/scenarios", s.listerScenarios},
-		{"PUT", "/api/v1/scenarios/{id}/etat", s.choisirEtatScenario},
-		{"GET", "/api/v1/mesures-techniques", s.listerMesuresTechniques},
-		{"GET", "/api/v1/alertes", s.listerAlertes},
-		{"GET", "/api/v1/supervision/zigbee", s.lireCarte},
-		{"POST", "/api/v1/supervision/zigbee/maillage", s.demanderMaillage},
-		{"GET", "/api/v1/configuration", s.lireConfiguration},
-		{"GET", "/api/v1/configuration/jours-feries", s.listerJoursFeries},
-		{"GET", "/api/v1/journal", s.lireJournal},
-		{"GET", "/api/v1/openapi.yaml", s.lireOpenAPI},
+		{"GET", "/api/v1/hub", ouverte, s.lireHub},
+		{"GET", "/api/v1/profil", ouverte, s.lireProfil},
+		{"GET", "/api/v1/maison", ouverte, s.lireMaison},
+		{"GET", "/api/v1/pieces", ouverte, s.listerPieces},
+		{"GET", "/api/v1/equipements", ouverte, s.listerEquipements},
+		{"GET", "/api/v1/equipements/hors-inventaire", fermee, s.listerHorsInventaire},
+		{"GET", "/api/v1/equipements/{id}", ouverte, s.lireEquipement},
+		{"POST", "/api/v1/equipements/{id}/commandes", ouverte, s.commander},
+		{"GET", "/api/v1/groupes", ouverte, s.listerGroupes},
+		{"GET", "/api/v1/groupes/{id}", ouverte, s.lireGroupe},
+		{"POST", "/api/v1/groupes/{id}/commandes", ouverte, s.commanderGroupe},
+		{"GET", "/api/v1/statuts", ouverte, s.listerStatuts},
+		{"PUT", "/api/v1/statuts/mode", ouverte, s.choisirMode},
+		{"PUT", "/api/v1/statuts/ete", ouverte, s.choisirEte},
+		{"GET", "/api/v1/scenarios", ouverte, s.listerScenarios},
+		{"PUT", "/api/v1/scenarios/{id}/etat", ouverte, s.choisirEtatScenario},
+		{"GET", "/api/v1/mesures-techniques", ouverte, s.listerMesuresTechniques},
+		{"GET", "/api/v1/alertes", ouverte, s.listerAlertes},
+		{"GET", "/api/v1/supervision/zigbee", fermee, s.lireCarte},
+		{"POST", "/api/v1/supervision/zigbee/maillage", fermee, s.demanderMaillage},
+		{"GET", "/api/v1/configuration", fermee, s.lireConfiguration},
+		{"GET", "/api/v1/configuration/jours-feries", ouverte, s.listerJoursFeries},
+		{"GET", "/api/v1/journal", fermee, s.lireJournal},
+		{"GET", "/api/v1/openapi.yaml", fermee, s.lireOpenAPI},
 	}
 }
 
@@ -191,6 +210,9 @@ func (s *Serveur) authentifier(h func(http.ResponseWriter, *http.Request, *jeton
 }
 
 func origine(r *http.Request, rev *jeton.Revendications) journal.Origine {
+	if distanteDe(r) != nil {
+		return journal.Origine{Canal: canalDistant}
+	}
 	o := journal.Origine{Canal: "locale"}
 	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
 		o.Adresse = host
@@ -205,6 +227,7 @@ func (s *Serveur) journaliser(e journal.Entree) {
 	if err := s.Journal.Ecrire(e); err != nil {
 		s.Log.Error("écriture du journal impossible", "erreur", err, "action", e.Action)
 	}
+	commandes.Annoncer(s.LogCommandes, s.Noms, e)
 }
 
 // Vues JSON.
@@ -248,6 +271,29 @@ func (s *Serveur) trouver(id string) (modele.Equipement, bool) {
 
 // Gestionnaires.
 
+// lireHub donne la version en service (E06 AD-13).
+func (s *Serveur) lireHub(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
+	ecrireJSON(w, http.StatusOK, map[string]any{"version": s.Version})
+}
+
+// vueProfil ne porte jamais le sujet ; vide sans profil (E06 AD-10).
+type vueProfil struct {
+	ID      string         `json:"id,omitempty"`
+	Alias   string         `json:"alias,omitempty"`
+	Couleur modele.Couleur `json:"couleur,omitempty"`
+}
+
+// lireProfil donne le profil de l'appelant, jamais celui d'un autre.
+func (s *Serveur) lireProfil(w http.ResponseWriter, _ *http.Request, rev *jeton.Revendications) {
+	var v vueProfil
+	for _, p := range s.Config.Profils {
+		if p.Sujet == rev.Subject {
+			v = vueProfil{p.ID, p.Alias, p.Couleur}
+		}
+	}
+	ecrireJSON(w, http.StatusOK, v)
+}
+
 // vuePiece : la pièce et, si elle a un capteur climat, sa mesure (E01-REQ-51).
 type vuePiece struct {
 	modele.Piece
@@ -286,11 +332,15 @@ func (s *Serveur) mesure(pieceID string) *vueMesure {
 }
 
 func (s *Serveur) listerPieces(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
+	ecrireJSON(w, http.StatusOK, map[string]any{"pieces": s.vuesPieces()})
+}
+
+func (s *Serveur) vuesPieces() []vuePiece {
 	out := make([]vuePiece, 0, len(s.Pieces))
 	for _, p := range s.Pieces {
 		out = append(out, vuePiece{Piece: p, Mesure: s.mesure(p.ID)})
 	}
-	ecrireJSON(w, http.StatusOK, map[string]any{"pieces": out})
+	return out
 }
 
 // listerHorsInventaire : équipements présentés par une passerelle sans
@@ -309,13 +359,18 @@ func (s *Serveur) listerEquipements(w http.ResponseWriter, r *http.Request, _ *j
 		probleme(w, http.StatusBadRequest, "requete_invalide", "« pieceId » attend un UUID.")
 		return
 	}
+	ecrireJSON(w, http.StatusOK, map[string]any{"equipements": s.vuesEquipements(piece)})
+}
+
+// vuesEquipements : ceux de la pièce, ou tous si elle est vide.
+func (s *Serveur) vuesEquipements(piece string) []vueEquipement {
 	out := make([]vueEquipement, 0, len(s.Equipements))
 	for _, e := range s.Equipements {
 		if piece == "" || e.PieceID == piece {
 			out = append(out, s.vue(e))
 		}
 	}
-	ecrireJSON(w, http.StatusOK, map[string]any{"equipements": out})
+	return out
 }
 
 func (s *Serveur) lireEquipement(w http.ResponseWriter, r *http.Request, _ *jeton.Revendications) {
@@ -371,6 +426,7 @@ func (s *Serveur) commander(w http.ResponseWriter, r *http.Request, rev *jeton.R
 	entree := journal.Entree{
 		Heure: recu, Type: "commande", Auteur: &journal.Auteur{Sujet: rev.Subject, Role: rev.Role},
 		Origine: origine(r, rev), Nature: journal.NatureHumain, Action: "commande", EquipementID: id,
+		CommandeID: commandeDe(r),
 	}
 	e, ok := s.trouver(id)
 	if !ok {
@@ -396,7 +452,11 @@ func (s *Serveur) commander(w http.ResponseWriter, r *http.Request, rev *jeton.R
 
 // commandes est le chemin de commande commun aux deux canaux (E05 AD-4).
 func (s *Serveur) commandes() *commandes.Service {
-	return &commandes.Service{Pilote: s.Pilote, Journal: s.Journal, Log: s.Log}
+	log := s.LogCommandes
+	if log == nil {
+		log = s.Log
+	}
+	return &commandes.Service{Pilote: s.Pilote, Journal: s.Journal, Log: log, Noms: s.Noms}
 }
 
 // statuts HTTP des motifs de commande.

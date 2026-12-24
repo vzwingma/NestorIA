@@ -1,7 +1,8 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: >-
-  NestorIA, acces distant (E05) : certificat du hub, comptes, API et fonction.
+  NestorIA, acces distant (E05) : certificat du hub, comptes, API, fonction et
+  version web de l'application (E06).
   Deploye par le workflow Hub, pile 'nestor-ia-distant'.
 
 Parameters:
@@ -22,7 +23,7 @@ Parameters:
   RetoursConnexion:
     Type: CommaDelimitedList
     Default: http://localhost:8888/callback
-    Description: Adresses de retour apres connexion (Bruno ; l'application en E06).
+    Description: Autres adresses de retour apres connexion (Bruno).
   GoogleClient:
     Type: String
     Default: aucun
@@ -161,8 +162,24 @@ Resources:
       # Google seul une fois réglé (AD-15). Le Ref fait aussi attendre le
       # fournisseur avant le client.
       SupportedIdentityProviders: !If [GoogleActif, [!Ref Google], [COGNITO]]
-      CallbackURLs: !Ref RetoursConnexion
-      ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
+      # Bruno, l'application Android et la version web (E06 AD-17). Calcule
+      # ici : la valeur d'un parametre deja deploye ne suit pas son defaut.
+      CallbackURLs: !Split
+        - ","
+        - !Sub
+          - ${Autres},nestor-ia://connexion,https://${Site.DomainName}/connexion
+          - Autres: !Join [",", !Ref RetoursConnexion]
+      LogoutURLs:
+        - nestor-ia://connexion
+        - !Sub https://${Site.DomainName}/connexion
+      # Un jeton de renouvellement ne sert qu'une fois, a la minute pres.
+      # Incompatible avec ALLOW_REFRESH_TOKEN_AUTH. Une liste vide rouvrirait le
+      # mot de passe par l'API de Cognito (E05 AD-15) ; CUSTOM_AUTH ne laisse
+      # entrer personne sans fonction dediee, et il n'y en a pas.
+      ExplicitAuthFlows: [ALLOW_CUSTOM_AUTH]
+      RefreshTokenRotation:
+        Feature: ENABLED
+        RetryGracePeriodSeconds: 60
       PreventUserExistenceErrors: ENABLED
       EnableTokenRevocation: true
       AccessTokenValidity: 1
@@ -181,6 +198,13 @@ Resources:
             JwtConfiguration:
               issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${Comptes}
               audience: [!Ref Client]
+      # La version web est la seule page admise (E06 AD-18). API Gateway répond
+      # lui-même aux requêtes OPTIONS.
+      CorsConfiguration:
+        AllowOrigins: [!Sub "https://${Site.DomainName}"]
+        AllowMethods: [GET, POST, PUT]
+        AllowHeaders: [authorization, content-type]
+        MaxAge: 3600
       # Débit borné (AD-10).
       DefaultRouteSettings:
         ThrottlingRateLimit: 5
@@ -241,7 +265,8 @@ Resources:
       CodeUri: ../../composants/cloud/build/
       Role: !GetAtt RoleFonction.Arn
       MemorySize: 256
-      Timeout: 10
+      # 10 s d'attente du hub, plus la connexion (AD-21).
+      Timeout: 13
       LoggingConfig:
         LogGroup: !Ref Journaux
       Environment:
@@ -252,12 +277,30 @@ Resources:
       Tags:
         projet: nestor-ia
       Events:
+        Lire:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Method: GET
+            Path: /api/v1/{proxy+}
+            Auth:
+              Authorizer: Cognito
+              AuthorizationScopes: [nestor-ia/commander]
         Commander:
           Type: HttpApi
           Properties:
             ApiId: !Ref Api
             Method: POST
-            Path: /api/v1/equipements/{id}/commandes
+            Path: /api/v1/{proxy+}
+            Auth:
+              Authorizer: Cognito
+              AuthorizationScopes: [nestor-ia/commander]
+        Regler:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Method: PUT
+            Path: /api/v1/{proxy+}
             Auth:
               Authorizer: Cognito
               AuthorizationScopes: [nestor-ia/commander]
@@ -314,6 +357,125 @@ Resources:
       Principal: cognito-idp.amazonaws.com
       SourceArn: !GetAtt Comptes.Arn
 
+  # Version web : fichiers publics de l'application, sans donnée de la maison ni
+  # secret (E06 AD-18). Le stockage reste privé, seul CloudFront le lit.
+  StockageWeb:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub nestor-ia-web-${AWS::AccountId}-${AWS::Region}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      VersioningConfiguration: {Status: Enabled}
+      # Hors de « site/ », donc jamais servi.
+      LoggingConfiguration: {LogFilePrefix: acces/}
+      LifecycleConfiguration:
+        Rules:
+          - Id: anciennes-versions
+            Status: Enabled
+            NoncurrentVersionExpiration: {NoncurrentDays: 30}
+          - Id: journaux
+            Status: Enabled
+            Prefix: acces/
+            ExpirationInDays: 30
+      Tags: [{Key: projet, Value: nestor-ia}]
+
+  AccesStockageWeb:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref StockageWeb
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: HttpsSeulement
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt StockageWeb.Arn
+              - !Sub ${StockageWeb.Arn}/*
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+          - Sid: LectureParCloudFront
+            Effect: Allow
+            Principal: {Service: cloudfront.amazonaws.com}
+            Action: s3:GetObject
+            Resource: !Sub ${StockageWeb.Arn}/site/*
+            Condition:
+              StringEquals:
+                aws:SourceArn: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/${Site}
+          - Sid: JournauxDAcces
+            Effect: Allow
+            Principal: {Service: logging.s3.amazonaws.com}
+            Action: s3:PutObject
+            Resource: !Sub ${StockageWeb.Arn}/acces/*
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+
+  LecteurWeb:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: nestor-ia-web
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  # Les adresses que la page peut appeler sont dans sa balise
+  # Content-Security-Policy, écrite par composants/app/outils/preparer-web.mjs.
+  EntetesWeb:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: nestor-ia-web
+        SecurityHeadersConfig:
+          ContentSecurityPolicy:
+            Override: true
+            ContentSecurityPolicy: >-
+              default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline';
+              img-src 'self' data: blob:; font-src 'self' data:; manifest-src 'self';
+              connect-src 'self' https:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+          ContentTypeOptions: {Override: true}
+          FrameOptions: {FrameOption: DENY, Override: true}
+          ReferrerPolicy: {ReferrerPolicy: no-referrer, Override: true}
+          StrictTransportSecurity: {AccessControlMaxAgeSec: 31536000, Override: true}
+
+  Site:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: NestorIA, version web
+        Enabled: true
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        PriceClass: PriceClass_100
+        DefaultRootObject: index.html
+        Origins:
+          - Id: stockage
+            DomainName: !GetAtt StockageWeb.RegionalDomainName
+            OriginPath: /site
+            OriginAccessControlId: !Ref LecteurWeb
+            S3OriginConfig: {OriginAccessIdentity: ""}
+        DefaultCacheBehavior:
+          TargetOriginId: stockage
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          # Règle gérée par AWS « CachingOptimized » : suit Cache-Control.
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          ResponseHeadersPolicyId: !Ref EntetesWeb
+        # Une adresse d'écran (« /alertes ») rend la page de l'application. Le
+        # stockage répond 403 à un fichier absent.
+        CustomErrorResponses:
+          - {ErrorCode: 403, ResponseCode: 200, ResponsePagePath: /index.html, ErrorCachingMinTTL: 0}
+      Tags: [{Key: projet, Value: nestor-ia}]
+
   # Le budget prévient par courriel, il ne coupe rien (AD-10).
   Budget:
     Type: AWS::Budgets::Budget
@@ -342,6 +504,11 @@ Outputs:
     Value: !Ref Client
   PageDeConnexion:
     Value: !Sub https://nestor-ia-${AWS::AccountId}.auth.${AWS::Region}.amazoncognito.com
+  AdresseWeb:
+    Description: Version web, et valeur de NESTOR_IA_WEB_URL dans GitHub.
+    Value: !Sub https://${Site.DomainName}
+  StockageWeb:
+    Value: !Ref StockageWeb
   AdresseHub:
     Description: Valeur de NESTOR_IA_DISTANT_URL dans Portainer.
     Value: !Sub ssl://${EndpointIoT}:8883

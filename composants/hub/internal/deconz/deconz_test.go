@@ -912,6 +912,30 @@ func TestDejaAtteintPuisEvenementContraire(t *testing.T) {
 	}
 }
 
+// Fermer interrompt un PUT resté sans réponse, sans attendre son échéance.
+func TestFermerInterromptEnvoi(t *testing.T) {
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	f := faux.Nouveau(cleTest, log)
+	put, liberer := make(chan struct{}), make(chan struct{})
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut {
+			close(put)
+			<-liberer
+			return
+		}
+		f.ServeHTTP(w, r)
+	}))
+	a, _ := demarrerSur(t, time.Minute, f, ts)
+	t.Cleanup(func() { close(liberer) })
+	commande := commanderEnFond(a, lumiere.ID, modele.Marche, true)
+	recevoir(t, put)
+	a.Fermer()
+	if r := recevoir(t, commande); !errors.Is(r.err, modele.ErrInjoignable) {
+		t.Fatalf("commande interrompue : %+v", r)
+	}
+	attendre(t, func() bool { return len(a.emissions[lumiere.ID]) == 0 }, "fin locale du PUT")
+}
+
 // websocketport absent ou nul : erreur claire, pas de connexion à ws://hôte:0.
 func TestPortWebSocketAbsent(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))

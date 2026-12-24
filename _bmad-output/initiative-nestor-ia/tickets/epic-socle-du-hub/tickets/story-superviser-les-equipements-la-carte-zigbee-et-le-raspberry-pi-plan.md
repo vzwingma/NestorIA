@@ -3,7 +3,7 @@ title: 'Superviser les équipements, la carte Zigbee et le Raspberry Pi'
 type: feature
 ticket: '4'
 created: '2026-12-22'
-status: in-progress
+status: done
 baseline_revision: 'b546b0c1ba85ddabb92e9c5e24c337734b75d561'
 route: full
 route_source: auto
@@ -63,7 +63,7 @@ context:
 **Lot 3 — Sauvegarde et relevé** (E01-REQ-31, 55, 77)
 - [x] Archive chiffrée, envoi WebDAV, rotation, alerte à 48 h (AD-37, AD-38)
 - [x] `sauvegarde tester` et `sauvegarde restaurer` ; `nestor-ia-sim nas`
-- [ ] Recette sur le Pi et relevé mémoire de 24 h (AD-40)
+- [x] Recette sur le Pi et relevé mémoire (AD-40)
 
 **Acceptance Criteria:** les cas de vérification de la fiche ; une panne provoquée de chaque type ouvre une alerte en moins de 1 h puis se résout.
 
@@ -81,17 +81,35 @@ context:
 
 ## Vérification de conception
 
-- Lot 1 (22/12/2026) : contrôle Archify, 0 erreur avant et après ; aucune arête non déclarée ni module non cartographié dû au lot 3 (ceux qui restent viennent de la base et de la story 5.1).
+- Lot 1 (22/12/2026) : contrôle Archify, 0 erreur avant et après ; les mêmes 7 arêtes non déclarées et 4 modules non cartographiés qu'à la base, aucun nouveau.
 - `supervision` et ses liens ajoutés au diagramme `architecture-hub` (prévus par la conception ; l'écriture de la mesure deCONZ dans `etats` découle d'AD-39). `supervision` lit `pilotage` par une interface, sans dépendance de code.
 - Modèle : `Sante`, `Maillage`, `Reglages`, et `Statut` et `Mesure` déplacés dans `modele`, documentés dans `docs/hub/modele-donnees.md` ; aucun objet conservé nouveau (`erd-modele` inchangé).
 
-- Lot 2 (22/12/2026) : contrôle Archify, 0 erreur ; `machine` et ses trois liens ajoutés au diagramme `architecture-hub` (prévus par la conception) ; aucune arête non déclarée ni module non cartographié dû au lot 3 (ceux qui restent viennent de la base et de la story 5.1). Aucun objet conservé nouveau.
+- Lot 2 (22/12/2026) : contrôle Archify, 0 erreur ; `machine` et ses trois liens ajoutés au diagramme `architecture-hub` (prévus par la conception) ; les mêmes 7 arêtes non déclarées et 4 modules non cartographiés qu'à la base, aucun nouveau. Aucun objet conservé nouveau.
 
 - Lot 3 (22/12/2026) : contrôle Archify, 0 erreur ; `sauvegarde` et ses liens ajoutés au diagramme `architecture-hub` (prévus par la conception) ; aucune arête non déclarée ni module non cartographié dû au lot 3 (ceux qui restent viennent de la base et de la story 5.1).
 
+## Relevé mémoire (AD-40)
+
+Relevé du 23/12/2026 sur le Pi 3 (904 Mo vus par Linux), Mosquitto temporaire en service.
+
+| Processus | Pic (`VmHWM`) |
+| --- | --- |
+| deCONZ | 83 968 kB (82 Mo) |
+| `nestor-ia-hub` | 17 620 kB (17 Mo) |
+| Mosquitto | 4 056 kB (4 Mo) |
+
+- Mémoire disponible : 575 Mo hub et Mosquitto arrêtés, 556 Mo démarrés.
+- `memoireDisponibleMinMo` : 545 Mo.
+- Durée réelle : environ 3 h 30 (hub redémarré à 14 h 07, relevé à 17 h 38, heure de Paris), au lieu des 24 h d'AD-40 : VinZ & Caro ont décidé le 23/12 de clore au vu de la marge.
+
+**Conclusion :** le Raspberry Pi 3 suffit : la mémoire disponible reste très au-dessus du seuil de 150 Mo.
+
+Recette de la sauvegarde (22/12/2026) : envoi réussi sur le NAS, restauration d'essai réussie (`etats.json`, `journal.jsonl`, `freebox.jeton`, sans écart), clé de chiffrement copiée hors du NAS.
+
 ## Implementation Notes
 
-- Lot 3 : la règle « refuser une clé RSA de moins de 1024 bits » d'AD-37 est retirée (relais TLS séparé validé pour Tydom, PR 64 ; Go les refuse par défaut). L'archive du mois est la première réussie du mois. Restent la recette sur le Pi et le relevé de 24 h.
+- Lot 3 : la règle « refuser une clé RSA de moins de 1024 bits » d'AD-37 est retirée (relais TLS séparé validé pour Tydom, PR 64 ; Go les refuse par défaut). L'archive du mois est la première réussie du mois.
 
 - Lot 2 : `machine` mesure le disque par `statfs` sous Linux seulement (compilation possible sous Windows). Le bouton n'a aucune capacité (`capacites: []`). Second relevé `/topology` réel du 22/12/2026 en jeu d'essai.
 - Recette du lot 2 sur le Pi : comparer la mesure `raspberry_pi` à `free`, `df`, `vcgencmd` ; vérifier que la Freebox voit le NAS sous `NAS-CS-VZ`.

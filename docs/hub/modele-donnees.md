@@ -21,6 +21,12 @@ Deux configurations vivent dans le dépôt et dans l'image du hub (AD-7) : [`con
 | `nom` | texte | oui | 1 à 64 caractères, unique parmi les pièces |
 | `ordre` | entier | non | tri d'affichage, 0 par défaut |
 
+La pièce peut porter `plan`, sa place sur le plan de l'appartement (application, E06), renvoyée par `GET /api/v1/pieces` : `x` et `y` (coin haut gauche, 0 à 100), `largeur` et `hauteur` (1 à 100), en % du plan. Les quatre valeurs vont ensemble et la pièce ne sort pas du plan. Sans `plan`, l'application liste la pièce sous le plan.
+
+## Profils (`profils.yaml`)
+
+Fichier facultatif : la couleur d'accent de l'application pour chaque personne. `id` (UUID), `alias` facultatif, `sujet` (le `--sujet` du jeton de la personne, unique), `couleur` (`jaune` ou `bleu`). Un profil ne donne aucun droit. Le dépôt est public : ni nom, ni courriel.
+
 ## Équipement (`equipements.yaml`)
 
 | Champ | Type | Obligatoire | Valeurs possibles |
@@ -101,14 +107,14 @@ Story 1.1 : la mémoire est celle de l'état courant tenu par le hub ; sa persis
 | Valeur | Sens |
 |---|---|
 | `disponible` | l'équipement répond (dernier message de disponibilité « en ligne » ou un état reçu) |
-| `injoignable` | la passerelle le signale hors ligne (deCONZ : `reachable: false`), le hub n'a pas de connexion confirmée au broker MQTT, ou a perdu le flux d'événements de deCONZ, ou deCONZ ne présente aucune ressource à cette adresse, ou la box Tydom est perdue ou signale le volet en erreur ; toute commande est refusée |
-| `inconnue` | aucun message reçu depuis la connexion au broker (deCONZ : jamais joint depuis le démarrage) |
+| `injoignable` | la passerelle le signale hors ligne (deCONZ : `reachable: false`), le hub n'a pas de connexion confirmée au broker MQTT, Zigbee2MQTT est arrêté, ou a perdu le flux d'événements de deCONZ, ou deCONZ ne présente aucune ressource à cette adresse, ou la box Tydom est perdue ou signale le volet en erreur ; toute commande est refusée |
+| `inconnue` | ni disponibilité ni message en direct reçus depuis la connexion au broker ; un message retenu met l'état à jour, daté de sa dernière émission (`last_seen`), sans rendre l'équipement disponible (deCONZ : jamais joint depuis le démarrage) |
 
 ## Adresses
 
 | Protocole | Champs de `adresse` | Exemple |
 |---|---|---|
-| `zigbee2mqtt` | `nom` : friendly_name Zigbee2MQTT, sans `#`, `+` ni `/`, unique | `{ nom: sim_lumiere_salon }` |
+| `zigbee2mqtt` | `nom` : friendly_name Zigbee2MQTT, sans `#`, `+` ni `/`, unique ; pour un vrai équipement, son adresse IEEE, nom donné par défaut (E04 AD-2) | `{ nom: sim_lumiere_salon }` |
 | `deconz` | `uniqueid` : MAC et endpoint deCONZ, **sans cluster**, en minuscules (`^([0-9a-f]{2}:){7}[0-9a-f]{2}-[0-9a-f]{2}$`), unique | `{ uniqueid: "00:15:8d:00:07:05:03:ec-01" }` |
 | `tydom` | `endpoint` : `<appareil>/<endpoint>` de la box, listé par `nestor-ia-hub tydom autoriser`, unique ; types `volet` et `thermostat` | `{ endpoint: "1001/1001" }` |
 
@@ -125,12 +131,12 @@ Un équipement présenté par une passerelle sans entrée dans `equipements.yaml
 | Champ | Valeurs possibles |
 |---|---|
 | `protocole` | `zigbee2mqtt`, `deconz`, `tydom` |
-| `uniqueid` | adresse à déclarer (deCONZ : MAC et endpoint ; Tydom : `<appareil>/<endpoint>`) |
+| `uniqueid` | adresse à déclarer (deCONZ : MAC et endpoint ; Zigbee2MQTT : friendly_name ; Tydom : `<appareil>/<endpoint>`) |
 | `nomPasserelle` | nom donné dans la passerelle (Phoscon) |
-| `modele`, `fabricant` | `modelid`, `manufacturername` deCONZ, s'ils sont connus |
+| `modele`, `fabricant` | `modelid`, `manufacturername` deCONZ ; modèle et marque reconnus par Zigbee2MQTT ; s'ils sont connus |
 | `vuLe` | première vue par le hub depuis son démarrage (UTC) |
 
-Ne sont jamais hors inventaire : la pression (E01-REQ-52), la passerelle elle-même (`Configuration tool`) et les capteurs virtuels de deCONZ (`Daylight`, `CLIP…`). Zigbee2MQTT ne s'abonne qu'aux équipements déclarés : sa liste est vide.
+Ne sont jamais hors inventaire : la pression (E01-REQ-52), la passerelle elle-même (`Configuration tool`) et les capteurs virtuels de deCONZ (`Daylight`, `CLIP…`). Zigbee2MQTT : chaque équipement appairé non déclaré, sauf le coordinateur.
 
 ## Groupes (`groupes.yaml`)
 
@@ -188,12 +194,13 @@ La mesure `freebox` est toujours suivie, sans déclaration.
 | --- | --- |
 | Statut `presence` | `presents` (un téléphone déclaré associé au Wi-Fi), `absents` (aucun sur 2 relevés complets), `inconnue` (avant le premier relevé ou sans téléphone) |
 | Mesure `freebox` | `normale`, `degradee` (répond, connexion coupée), `injoignable` (aucun relevé complet depuis 30 s) |
-| Mesure `player` | `normale`, `injoignable` (jamais d'alerte) |
+| Mesure `player` | `normale`, `injoignable` (inactif depuis 15 min sans interruption ; jamais d'alerte). En veille avec des reprises plus rapprochées, il reste `normale` |
 | Mesure `nas` | `normale`, `injoignable` ; `nas_injoignable` après 5 min, rien ne change si la Freebox ne répond plus |
 | Mesure `tydom` | `normale`, `injoignable` (box muette depuis 5 min, ou accès refusé) ; absente si aucun équipement `tydom` |
+| Mesures `mosquitto`, `zigbee2mqtt` | `normale`, `injoignable` (muet depuis 5 min) ; absentes si aucun équipement `zigbee2mqtt`. Mosquitto muet, seule son alerte s'ouvre |
 | Mesure `raspberry_pi` | `normale`, `degradee` (une alerte `pi_*` ouverte) ; détail dans `pi` |
 | Mesure `acces_distant` | `normale` (liaison AWS ouverte), `injoignable` (fermée) ; absente sans `NESTOR_IA_DISTANT_URL` |
-| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee`, `equipement_muet`, `equipement_injoignable`, `pile_faible`, `lien_faible`, `passerelle_muette`, `nas_injoignable`, `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque`, `acces_distant_coupe` (liaison AWS fermée 5 min, sauf si `internet_coupe`), `sauvegarde_en_echec` (sans cible : aucune réussite depuis 48 h), `tydom_non_autorisee` (accès à la box absent, illisible ou refusé, ou certificat changé ; ouverte aussitôt, remplace `passerelle_muette`) |
+| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee`, `equipement_muet`, `equipement_injoignable`, `pile_faible`, `lien_faible`, `passerelle_muette`, `nas_injoignable`, `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque`, `acces_distant_coupe` (liaison AWS fermée 5 min, sauf si `internet_coupe`), `sauvegarde_en_echec` (sans cible : sauvegarde sans l'archive de Zigbee2MQTT, ou aucune réussite depuis 48 h), `tydom_non_autorisee` (accès à la box absent, illisible ou refusé, ou certificat changé ; ouverte aussitôt, remplace `passerelle_muette`) |
 | Alerte `etat` | `ouverte`, `resolue` ; une seule alerte ouverte par type et cible, 200 résolues gardées |
 
 Relevé toutes les 10 s (AD-24 ; 1 s dans la pile de tests, par `NESTOR_IA_FREEBOX_PERIODE`). Les adresses des téléphones viennent de `NESTOR_IA_TELEPHONES` seulement : jamais dans un fichier, l'API, le journal ou les logs.
@@ -229,7 +236,7 @@ Fichier obligatoire (`scenarios: []` si aucun). Il déclare les règles d'éclai
 | `id` | oui | UUID, unique parmi tous les objets |
 | `alias` | non | unique parmi tous les objets |
 | `nom` | oui | 1 à 64 caractères, unique parmi les scénarios |
-| `quand` | oui | au moins un déclencheur, un champ chacun ; un seul suffit à lancer le scénario |
+| `quand` | oui | au moins un déclencheur, un champ chacun (`bouton` va avec `appui`) ; un seul suffit à lancer le scénario |
 | `si` | non | conditions, toutes vraies au moment du lancement |
 | `actions` | oui | au moins une, exécutées dans l'ordre |
 
@@ -239,6 +246,7 @@ Fichier obligatoire (`scenarios: []` si aucun). Il déclare les règles d'éclai
 | `heure` | `"HH:MM"`, hors de 02:00 à 02:59 | tous les jours à cette heure locale |
 | `lever` | `{ hiver, ete }`, de −120 à 120 minutes | après le lever du soleil, même règle progressive que `coucher` |
 | `presence` | `presents`, `absents` | quand la présence change et prend cette valeur |
+| `bouton` et `appui` | UUID d'un équipement de type `bouton` ; `simple` ou `double` | à chaque appui reçu en direct de Zigbee2MQTT ; les autres appuis et un appui antérieur à la connexion sont ignorés |
 
 | Condition | Valeurs | Vraie si |
 | --- | --- | --- |
@@ -249,10 +257,10 @@ Fichier obligatoire (`scenarios: []` si aucun). Il déclare les règles d'éclai
 | Action | Règle |
 | --- | --- |
 | `equipementId` ou `groupeId` | un seul des deux ; lumière, ou groupe de la famille `lumieres` |
-| `marche` ou `niveau` | un seul des deux, que la cible sait commander |
+| `marche`, `niveau` ou `inverser: true` | un seul des trois, que la cible sait commander. `inverser` éteint la cible si une de ses lumières disponibles est allumée, sinon l'allume |
 | `seulementAllumees: true` | avec `marche: false` : seules les lumières qui ne sont pas connues éteintes sont commandées |
 
-Exécution : le hub examine les déclencheurs chaque seconde et lance un scénario à la fois. Entre deux déclenchements il ne corrige rien : une commande manuelle tient. Une heure passée pendant un arrêt, ou avec plus de 5 min de retard, est journalisée `manque` et jamais rattrapée ; au redémarrage, seules les dernières 24 h sont comptées. Sans heure sûre, seuls les déclencheurs de présence partent. Un scénario nouveau est `actif`.
+Exécution : le hub examine les déclencheurs chaque seconde et lance un scénario à la fois. Entre deux déclenchements il ne corrige rien : une commande manuelle tient. Une heure passée pendant un arrêt, ou avec plus de 5 min de retard, est journalisée `manque` et jamais rattrapée ; au redémarrage, seules les dernières 24 h sont comptées. Un appui est traité tout de suite. Sans heure sûre, seuls les déclencheurs de présence et de bouton partent. Un scénario nouveau est `actif`.
 
 ## Supervision des équipements (`supervision.yaml`)
 
@@ -268,7 +276,7 @@ Fichier obligatoire. Tous les champs sont requis, aucun autre n'est admis.
 | `raspberryPi.temperatureC` | 40 à 85 | même règle, à 5 °C dessous |
 | `sauvegarde.heureUtc` | `"HH:MM"` | heure UTC de la sauvegarde quotidienne sur le NAS |
 
-Santé vérifiée toutes les 10 min (deCONZ lui-même chaque minute, `passerelle_muette` après 5 min, sans autre alerte pendant ce temps). Un capteur injoignable est signalé après deux contrôles de suite ; une lumière murale hors réseau n'ouvre aucune alerte. Un volet ou un thermostat injoignable suit la règle des capteurs ; un thermostat sans température à jour depuis le seuil d'un capteur climat est muet ; box muette ou non autorisée, aucune alerte par volet. Le maillage est relevé au démarrage, à 3 h UTC et à la demande.
+Santé vérifiée toutes les 10 min (deCONZ lui-même chaque minute, `passerelle_muette` après 5 min, sans autre alerte pendant ce temps). Un capteur injoignable est signalé après deux contrôles de suite ; une lumière murale hors réseau n'ouvre aucune alerte. Un volet ou un thermostat injoignable suit la règle des capteurs ; un thermostat sans température à jour depuis le seuil d'un capteur climat est muet ; box muette ou non autorisée, aucune alerte par volet. Le maillage est relevé au démarrage, à 3 h UTC et à la demande. Zigbee2MQTT : 3 min d'attente au plus ; sans réponse, la carte précédente est gardée jusqu'à la nuit suivante. Mosquitto et Zigbee2MQTT ont chacun leur mesure et leur `passerelle_muette` ; Mosquitto muet, lui seul est signalé.
 
 ## Raspberry Pi (mesure `raspberry_pi`)
 
@@ -284,14 +292,14 @@ Relevé chaque minute, sans privilège. Une mesure illisible est absente et ne c
 
 ## Sauvegarde sur le NAS
 
-Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée, puis toutes les heures après un échec), le hub envoie une archive `tar.gz` chiffrée (AES-256-GCM) : `config/*.yaml`, `etats.json`, `journal.jsonl`, `freebox.jeton`, `tydom.acces`. Elle est déposée sous `nestor-ia-en-cours.tmp`, relue, comparée puis renommée.
+Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée, puis toutes les heures après un échec), le hub envoie une archive `tar.gz` chiffrée (AES-256-GCM) : `config/*.yaml`, `etats.json`, `journal.jsonl`, `freebox.jeton`, `tydom.acces`, et `zigbee2mqtt.zip` si un équipement utilise Zigbee2MQTT (base, réseau et configuration, clé réseau comprise). Sans cette dernière, le reste est déposé pour le jour (jamais à la place de l'archive du mois), `sauvegarde_en_echec` s'ouvre et le hub réessaie une heure plus tard. Elle est déposée sous `nestor-ia-en-cours.tmp`, relue, comparée puis renommée.
 
 | Fichier sur le NAS | Conservation |
 | --- | --- |
 | `nestor-ia-<jour>.sauvegarde` (`lundi` à `dimanche`) | une semaine |
 | `nestor-ia-mois-<01 à 12>.sauvegarde` (première réussite du mois) | un an |
 
-`sauvegarde restaurer` écrit dans le volume les fichiers de l'archive la plus récente, jamais les YAML : la configuration en service reste celle de l'image, les écarts sont signalés.
+`sauvegarde restaurer` écrit dans le volume les fichiers de l'archive la plus récente, jamais les YAML : la configuration en service reste celle de l'image, les écarts sont signalés. Si la plus récente n'a pas `zigbee2mqtt.zip`, il vient de la dernière archive qui l'a. Il est à remettre à la main dans le volume de Zigbee2MQTT, puis à supprimer du volume du hub.
 
 ## Fichiers du volume de données
 

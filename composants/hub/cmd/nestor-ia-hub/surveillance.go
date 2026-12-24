@@ -22,6 +22,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/etats"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/freebox"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/horloge"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/logs"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/machine"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/phases"
@@ -30,6 +31,8 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/sauvegarde"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/secrets"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/supervision"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/tydom"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/z2m"
 )
 
 const fichierEtats = "etats.json"
@@ -152,7 +155,7 @@ func enregistrerEtats(depot *etats.Depot, equipements []modele.Equipement, pilot
 func lirePosition(log *slog.Logger) (phases.Position, error) {
 	s := os.Getenv("NESTOR_IA_POS_LONG_LAT")
 	if s == "" {
-		log.Warn("NESTOR_IA_POS_LONG_LAT absente : centre de la France, l'heure de la Soirée peut se décaler d'une demi-heure environ")
+		logs.Pour(log, logs.Phase).Warn("NESTOR_IA_POS_LONG_LAT absente : centre de la France, l'heure de la Soirée peut se décaler d'une demi-heure environ")
 		return phases.PositionDefaut, nil
 	}
 	p, err := phases.LirePosition(s)
@@ -168,18 +171,21 @@ func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, f
 	var conservees []alertes.Alerte
 	depot.Lire(func(c *etats.Contenu) { conservees = slices.Clone(c.Alertes) })
 	registre := alertes.Nouveau(conservees)
+	registre.Journaliser(logs.Pour(log, logs.Alerte), nomsDe(cfg).De)
+	registre.RappelerOuvertes()
 	registre.AChaqueChangement(func() {
 		depot.Modifier(func(c *etats.Contenu) { c.Alertes = registre.Conserver() })
 	})
 	if len(fbx.telephones) == 0 {
-		log.Warn("aucun téléphone déclaré (NESTOR_IA_TELEPHONES) : présence inconnue")
+		logs.Pour(log, logs.Presence).Warn("aucun téléphone déclaré (NESTOR_IA_TELEPHONES) : présence inconnue")
 	}
 	if fbx.cle == nil {
-		log.Warn("NESTOR_IA_CHIFFREMENT_CLE absente : la Freebox ne peut pas être lue")
+		logs.Pour(log, logs.Freebox).Warn("NESTOR_IA_CHIFFREMENT_CLE absente : la Freebox ne peut pas être lue")
 	}
 	maison := presence.Nouveau(presence.Options{
 		Source:     &freebox.Acces{Client: fbx.client, Cle: fbx.cle, Chemin: filepath.Join(o.donnees, freebox.FichierJeton)},
-		Telephones: fbx.telephones, Mesures: cfg.Mesures, Alertes: registre, Depot: depot, Log: log,
+		Telephones: fbx.telephones, Mesures: cfg.Mesures, Alertes: registre, Depot: depot,
+		Log: logs.Pour(log, logs.Freebox), LogPresence: logs.Pour(log, logs.Presence),
 		Periode: fbx.periode,
 	})
 	passerelles := map[string]supervision.Passerelle{}
@@ -188,16 +194,22 @@ func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, f
 			passerelles[protocole] = s
 		}
 	}
+	optsSauvegarde := optionsSauvegarde(o, cfg, fbx.cle, o.nas, registre, depot, log)
+	if zigbee := adaptateurZ2M(pilote); zigbee != nil {
+		optsSauvegarde.Zigbee = zigbee.Archive
+		passerelles[z2m.CleBroker] = zigbee.Broker()
+	}
 	superviseur := supervision.Nouveau(supervision.Options{
 		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Seuils: cfg.Supervision.Zigbee,
-		Passerelles: passerelles, Pilote: pilote, Alertes: registre, Depot: depot, Log: log,
+		Passerelles: passerelles, Pilote: pilote, Alertes: registre, Depot: depot, Log: logs.Pour(log, logs.Zigbee),
+		Logs: map[string]*slog.Logger{tydom.Protocole: logs.Pour(log, logs.Tydom)},
 	})
 	releveur := machine.Nouveau(machine.Options{
-		Donnees: o.donnees, Seuils: cfg.Supervision.RaspberryPi, Alertes: registre, Log: log,
+		Donnees: o.donnees, Seuils: cfg.Supervision.RaspberryPi, Alertes: registre, Log: logs.Pour(log, logs.Pi),
 	})
-	quotidienne := sauvegarde.Creer(optionsSauvegarde(o, cfg, fbx.cle, o.nas, registre, depot, log))
+	quotidienne := sauvegarde.Creer(optsSauvegarde)
 	calendrier := phases.Nouveau(phases.Options{
-		Calendrier: cfg.Calendrier, Position: o.position, Depot: depot, Log: log,
+		Calendrier: cfg.Calendrier, Position: o.position, Depot: depot, Log: logs.Pour(log, logs.Phase),
 		Synchronisee: horloge.Synchronisee,
 	})
 	calendrier.Actualiser() // la phase en cours dès la première requête

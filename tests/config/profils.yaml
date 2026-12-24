@@ -1,0 +1,10 @@
+# Profils de la maison simulée des tests (tests/config/).
+profils:
+  - id: 01a2b5c0-0000-7000-8000-00000000e2e1
+    alias: admin-e2e
+    sujet: admin-e2e
+    couleur: bleu
+  - id: 01a2b5c0-0000-7000-8000-00000000e2e2
+    alias: admin-test
+    sujet: admin-test
+    couleur: bleu

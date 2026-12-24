@@ -82,7 +82,7 @@ func TestConfigurationsDuDepot(t *testing.T) {
 		protocoles          map[string]int
 	}{
 		{"../../../../config", 6, 22, 6, map[string]int{"deconz": 17, "tydom": 5}},
-		{"../../../../tests/config", 2, 13, 4, map[string]int{"zigbee2mqtt": 6, "deconz": 4, "tydom": 3}},
+		{"../../../../tests/config", 2, 15, 5, map[string]int{"zigbee2mqtt": 8, "deconz": 4, "tydom": 3}},
 	} {
 		cfg, err := Charger(c.dossier)
 		if err != nil {
@@ -106,7 +106,7 @@ func TestConfigurationsDuDepot(t *testing.T) {
 				t.Errorf("%s : %d équipements %s, attendu %d", c.dossier, protos[p], p, n)
 			}
 		}
-		if len(cfg.Groupes) != c.groupes || len(cfg.Fichiers) != 7 || cfg.Fichiers[0].Nom != FichierPieces || len(cfg.Empreinte) != 64 {
+		if len(cfg.Groupes) != c.groupes || len(cfg.Fichiers) != 8 || cfg.Fichiers[0].Nom != FichierPieces || len(cfg.Empreinte) != 64 {
 			t.Errorf("fichiers %v, empreinte %q", cfg.Fichiers, cfg.Empreinte)
 		}
 	}

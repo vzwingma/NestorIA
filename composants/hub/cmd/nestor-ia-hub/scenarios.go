@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"log/slog"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/commandes"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
@@ -25,11 +26,11 @@ func presenceDe(maison *presence.Moniteur) func() string {
 
 // demarrerScenarios lance le moteur et renvoie de quoi l'arrêter.
 func demarrerScenarios(ctx context.Context, cfg *config.Config, maison *presence.Moniteur, calendrier *phases.Moteur,
-	depot *etats.Depot, service *commandes.Service) (*scenarios.Moteur, func()) {
+	depot *etats.Depot, log *slog.Logger, service *commandes.Service) (*scenarios.Moteur, func()) {
 	moteur := scenarios.Nouveau(scenarios.Options{
 		Scenarios: cfg.Scenarios, Equipements: cfg.Equipements, Groupes: cfg.Groupes,
 		Commandes:  service,
-		Calendrier: calendrier, Presence: presenceDe(maison), Depot: depot, Log: service.Log,
+		Calendrier: calendrier, Presence: presenceDe(maison), Depot: depot, Log: log,
 	})
 	ctx, annuler := context.WithCancel(ctx)
 	fini := make(chan struct{})

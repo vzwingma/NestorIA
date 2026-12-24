@@ -1,0 +1,1 @@
+{"version":2,"commandeId":"01a29b10-0000-7000-8000-000000000001","emiseLe":"2026-12-24T10:00:00.12Z","expireLe":"2026-12-24T10:00:04.12Z","auteur":{"sujet":"sujet-cognito","role":"admin"},"nature":"humain","methode":"POST","chemin":"/api/v1/equipements/01a28e1d-9f6a-7b74-b2cd-02d7616c5602/commandes","corps":{"capacite":"niveau","valeur":40}}

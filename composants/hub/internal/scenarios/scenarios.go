@@ -12,6 +12,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -32,6 +33,8 @@ const (
 	memoire = 24 * time.Hour
 	// horizon de la recherche du prochain déclenchement.
 	horizon = 48 * time.Hour
+	// appuisEnAttente pendant l'exécution d'un scénario ; au-delà, ignorés.
+	appuisEnAttente = 8
 )
 
 // Motifs propres aux scénarios.
@@ -84,7 +87,15 @@ type Moteur struct {
 	presence string    // dernière présence connue
 	curseur  time.Time // échéances traitées jusqu'ici ; zéro sans heure sûre
 
+	appuis chan appui
+
 	mu sync.Mutex // état et dernier déclenchement de la table du dépôt
+}
+
+// appui d'un bouton à traiter par la boucle.
+type appui struct {
+	equipementID, appui string
+	recuLe              time.Time
 }
 
 // Nouveau reprend la présence conservée comme point de départ (AD-11).
@@ -95,7 +106,7 @@ func Nouveau(o Options) *Moteur {
 	if o.Maintenant == nil {
 		o.Maintenant = time.Now
 	}
-	m := &Moteur{o: o, equipements: map[string]modele.Equipement{}, groupes: map[string]modele.Groupe{}}
+	m := &Moteur{o: o, equipements: map[string]modele.Equipement{}, groupes: map[string]modele.Groupe{}, appuis: make(chan appui, appuisEnAttente)}
 	for _, e := range o.Equipements {
 		m.equipements[e.ID] = e
 	}
@@ -124,6 +135,32 @@ func (m *Moteur) Surveiller(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+		case a := <-m.appuis:
+			m.appuyer(ctx, a)
+		}
+	}
+}
+
+// Appui signale l'appui d'un bouton, sans attendre les scénarios qu'il lance
+// (E04 AD-6).
+func (m *Moteur) Appui(equipementID, genre string) {
+	select {
+	case m.appuis <- appui{equipementID, genre, m.o.Maintenant()}:
+	default:
+		m.o.Log.Warn("appui ignoré : trop d'appuis en attente", "equipement", equipementID, "appui", genre)
+	}
+}
+
+func (m *Moteur) appuyer(ctx context.Context, a appui) {
+	for i, s := range m.o.Scenarios {
+		if ctx.Err() != nil {
+			return
+		}
+		for _, d := range s.Quand {
+			if d.Bouton == a.equipementID && d.Appui == a.appui {
+				m.declencher(ctx, du{s: s, rang: i, libelle: d.Libelle(), prevueLe: a.recuLe})
+				break
+			}
 		}
 	}
 }
@@ -241,6 +278,32 @@ type issue struct {
 	delaiMs         *float64
 }
 
+// declencheur en clair, d'après son libellé au journal.
+func declencheur(libelle string) string {
+	if valeur, ok := strings.CutPrefix(libelle, "presence:"); ok {
+		if valeur == "presents" {
+			return "retour à la maison"
+		}
+		return "départ de la maison"
+	}
+	return libelle
+}
+
+// annoncer écrit l'issue d'un déclenchement ; des conditions non remplies sont
+// un cas normal, seul un échec est à voir.
+func (m *Moteur) annoncer(nom string, i issue) {
+	switch {
+	case i.resultat == journal.ResultatSucces:
+		m.o.Log.Info(nom + " : succès")
+	case i.motif == ConditionsNonTenues:
+		m.o.Log.Info(nom + " : " + commandes.Motif(i.motif))
+	case i.motif == Manque:
+		m.o.Log.Warn(nom + " : manqué")
+	default:
+		m.o.Log.Warn(nom + " : échec (" + commandes.Motif(i.motif) + ")")
+	}
+}
+
 // noter écrit la ligne « scenario » et le dernier déclenchement (AD-15).
 func (m *Moteur) noter(d du, i issue) {
 	heure := m.o.Maintenant().UTC()
@@ -254,6 +317,7 @@ func (m *Moteur) noter(d du, i issue) {
 		e.Valeur = *i.commandes
 	}
 	m.o.Commandes.Journaliser(e)
+	m.annoncer(d.s.Nom, i)
 	m.modifier(d.s.ID, func(s *etats.Scenario) {
 		s.Derniere = &modele.Execution{Declencheur: d.libelle, PrevueLe: prevue, Heure: heure, Resultat: i.resultat, Motif: i.motif}
 	})
@@ -286,7 +350,7 @@ func (m *Moteur) declencher(ctx context.Context, d du) {
 		return
 	case !m.remplies(d.s.Si, debut):
 		if d.presence { // un retour en pleine journée n'est pas un déclenchement
-			m.o.Log.Info("scénario sans objet", "scenario", d.s.Nom, "declencheur", d.libelle)
+			m.o.Log.Info(d.s.Nom + " : sans objet, " + declencheur(d.libelle))
 			return
 		}
 		m.noter(d, issue{resultat: journal.ResultatRefus, motif: ConditionsNonTenues})
@@ -329,6 +393,9 @@ func (m *Moteur) action(ctx context.Context, scenarioID string, a modele.Action)
 		Action: actionCommande, ScenarioID: scenarioID, EquipementID: a.EquipementID, GroupeID: a.GroupeID,
 	}
 	capacite, valeur := a.Commande()
+	if a.Inverser {
+		valeur = !m.allumee(a)
+	}
 	if n, ok := valeur.(int); ok {
 		valeur = float64(n) // forme attendue d'une valeur lue en JSON
 	}
@@ -372,6 +439,19 @@ func (m *Moteur) action(ctx context.Context, scenarioID string, a modele.Action)
 		return 1, commandes.MembresEnEchec
 	}
 	return 1, ""
+}
+
+// allumee : au moins une lumière disponible de la cible est allumée. Une
+// lumière coupée au mur garde un état ancien, elle ne compte pas.
+func (m *Moteur) allumee(a modele.Action) bool {
+	ids := []string{a.EquipementID}
+	if a.GroupeID != "" {
+		ids = m.groupes[a.GroupeID].EquipementIDs
+	}
+	return slices.ContainsFunc(ids, func(id string) bool {
+		i := m.o.Commandes.Pilote.Etat(id)
+		return i.Disponibilite == modele.Disponible && i.Etat[modele.Marche] == true
+	})
 }
 
 func motifScenario(motif string) string {
@@ -466,7 +546,6 @@ func (m *Moteur) Choisir(id, valeur string) (Vue, error) {
 			}
 			e.Etat = valeur
 		})
-		m.o.Log.Info("scénario", "scenario", m.o.Scenarios[i].Nom, "etat", valeur)
 	}
 	return m.vue(m.o.Scenarios[i], maintenant), nil
 }

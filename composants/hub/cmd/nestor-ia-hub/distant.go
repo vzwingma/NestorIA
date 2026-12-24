@@ -3,6 +3,7 @@ package main
 // Accès distant par AWS IoT Core (E05, AD-7, AD-8).
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -10,12 +11,15 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/api"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/commandes"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/distant"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/logs"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/pilotage"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/secrets"
 )
@@ -47,15 +51,23 @@ func configurerDistant(log *slog.Logger) (reglagesDistant, error) {
 // demarrerDistant ouvre la liaison si elle est réglée ; arreter la ferme après
 // la dernière commande reçue.
 func demarrerDistant(o *options, cfg *config.Config, r reglagesDistant, pilote *pilotage.Multi,
-	jl *journal.Journal, registre *alertes.Registre, log *slog.Logger) *distant.Liaison {
+	jl *journal.Journal, registre *alertes.Registre, srv *api.Serveur, log *slog.Logger) *distant.Liaison {
 	if r.liaison == nil {
 		return nil
 	}
 	l := distant.Nouvelle(distant.Options{
 		Reglages: *r.liaison, Cle: r.cle, CheminCle: filepath.Join(o.donnees, distant.FichierCle),
-		HubID: o.hubID, Equipements: cfg.Equipements, Alertes: registre, Log: log,
-		Commandes: &commandes.Service{Pilote: pilote, Journal: jl, Log: log},
+		HubID: o.hubID, Equipements: cfg.Equipements, Alertes: registre, Log: logs.Pour(log, logs.Distant),
+		Commandes: &commandes.Service{Pilote: pilote, Journal: jl, Log: logs.Pour(log, logs.Commande), Noms: nomsDe(cfg)},
+		Servir: func(ctx context.Context, q distant.Requete, recu time.Time) (int, []byte) {
+			return srv.ServirDistante(ctx, api.Distante{
+				Methode: q.Methode, Chemin: q.Chemin, Corps: q.Corps,
+				Sujet: q.Auteur.Sujet, Role: q.Auteur.Role, CommandeID: q.CommandeID, Recu: recu,
+			})
+		},
 	})
+	// Avant la première requête distante, qui peut lire cette mesure.
+	srv.Distant = l
 	l.Demarrer()
 	return l
 }

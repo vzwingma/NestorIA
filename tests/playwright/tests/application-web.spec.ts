@@ -1,0 +1,149 @@
+import { expect, Page, test } from '@playwright/test';
+
+// Story 6.1 : parcours de l'application, dans sa version web, contre la maison
+// simulée (E06-REQ-16). Le jeton « admin-e2e » a un profil bleu.
+test.use({ baseURL: 'http://localhost:4173', extraHTTPHeaders: {}, viewport: { width: 390, height: 844 }, locale: 'fr-FR' });
+test.describe.configure({ mode: 'serial' });
+
+const jeton = () => process.env.NESTOR_IA_JETON ?? '';
+
+async function relier(page: Page, ouvrirSalon = true) {
+  await page.goto('/');
+  await page.getByLabel("Code d'accès").fill(`nestor-ia:1:${jeton()}`);
+  await page.getByRole('button', { name: 'Relier avec ce code' }).click();
+  await expect(page.getByTestId('plan')).toBeVisible();
+  if (ouvrirSalon) await page.getByRole('button', { name: /^Salon,/ }).click();
+}
+
+const tuile = (page: Page, nom: string) => page.getByTestId('tuiles').getByRole('button', { name: new RegExp(`^${nom},`) });
+const onglet = (page: Page, nom: string) => page.getByRole('tab', { name: nom });
+
+async function commander(page: Page, id: string, capacite: string, valeur: boolean | number) {
+  const r = await page.request.post(`/api/v1/equipements/${id}/commandes`, {
+    data: { capacite, valeur },
+    headers: { Authorization: `Bearer ${jeton()}` },
+  });
+  expect(r.ok()).toBeTruthy();
+}
+const SALON = '01a28e1d-9f6a-7b74-b2cd-02d7616c5602';
+
+test('un code étranger est refusé, puis le code du hub relie le téléphone', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel("Code d'accès").fill('https://exemple.org');
+  await page.getByRole('button', { name: 'Relier avec ce code' }).click();
+  await expect(page.getByText('Ce code ne vient pas de NestorIA.')).toBeVisible();
+  await relier(page, false);
+  // Aucune pièce ouverte au départ ; le second appui referme.
+  await expect(page.getByTestId('piece')).toBeHidden();
+  const salon = page.getByRole('button', { name: /^Salon,/ });
+  await salon.click();
+  await expect(page.getByTestId('piece')).toBeVisible();
+  await expect(salon).toHaveAccessibleName(/choisie/);
+  await salon.click();
+  await expect(page.getByTestId('piece')).toBeHidden();
+});
+
+test('une lumière se commande, se règle, et un changement fait ailleurs se voit', async ({ page }) => {
+  await relier(page);
+  await commander(page, SALON, 'marche', false);
+  const lumiere = tuile(page, 'Lumière du salon');
+  await expect(lumiere).toHaveAccessibleName(/Éteinte/, { timeout: 6000 });
+  await lumiere.click();
+  await expect(lumiere).toHaveAccessibleName(/Allumée/);
+  await commander(page, SALON, 'niveau', 40);
+  await expect(lumiere).toHaveAccessibleName(/40 %/, { timeout: 6000 });
+  await lumiere.click({ delay: 800 });
+  // Le curseur se fait glisser : la commande part quand le doigt se lève.
+  const place = (await page.getByTestId('curseur').boundingBox())!;
+  await page.mouse.move(place.x + place.width * 0.2, place.y + place.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(place.x + place.width * 0.8, place.y + place.height / 2, { steps: 8 });
+  await expect(page.getByTestId('curseur')).toContainText('80 %');
+  await page.mouse.up();
+  await expect(page.getByTestId('etat-reglage')).toHaveText('Allumée, 80 %', { timeout: 6000 });
+  await page.getByRole('button', { name: 'Éteindre', exact: true }).click();
+  await expect(page.getByTestId('etat-reglage')).toHaveText('Éteinte');
+});
+
+test('tout éteindre et fermer les volets commandent les groupes', async ({ page }) => {
+  await relier(page);
+  await commander(page, SALON, 'marche', true);
+  await expect(tuile(page, 'Lumière du salon')).toHaveAccessibleName(/Allumée/, { timeout: 6000 });
+  await page.getByRole('button', { name: 'Tout éteindre' }).click();
+  await expect(tuile(page, 'Lumière du salon')).toHaveAccessibleName(/Éteinte/);
+
+  await commander(page, '01a29b0c-9000-7000-8000-000000000001', 'ouvert', true);
+  await expect(tuile(page, 'Volet du salon')).toHaveAccessibleName(/Ouvert/, { timeout: 15000 });
+  await page.getByRole('button', { name: 'Fermer les volets' }).click();
+  await expect(page.getByText('Fermer tous les volets ?')).toBeVisible();
+  await page.getByRole('button', { name: 'Fermer', exact: true }).click();
+  await expect(tuile(page, 'Volet du salon')).toHaveAccessibleName(/Fermé/, { timeout: 15000 });
+});
+
+test('une commande refusée laisse l’ancien état et dit la cause', async ({ page }) => {
+  await relier(page);
+  await commander(page, SALON, 'marche', false);
+  await expect(tuile(page, 'Lumière du salon')).toHaveAccessibleName(/Éteinte/, { timeout: 6000 });
+  await page.route('**/commandes', (route) =>
+    route.fulfill({ status: 504, contentType: 'application/json', body: '{"motif":"sans_accuse"}' }),
+  );
+  await tuile(page, 'Lumière du salon').click();
+  await expect(page.getByTestId('message')).toContainText("n'a pas répondu");
+  await expect(tuile(page, 'Lumière du salon')).toHaveAccessibleName(/Éteinte/);
+});
+
+test('un équipement injoignable ou coupé au mur est dit et bloqué', async ({ page }) => {
+  await page.route('**/api/v1/equipements', async (route) => {
+    const corps = await (await route.fetch()).json();
+    for (const e of corps.equipements) if (e.id === SALON) e.disponibilite = 'injoignable';
+    await route.fulfill({ json: corps });
+  });
+  await page.route('**/api/v1/supervision/zigbee', async (route) => {
+    const corps = await (await route.fetch()).json();
+    for (const p of corps.pieces)
+      for (const e of p.equipements) if (e.equipementId === '01a29939-7590-79cd-85d3-3df55c013a10') e.coupeAuMur = true;
+    await route.fulfill({ json: corps });
+  });
+  await relier(page);
+  await expect(tuile(page, 'Lumière du salon')).toHaveAccessibleName(/Injoignable/);
+  await expect(tuile(page, 'Lumière du salon')).toBeDisabled();
+  await expect(tuile(page, 'Lumière deCONZ du salon')).toHaveAccessibleName(/Coupée au mur/);
+  await expect(tuile(page, 'Lumière deCONZ du salon')).toBeDisabled();
+});
+
+test('les alertes se filtrent et les réglages montrent le hub et le profil', async ({ page }) => {
+  await relier(page);
+  await onglet(page, 'Alertes').click();
+  const terminees = page.getByRole('button', { name: /^Terminées/ });
+  await expect(terminees).toHaveAttribute('aria-pressed', 'false');
+  await terminees.click();
+  await expect(terminees).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /^Erreurs/ })).toHaveAttribute('aria-pressed', 'true');
+  await onglet(page, 'Réglages').click();
+  await expect(page.getByTestId('synthese')).toContainText('En ligne');
+  await expect(page.getByTestId('synthese')).toContainText('Hub ');
+  await expect(page.getByLabel('NestorIA, gilet bleu')).toBeVisible();
+  await page.getByRole('button', { name: 'Vacances' }).click();
+  await expect(page.getByRole('button', { name: 'Vacances' })).toHaveCSS('background-color', 'rgb(92, 184, 255)');
+  await page.getByRole('button', { name: 'Normal' }).click();
+  await expect(page.getByRole('button', { name: 'Normal' })).toHaveCSS('background-color', 'rgb(92, 184, 255)');
+});
+
+test('maison injoignable : dernier état, commandes bloquées, retour seul', async ({ page }) => {
+  await relier(page);
+  await page.route('**/api/**', (route) => route.abort());
+  await expect(page.getByText('La maison ne répond pas')).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText(/Dernier état connu à/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tout éteindre' })).toBeDisabled();
+  await page.unroute('**/api/**');
+  await expect(page.getByText('La maison ne répond pas')).toBeHidden({ timeout: 15000 });
+});
+
+test('un accès refusé est effacé et un nouveau code demandé', async ({ page }) => {
+  await relier(page);
+  await page.route('**/api/**', (route) => route.fulfill({ status: 401, json: { motif: 'non_authentifie' } }));
+  await expect(page.getByText('Relier ce téléphone')).toBeVisible({ timeout: 10000 });
+  await page.unroute('**/api/**');
+  await page.reload();
+  await expect(page.getByText('Relier ce téléphone')).toBeVisible();
+});

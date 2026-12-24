@@ -1,0 +1,24 @@
+meta {
+  name: Lire toute la maison
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/maison
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.version: isDefined
+  res.body.statuts.length: eq 5
+  res.body.pieces.length: gt 0
+  res.body.equipements.length: gt 0
+  res.body.groupes.length: gt 0
+}

@@ -3,7 +3,10 @@
 package alertes
 
 import (
+	"context"
+	"log/slog"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -40,6 +43,21 @@ const (
 	resoluesGardees   = 200
 )
 
+// Gravités d'une alerte (E06 AD-12).
+const (
+	Erreur = "erreur" // quelque chose ne marche plus
+	Alarme = "alerte" // tout marche encore, à surveiller
+)
+
+// Gravite déduit la gravité du type ; un type inconnu est une erreur.
+func Gravite(typ string) string {
+	switch typ {
+	case PileFaible, LienFaible, HorlogeNonSynchronisee, PiMemoire, PiProcesseur, PiTemperature, PiDisque:
+		return Alarme
+	}
+	return Erreur
+}
+
 // Cible d'une alerte ; absente si l'alerte concerne le hub.
 type Cible struct {
 	Genre string `json:"genre"`
@@ -64,6 +82,8 @@ type Registre struct {
 	alertes    []Alerte // de la plus ancienne à la plus récente
 	changement func()
 	maintenant func() time.Time
+	log        *slog.Logger // nil : registre muet
+	nommer     func(id string) string
 }
 
 // Nouveau reprend les alertes conservées (AD-27).
@@ -73,6 +93,35 @@ func Nouveau(conservees []Alerte) *Registre {
 
 // AChaqueChangement fixe la fonction appelée après un changement.
 func (r *Registre) AChaqueChangement(f func()) { r.changement = f }
+
+// Journaliser fait écrire les ouvertures et les résolutions dans les logs
+// (AD-46) ; à appeler avant toute ouverture.
+func (r *Registre) Journaliser(log *slog.Logger, nommer func(id string) string) {
+	r.log, r.nommer = log, nommer
+}
+
+// RappelerOuvertes redit au démarrage les alertes restées ouvertes.
+func (r *Registre) RappelerOuvertes() {
+	for _, a := range r.Conserver() {
+		if a.Etat == Ouverte {
+			r.annoncer(slog.LevelWarn, "toujours ouverte", a)
+		}
+	}
+}
+
+// annoncer écrit le message de l'alerte, et le nom de sa cible s'il n'y est pas.
+func (r *Registre) annoncer(niveau slog.Level, quoi string, a Alerte) {
+	if r.log == nil {
+		return
+	}
+	phrase := quoi + " : " + a.Message
+	if a.Cible != nil {
+		if nom := r.nommer(a.Cible.ID); !strings.Contains(strings.ToLower(a.Message), strings.ToLower(nom)) {
+			phrase += " (" + nom + ")"
+		}
+	}
+	r.log.Log(context.Background(), niveau, phrase)
+}
 
 func meme(a Alerte, typ string, c *Cible) bool {
 	if a.Type != typ || (a.Cible == nil) != (c == nil) {
@@ -106,8 +155,10 @@ func (r *Registre) Ouvrir(typ string, c *Cible, message string) {
 	if err != nil {
 		id = uuid.New()
 	}
-	r.alertes = append(r.alertes, Alerte{ID: id.String(), Type: typ, Cible: c, Etat: Ouverte, Message: message, OuverteLe: r.maintenant().UTC()})
+	a := Alerte{ID: id.String(), Type: typ, Cible: c, Etat: Ouverte, Message: message, OuverteLe: r.maintenant().UTC()}
+	r.alertes = append(r.alertes, a)
 	r.mu.Unlock()
+	r.annoncer(slog.LevelWarn, "ouverte", a)
 	r.notifier()
 }
 
@@ -115,16 +166,21 @@ func (r *Registre) Ouvrir(typ string, c *Cible, message string) {
 func (r *Registre) Resoudre(typ string, c *Cible) {
 	r.mu.Lock()
 	trouvee := false
+	var resolues []Alerte
 	for i := range r.alertes {
 		if r.alertes[i].Etat == Ouverte && meme(r.alertes[i], typ, c) {
 			t := r.maintenant().UTC()
 			r.alertes[i].Etat, r.alertes[i].ResolueLe, trouvee = Resolue, &t, true
+			resolues = append(resolues, r.alertes[i])
 		}
 	}
 	if trouvee {
 		r.elaguer()
 	}
 	r.mu.Unlock()
+	for _, a := range resolues {
+		r.annoncer(slog.LevelInfo, "résolue", a)
+	}
 	if trouvee {
 		r.notifier()
 	}

@@ -10,8 +10,11 @@ import (
 )
 
 func (s *Serveur) listerStatuts(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
-	statuts := append(s.Maison.Statuts(), s.Supervision.Statuts()...)
-	ecrireJSON(w, http.StatusOK, map[string]any{"statuts": append(statuts, s.Phases.Statuts()...)})
+	ecrireJSON(w, http.StatusOK, map[string]any{"statuts": s.statuts()})
+}
+
+func (s *Serveur) statuts() []modele.Statut {
+	return append(append(s.Maison.Statuts(), s.Supervision.Statuts()...), s.Phases.Statuts()...)
 }
 
 func (s *Serveur) listerMesuresTechniques(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
@@ -37,7 +40,7 @@ func (s *Serveur) listerAlertes(w http.ResponseWriter, r *http.Request, _ *jeton
 		probleme(w, http.StatusBadRequest, "requete_invalide", "« etat » attend ouverte ou resolue.")
 		return
 	}
-	n := 50
+	n := alertesParDefaut
 	if l := q.Get("limite"); l != "" {
 		v, err := strconv.Atoi(l)
 		if err != nil || v < 1 || v > 200 {
@@ -46,5 +49,22 @@ func (s *Serveur) listerAlertes(w http.ResponseWriter, r *http.Request, _ *jeton
 		}
 		n = v
 	}
-	ecrireJSON(w, http.StatusOK, map[string]any{"alertes": s.Alertes.Lister(etat, n)})
+	ecrireJSON(w, http.StatusOK, map[string]any{"alertes": vuesAlertes(s.Alertes.Lister(etat, n))})
+}
+
+// alertesParDefaut : alertes rendues sans « limite ».
+const alertesParDefaut = 50
+
+func vuesAlertes(liste []alertes.Alerte) []vueAlerte {
+	vues := make([]vueAlerte, len(liste))
+	for i, a := range liste {
+		vues[i] = vueAlerte{a, alertes.Gravite(a.Type)}
+	}
+	return vues
+}
+
+// vueAlerte : l'alerte et sa gravité, déduite et jamais enregistrée (E06 AD-12).
+type vueAlerte struct {
+	alertes.Alerte
+	Gravite string `json:"gravite"`
 }

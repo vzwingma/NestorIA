@@ -3,6 +3,7 @@ package sauvegarde
 import (
 	"context"
 	"crypto/tls"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -76,8 +77,13 @@ func (b *banc) acces() Acces {
 
 func (b *banc) sauvegarde(t *testing.T) *Sauvegarde {
 	t.Helper()
-	return Creer(Options{NAS: b.client(t, b.acces()), Cle: b.cle, Donnees: b.donnees, Config: map[string]string{"pieces.yaml": "pieces: []\n"},
-		Heure: time.Hour, Alertes: b.registre, Depot: b.depot, Log: muet})
+	return Creer(b.options(t))
+}
+
+func (b *banc) options(t *testing.T) Options {
+	t.Helper()
+	return Options{NAS: b.client(t, b.acces()), Cle: b.cle, Donnees: b.donnees, Config: map[string]string{"pieces.yaml": "pieces: []\n"},
+		Heure: time.Hour, Alertes: b.registre, Depot: b.depot, Log: muet}
 }
 
 func (b *banc) noms() []string {
@@ -150,6 +156,63 @@ func TestSauvegardeEnEchec(t *testing.T) {
 	s.Controler(context.Background(), t0.Add(50*time.Hour))
 	if b.enAlerte() || len(b.noms()) == 0 {
 		t.Fatalf("alerte non résolue, %v", b.noms())
+	}
+}
+
+// E04-REQ-16 : l'archive de Zigbee2MQTT est sauvegardée et restaurée. Sans
+// elle, le reste est déposé et l'alerte s'ouvre, jusqu'à une archive complète.
+func TestSauvegardeZigbee(t *testing.T) {
+	b := nouveauBanc(t)
+	erreur := errors.New("muet")
+	opts := b.options(t)
+	opts.Zigbee = func(context.Context) ([]byte, error) { return []byte("zip"), erreur }
+	// Reste d'une restauration : jamais repris du volume.
+	if err := os.WriteFile(filepath.Join(b.donnees, fichierZigbee), []byte("ancien"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	contenu := func() map[string][]byte {
+		f, err := extraire(b.cle, b.nas.Fichiers()["nestor-ia-mardi.sauvegarde"])
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f
+	}
+	s := Creer(opts)
+	s.Controler(context.Background(), t0)
+	if f := contenu(); !b.enAlerte() || f[fichierZigbee] != nil || f["etats.json"] == nil {
+		t.Fatalf("alerte %v, contenu %v", b.enAlerte(), f)
+	}
+	if !slices.Equal(b.noms(), []string{"nestor-ia-mardi.sauvegarde"}) {
+		t.Fatalf("archive du mois sans réseau Zigbee : %v", b.noms())
+	}
+	erreur = nil
+	s.Controler(context.Background(), t0.Add(30*time.Minute))
+	// Hub redémarré, puis essai refusé par le NAS : l'alerte reste ouverte.
+	s = Creer(opts)
+	b.nas.Refuser(http.StatusForbidden)
+	s.Controler(context.Background(), t0.Add(time.Hour))
+	b.nas.Refuser(0)
+	if !b.enAlerte() {
+		t.Fatal("alerte résolue sans archive complète")
+	}
+	s.Controler(context.Background(), t0.Add(2*time.Hour))
+	if f := contenu(); b.enAlerte() || string(f[fichierZigbee]) != "zip" {
+		t.Fatalf("alerte %v, contenu %v", b.enAlerte(), f)
+	}
+	vide := t.TempDir()
+	if _, err := Restaurer(context.Background(), opts.NAS, b.cle, vide, opts.Config, false); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(filepath.Join(vide, fichierZigbee)); err != nil || string(data) != "zip" {
+		t.Fatal(string(data), err)
+	}
+	// Le lendemain, sauvegarde incomplète : le réseau vient de la veille.
+	erreur = errors.New("muet")
+	b.nas.Dater(func() time.Time { return time.Now().Add(24 * time.Hour) })
+	s.Controler(context.Background(), t0.Add(26*time.Hour))
+	bilan, err := Restaurer(context.Background(), opts.NAS, b.cle, t.TempDir(), opts.Config, false)
+	if err != nil || bilan.Archive != "nestor-ia-mercredi.sauvegarde" || bilan.ArchiveZigbee == "" || !slices.Contains(bilan.Fichiers, fichierZigbee) {
+		t.Fatalf("%+v, %v", bilan, err)
 	}
 }
 

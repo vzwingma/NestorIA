@@ -98,7 +98,7 @@ func (a *Adaptateur) recevoirThermostat(t *thermostat, e etatEndpoint, maintenan
 		t.regime, t.misAJour = e.regime, maintenant.UTC()
 	}
 	if e.hvacInconnu != "" && e.hvacInconnu != t.hvacInconnu {
-		a.log.Warn("régime du thermostat non reconnu", "equipement", t.equipement.ID, "hvacMode", e.hvacInconnu)
+		a.log.Warn(t.equipement.Nom+" : régime du thermostat non reconnu", "hvacMode", e.hvacInconnu)
 	}
 	t.hvacInconnu = e.hvacInconnu
 }
@@ -122,7 +122,7 @@ func (a *Adaptateur) echoirDemande(t *thermostat, maintenant time.Time) bool {
 	switch age := maintenant.Sub(d.Depuis); {
 	case age >= a.d.demande:
 		t.demande = nil
-		a.log.Warn("consigne non confirmée par le thermostat", "equipement", t.equipement.ID, "consigne", d.Valeur)
+		a.log.Warn(t.equipement.Nom+" : consigne non confirmée par le thermostat", "consigne", d.Valeur)
 	case age >= a.d.relance && !t.relancee:
 		t.relancee = true
 		return true
@@ -135,7 +135,9 @@ func (a *Adaptateur) echoirDemande(t *thermostat, maintenant time.Time) bool {
 func (a *Adaptateur) relancer(ctx context.Context, l *liaison) {
 	ctx, annuler := context.WithTimeout(ctx, a.d.accuse)
 	defer annuler()
-	if err := l.envoyer(ctx, http.MethodPost, cheminRafraichir, "", func(int, []byte) {}); err != nil {
+	if err := l.envoyer(ctx, http.MethodPost, cheminRafraichir, "", func(int, []byte) {
+		// Rien à faire : les nouvelles valeurs arrivent par la boucle de lecture.
+	}); err != nil {
 		a.log.Warn("relance de la box Tydom impossible", "erreur", err)
 	}
 }
@@ -206,7 +208,7 @@ func (a *Adaptateur) accepterConsigne(t *thermostat, at *attenteTh, statut int) 
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if statut < 200 || statut > 299 {
-		a.log.Warn("commande refusée par la box Tydom", "equipement", t.equipement.ID, "statut", statut)
+		a.log.Warn(t.equipement.Nom+" : commande refusée par la box Tydom", "statut", statut)
 		return fmt.Errorf("%w : la box répond %d", modele.ErrInjoignable, statut)
 	}
 	if t.derniere == at {

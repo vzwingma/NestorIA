@@ -4,15 +4,17 @@
 
 NestorIA, l'agent domotique : « le gardien de votre nid ».
 
-Application domotique familiale qui remplace Domoticz : un hub local en Go pilote la maison, AWS ajoute l'accès distant, l'application mobile, l'IA (Claude) et Signal. Projet personnel, open source par commodité.
+Application domotique familiale appelée à remplacer Domoticz : un hub local en Go, sur le Raspberry Pi, pilote la maison sans internet ; AWS apporte l'accès distant et, plus tard, l'IA (Claude) et Signal. Projet personnel, open source par commodité.
+
+En service : lumières et capteurs Zigbee, groupes, volets, chauffage, présence, scénarios d'éclairage, supervision, sauvegarde et commande des lumières à distance. L'application Android et web n'est pas commencée. État à jour : [accueil du wiki](https://github.com/vzwingma/NestorIA/wiki).
 
 ## Documentation
 
-- [Cahier des besoins (PRD)](_bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md) : prêt à découper en epics.
+- [Cahier des besoins (PRD)](_bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md), et [epics et stories](_bmad-output/initiative-nestor-ia/tickets/).
 - [Architecture cible](docs/architecture/architecture.md) : document de référence, point d'entrée de la méthode BMAD.
 - [Décisions d'architecture (ADR)](docs/architecture/adr/README.md)
 - [Hub local (Go)](composants/hub/README.md) : code, simulateur, règles de développement.
-- [Modèle de données](docs/hub/modele-donnees.md) : pièces, équipements, groupes, capacités et valeurs possibles.
+- [Modèle de données](docs/hub/modele-donnees.md) : pièces, équipements, groupes, scénarios, capacités et valeurs possibles.
 - [API locale](docs/hub/api.md) : routes, commandes, erreurs, journal.
 - [Déploiement : règles et tests](docs/exploitation/deploiement.md) : ce que la pile et la CI doivent respecter, tests de bout en bout.
 - Modes d'emploi, dans le [wiki](https://github.com/vzwingma/NestorIA/wiki) : [déploiement](https://github.com/vzwingma/NestorIA/wiki/Deploiement), [exploitation](https://github.com/vzwingma/NestorIA/wiki/Exploitation), [obsolescence](https://github.com/vzwingma/NestorIA/wiki/Obsolescence), [diagrammes](https://github.com/vzwingma/NestorIA/wiki/Diagrammes).
@@ -22,12 +24,13 @@ Application domotique familiale qui remplace Domoticz : un hub local en Go pilot
 | Dossier | Contenu |
 |---|---|
 | `composants/hub/` | hub local : code Go du hub et du simulateur, `Dockerfile`, contrat OpenAPI |
-| `composants/cloud/`, `composants/app/` | à venir : services AWS (E05), application Android et web (E06) |
-| `config/` | pièces et équipements de la maison (YAML, source de vérité) |
-| `deploy/pi/` | pile Docker du Raspberry Pi pour Portainer (plus tard `deploy/aws/`) |
-| `tests/` | [collection Bruno](tests/bruno/), [parcours Playwright](tests/playwright/), `parcours.sh` (e2e, transverse aux composants) |
-| `outils/` | mesures de latence (hub, Domoticz) |
-| `docs/` | `architecture/` (architecture cible, ADR), `hub/` (modèle, API, OpenAPI), `exploitation/` (règles de déploiement, tests de bout en bout), `creative/` (module créatif BMAD) |
+| `composants/cloud/` | services AWS de l'accès distant (E05), en Go |
+| `composants/app/` | à venir : application Android et web (E06) |
+| `config/` | pièces, équipements, groupes, phases, scénarios et seuils de la maison (YAML, source de vérité) |
+| `deploy/pi/`, `deploy/aws/` | pile Docker du Raspberry Pi pour Portainer ; modèles CloudFormation de l'accès distant |
+| `tests/` | [collection Bruno](tests/bruno/), [collection de l'accès distant](tests/bruno-distant/), [parcours Playwright](tests/playwright/), `parcours.sh` (e2e, transverse aux composants) |
+| `outils/` | mesures de latence (hub, Domoticz), publication des diagrammes |
+| `docs/` | `architecture/` (architecture cible, ADR), `hub/` (modèle, API, OpenAPI), `exploitation/` (règles de déploiement, tests de bout en bout), `graphify/` et `.archify/` (graphe du code, diagrammes) |
 
 ## Nommage
 

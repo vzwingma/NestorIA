@@ -98,15 +98,28 @@ func TestPositionInvalide(t *testing.T) {
 }
 
 func TestDemarrageDeconzSansMQTT(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("permissions POSIX de la clé des jetons nécessaires ; le hub tourne sous Linux")
-	}
 	const cle = "cle-demarrage-test"
 	fd := faux.Nouveau(cle, nil)
 	gw := httptest.NewServer(fd)
 	t.Cleanup(gw.Close)
 	fd.DefinirPortWebSocket(gw.Listener.Addr().(*net.TCPAddr).Port)
 	config := ecrireConfiguration(t, `deconz, adresse: { uniqueid: "00:17:88:01:00:00:00:01-0b" }`)
+	attendreLampe(t, config, "deconz", "disponible", []string{"NESTOR_IA_DECONZ_CLE=" + cle}, "--broker", "://invalide", "--deconz-url", gw.URL)
+}
+
+// E04-REQ-04 : broker absent, le hub démarre et répond ; seuls les équipements
+// Zigbee2MQTT sont injoignables.
+func TestDemarrageSansBroker(t *testing.T) {
+	attendreLampe(t, configuration(t), "zigbee2mqtt", "injoignable", nil, "--broker", "tcp://"+adresseLibre(t))
+}
+
+// attendreLampe démarre le hub dans un processus et attend que l'API donne la
+// lampe avec ce protocole et cette disponibilité.
+func attendreLampe(t *testing.T, config, protocole, disponibilite string, environnement []string, options ...string) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("permissions POSIX de la clé des jetons nécessaires ; le hub tourne sous Linux")
+	}
 	donnees, ecoute := t.TempDir(), adresseLibre(t)
 	var jeton bytes.Buffer
 	if err := executer([]string{"cle", "generer", "--donnees", donnees}, io.Discard, io.Discard); err != nil {
@@ -117,9 +130,8 @@ func TestDemarrageDeconzSansMQTT(t *testing.T) {
 	}
 	ctx, annuler := context.WithTimeout(t.Context(), 10*time.Second)
 	defer annuler()
-	cmd := exec.CommandContext(ctx, os.Args[0], "serve", "--config", config, "--donnees", donnees,
-		"--ecoute", ecoute, "--broker", "://invalide", "--deconz-url", gw.URL)
-	cmd.Env = append(os.Environ(), "NESTOR_IA_TEST_PROCESSUS_HUB=1", "NESTOR_IA_DECONZ_CLE="+cle)
+	cmd := exec.CommandContext(ctx, os.Args[0], append([]string{"serve", "--config", config, "--donnees", donnees, "--ecoute", ecoute}, options...)...)
+	cmd.Env = append(append(os.Environ(), "NESTOR_IA_TEST_PROCESSUS_HUB=1"), environnement...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	if err := cmd.Start(); err != nil {
@@ -141,7 +153,7 @@ func TestDemarrageDeconzSansMQTT(t *testing.T) {
 		case <-arret:
 			t.Fatalf("démarrage du hub : %v\n%s", erreurProcessus, stderr.String())
 		case <-ctx.Done():
-			t.Fatal("hub deCONZ non disponible")
+			t.Fatal("lampe jamais dans l'état attendu")
 		case <-time.After(25 * time.Millisecond):
 		}
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+ecoute+"/api/v1/equipements/"+lampe, nil)
@@ -158,7 +170,7 @@ func TestDemarrageDeconzSansMQTT(t *testing.T) {
 		}
 		err = json.NewDecoder(r.Body).Decode(&e)
 		r.Body.Close()
-		if r.StatusCode == http.StatusOK && err == nil && e.ID == lampe && e.Protocole == "deconz" && e.Disponibilite == "disponible" {
+		if r.StatusCode == http.StatusOK && err == nil && e.ID == lampe && e.Protocole == protocole && e.Disponibilite == disponibilite {
 			return
 		}
 	}

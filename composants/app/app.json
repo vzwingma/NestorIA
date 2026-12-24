@@ -1,0 +1,9 @@
+{
+  "plugins": [
+    "expo-router",
+    "expo-secure-store",
+    "expo-status-bar",
+    "expo-alternate-app-icons",
+    "expo-build-properties"
+  ]
+}
