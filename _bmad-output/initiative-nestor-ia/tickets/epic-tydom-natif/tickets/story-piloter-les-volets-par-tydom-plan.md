@@ -3,7 +3,7 @@ title: 'Piloter les volets par Tydom'
 type: feature
 ticket: '1'
 created: '2026-12-22'
-status: built
+status: done
 baseline_revision: '3e4f9dae37bd9d8c8c0bde2523ca3cab15c7e1ef'
 route: full
 route_source: auto
@@ -53,7 +53,7 @@ context:
 - [x] Modèle, groupes, API, supervision.
 - [x] Commande `tydom autoriser`, configuration, pile e2e.
 - [x] Tests, Bruno, Playwright, documentation, diagrammes.
-- [ ] Recette sur le Pi (arch-epic, « Recette »), par VinZ & Caro.
+- [x] Recette sur le Pi (arch-epic, « Recette »), par VinZ & Caro.
 
 **Acceptance Criteria:** matrice « Verification » de la fiche de la story.
 
@@ -67,7 +67,12 @@ context:
 - `tydom.acces` est dans l'archive de sauvegarde sur le NAS (story 1.4, lot 3, fusionnée pendant ce build ; AD-10).
 - `golang.org/x/term` v0.49.0 ajouté pour la saisie masquée.
 
-Non prouvé avant la recette : authentification et messages de la vraie box depuis le hub, télécommande, bridge et hub connectés ensemble une journée, durée de course.
+Recette sur le Pi, du 22 au 24/12/2026, jugée concluante par VinZ & Caro :
+
+- `tydom autoriser` accepté par la vraie box ; les adresses des 4 volets sont celles de `config/equipements.yaml`.
+- Volets et groupes pilotés, « Tous Volets » compris, internet coupé et bridge arrêté ; course de moins de 90 s ; arrêt à la télécommande suivi par le hub.
+- Box débranchée puis rebranchée : volets injoignables, puis retour. L'alerte `passerelle_muette`, ouverte après 5 min, n'a pas été confirmée sur le Pi (couverte par les tests).
+- Bridge et hub connectés ensemble sans déconnexion : 3 h 25 dans les logs du 23/12, puis environ 11 h 30 jusqu'au 24/12 au matin. Le hub a redémarré entre les deux ; ce n'est donc pas une journée d'un seul tenant.
 
 ## Vérification de conception
 

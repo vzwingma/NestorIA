@@ -135,7 +135,9 @@ func (a *Adaptateur) echoirDemande(t *thermostat, maintenant time.Time) bool {
 func (a *Adaptateur) relancer(ctx context.Context, l *liaison) {
 	ctx, annuler := context.WithTimeout(ctx, a.d.accuse)
 	defer annuler()
-	if err := l.envoyer(ctx, http.MethodPost, cheminRafraichir, "", func(int, []byte) {}); err != nil {
+	if err := l.envoyer(ctx, http.MethodPost, cheminRafraichir, "", func(int, []byte) {
+		// Rien à faire : les nouvelles valeurs arrivent par la boucle de lecture.
+	}); err != nil {
 		a.log.Warn("relance de la box Tydom impossible", "erreur", err)
 	}
 }

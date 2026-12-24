@@ -17,15 +17,15 @@ Application Android en portrait, utilisée debout, d'une main, souvent le soir. 
 
 | Écran | Accès | Contenu, de haut en bas |
 | --- | --- | --- |
-| Maison | Onglet, ouverture | Bandeau de la phase : phase, résumé, « Tout éteindre », « Fermer les volets » ; plan de l'appartement avec son contour de présence ; pièce choisie et ses tuiles ; groupes à cheval sur plusieurs pièces |
+| Maison | Onglet, ouverture | Bandeau de la phase : phase, résumé, « Tout éteindre », « Fermer les volets » ; plan de l'appartement avec son contour de présence ; pièce choisie, ses tuiles et ses groupes ; les autres groupes de la maison dans un cadre |
 | Réglage d'une lumière | Appui long | Nom, état, curseur d'intensité si la lumière en a une, Éteindre, Allumer |
 | Réglage d'un volet | Appui long | Nom, position, curseur, Fermer, 5 %, Ouvrir |
 | Réglage du chauffage (story 6) | Appui sur la tuile du thermostat | Cadran de l'application actuelle : arc et curseur à glisser, consigne au centre, boutons − et + d'un demi-degré ; mesure ; état de la demande ; « Hors gel, 10° » ; bornes de 10 à 30 °C (story 2.2) |
-| Alertes | Onglet | Nombre d'alertes en cours, sans sous-titre ; filtres « Toutes », « Erreurs », « Alertes », « Terminées », chacun avec son nombre ; erreurs, puis alertes, puis terminées |
+| Alertes | Onglet | Nombre d'alertes en cours, sans sous-titre ; trois filtres à cocher ensemble, « erreurs », « alertes », « terminées », le nombre en grand au-dessus du nom ; au départ erreurs et alertes ; les terminées, estompées |
 | Réglages | Onglet | Synthèse de NestorIA : en ligne ou hors ligne, version du hub, durée de la dernière réponse ; puis des catégories, chacune avec son titre et sa carte : « Maison » (mode, Été), « Ce téléphone » (accès, version de l'application). Une nouvelle catégorie s'ajoute à la suite |
 | Relier ce téléphone | Premier lancement | Explication, Scanner le code, Coller le code à la main |
 
-Sur le plan, une pièce montre son nom, sa température, ses lumières allumées et ses volets, en toutes lettres. Choisie, elle montre sous le plan son nom, ses ouvertures, sa température et son humidité, puis ses tuiles : lumières, volets, groupes dont tous les membres sont dans la pièce. Les capteurs et les boutons n'ont pas de tuile. Le couloir, les WC et les rangements, absents de la configuration, ne sont pas dessinés.
+Sur le plan, une pièce montre son nom, sa température, ses lumières allumées et ses volets, en toutes lettres. Choisie, elle montre sous le plan son nom, ses ouvertures, sa température et son humidité, puis ses tuiles de même taille : lumières et volets ; puis les groupes dont au moins un membre est dans la pièce. Les capteurs et les boutons n'ont pas de tuile. Le couloir, les WC et les rangements, absents de la configuration, ne sont pas dessinés.
 
 ## Voice and Tone
 
@@ -44,7 +44,7 @@ Les noms des pièces, équipements et groupes viennent du hub, sans être modifi
 | Élément | Règle |
 | --- | --- |
 | Plan | Un appui sur une pièce la choisit ; il ne commande rien. À l'ouverture : la dernière pièce choisie, sinon la première de la configuration. |
-| Pièce du plan | Fond à la couleur d'accent si une lumière y est allumée. Une barre en haut, côté fenêtre, par volet : claire pour la part ouverte, grise pour la part fermée. La pièce choisie a un contour blanc, doublé d'un trait sombre. Un équipement en panne ajoute « 1 en panne ». |
+| Pièce du plan | Fond à la couleur d'accent si une lumière y est allumée. Une barre en haut, côté fenêtre, par volet : claire pour la part ouverte, grise pour la part fermée. La pièce choisie a un contour blanc, doublé d'un trait sombre. La température est mise en avant ; les pannes ne sont pas écrites sur le plan. |
 | Contour de présence | Vert et continu : présents. Gris, pointillé, avec le mot « Absents » : maison vide. Gris et continu : maison injoignable. |
 | Filtre des alertes | Un seul choix à la fois, « Toutes » à l'ouverture. Le filtre choisi prend la couleur d'accent. Une erreur a une carte rouge sombre, une alerte une carte bleu nuit à icône jaune ; l'icône et le texte disent toujours le problème sans la couleur (E06 AD-12). |
 | Tuile de lumière | Un appui allume ou éteint. Un appui long ouvre le réglage, avec un curseur seulement si la lumière a un `niveau`. |

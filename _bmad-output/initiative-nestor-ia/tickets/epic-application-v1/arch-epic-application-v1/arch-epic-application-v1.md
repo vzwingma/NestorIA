@@ -243,12 +243,13 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 - **Rule:** Ce relais et cette version web ne sont pas publiés en story 1.
 - **Limite:** le scan, le Keystore, la règle HTTP et l'accès au réseau local n'existent pas dans un navigateur. Ils se vérifient sur un vrai téléphone, à la recette.
 
-### AD-9 — APK construit et signé par EAS, à la demande
+### AD-9 — APK construit par GitHub Actions, à la demande (révisé le 23/12/2026)
 - **Binds:** E06-REQ-17
-- **Prevents:** une clé de signature à garder dans GitHub ou sur un PC.
-- **Rule:** Un workflow GitHub lancé à la main sur `main` demande l'APK à EAS. L'APK s'installe par son lien, comme aujourd'hui.
+- **Prevents:** une construction bloquée par le quota d'un service tiers.
+- **Rule:** Un workflow GitHub lancé à la main sur `main` construit l'APK avec Gradle et le joint à l'exécution. Aucun appel au service de construction d'Expo.
+- **Rule:** La clé de signature vit dans les secrets GitHub ; sans secret, l'APK est signé avec la clé de test d'Android.
 - **Rule:** L'identifiant Android est `io.github.vzwingma.nestor.ia`, différent de l'application actuelle : les deux cohabitent. Il ne change plus ensuite.
-- **Alternative :** construire avec Gradle dans GitHub Actions. Sans service tiers, mais la clé de signature passe dans les secrets GitHub et la construction est à entretenir.
+- **Alternative écartée :** EAS, choisi d'abord, puis abandonné faute de crédit (VinZ & Caro, 23/12/2026).
 
 ### AD-10 — La couleur appartient au profil, dans la configuration du hub (demandé par VinZ & Caro le 23/12/2026)
 - **Binds:** E06-REQ-35, INV-3
@@ -322,12 +323,12 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 
 **Étapes humaines**, à écrire dans le wiki au build :
 
-1. Chez Expo : créer le projet NestorIA et un jeton d'accès ; le mettre dans les secrets GitHub (`EXPO_TOKEN`).
+1. Facultatif : créer une clé de signature et la mettre dans les secrets GitHub, avant la première installation.
 2. Dans la Freebox : réserver l'adresse du Pi, si ce n'est pas fait.
 3. Lancer le workflow Application, puis installer l'APK sur chaque téléphone.
 4. Sur le Pi : lancer `jeton emettre --qr` avec le sujet de la personne, le même que dans `profils.yaml`, et scanner le code, une fois par téléphone.
 
-Coût : 0 €. L'offre gratuite d'Expo affiche 15 constructions Android. Retour arrière : installer l'APK précédent, ou rouvrir l'application actuelle.
+Coût : 0 € (dépôt public). Retour arrière : installer l'APK précédent, ou rouvrir l'application actuelle.
 
 ## Tests et recette
 
@@ -382,5 +383,5 @@ Mis à jour au build, pas dans cette PR : `docs/architecture/architecture.md`, l
 
 | Question | Retenu |
 | --- | --- |
-| Construire l'APK chez Expo (EAS) ou dans GitHub ? | EAS, déjà utilisé (AD-9) |
+| Construire l'APK chez Expo (EAS) ou dans GitHub ? | GitHub Actions, sans quota d'Expo (AD-9) |
 | Garder l'application dans ce dépôt ? | Oui, `composants/app/` : l'API et l'application changent dans la même PR |

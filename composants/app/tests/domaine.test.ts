@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { lireCode } from '../src/domaine/acces.ts';
-import { etatEquipement, filtrer, resumePiece, versionLisible } from '../src/domaine/affichage.ts';
+import { etatEquipement, filtrer, groupesDe, resumePiece, versionLisible } from '../src/domaine/affichage.ts';
 import { phraseDeRefus } from '../src/domaine/refus.ts';
 import { placeDe, positionDe } from '../src/domaine/volet.ts';
 
@@ -38,7 +38,8 @@ test('champs et types inconnus acceptés', () => {
   const equipements = [{ id: 'x', pieceId: 'p', type: 'sirene', disponibilite: 'disponible', etat: { nouveau: 1 }, plus: true }] as never;
   assert.deepEqual(resumePiece({ id: 'p', nom: 'P', ordre: 1 }, equipements), []);
   const alertes = [{ etat: 'ouverte', type: 'futur' }, { etat: 'ouverte', gravite: 'alerte' }, { etat: 'resolue', gravite: 'erreur' }] as never;
-  assert.deepEqual(['erreurs', 'alertes', 'terminees', 'toutes'].map((f) => filtrer(alertes, f as never).length), [1, 1, 1, 3]);
+  const coches = [['erreurs'], ['alertes'], ['terminees'], ['erreurs', 'alertes'], ['terminees', 'erreurs', 'alertes'], []];
+  assert.deepEqual(coches.map((f) => filtrer(alertes, f as never).length), [1, 1, 1, 2, 3, 0]);
 });
 
 test('version du hub', () => {
@@ -49,4 +50,17 @@ test('version du hub', () => {
 test('volet en route : cible et dernière position reçue', () => {
   const volet = { type: 'volet', disponibilite: 'disponible', etat: { position: 100 }, mouvement: { cible: 40 } } as never;
   assert.equal(etatEquipement(volet, false), 'Vers 40 %, à 100 %');
+});
+
+test('groupes de la pièce et autres groupes, sans les deux globaux', () => {
+  const equipements = [{ id: 'a', pieceId: 'salon' }, { id: 'b', pieceId: 'bebe' }, { id: 'c', pieceId: 'nous' }] as never;
+  const g = (alias: string, ...equipementIds: string[]) => ({ alias, equipementIds });
+  const groupes = [g('lumieres-salon', 'a'), g('volets-chambres', 'b', 'c'), g('toutes-lumieres', 'a', 'b'), g('tous-volets', 'a', 'b')] as never;
+  const { ici, autres } = groupesDe(groupes, equipements, 'bebe');
+  assert.deepEqual([ici.map((x) => x.alias), autres.map((x) => x.alias)], [['volets-chambres'], ['lumieres-salon']]);
+});
+
+test('case du plan : les pannes ne sont pas écrites', () => {
+  const equipements = [{ pieceId: 'p', type: 'volet', disponibilite: 'injoignable', etat: { ouvert: false } }] as never;
+  assert.deepEqual(resumePiece({ id: 'p', nom: 'P', ordre: 1 }, equipements).map((f) => f.texte), ['Volets fermés']);
 });

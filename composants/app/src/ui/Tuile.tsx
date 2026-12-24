@@ -33,14 +33,15 @@ export function Tuile({
       style={[s.tuile, { backgroundColor: fond }]}
     >
       {attente ? <ActivityIndicator color={encre} /> : <Icone name={icone} size={24} color={encre} />}
-      <Text style={[s.nom, { color: encre }]}>{nom}</Text>
-      <Text style={[s.etat, { color: encre }]}>{etat}</Text>
+      <Text numberOfLines={2} style={[s.nom, { color: encre }]}>{nom}</Text>
+      <Text numberOfLines={2} style={[s.etat, { color: encre }]}>{etat}</Text>
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  tuile: { flexGrow: 1, flexBasis: '30%', maxWidth: '32%', minHeight: 92, borderRadius: 14, padding: 10, gap: 4 },
-  nom: { fontSize: 14, fontWeight: '600' },
+  // Même largeur et même hauteur pour toutes (nom sur deux lignes au plus).
+  tuile: { width: '31.5%', minHeight: 136, borderRadius: 14, padding: 10, gap: 4 },
+  nom: { fontSize: 14, lineHeight: 18, fontWeight: '600', minHeight: 36 },
   etat: { fontSize: 13 },
 });

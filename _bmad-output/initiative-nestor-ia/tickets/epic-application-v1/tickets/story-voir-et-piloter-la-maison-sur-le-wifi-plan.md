@@ -56,6 +56,7 @@ context:
 
 ## Implementation Notes
 
+- 23/12/2026 : APK construit par Gradle dans GitHub Actions au lieu d'EAS (AD-9 révisé, demande de VinZ & Caro).
 - Lot 1 (hub), 23/12/2026 : bibliothèque QR `rsc.io/qr` 0.2.0, sans dépendance. `profils.yaml` livré avec `adulte-v` (jaune) et `adulte-c` (bleu) : le `--sujet` du jeton doit reprendre ces valeurs. `profils.yaml` est lu avant `phases.yaml`.
 
 - Lot 2 (application), 23/12/2026 : dans la même PR que le lot 1. Vérifié : `tsc`, tests de la logique, export web, 8 parcours Playwright contre la maison simulée, `expo prebuild` (manifeste et configuration réseau relus).
