@@ -62,12 +62,12 @@ type = "story"
 title = "Suivre les scénarios et les activer ou désactiver"
 description = "Un administrateur voit sur un même écran web les phases du jour, les scénarios et leurs actions, suit ce qui s'est passé et ce qui vient, et désactive un scénario sans nouvelle version du hub."
 verify = "Sur le web, un scénario d'éclairage désactivé ne part pas à son heure ; réactivé, il affiche son prochain déclenchement, puis son résultat."
-covers = ["E06-REQ-32", "E06-REQ-38", "E06-REQ-39"]
+covers = ["E06-REQ-32", "E06-REQ-38", "E06-REQ-39", "E06-REQ-57", "E06-REQ-58", "E06-REQ-59"]
 okrs = ["OKR-4"]
 invariants = ["INV-3", "INV-6"]
 after = [1, 3, "3.2"]
 hitl = false
-risk = "medium"
+risk = "low"
 refine = true
 
 [[entry]]

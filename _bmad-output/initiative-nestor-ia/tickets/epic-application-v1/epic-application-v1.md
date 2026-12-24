@@ -111,6 +111,9 @@ Scénarios :
 - **E06-REQ-32 — Synoptique des scénarios :** L'application web shall montrer sur un même écran les phases du jour, les scénarios et les actions de chacun.
 - **E06-REQ-38 — Suivre un scénario :** L'application shall afficher pour chaque scénario son état, son prochain déclenchement et le résultat du dernier.
 - **E06-REQ-39 — Activer ou désactiver :** WHEN un administrateur active ou désactive un scénario, l'application shall l'enregistrer par le hub et afficher l'état confirmé.
+- **E06-REQ-57 — Désactivation visible :** WHILE au moins un scénario est désactivé, l'écran des scénarios shall afficher leur nombre dans son bandeau.
+- **E06-REQ-58 — Scénario non reconnu :** IF l'application ne reconnaît pas une partie d'un scénario, THEN l'application shall la signaler et permettre de le désactiver.
+- **E06-REQ-59 — Phase inconnue :** WHILE la phase est inconnue, l'application shall lister les scénarios sans heure et dire que les horaires sont suspendus.
 
 Chauffage et historique :
 
@@ -126,7 +129,7 @@ Chauffage et historique :
 | **S2** | Voir ce qui ne va pas : synoptiques, cartes Zigbee, configuration | E06-REQ-19 à 22 | INV-3 | OKR-5 |
 | **S3** | Piloter la maison de l'extérieur, sur téléphone et sur le web | E06-REQ-23 à 25, 41, 42, 46 | INV-2, INV-3, INV-6 | OKR-3 |
 | **S4** | Appairer son téléphone et révoquer un téléphone perdu | E06-REQ-26, 27, 36, 37 | INV-1, INV-3 | — |
-| **S8** | Suivre les scénarios et les activer ou désactiver | E06-REQ-32, 38, 39 | INV-3, INV-6 | OKR-4 |
+| **S8** | Suivre les scénarios et les activer ou désactiver | E06-REQ-32, 38, 39, 57 à 59 | INV-3, INV-6 | OKR-4 |
 | **S5** | Être prévenu d'une alerte sur son téléphone | E06-REQ-28 à 30 | INV-1, INV-3 | OKR-5 |
 | **S6** | Régler le chauffage et faire taire une ouverture oubliée | E06-REQ-31, 33 | INV-1, INV-6 | OKR-4 |
 | **S7** | Consulter l'historique des mesures en graphes | E06-REQ-34 | INV-3 | OKR-4 |

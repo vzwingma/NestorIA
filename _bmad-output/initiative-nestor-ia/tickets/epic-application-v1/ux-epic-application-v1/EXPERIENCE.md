@@ -31,6 +31,33 @@ Décision de VinZ & Caro, 24/12/2026. À partir de 900 px de large, en paysage :
 
 Sur le plan, une pièce montre son nom, sa température, ses lumières allumées et ses volets, en toutes lettres. Aucune n’est ouverte au départ ; touchée, elle montre sous le plan, dans un cadre, son nom, ses ouvertures, sa température et son humidité, puis ses tuiles de même taille : lumières et volets ; puis les groupes dont au moins un membre est dans la pièce. Les capteurs et les boutons n'ont pas de tuile. Le couloir, les WC et les rangements, absents de la configuration, ne sont pas dessinés.
 
+## Écran des scénarios (story 8)
+
+> Proposé le 24/12/2026, à valider par VinZ & Caro. Exigences E06-REQ-32, 38, 39 et 57 à 59.
+
+Onglet « Scénarios », entre Alertes et Réglages, dans la version web. Images, avec des résultats inventés : [les six scénarios actuels](mockups/scenarios-web.png), [avec les volets et le chauffage](mockups/scenarios-web-volets-chauffage.png), [détail](mockups/scenarios-detail.png), [fenêtre étroite](mockups/scenarios-etroit.png).
+
+| Zone | Contenu |
+| --- | --- |
+| Bandeau | Couleur de la phase, « Prochain : Extinction du soir, à 23 h 00 », nombre de scénarios désactivés |
+| Cinq colonnes | Une par phase, à sa couleur, avec son heure ; contour blanc et « en cours » pour la phase actuelle ; « Rien de prévu » si elle est vide |
+| Carte | Heure, nom, actions en clair, état avec icône et texte |
+| Quand quelque chose change | Scénarios lancés par un départ, un retour ou un bouton |
+| Détail, au toucher d'une carte | Quand, conditions, actions et variantes, dernier, prochain, puis « Désactiver » ou « Réactiver » |
+
+| État | Ce que montre l'écran |
+| --- | --- |
+| Désactivé | Carte sans fond, contour pointillé, « Désactivé » |
+| Échec ou manqué | Carte rouge sombre, avec la cause |
+| Choix en attente | Bouton bloqué avec un indicateur, ancien état conservé |
+| Réactivé | « Prochain : demain à 1 h 00 » ; rien n'est rattrapé |
+| Phase inconnue | Une seule liste, « Le hub ne connaît pas encore l'heure : les horaires sont suspendus. » |
+| Maison injoignable | Dernière lecture grisée et bouton bloqué, ou panneau seul si rien n'a été lu |
+
+- Moins de 900 px de large ou en portrait : les colonnes s'empilent dans l'ordre du jour.
+- Les phases reprennent les couleurs `phase-…` de [DESIGN.md](DESIGN.md), réservées jusqu'ici au bandeau : ici aussi, elles désignent une phase.
+- Une carte se lit d'un bloc par un lecteur d'écran : « 1 h 00, Extinction de 1 h, désactivé, bouton ».
+
 ## Voice and Tone
 
 | Écrire | Ne pas écrire |
