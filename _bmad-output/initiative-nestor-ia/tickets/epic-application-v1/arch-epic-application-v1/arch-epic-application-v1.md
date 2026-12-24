@@ -34,7 +34,7 @@ sources:
 - [Tests et recette](#tests-et-recette)
 - [Stack](#stack)
 - [Vérification de conception](#vérification-de-conception)
-- [Story 2 : voir ce qui ne va pas](#story-2--voir-ce-qui-ne-va-pas) : AD-21 à AD-28, à valider
+- [Story 2 : voir ce qui ne va pas](#story-2--voir-ce-qui-ne-va-pas) : AD-21 à AD-28, ajustées le 25/12/2026
 - [Story 3 : l'application hors de la maison et sur le web](#story-3--lapplication-hors-de-la-maison-et-sur-le-web) : AD-15 à AD-20
 - [Spine impact and deferred](#spine-impact-and-deferred)
 - [Assumptions](#assumptions)
@@ -362,7 +362,7 @@ Versions React Native et modules : celles qu'Expo SDK 58 impose, à vérifier au
 
 ## Story 2 : voir ce qui ne va pas
 
-> **Conception proposée le 24/12/2026, à valider par VinZ & Caro.** Décisions AD-21 à AD-28. Fiche : [Voir ce qui ne va pas dans la maison](../tickets/story-voir-ce-qui-ne-va-pas-dans-la-maison.md), E06-REQ-19 à 22 et 47 à 50. Écrans : [EXPERIENCE.md](../ux-epic-application-v1/EXPERIENCE.md#onglet-état-story-2-proposé-le-24122026-à-valider) et [maquettes](https://claude.ai/artifact/4qqDTq7y9zHxzMGSSf7LtU).
+> **Conception proposée le 24/12/2026, ajustée le 25/12/2026 à la demande de VinZ & Caro ; la fusion de sa PR vaut validation.** Pour l'instant, le téléphone ne montre que la vue Maison ; Technique, Zigbee et Configuration sont réservées au web et à la tablette, sur le Wi-Fi. Décisions AD-21 à AD-28. Fiche : [Voir ce qui ne va pas dans la maison](../tickets/story-voir-ce-qui-ne-va-pas-dans-la-maison.md), E06-REQ-19 à 22 et 47 à 50. Écrans : [EXPERIENCE.md](../ux-epic-application-v1/EXPERIENCE.md#onglet-état-story-2-proposé-le-24122026-à-valider) et [maquettes](https://claude.ai/artifact/4qqDTq7y9zHxzMGSSf7LtU).
 
 ### Ce que le hub donne déjà
 
@@ -371,8 +371,9 @@ Versions React Native et modules : celles qu'Expo SDK 58 impose, à vérifier au
 | `GET /maison` porte équipements, disponibilité, lumières coupées au mur et alertes ouvertes, avec leur gravité et leur cible | Le synoptique « maison » n'ajoute que la mesure `player` |
 | `GET /mesures-techniques` donne Freebox, Player, NAS, passerelles, Pi, liaison AWS, et l'heure de la dernière sauvegarde ; il est ouvert à distance | Le synoptique « technique » n'attend rien du hub |
 | Le `protocole` d'un équipement est la clé de la mesure de sa passerelle (`deconz`, `tydom`, `zigbee2mqtt`) | L'application peut rattacher une panne à sa cause (AD-23) |
-| `GET /supervision/zigbee` et `GET /configuration` existent, mais sont fermés à distance (E05 AD-20) | La version web, toujours distante aujourd'hui, ne pourrait pas les montrer (AD-26) |
-| Relevé réel du 22/12/2026 : 57 liens entre 12 équipements et la ConBee ; 5 capteurs à pile sans aucun lien | Tout tracer est illisible sur un téléphone ; l'absence de lien n'est pas une panne (AD-25) |
+| `GET /supervision/zigbee` et `GET /configuration` existent, mais sont fermés à distance (E05 AD-20) | Rien à ouvrir : ces écrans ne servent que sur le Wi-Fi (AD-26) |
+| La version web passe toujours par AWS, même à la maison, jusqu'à l'étape C de la story 3 (AD-19) | Les écrans techniques attendent cette étape (AD-28) |
+| Relevé réel du 22/12/2026 : 57 liens entre 12 équipements et la ConBee ; 5 capteurs à pile sans aucun lien | Tout tracer est illisible ; l'absence de lien n'est pas une panne (AD-25) |
 
 Aucune route, aucun champ et aucune donnée enregistrée ne s'ajoutent.
 
@@ -382,6 +383,7 @@ flowchart LR
   T["GET /mesures-techniques"] --> VM
   T --> VT[Vue Technique]
   M --> VT
+  L{Web ou tablette,<br/>accès local ?} -->|oui| VT & VZ & VC
   Z["GET /supervision/zigbee"] --> VZ[Vue Zigbee]
   C["GET /configuration"] --> VC[Configuration du hub]
 ```
@@ -390,6 +392,15 @@ flowchart LR
 - **Binds:** E06-REQ-19 à 22, 47
 - **Prevents:** des pannes remises sur l'accueil, d'où VinZ & Caro les ont retirées le 23/12/2026.
 - **Rule:** L'onglet « État » a trois vues : Maison, Technique, Zigbee. La configuration du hub s'ouvre depuis Technique.
+- **Rule:** Le tableau suivant dit qui voit quoi (VinZ & Caro, 25/12/2026). Avec la seule vue Maison, aucun bouton de vue n'est affiché.
+
+| Appareil | Sur le Wi-Fi, accès local | À distance, par AWS |
+| --- | --- | --- |
+| Téléphone : APK, ou navigateur | Maison | Maison |
+| Tablette et ordinateur : version web | Maison, Technique, Zigbee, Configuration | Maison |
+
+- **Rule:** « Tablette ou ordinateur » veut dire : version web, sur un écran dont le plus petit côté fait au moins 600 px. C'est l'écran de l'appareil qui compte, pas la fenêtre. « Sur le Wi-Fi » veut dire : accès local en service (AD-15), pas la présence d'un Wi-Fi quelconque.
+- **Rule:** Si l'accès local se perd pendant qu'une vue technique est ouverte, l'application revient à la vue Maison.
 - **Rule:** L'onglet ne commande rien dans la maison. Sa seule action est le relevé du maillage.
 
 | Critère | **A. Onglet « État » (proposé)** | B. Dans l'onglet Alertes | C. Dans Réglages |
@@ -403,13 +414,14 @@ flowchart LR
 - **Prevents:** un écran qui contredit l'onglet Alertes ou l'accueil, ou un seuil recopié dans l'application.
 - **Rule:** L'état affiché suit cet ordre : passerelle injoignable, lumière coupée au mur, alerte `erreur`, `injoignable`, alerte `alerte`, disponibilité `inconnue`, puis « Répond ». Le premier qui convient gagne ; les autres alertes ouvertes restent listées et comptées, sauf sous une passerelle injoignable.
 - **Rule:** Les messages et les heures sont ceux des alertes du hub. Aucun seuil (pile, lien, température) n'est écrit dans l'application.
-- **Rule:** Une alerte sans cible se rattache au composant « Hub NestorIA » ; une cible inconnue s'affiche dans « Ce qui ne va pas ». Aucune alerte ouverte ne reste sans place.
+- **Rule:** Une alerte sans cible se rattache au composant « Hub NestorIA » ; une cible inconnue s'affiche dans « Ce qui ne va pas ». Aucune alerte ouverte ne reste sans place dans l'onglet complet.
+- **Rule:** Le bilan de la vue Maison ne compte que la maison et ses passerelles. Là où la vue Technique n'est pas proposée, une panne du NAS ou du Raspberry Pi se lit dans l'onglet Alertes, comme aujourd'hui.
 - **Limite:** un équipement injoignable compte comme une panne avant que le hub n'ouvre son alerte (jusqu'à 24 h pour une prise). État peut donc en compter une de plus qu'Alertes ; il écrit « pas encore d'alerte ».
 
 ### AD-23 — Une panne de passerelle, une seule cause
 - **Binds:** E06-REQ-48
 - **Prevents:** 17 pannes affichées parce que deCONZ s'est arrêté.
-- **Rule:** Quand la mesure d'une passerelle vaut `injoignable`, ses équipements passent à « Sans nouvelles » et ne comptent pas. La passerelle compte une fois, dans les deux vues.
+- **Rule:** Quand la mesure d'une passerelle vaut `injoignable`, ses équipements passent à « Sans nouvelles » et ne comptent pas. La passerelle compte une fois dans chaque vue, y compris sur un téléphone.
 - **Rule:** Même règle pour ce que la Freebox observe : Freebox `injoignable`, le NAS et le Player sont « Sans nouvelles ». Même règle pour Zigbee2MQTT quand Mosquitto est `injoignable`.
 - **Limite:** le hub attend 5 minutes avant de déclarer une passerelle injoignable. Pendant ce temps, ses équipements peuvent apparaître un par un en panne.
 
@@ -423,7 +435,7 @@ flowchart LR
 
 ### AD-25 — Une carte Zigbee, avec le meilleur lien de chacun
 - **Binds:** E06-REQ-21, 49, E06 AD-11
-- **Prevents:** 57 traits croisés sur un écran de téléphone.
+- **Prevents:** 57 traits croisés sur le plan.
 - **Rule:** Le plan de l'accueil porte les équipements Zigbee dans leur pièce. L'application calcule leur place dans la pièce ; rien n'est ajouté à `config/`.
 - **Rule:** Au repos, un seul trait par équipement : son lien de plus forte qualité, dans un sens ou dans l'autre. Un équipement choisi montre tous les siens.
 - **Rule:** L'épaisseur suit la qualité. Un trait n'est coloré comme faible que si le hub a ouvert `lien_faible` pour cet équipement.
@@ -432,23 +444,16 @@ flowchart LR
 
 | Critère | **A. Plan et liens sur une carte (proposé)** | B. Liste par pièce et graphe séparés | C. Tous les liens, toujours |
 | --- | --- | --- | --- |
-| Lisible sur téléphone | Oui | Graphe peu lisible | Non |
+| Lisible sur la tablette | Oui | Graphe peu lisible | Non |
 | Voir quelle pièce capte mal | Oui | Deux écrans à comparer | Difficile |
 | Voir tous les liens | Un équipement à la fois | Oui | Oui |
 
-### AD-26 — Lire la carte Zigbee et la configuration de dehors
+### AD-26 — Les écrans techniques restent à la maison
 - **Binds:** E06-REQ-50, INV-3, E05 AD-20
-- **Prevents:** deux écrans vides sur le web et sur la tablette, qui passent toujours par AWS avant l'étape C.
-- **Rule:** `GET /supervision/zigbee` et `GET /configuration` deviennent lisibles à distance (`x-distante: true`). Le relevé du maillage, le journal, le hors inventaire et `openapi.yaml` restent fermés.
-- **Modifie :** le tableau d'E05 AD-20, à mettre à jour au build avec `docs/hub/api.md`. Le principe ne change pas : le hub garde la liste.
-- **Ce que cela expose :** les fichiers de `config/` sont déjà publics dans ce dépôt et ne contiennent aucun secret ; les mots de passe et les adresses des téléphones viennent des variables et n'y sont pas. La carte ajoute les adresses matérielles des équipements, l'état des piles et la dernière émission, à une personne déjà connectée.
-- **Taille :** environ 10 ko pour la carte (estimé) et 14 ko pour la configuration, pour une limite de 100 ko.
-
-| Critère | **A. Ouvrir les deux lectures (proposé)** | B. Les garder sur le Wi-Fi |
-| --- | --- | --- |
-| Pendant votre absence | Tout l'onglet | Maison et Technique seulement |
-| Web et tablette | Tout l'onglet | Deux vues absentes, même à la maison, avant l'étape C |
-| Mise à jour du hub | Une | Aucune |
+- **Prevents:** des adresses matérielles et une configuration lisibles de dehors sans besoin.
+- **Rule:** `GET /supervision/zigbee`, `POST /supervision/zigbee/maillage` et `GET /configuration` restent fermés à distance. Le tableau d'E05 AD-20 ne change pas.
+- **Rule:** `GET /mesures-techniques` reste ouverte à distance, comme aujourd'hui : la vue Maison y lit l'état du Player et des passerelles. L'application n'affiche pas le reste hors du Wi-Fi.
+- **Écarté :** ouvrir la carte Zigbee et la configuration à distance (proposé le 24/12/2026, non retenu par VinZ & Caro le 25/12/2026).
 
 ### AD-27 — Lire seulement ce qui est à l'écran
 - **Binds:** E06 AD-3, AD-16
@@ -457,37 +462,37 @@ flowchart LR
 | Lecture | Quand | Rythme |
 | --- | --- | --- |
 | `GET /mesures-techniques` | Vues Maison et Technique à l'écran | 30 s ; 60 s après 10 minutes sans geste à distance |
-| `GET /supervision/zigbee` | Vue Zigbee à l'écran ; sur le Wi-Fi, comme aujourd'hui pour les lumières coupées au mur | À distance : 60 s |
-| `GET /configuration` | Ouverture de l'écran | Une fois |
+| `GET /supervision/zigbee` | Vue Zigbee à l'écran, accès local seulement | Comme aujourd'hui pour les lumières coupées au mur |
+| `GET /configuration` | Ouverture de l'écran, accès local seulement | Une fois |
 
-- **Rule:** Après un 403 `hors_perimetre_distant`, l'application écrit « Le hub doit être mis à jour pour montrer cette page à distance » et ne relit pas d'elle-même : chaque refus s'écrit sur la carte SD du Pi.
+- **Rule:** L'application n'appelle jamais à distance une route fermée : chaque refus s'écrirait sur la carte SD du Pi.
 - **Rule:** Ces lectures ne sont pas gardées sur l'appareil. Maison injoignable avant toute lecture : « Pas encore lu ».
 
-### AD-28 — Deux livraisons, une seule touche le Pi
-- **Binds:** E05 AD-24, INV-1
-- **Prevents:** une mise à jour du hub pendant l'absence pour des écrans qui n'en ont pas besoin.
+### AD-28 — Deux livraisons, la seconde après l'accès local du web
+- **Binds:** AD-19, INV-1
+- **Prevents:** des écrans techniques livrés mais que personne ne peut ouvrir.
 
-| Lot | Contenu | Le Pi est-il mis à jour ? | Vérifiable à distance |
+| Lot | Contenu | Quand | Le Pi est-il mis à jour ? |
 | --- | --- | --- | --- |
-| **1. Synoptiques** | Onglet, vues Maison et Technique ; application seulement | Non | Oui, sur le web dès la fusion |
-| **2. Zigbee et configuration** | Deux routes ouvertes dans le hub, vue Zigbee, écran de configuration | Oui, une fois | Oui ; le relevé à la demande, seulement au retour |
+| **1. Maison** | Onglet « État » et vue Maison, sur téléphone, web et tablette | Dès maintenant ; vérifiable à distance | Non |
+| **2. Technique** | Vues Technique et Zigbee, configuration, sur web et tablette | Après l'étape C de la story 3, au retour | Non pour ce lot ; l'étape C, elle, met le hub à jour |
 
-- **Rule:** Le lot 2 ne touche dans le hub que la table des routes et le contrat. Retour arrière : une PR d'annulation, aucune donnée ne change.
-- **Rule:** Après chaque lot, une personne lance le workflow Application et installe l'APK.
+- **Dépendance :** l'étape C (AD-19) donne à la tablette un accès local et fait accepter l'origine du site par le hub. Elle doit couvrir aussi l'ordinateur et les trois routes d'AD-26. Si elle échoue, le lot 2 attend le HTTPS du hub (story 5.4).
+- **Rule:** Après le lot 1, une personne lance le workflow Application et installe l'APK. Le lot 2 ne change rien sur le téléphone.
 
 ### Tests et recette
 
 - **Unitaires :** ordre des états (AD-22), regroupement par cause (AD-23), clé et cible inconnues, meilleur lien, équipement sans lien, place des équipements dans une pièce.
-- **Hub :** les deux routes répondent à distance à l'identique du local ; le relevé du maillage y reste refusé.
-- **Playwright :** les cas de la [fiche](../tickets/story-voir-ce-qui-ne-va-pas-dans-la-maison.md#verification), en local et par le canal distant, sur téléphone et sur écran large.
-- **À distance :** l'onglet comparé à Domoticz Ext et à l'onglet Alertes.
-- **Au retour :** relevé à la demande ; NAS éteint 5 minutes ; deCONZ arrêté 6 minutes.
+- **Vues proposées :** les quatre cas du tableau d'AD-21, et le retour à Maison quand l'accès local se perd.
+- **Playwright :** les cas de la [fiche](../tickets/story-voir-ce-qui-ne-va-pas-dans-la-maison.md#verification), en local et par le canal distant, aux tailles d'un téléphone, d'une tablette et d'un ordinateur.
+- **À distance :** la vue Maison comparée à Domoticz Ext et à l'onglet Alertes.
+- **Au retour, sur la vraie tablette :** vues Technique et Zigbee, configuration ; relevé à la demande ; NAS éteint 5 minutes ; deCONZ arrêté 6 minutes.
 
 ### Vérification de conception
 
 - Archify : aucun composant, aucune dépendance, aucun champ nouveau, donc aucun diagramme à modifier.
 - Contrôle d'écart non lancé : aucun code n'est modifié.
-- Aucun ADR : AD-26 modifie une liste prévue pour l'être (E05 AD-20). ADR-0016 reste libre.
+- Aucun ADR : aucune décision d'architecture n'est modifiée. ADR-0016 reste libre.
 
 ## Story 3 : l'application hors de la maison et sur le web
 

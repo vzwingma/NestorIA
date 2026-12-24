@@ -135,7 +135,7 @@ Les autres écrans (relier, volet, alertes, maison injoignable) sont dans les ma
 ## System impact and deferred
 
 - Tablette : elle servira notamment à afficher le QR code d'appairage (VinZ & Caro, 23/12/2026), en story 4. Elle n'aura pas l'APK mais la version web installée, en story 3 (VinZ & Caro, 23/12/2026) : plein écran, deux colonnes, à dessiner avec cette story.
-- Synoptiques et cartes Zigbee : story 2, dessinés le 24/12/2026 et à valider ([EXPERIENCE.md](EXPERIENCE.md#onglet-état-story-2-proposé-le-24122026-à-valider), [maquettes](https://claude.ai/artifact/4qqDTq7y9zHxzMGSSf7LtU)). Synoptique des scénarios, des phases et des actions : story 8, sur le web d'abord. Chauffage : story 6. Graphes : story 7.
+- Synoptiques et cartes Zigbee : story 2, dessinés le 24/12/2026, ajustés le 25/12/2026 : téléphone, vue Maison seule ; écrans techniques sur le web et la tablette, en Wi-Fi ([EXPERIENCE.md](EXPERIENCE.md#onglet-état-story-2-proposé-le-24122026-à-valider), [maquettes](https://claude.ai/artifact/4qqDTq7y9zHxzMGSSf7LtU)). Synoptique des scénarios, des phases et des actions : story 8, sur le web d'abord. Chauffage : story 6. Graphes : story 7.
 - Raccourcis triés par usage : non repris en story 1.
 - Chaleur du blanc et couleur des lumières : au backlog de l'initiative (VinZ & Caro, 23/12/2026).
 

@@ -15,11 +15,11 @@ risk: low
 
 # Voir ce qui ne va pas dans la maison
 
-> **Conception proposée le 24/12/2026, à valider par VinZ & Caro.** Aucun code avant leur accord.
+> **Conception proposée le 24/12/2026, ajustée le 25/12/2026 à la demande de VinZ & Caro.** La fusion de sa PR vaut validation ; aucun code avant.
 
 ## Description
 
-Un administrateur ouvre l'onglet « État » et sait en un coup d'œil ce qui est en panne, dans quelle pièce ou sur quel composant, et depuis quand. Il descend ensuite jusqu'aux liens Zigbee et à la configuration chargée par le hub. À la maison comme dehors. Une personne installe le nouvel APK.
+Un administrateur ouvre l'onglet « État » et sait en un coup d'œil ce qui est en panne dans la maison, dans quelle pièce et depuis quand, chez lui comme dehors. Sur la tablette ou un ordinateur, en Wi-Fi à la maison, il voit aussi les composants techniques, les liens Zigbee et la configuration chargée par le hub. Une personne installe le nouvel APK.
 
 ## Requirements
 
@@ -30,7 +30,7 @@ Un administrateur ouvre l'onglet « État » et sait en un coup d'œil ce qui es
 - **E06-REQ-47 — Bilan en tête :** L'application shall afficher en tête de chaque synoptique le nombre de pannes et de points à surveiller.
 - **E06-REQ-48 — Une seule cause :** WHILE une passerelle est injoignable, l'application shall signaler cette panne une fois et montrer ses équipements « Sans nouvelles ».
 - **E06-REQ-49 — Relevé à la demande :** WHEN un administrateur demande un relevé du maillage sur le Wi-Fi, l'application shall le demander au hub et afficher son heure.
-- **E06-REQ-50 — Lisible de dehors :** WHILE l'application passe par l'accès distant, l'application shall afficher les synoptiques, la carte Zigbee et la configuration.
+- **E06-REQ-50 — Écrans techniques à la maison :** WHILE la version web sur tablette ou ordinateur passe par l'accès local, l'application shall proposer Technique, Zigbee et Configuration. Sinon : la vue Maison seule.
 
 ## Invariants & Boundaries
 
@@ -50,10 +50,10 @@ Un administrateur ouvre l'onglet « État » et sait en un coup d'œil ce qui es
 | E06-REQ-47 | Une panne et une pile faible, puis aucune alerte | « 1 panne, 1 point à surveiller », puis « Tout va bien » | Playwright |
 | E06 AD-22 | Lumière coupée au mur ; prise injoignable sans alerte ouverte | « Coupée au mur », non comptée ; « Injoignable, pas encore d'alerte », comptée en panne | Test unitaire |
 | E06-REQ-48 | deCONZ simulé arrêté plus de 5 minutes | Une panne, équipements Zigbee « Sans nouvelles », volets normaux | Playwright |
-| E06-REQ-49 | Relevé demandé ; second appui pendant le relevé ; accès distant | Nouvelle heure affichée ; « Un relevé est déjà en cours » ; bouton absent à distance | Playwright |
-| E06-REQ-50 | Lecture par l'accès distant ; hub plus ancien ; relevé demandé hors de l'application | Mêmes écrans ; phrase « hub à mettre à jour », une seule requête ; 403 | Playwright, test du hub |
+| E06-REQ-49 | Relevé demandé ; second appui pendant le relevé | Nouvelle heure affichée ; « Un relevé est déjà en cours » | Playwright |
+| E06-REQ-50 | Téléphone ; web large par l'accès distant ; web large par l'accès local ; accès local perdu sur la vue Zigbee | Maison seule, sans boutons de vue ; idem ; trois vues et la configuration ; retour à Maison. Aucune route fermée appelée à distance | Playwright, test unitaire |
 
-Verify: un équipement simulé rendu muet et un NAS éteint apparaissent en panne sur leur synoptique, avec la même alerte que dans l'API locale ; les mêmes écrans s'ouvrent à distance.
+Verify: un équipement simulé rendu muet et un NAS éteint apparaissent en panne sur leur synoptique, avec la même alerte que dans l'API locale ; un téléphone ne montre que la vue Maison.
 
 ## References
 
@@ -65,4 +65,6 @@ Verify: un équipement simulé rendu muet et un NAS éteint apparaissent en pann
 ## Notes
 
 - Assumption: un équipement injoignable compte comme une panne même avant l'alerte du hub, pour garder le rouge de l'accueil.
-- Question: ouvrir à distance la carte Zigbee et la configuration, fermées par E05 AD-20 (AD-26).
+- Decision: 2026-12-25 (VinZ & Caro) — pour l'instant, vue Maison seule sur téléphone ; Technique, Zigbee et Configuration sur le web et la tablette, en Wi-Fi seulement (AD-21, AD-26).
+- Assumption: un navigateur de téléphone suit la règle du téléphone : écran dont le plus petit côté fait moins de 600 px.
+- Dependency: ces trois écrans attendent l'accès local du web et de la tablette, étape C de la story 3 (AD-28).

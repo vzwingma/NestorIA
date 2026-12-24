@@ -86,7 +86,7 @@ Supervision :
 - **E06-REQ-47 — Bilan en tête :** L'application shall afficher en tête de chaque synoptique le nombre de pannes et de points à surveiller.
 - **E06-REQ-48 — Une seule cause :** WHILE une passerelle est injoignable, l'application shall signaler cette panne une fois et montrer ses équipements « Sans nouvelles ».
 - **E06-REQ-49 — Relevé à la demande :** WHEN un administrateur demande un relevé du maillage sur le Wi-Fi, l'application shall le demander au hub et afficher son heure.
-- **E06-REQ-50 — Lisible de dehors :** WHILE l'application passe par l'accès distant, l'application shall afficher les synoptiques, la carte Zigbee et la configuration.
+- **E06-REQ-50 — Écrans techniques à la maison :** WHILE la version web sur tablette ou ordinateur passe par l'accès local, l'application shall proposer Technique, Zigbee et Configuration. Sinon : la vue Maison seule.
 
 De l'extérieur et sur le web :
 
@@ -185,4 +185,4 @@ Chauffage et historique :
 - Question: une notification sans internet (E06-REQ-30) demande à Android de garder l'application active en arrière-plan. Coût en batterie et fiabilité à essayer avant de concevoir S5.
 - Parked: rôle `enfant`, reporté d'E01 : aucun écran dédié tant que l'enfant n'utilise pas l'application.
 - Decision: 2026-12-24 (VinZ & Caro) — S3 passe avant S2, car la famille est hors de la maison. Conception validée (E06 AD-15 à AD-20) ; E06-REQ-46 ajoutée.
-- Question: 2026-12-24 — conception de S2 proposée (E06 AD-21 à AD-28, E06-REQ-47 à 50), à valider par VinZ & Caro.
+- Decision: 2026-12-25 (VinZ & Caro) — pour l'instant, sur téléphone, l'onglet « État » ne montre que la vue Maison ; Technique, Zigbee et Configuration seulement sur le web et la tablette, en Wi-Fi. Conception de S2 ajustée (E06 AD-21 à AD-28, E06-REQ-47 à 50) ; ces trois écrans attendent l'étape C de S3.

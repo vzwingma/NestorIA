@@ -37,12 +37,14 @@ Sur le plan, une pièce montre son nom, sa température, ses lumières allumées
 
 Un quatrième onglet, « État », entre Alertes et Réglages. Alertes dit ce qui s'est passé, dans l'ordre du temps ; État dit où se trouve le problème et ce qui marche encore. Aucune commande de la maison n'y est possible.
 
+**Qui voit quoi** (VinZ & Caro, 25/12/2026) : pour l'instant, le téléphone ne montre que la vue Maison, sans boutons de vue. Technique, Zigbee et Configuration n'apparaissent que sur le web et la tablette, sur le Wi-Fi de la maison ; à distance, ils ne montrent eux aussi que la vue Maison.
+
 | Vue | Contenu, de haut en bas | Image |
 | --- | --- | --- |
-| Maison, à l'ouverture | Bilan ; plan, chaque pièce avec son état ; « Ce qui ne va pas », ou les équipements de la pièce touchée ; télévision (Player Freebox) | [plan](mockups/etat-maison.png), [pièce](mockups/etat-piece.png), [passerelle en panne](mockups/etat-passerelle.png) |
-| Technique | Bilan ; schéma des composants et de leurs liaisons ; « Ce qui ne va pas », ou le détail du composant touché ; « Configuration du hub » | [schéma](mockups/etat-technique.png) |
-| Zigbee | Nombre d'équipements qui répondent ; plan avec les équipements et leurs liens ; détail de la pièce touchée ; heure du relevé, « Refaire le relevé » | [téléphone](mockups/etat-zigbee.png), [écran large](mockups/etat-zigbee-large.png) |
-| Configuration du hub | Un fichier par ligne, avec un nom clair ; un appui montre son texte ; aucune modification | [configuration](mockups/etat-configuration.png) |
+| Maison, à l'ouverture, partout | Bilan ; plan, chaque pièce avec son état ; « Ce qui ne va pas », ou les équipements de la pièce touchée ; télévision (Player Freebox) | [plan](mockups/etat-maison.png), [écran large](mockups/etat-maison-large.png), [pièce](mockups/etat-piece.png), [passerelle en panne](mockups/etat-passerelle.png) |
+| Technique (web et tablette, Wi-Fi) | Bilan ; schéma des composants et de leurs liaisons ; « Ce qui ne va pas », ou le détail du composant touché ; « Configuration du hub » | [schéma](mockups/etat-technique.png) |
+| Zigbee (web et tablette, Wi-Fi) | Nombre d'équipements qui répondent ; plan avec les équipements et leurs liens ; détail de la pièce touchée ; heure du relevé, « Refaire le relevé » | [carte](mockups/etat-zigbee-large.png) |
+| Configuration du hub (web et tablette, Wi-Fi) | Un fichier par ligne à gauche, avec un nom clair ; un appui montre son texte à droite ; aucune modification | [configuration](mockups/etat-configuration.png) |
 
 | État d'un équipement ou d'un composant | Affichage | Compté |
 | --- | --- | --- |
@@ -57,10 +59,10 @@ Un quatrième onglet, « État », entre Alertes et Réglages. Alertes dit ce qu
 
 - Une pièce prend l'état le plus grave de ses équipements et l'écrit : « 1 panne, 1 à surveiller », « Tout va bien ».
 - Un bouton de vue porte le nombre de ses pannes et de ses points à surveiller. L'onglet n'a pas de pastille : celle d'Alertes suffit.
-- Sur la carte Zigbee, un trait relie chaque équipement à son meilleur lien. Toucher un équipement, sur le plan d'un écran large ou dans la liste de sa pièce, montre tous ses liens et leur qualité sur 255.
+- Sur la carte Zigbee, un trait relie chaque équipement à son meilleur lien. Toucher un équipement, sur le plan ou dans la liste de sa pièce, montre tous ses liens et leur qualité sur 255.
 - La carte dit « liens relevés », jamais « chemin suivi » : le hub ne connaît pas le trajet des messages.
 - Un capteur à pile peut n'avoir aucun lien relevé tout en marchant. C'est écrit « Aucun lien relevé », sans couleur de panne.
-- « Refaire le relevé » n'apparaît que sur le Wi-Fi de la maison.
+- Sur un téléphone ou à distance, une panne du NAS ou du Raspberry Pi se lit dans Alertes. Une passerelle en panne reste visible dans la vue Maison.
 - Écran large : plan ou schéma aux deux tiers à gauche, détail à droite, comme l'accueil.
 - Maison injoignable : même voile et même panneau que l'accueil, avec les dernières valeurs lues.
 - TalkBack lit le plan et le schéma comme une liste : « Chambre Bébé, 1 panne, 1 à surveiller, bouton », « NAS, injoignable depuis 21 h 35, bouton ».
