@@ -76,13 +76,13 @@ Données par VinZ & Caro le 25/12/2026. En % de la pièce, depuis son coin haut 
 | Salon | Prise TV D. | À gauche, au-dessus de TV G. | 17, 42 |
 | Salon | TV G. | À gauche, sous la prise | 17, 73 |
 | Salon | Lumière Salon | Au centre | 50, 51 |
-| Salon | Balcon G | En haut | 45, 22 |
-| Salon | Balcon D | En haut, à droite de Balcon G | 79, 22 |
+| Salon | Balcon G | En haut, à gauche de Balcon D, les deux centrés | 33, 22 |
+| Salon | Balcon D | En haut, à droite de Balcon G | 67, 22 |
 | Salon | Temp Salon | En bas à droite | 86, 80 |
-| Chambre A | Fenêtre | En haut, au milieu | 46, 22 |
-| Chambre A | Veilleuse | En haut à droite | 80, 22 |
-| Chambre A | Temp A | À droite, sous la veilleuse | 80, 49 |
-| Chambre A | Lumière A | Au centre | 46, 51 |
+| Chambre A | Fenêtre | En haut, au milieu | 50, 22 |
+| Chambre A | Veilleuse | En haut à gauche | 20, 22 |
+| Chambre A | Temp A | En haut à droite | 80, 22 |
+| Chambre A | Lumière A | Au centre | 50, 51 |
 | Chambre A | Interrupteur | En bas à droite | 80, 80 |
 | Chambre Nous | Lumière Nous | Au centre | 50, 51 |
 | Chambre Nous | Temp Nous | En bas à gauche | 19, 83 |

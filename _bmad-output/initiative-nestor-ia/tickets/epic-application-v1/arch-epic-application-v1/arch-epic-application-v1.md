@@ -441,6 +441,7 @@ flowchart LR
 - **Rule:** Cette place est dans la configuration du hub, comme celle des pièces (AD-11) : champ facultatif `plan: {x, y}` de `config/equipements.yaml`, en % de la pièce. `GET /supervision/zigbee` la renvoie. Le hub refuse au démarrage une valeur hors de 0 à 100.
 - **Rule:** Un équipement sans `plan` est placé par l'application dans un espace libre de sa pièce.
 - **Rule:** Au repos, un seul trait par équipement : son lien de plus forte qualité, dans un sens ou dans l'autre. Un équipement choisi montre tous les siens.
+- **Rule:** Un trait qui passerait sur un autre équipement est courbé, pour ne pas le faire croire relié.
 - **Rule:** L'épaisseur suit la qualité. Un trait n'est coloré comme faible que si le hub a ouvert `lien_faible` pour cet équipement.
 - **Rule:** La ConBee est dans l'Entrée : `config/supervision.yaml` porte `zigbee.coordinateur` (`pieceId`, `plan`), facultatif et renvoyé par la même route. Sans lui, elle n'est pas dessinée. Les nœuds inconnus du hub sont listés sous la carte.
 - **Rule:** « Refaire le relevé » appelle la route existante, puis relit la carte toutes les 5 s, pendant 3 minutes au plus, jusqu'à une nouvelle heure de relevé.
