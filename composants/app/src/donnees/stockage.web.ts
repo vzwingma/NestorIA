@@ -1,15 +1,21 @@
-// Version web, pour les parcours de test (E06 AD-8) : rien n'y est chiffré.
-const CLE = 'nestor-ia.jeton';
+// Version web : le stockage du site, qui n'est pas chiffré (E06 AD-17).
+import type { Secret } from './stockage';
 
-export const lireJeton = () => Promise.resolve(localStorage.getItem(CLE));
-export const garderJeton = (j: string) => Promise.resolve(localStorage.setItem(CLE, j));
-export const effacerJeton = () => Promise.resolve(localStorage.removeItem(CLE));
+const cle = (nom: string) => `nestor-ia.${nom}`;
+
+export const lireSecret = (s: Secret) => Promise.resolve(localStorage.getItem(cle(s)));
+export const garderSecret = (s: Secret, v: string) => Promise.resolve(localStorage.setItem(cle(s), v));
+export const effacerSecret = (s: Secret) => Promise.resolve(localStorage.removeItem(cle(s)));
 
 export function lire<T>(nom: string): Promise<T | null> {
-  const v = localStorage.getItem(`nestor-ia.${nom}`);
+  const v = localStorage.getItem(cle(nom));
   return Promise.resolve(v ? (JSON.parse(v) as T) : null);
 }
 
 export function garder(nom: string, valeur: unknown): void {
-  localStorage.setItem(`nestor-ia.${nom}`, JSON.stringify(valeur));
+  localStorage.setItem(cle(nom), JSON.stringify(valeur));
+}
+
+export function effacer(nom: string): void {
+  localStorage.removeItem(cle(nom));
 }

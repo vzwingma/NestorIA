@@ -26,6 +26,8 @@ Story 4.1, lot 1 : **hub prêt pour Zigbee2MQTT** (démarrage sans broker, sant�
 
 Stories 5.1 et 5.2 : commande des lumières **à distance** par AWS IoT Core ([ADR-0009](../../docs/architecture/adr/0009-canal-distant-iot-core.md)) ; la partie AWS, connexion Google comprise, est dans [`composants/cloud/`](../cloud).
 
+Story 5.3 : **toute la maison à distance** ([ADR-0015](../../docs/architecture/adr/0015-api-locale-relayee-a-distance.md)). Une nouvelle route est fermée à distance ; l'ouvrir se décide dans la conception de la story, puis s'écrit dans `Routes()` et dans `openapi.yaml` (`x-distante: true`).
+
 Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API locale](../../docs/hub/api.md), [règles de déploiement](../../docs/exploitation/deploiement.md), [exploitation (wiki)](https://github.com/vzwingma/NestorIA/wiki/Exploitation).
 
 ## Arborescence

@@ -91,6 +91,7 @@ De l'extérieur et sur le web :
 - **E06-REQ-25 — Version web :** WHEN un administrateur ouvre la version web, NestorIA shall lui donner les écrans de l'application par l'accès distant.
 - **E06-REQ-41 — Tablette :** WHEN un administrateur installe la version web sur la tablette, la version web shall s'ouvrir en plein écran, comme une application.
 - **E06-REQ-42 — Tablette, en local ou à distance :** WHILE la tablette est sur le Wi-Fi de la maison, la version web shall utiliser l'accès local, et sinon l'accès distant, sans demander de choix.
+- **E06-REQ-46 — Accès visible :** L'application shall indiquer quand elle passe par l'accès distant et, IF la maison ne répond pas, THEN la cause connue.
 
 Téléphones :
 
@@ -123,7 +124,7 @@ Chauffage et historique :
 | --- | --- | --- | --- | --- |
 | **S1** | Voir et piloter la maison depuis son téléphone, sur le Wi-Fi | E06-REQ-01 à 18, 35, 40, 43, 44, 45 | INV-1, INV-3, INV-6 | OKR-3, OKR-4 |
 | **S2** | Voir ce qui ne va pas : synoptiques, cartes Zigbee, configuration | E06-REQ-19 à 22 | INV-3 | OKR-5 |
-| **S3** | Piloter la maison de l'extérieur, sur téléphone et sur le web | E06-REQ-23 à 25, 41, 42 | INV-2, INV-3, INV-6 | OKR-3 |
+| **S3** | Piloter la maison de l'extérieur, sur téléphone et sur le web | E06-REQ-23 à 25, 41, 42, 46 | INV-2, INV-3, INV-6 | OKR-3 |
 | **S4** | Appairer son téléphone et révoquer un téléphone perdu | E06-REQ-26, 27, 36, 37 | INV-1, INV-3 | — |
 | **S8** | Suivre les scénarios et les activer ou désactiver | E06-REQ-32, 38, 39 | INV-3, INV-6 | OKR-4 |
 | **S5** | Être prévenu d'une alerte sur son téléphone | E06-REQ-28 à 30 | INV-1, INV-3 | OKR-5 |
@@ -179,3 +180,4 @@ Chauffage et historique :
 - Decision: 2026-12-23 (VinZ & Caro) — S1 commence avec un QR code provisoire, sans attendre l'appairage (story 5.4). S4 le remplace : écart temporaire avec l'ADR-0005.
 - Question: une notification sans internet (E06-REQ-30) demande à Android de garder l'application active en arrière-plan. Coût en batterie et fiabilité à essayer avant de concevoir S5.
 - Parked: rôle `enfant`, reporté d'E01 : aucun écran dédié tant que l'enfant n'utilise pas l'application.
+- Decision: 2026-12-24 (VinZ & Caro) — S3 passe avant S2, car la famille est hors de la maison. Conception validée (E06 AD-15 à AD-20) ; E06-REQ-46 ajoutée.

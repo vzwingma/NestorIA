@@ -1,6 +1,7 @@
 package pilotage
 
 import (
+	"context"
 	"testing"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
@@ -22,5 +23,24 @@ func TestOrdres(t *testing.T) {
 		if o.Capacite != modele.Marche || o.Valeur != true {
 			t.Fatalf("%+v", o)
 		}
+	}
+}
+
+type passerelleEnPanique struct{}
+
+func (passerelleEnPanique) Commander(_ context.Context, id string, _ modele.Capacite, _ any) (modele.Etat, error) {
+	if id == "a" {
+		panic("défaut simulé")
+	}
+	return nil, nil
+}
+
+// E05 AD-24 : la panique d'une passerelle n'arrête ni le hub, ni les autres membres.
+func TestDiffuserSurvitAUnePanique(t *testing.T) {
+	res := Diffuser(context.Background(), passerelleEnPanique{}, []Ordre{
+		{Equipement: modele.Equipement{ID: "a"}}, {Equipement: modele.Equipement{ID: "b"}},
+	})
+	if res[0].Err == nil || res[1].Err != nil {
+		t.Fatalf("%+v", res)
 	}
 }

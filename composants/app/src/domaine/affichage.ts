@@ -16,8 +16,8 @@ function resumeVolets(volets: Equipement[]): { texte: string; court: string } {
 export const estLumiere = (e: Equipement) => e.type === 'lumiere' || e.type === 'lumiere_switch';
 export const aUneTuile = (e: Equipement) => estLumiere(e) || e.type === 'prise' || e.type === 'volet';
 
-export function estCoupeeAuMur(carte: CarteZigbee | undefined, id: string): boolean {
-  return !!carte?.pieces.some((p) => p.equipements.some((e) => e.equipementId === id && e.coupeAuMur));
+export function coupeesAuMur(carte: CarteZigbee | undefined): string[] {
+  return (carte?.pieces ?? []).flatMap((p) => p.equipements.filter((e) => e.coupeAuMur).map((e) => e.equipementId));
 }
 
 export function etatEquipement(e: Equipement, coupee: boolean): string {

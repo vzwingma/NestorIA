@@ -200,7 +200,7 @@ func TestCommandeDistanteRefusee(t *testing.T) { // E05-REQ-08, 09
 		}},
 		{"prise", "hors_perimetre_distant", prise, nil},
 		{"équipement inconnu", "introuvable", lampe, func(m map[string]any) { m["equipementId"] = "inconnu" }},
-		{"version inconnue", "requete_invalide", lampe, func(m map[string]any) { m["version"] = 2 }},
+		{"version inconnue", "requete_invalide", lampe, func(m map[string]any) { m["version"] = 3 }},
 		{"champ en trop", "requete_invalide", lampe, func(m map[string]any) { m["origine"] = "locale" }},
 		{"valeur fausse", "valeur_invalide", lampe, func(m map[string]any) { m["valeur"] = 3 }},
 	}

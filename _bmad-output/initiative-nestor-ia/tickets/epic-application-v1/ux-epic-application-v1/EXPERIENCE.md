@@ -25,7 +25,7 @@ Application Android en portrait, utilisée debout, d'une main, souvent le soir. 
 | Réglages | Onglet | Synthèse de NestorIA : en ligne ou hors ligne, version du hub, durée de la dernière réponse ; puis des catégories, chacune avec son titre et sa carte : « Maison » (mode, Été), « Ce téléphone » (accès, version de l'application). Une nouvelle catégorie s'ajoute à la suite |
 | Relier ce téléphone | Premier lancement | Explication, Scanner le code, Coller le code à la main |
 
-Sur le plan, une pièce montre son nom, sa température, ses lumières allumées et ses volets, en toutes lettres. Choisie, elle montre sous le plan son nom, ses ouvertures, sa température et son humidité, puis ses tuiles de même taille : lumières et volets ; puis les groupes dont au moins un membre est dans la pièce. Les capteurs et les boutons n'ont pas de tuile. Le couloir, les WC et les rangements, absents de la configuration, ne sont pas dessinés.
+Sur le plan, une pièce montre son nom, sa température, ses lumières allumées et ses volets, en toutes lettres. Aucune n’est ouverte au départ ; touchée, elle montre sous le plan, dans un cadre, son nom, ses ouvertures, sa température et son humidité, puis ses tuiles de même taille : lumières et volets ; puis les groupes dont au moins un membre est dans la pièce. Les capteurs et les boutons n'ont pas de tuile. Le couloir, les WC et les rangements, absents de la configuration, ne sont pas dessinés.
 
 ## Voice and Tone
 
@@ -43,7 +43,7 @@ Les noms des pièces, équipements et groupes viennent du hub, sans être modifi
 
 | Élément | Règle |
 | --- | --- |
-| Plan | Un appui sur une pièce la choisit ; il ne commande rien. À l'ouverture : la dernière pièce choisie, sinon la première de la configuration. |
+| Plan | Un appui sur une pièce la choisit ; il ne commande rien. Un second appui la referme ; à l’ouverture, aucune n’est ouverte. |
 | Pièce du plan | Fond à la couleur d'accent si une lumière y est allumée. Une barre en haut, côté fenêtre, par volet : claire pour la part ouverte, grise pour la part fermée. La pièce choisie a un contour blanc, doublé d'un trait sombre. La température est mise en avant ; les pannes ne sont pas écrites sur le plan. |
 | Contour de présence | Vert et continu : présents. Gris, pointillé, avec le mot « Absents » : maison vide. Gris et continu : maison injoignable. |
 | Filtre des alertes | Un seul choix à la fois, « Toutes » à l'ouverture. Le filtre choisi prend la couleur d'accent. Une erreur a une carte rouge sombre, une alerte une carte bleu nuit à icône jaune ; l'icône et le texte disent toujours le problème sans la couleur (E06 AD-12). |
@@ -126,7 +126,7 @@ Commande d'une lumière, étape par étape :
 **4. VinZ ouvre l'application au bureau** (E06-REQ-09)
 
 1. Le panneau « La maison ne répond pas » s'affiche sur l'accueil grisé, avec l'heure du dernier état connu.
-2. Aucune commande n'est possible. La story 3 apportera l'accès distant.
+2. Aucune commande n'est possible. La story 3 apportera l'accès distant ; ses textes sont dans l'[arch-epic, AD-20](../arch-epic-application-v1/arch-epic-application-v1.md#ad-20--ce-que-lécran-dit-de-laccès).
 
 **5. Caro appaire un nouveau téléphone** (story 4, E06-REQ-26, 36, 37 ; à détailler avec la story 5.4)
 
