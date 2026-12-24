@@ -1,5 +1,5 @@
 # Groupes de la maison. Modèle et valeurs possibles : docs/hub/modele-donnees.md.
-# Repris de Groupes_Lampes.lua de Domoticz ; « Lumières Bébé » ajouté par
+# Repris de Groupes_Lampes.lua de Domoticz ; « Lumières A » ajouté par
 # VinZ & Caro (21/12/2026). Les groupes de volets arrivent avec E02.
 groupes:
   - id: 01a29a8d-317c-7e5c-aeff-548f0d79282c
@@ -13,19 +13,19 @@ groupes:
       - 01a29939-2132-7bd4-9152-0b5e7a0411bf # Lumière Cuisine
   - id: 01a29a95-cd9b-736c-855c-e0f5ab36bfa5
     alias: lumieres-bebe
-    nom: Lumières Bébé
+    nom: Lumières A
     famille: lumieres
-    pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57 # Chambre Bébé
+    pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57 # Chambre A
     membres:
-      - 01a29939-2257-7d83-92fc-0b7c59303399 # Lumière Bébé
-      - 01a29939-22a8-78e8-8f4b-94ecc5b99574 # Prise Veilleuse Bébé
+      - 01a29939-2257-7d83-92fc-0b7c59303399 # Lumière A
+      - 01a29939-22a8-78e8-8f4b-94ecc5b99574 # Prise Veilleuse A
   - id: 01a29a8d-3214-7493-a25f-c2b0016f1578
     alias: toutes-lumieres
     nom: Toutes lumières
     famille: lumieres
     membres:
       - 01a29a8d-317c-7e5c-aeff-548f0d79282c # groupe Lumières Salon
-      - 01a29a95-cd9b-736c-855c-e0f5ab36bfa5 # groupe Lumières Bébé
+      - 01a29a95-cd9b-736c-855c-e0f5ab36bfa5 # groupe Lumières A
       - 01a29939-21c3-7bda-bcb8-d6098f2eb3f4 # Lumière Nous
   # Repris de Groupes_Volets.lua (E02).
   - id: 01a29b0c-8aa7-7764-86f8-3018f0d44320
@@ -41,7 +41,7 @@ groupes:
     nom: Volets Chambres
     famille: volets
     membres:
-      - 01a29b0c-8a9e-7325-b547-1c3a9e966b65 # Volet Bébé
+      - 01a29b0c-8a9e-7325-b547-1c3a9e966b65 # Volet A
       - 01a29b0c-8aa2-7e56-8a0f-7cd807a31be9 # Volet Nous
   - id: 01a29b0c-8aae-79c5-8eee-acca855c4ca9
     alias: tous-volets
