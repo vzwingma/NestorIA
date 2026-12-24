@@ -1,0 +1,68 @@
+---
+id: 2
+type: story
+title: "Voir ce qui ne va pas dans la maison"
+parent: epic-application-v1
+covers: [E06-REQ-19, E06-REQ-20, E06-REQ-21, E06-REQ-22, E06-REQ-47, E06-REQ-48, E06-REQ-49, E06-REQ-50]
+okrs: [OKR-5]
+invariants: [INV-3]
+context: [_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/EXPERIENCE.md, docs/hub/api.md]
+after: [1, 3]
+refined: false
+hitl: true
+risk: low
+---
+
+# Voir ce qui ne va pas dans la maison
+
+> **Conception proposée le 24/12/2026, à valider par VinZ & Caro.** Aucun code avant leur accord.
+
+## Description
+
+Un administrateur ouvre l'onglet « État » et sait en un coup d'œil ce qui est en panne, dans quelle pièce ou sur quel composant, et depuis quand. Il descend ensuite jusqu'aux liens Zigbee et à la configuration chargée par le hub. À la maison comme dehors. Une personne installe le nouvel APK.
+
+## Requirements
+
+- **E06-REQ-19 — Synoptique maison :** L'application shall montrer l'état des équipements Zigbee et Tydom et du Player Freebox sur un même écran.
+- **E06-REQ-20 — Synoptique technique :** L'application shall montrer l'état des composants de NestorIA, du NAS, de la Freebox et des services AWS supervisés.
+- **E06-REQ-21 — Cartes Zigbee :** L'application shall afficher la carte par pièce et le maillage avec la qualité des liens.
+- **E06-REQ-22 — Configuration en lecture seule :** L'application shall afficher les fichiers de configuration chargés par le hub sans permettre de les modifier.
+- **E06-REQ-47 — Bilan en tête :** L'application shall afficher en tête de chaque synoptique le nombre de pannes et de points à surveiller.
+- **E06-REQ-48 — Une seule cause :** WHILE une passerelle est injoignable, l'application shall signaler cette panne une fois et montrer ses équipements « Sans nouvelles ».
+- **E06-REQ-49 — Relevé à la demande :** WHEN un administrateur demande un relevé du maillage sur le Wi-Fi, l'application shall le demander au hub et afficher son heure.
+- **E06-REQ-50 — Lisible de dehors :** WHILE l'application passe par l'accès distant, l'application shall afficher les synoptiques, la carte Zigbee et la configuration.
+
+## Invariants & Boundaries
+
+- Binding invariants : `INV-3` (identité obligatoire)
+- Must not change : l'accueil, sur lequel les pannes ne sont pas écrites ; l'onglet Alertes ; les règles et les seuils d'alerte du hub.
+- Non-goal : modifier la configuration ou commander un équipement depuis « État » ; ajouter un équipement (E04) ; notifications (story 5) ; graphes (story 7) ; mesures `api_distante` et `comptes_distants`, livrées par E05 AD-23.
+
+## Verification
+
+| Case / ID | Input / Condition | Expected Observable Output | Check Method |
+| --- | --- | --- | --- |
+| E06-REQ-19 | Capteur simulé rendu muet ; volet simulé injoignable ; Player éteint | Pièces en panne sur le plan ; même message que l'API des alertes ; Player neutre, sans panne | Playwright |
+| E06-REQ-20 | NAS simulé éteint, puis revenu | NAS en panne avec l'heure et sa dernière sauvegarde, puis normal ; les autres composants inchangés | Playwright |
+| E06 AD-24 | Mesure d'une clé inconnue de l'application | Composant affiché dans « Autres composants » | Test unitaire |
+| E06-REQ-21 | Maillage simulé ; équipement sans lien ; maillage absent | Équipements dans leur pièce, meilleur lien tracé ; « Aucun lien relevé » ; carte sans trait et phrase | Playwright, test unitaire |
+| E06-REQ-22 | Ouverture de `supervision.yaml` | Texte identique à celui de l'API ; aucun champ modifiable | Playwright |
+| E06-REQ-47 | Une panne et une pile faible, puis aucune alerte | « 1 panne, 1 point à surveiller », puis « Tout va bien » | Playwright |
+| E06 AD-22 | Lumière coupée au mur ; prise injoignable sans alerte ouverte | « Coupée au mur », non comptée ; « Injoignable, pas encore d'alerte », comptée en panne | Test unitaire |
+| E06-REQ-48 | deCONZ simulé arrêté plus de 5 minutes | Une panne, équipements Zigbee « Sans nouvelles », volets normaux | Playwright |
+| E06-REQ-49 | Relevé demandé ; second appui pendant le relevé ; accès distant | Nouvelle heure affichée ; « Un relevé est déjà en cours » ; bouton absent à distance | Playwright |
+| E06-REQ-50 | Lecture par l'accès distant ; hub plus ancien ; relevé demandé hors de l'application | Mêmes écrans ; phrase « hub à mettre à jour », une seule requête ; 403 | Playwright, test du hub |
+
+Verify: un équipement simulé rendu muet et un NAS éteint apparaissent en panne sur leur synoptique, avec la même alerte que dans l'API locale ; les mêmes écrans s'ouvrent à distance.
+
+## References
+
+- parent — _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md, section Requirements
+- conception — _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md, section Story 2 (AD-21 à AD-28)
+- ergonomie — _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/EXPERIENCE.md, section Onglet État
+- données — _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/arch-epic-socle-du-hub/arch-epic-socle-du-hub.md, AD-42
+
+## Notes
+
+- Assumption: un équipement injoignable compte comme une panne même avant l'alerte du hub, pour garder le rouge de l'accueil.
+- Question: ouvrir à distance la carte Zigbee et la configuration, fermées par E05 AD-20 (AD-26).

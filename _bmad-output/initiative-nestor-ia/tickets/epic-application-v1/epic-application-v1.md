@@ -83,6 +83,10 @@ Supervision :
 - **E06-REQ-20 — Synoptique technique :** L'application shall montrer l'état des composants de NestorIA, du NAS, de la Freebox et des services AWS supervisés.
 - **E06-REQ-21 — Cartes Zigbee :** L'application shall afficher la carte par pièce et le maillage avec la qualité des liens.
 - **E06-REQ-22 — Configuration en lecture seule :** L'application shall afficher les fichiers de configuration chargés par le hub sans permettre de les modifier.
+- **E06-REQ-47 — Bilan en tête :** L'application shall afficher en tête de chaque synoptique le nombre de pannes et de points à surveiller.
+- **E06-REQ-48 — Une seule cause :** WHILE une passerelle est injoignable, l'application shall signaler cette panne une fois et montrer ses équipements « Sans nouvelles ».
+- **E06-REQ-49 — Relevé à la demande :** WHEN un administrateur demande un relevé du maillage sur le Wi-Fi, l'application shall le demander au hub et afficher son heure.
+- **E06-REQ-50 — Lisible de dehors :** WHILE l'application passe par l'accès distant, l'application shall afficher les synoptiques, la carte Zigbee et la configuration.
 
 De l'extérieur et sur le web :
 
@@ -123,7 +127,7 @@ Chauffage et historique :
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
 | **S1** | Voir et piloter la maison depuis son téléphone, sur le Wi-Fi | E06-REQ-01 à 18, 35, 40, 43, 44, 45 | INV-1, INV-3, INV-6 | OKR-3, OKR-4 |
-| **S2** | Voir ce qui ne va pas : synoptiques, cartes Zigbee, configuration | E06-REQ-19 à 22 | INV-3 | OKR-5 |
+| **S2** | Voir ce qui ne va pas : synoptiques, cartes Zigbee, configuration | E06-REQ-19 à 22, 47 à 50 | INV-3 | OKR-5 |
 | **S3** | Piloter la maison de l'extérieur, sur téléphone et sur le web | E06-REQ-23 à 25, 41, 42, 46 | INV-2, INV-3, INV-6 | OKR-3 |
 | **S4** | Appairer son téléphone et révoquer un téléphone perdu | E06-REQ-26, 27, 36, 37 | INV-1, INV-3 | — |
 | **S8** | Suivre les scénarios et les activer ou désactiver | E06-REQ-32, 38, 39 | INV-3, INV-6 | OKR-4 |
@@ -181,3 +185,4 @@ Chauffage et historique :
 - Question: une notification sans internet (E06-REQ-30) demande à Android de garder l'application active en arrière-plan. Coût en batterie et fiabilité à essayer avant de concevoir S5.
 - Parked: rôle `enfant`, reporté d'E01 : aucun écran dédié tant que l'enfant n'utilise pas l'application.
 - Decision: 2026-12-24 (VinZ & Caro) — S3 passe avant S2, car la famille est hors de la maison. Conception validée (E06 AD-15 à AD-20) ; E06-REQ-46 ajoutée.
+- Question: 2026-12-24 — conception de S2 proposée (E06 AD-21 à AD-28, E06-REQ-47 à 50), à valider par VinZ & Caro.

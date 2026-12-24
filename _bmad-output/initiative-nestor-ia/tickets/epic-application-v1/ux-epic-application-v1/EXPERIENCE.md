@@ -31,6 +31,38 @@ Décision de VinZ & Caro, 24/12/2026. À partir de 900 px de large, en paysage :
 
 Sur le plan, une pièce montre son nom, sa température, ses lumières allumées et ses volets, en toutes lettres. Aucune n’est ouverte au départ ; touchée, elle montre sous le plan, dans un cadre, son nom, ses ouvertures, sa température et son humidité, puis ses tuiles de même taille : lumières et volets ; puis les groupes dont au moins un membre est dans la pièce. Les capteurs et les boutons n'ont pas de tuile. Le couloir, les WC et les rangements, absents de la configuration, ne sont pas dessinés.
 
+## Onglet État (story 2, proposé le 24/12/2026, à valider)
+
+Un quatrième onglet, « État », entre Alertes et Réglages. Alertes dit ce qui s'est passé, dans l'ordre du temps ; État dit où se trouve le problème et ce qui marche encore. Aucune commande de la maison n'y est possible.
+
+| Vue | Contenu, de haut en bas | Image |
+| --- | --- | --- |
+| Maison, à l'ouverture | Bilan ; plan, chaque pièce avec son état ; « Ce qui ne va pas », ou les équipements de la pièce touchée ; télévision (Player Freebox) | [plan](mockups/etat-maison.png), [pièce](mockups/etat-piece.png), [passerelle en panne](mockups/etat-passerelle.png) |
+| Technique | Bilan ; schéma des composants et de leurs liaisons ; « Ce qui ne va pas », ou le détail du composant touché ; « Configuration du hub » | [schéma](mockups/etat-technique.png) |
+| Zigbee | Nombre d'équipements qui répondent ; plan avec les équipements et leurs liens ; détail de la pièce touchée ; heure du relevé, « Refaire le relevé » | [téléphone](mockups/etat-zigbee.png), [écran large](mockups/etat-zigbee-large.png) |
+| Configuration du hub | Un fichier par ligne, avec un nom clair ; un appui montre son texte ; aucune modification | [configuration](mockups/etat-configuration.png) |
+
+| État d'un équipement ou d'un composant | Affichage | Compté |
+| --- | --- | --- |
+| Alerte ouverte de gravité `erreur` | Rouge sombre, message du hub et heure | Panne |
+| Injoignable, sans alerte ouverte | Rouge sombre, « Injoignable, pas encore d'alerte » | Panne |
+| Alerte ouverte de gravité `alerte` | Jaune, message du hub et heure | À surveiller |
+| Passerelle injoignable | Gris pointillé, « Sans nouvelles » | Non : seule la passerelle compte |
+| Lumière coupée au mur | Gris, « Coupée au mur » | Non |
+| Jamais lu depuis le démarrage du hub | Gris, « Pas encore de nouvelles » | Non |
+| Player inactif | Gris, « Éteint ou en veille » | Non |
+| Le reste | « Répond » | Non |
+
+- Une pièce prend l'état le plus grave de ses équipements et l'écrit : « 1 panne, 1 à surveiller », « Tout va bien ».
+- Un bouton de vue porte le nombre de ses pannes et de ses points à surveiller. L'onglet n'a pas de pastille : celle d'Alertes suffit.
+- Sur la carte Zigbee, un trait relie chaque équipement à son meilleur lien. Toucher un équipement, sur le plan d'un écran large ou dans la liste de sa pièce, montre tous ses liens et leur qualité sur 255.
+- La carte dit « liens relevés », jamais « chemin suivi » : le hub ne connaît pas le trajet des messages.
+- Un capteur à pile peut n'avoir aucun lien relevé tout en marchant. C'est écrit « Aucun lien relevé », sans couleur de panne.
+- « Refaire le relevé » n'apparaît que sur le Wi-Fi de la maison.
+- Écran large : plan ou schéma aux deux tiers à gauche, détail à droite, comme l'accueil.
+- Maison injoignable : même voile et même panneau que l'accueil, avec les dernières valeurs lues.
+- TalkBack lit le plan et le schéma comme une liste : « Chambre Bébé, 1 panne, 1 à surveiller, bouton », « NAS, injoignable depuis 21 h 35, bouton ».
+
 ## Voice and Tone
 
 | Écrire | Ne pas écrire |
