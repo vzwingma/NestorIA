@@ -1,7 +1,7 @@
 # Graph Report - nestoria  (2026-12-24)
 
 ## Corpus Check
-- 378 files · ~318,031 words
+- 378 files · ~318,055 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 86 file(s) not represented in the graph (top: .bru 68, (none) 8, .toml 7)
 
@@ -11,7 +11,7 @@
 - Token cost: 415,041 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `53a0d9f5`
+- Built from commit: `39e70d45`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1326,17 +1326,17 @@ Nodes (5): ADR-0006 : pilotage transitoire des équipements Zigbee par l'API RES
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Story 3 : consulter et piloter toute la maison à distance` connect `Story 3 : consulter et piloter toute la maison à distance` to `Conception technique de l'epic E05 : accès distant`?**
-  _High betweenness centrality (0.109) - this node is a cross-community bridge._
+- **Why does `Conception technique de l'epic E05 : accès distant` connect `Conception technique de l'epic E05 : accès distant` to `Story 3 : consulter et piloter toute la maison à distance`, `adr/README.md`, `Story 2 : se connecter avec son compte Google`, `Invariants and decisions`, `banc`, `Story seam contracts`?**
+  _High betweenness centrality (0.111) - this node is a cross-community bridge._
 - **What connects `github.com/vzwingma/NestorIA/composants/cloud`, `github.com/vzwingma/NestorIA/composants/hub`, `expo/tsconfig.base` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `nestor-ia-hub/main.go` be split into smaller, more focused modules?**
   _Cohesion score 0.07164874821441997 - nodes in this community are weakly interconnected._
-- **Why does `Nouvelle route `GET /api/v1/maison`` connect `Story 3 : consulter et piloter toute la maison à distance` to `maison.tsx`?**
-  _High betweenness centrality (0.106) - this node is a cross-community bridge._
+- **Why does `Story 3 : consulter et piloter toute la maison à distance` connect `Story 3 : consulter et piloter toute la maison à distance` to `Conception technique de l'epic E05 : accès distant`?**
+  _High betweenness centrality (0.093) - this node is a cross-community bridge._
 - **Should `Client` be split into smaller, more focused modules?**
   _Cohesion score 0.1396011396011396 - nodes in this community are weakly interconnected._
-- **Why does `coupeesAuMur()` connect `maison.tsx` to `index.tsx`, `Story 3 : consulter et piloter toute la maison à distance`, `FournisseurMaison`?**
-  _High betweenness centrality (0.106) - this node is a cross-community bridge._
+- **Why does `Nouvelle route `GET /api/v1/maison`` connect `Story 3 : consulter et piloter toute la maison à distance` to `maison.tsx`?**
+  _High betweenness centrality (0.090) - this node is a cross-community bridge._
 - **Should `deconz/deconz_test.go` be split into smaller, more focused modules?**
   _Cohesion score 0.10962301587301587 - nodes in this community are weakly interconnected._
