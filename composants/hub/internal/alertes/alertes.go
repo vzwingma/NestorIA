@@ -36,11 +36,13 @@ const (
 	SauvegardeEnEchec = "sauvegarde_en_echec" // story 4, lot 3 (AD-37)
 	// E02 (AD-10) : remplace passerelle_muette pour la box Tydom.
 	TydomNonAutorisee = "tydom_non_autorisee"
-	GenreEquipement   = "equipement"
-	GenreMesure       = "mesure"
-	Ouverte           = "ouverte"
-	Resolue           = "resolue"
-	resoluesGardees   = 200
+	// E03 (AD-42) : une ouverture surveillée laissée ouverte.
+	OuvertureOubliee = "ouverture_oubliee"
+	GenreEquipement  = "equipement"
+	GenreMesure      = "mesure"
+	Ouverte          = "ouverte"
+	Resolue          = "resolue"
+	resoluesGardees  = 200
 )
 
 // Gravités d'une alerte (E06 AD-12).
@@ -52,7 +54,7 @@ const (
 // Gravite déduit la gravité du type ; un type inconnu est une erreur.
 func Gravite(typ string) string {
 	switch typ {
-	case PileFaible, LienFaible, HorlogeNonSynchronisee, PiMemoire, PiProcesseur, PiTemperature, PiDisque:
+	case PileFaible, LienFaible, HorlogeNonSynchronisee, PiMemoire, PiProcesseur, PiTemperature, PiDisque, OuvertureOubliee:
 		return Alarme
 	}
 	return Erreur
@@ -73,6 +75,10 @@ type Alerte struct {
 	Message   string     `json:"message"`
 	OuverteLe time.Time  `json:"ouverteLe"`
 	ResolueLe *time.Time `json:"resolueLe,omitempty"`
+	// Depuis et Rappels : ouverture_oubliee seulement (E03 AD-42). Depuis est
+	// l'heure de l'ouverture, OuverteLe celle de l'alerte.
+	Depuis  *time.Time `json:"depuis,omitempty"`
+	Rappels *Rappels   `json:"rappels,omitempty"`
 }
 
 // Registre des alertes. changement est appelé après chaque ouverture ou
@@ -84,6 +90,7 @@ type Registre struct {
 	maintenant func() time.Time
 	log        *slog.Logger // nil : registre muet
 	nommer     func(id string) string
+	abonnes    []func(fait string, a Alerte)
 }
 
 // Nouveau reprend les alertes conservées (AD-27).
@@ -144,9 +151,14 @@ func (r *Registre) EstOuverte(typ string, c *Cible) bool {
 
 // Ouvrir signale une condition ; sans effet si son alerte est déjà ouverte.
 func (r *Registre) Ouvrir(typ string, c *Cible, message string) {
+	r.ajouter(Alerte{Type: typ, Cible: c, Message: message})
+}
+
+// ajouter ouvre l'alerte, si sa condition n'en a pas déjà une ouverte.
+func (r *Registre) ajouter(a Alerte) {
 	r.mu.Lock()
-	for _, a := range r.alertes {
-		if a.Etat == Ouverte && meme(a, typ, c) {
+	for _, autre := range r.alertes {
+		if autre.Etat == Ouverte && meme(autre, a.Type, a.Cible) {
 			r.mu.Unlock()
 			return
 		}
@@ -155,10 +167,16 @@ func (r *Registre) Ouvrir(typ string, c *Cible, message string) {
 	if err != nil {
 		id = uuid.New()
 	}
-	a := Alerte{ID: id.String(), Type: typ, Cible: c, Etat: Ouverte, Message: message, OuverteLe: r.maintenant().UTC()}
+	a.ID, a.Etat, a.OuverteLe = id.String(), Ouverte, r.maintenant().UTC()
 	r.alertes = append(r.alertes, a)
 	r.mu.Unlock()
+	r.publier(FaitOuverte, a)
+}
+
+// publier écrit l'ouverture dans les logs, la signale et la fait conserver.
+func (r *Registre) publier(fait string, a Alerte) {
 	r.annoncer(slog.LevelWarn, "ouverte", a)
+	r.prevenir(fait, a)
 	r.notifier()
 }
 
@@ -171,6 +189,12 @@ func (r *Registre) Resoudre(typ string, c *Cible) {
 		if r.alertes[i].Etat == Ouverte && meme(r.alertes[i], typ, c) {
 			t := r.maintenant().UTC()
 			r.alertes[i].Etat, r.alertes[i].ResolueLe, trouvee = Resolue, &t, true
+			// Une alerte résolue n'a plus de prochain rappel.
+			if n := r.alertes[i].Rappels; n != nil && n.ProchainLe != nil {
+				c := *n
+				c.ProchainLe = nil
+				r.alertes[i].Rappels = &c
+			}
 			resolues = append(resolues, r.alertes[i])
 		}
 	}
@@ -180,6 +204,7 @@ func (r *Registre) Resoudre(typ string, c *Cible) {
 	r.mu.Unlock()
 	for _, a := range resolues {
 		r.annoncer(slog.LevelInfo, "résolue", a)
+		r.prevenir(FaitResolue, a)
 	}
 	if trouvee {
 		r.notifier()

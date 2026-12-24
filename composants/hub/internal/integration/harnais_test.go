@@ -52,6 +52,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/machine"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/ouvertures"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/phases"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/pilotage"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/presence"
@@ -252,6 +253,16 @@ func demarrer() (func(), error) {
 		finiScenarios := make(chan struct{})
 		go func() { defer close(finiScenarios); moteur.Surveiller(ctxScenarios) }()
 		arrets = append(arrets, func() { arretScenarios(); <-finiScenarios })
+		depart := time.Now()
+		oublis := ouvertures.Nouvelle(ouvertures.Options{
+			Ouvertures: cfg.Supervision.Ouvertures, Noms: modele.Noms{}, Alertes: registre, Etat: pilote.Etat,
+			Horloge: time.Now, Ecoule: func() time.Duration { return time.Since(depart) },
+			Synchronisee: func() (bool, error) { return true, nil }, Periode: 100 * time.Millisecond,
+		})
+		ctxOublis, arretOublis := context.WithCancel(context.Background())
+		finiOublis := make(chan struct{})
+		go func() { defer close(finiOublis); oublis.Surveiller(ctxOublis) }()
+		arrets = append(arrets, func() { arretOublis(); <-finiOublis })
 		srv := &api.Serveur{Scenarios: moteur, Sauvegarde: quotidienne, Machine: releveur, Phases: calendrier, Supervision: superviseur, Maison: maison, Alertes: registre, Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
 		interne = srv
 		ts := httptest.NewServer(srv.Handler())

@@ -21,3 +21,9 @@ auth:bearer {
 assert {
   res.status: eq 200
 }
+
+script:post-response {
+  // Pour « Laisser une ouverture ouverte » ; sans ouverture oubliée, un identifiant inconnu (404).
+  const oubli = res.body.alertes.find(a => a.type === "ouverture_oubliee" && a.etat === "ouverte");
+  bru.setVar("alerteId", oubli ? oubli.id : "01a29939-0000-7000-8000-000000000000");
+}

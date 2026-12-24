@@ -12,3 +12,17 @@ raspberryPi:
   disquePct: 85
 sauvegarde:
   heureUtc: "01:00"          # avant la sauvegarde mensuelle du NAS (5 h à 9 h à Paris)
+# Ouvertures surveillées : délais en secondes depuis l'ouverture (E03 AD-40).
+ouvertures:
+  - equipementId: 01a29939-23c8-7d27-863c-ed51cc726657  # Porte
+    alerteSecondes: 30
+    rappelsSecondes: [300, 1800]
+  - equipementId: 01a29939-20e4-7b72-b7af-df34bbb2ee9d  # Balcon G
+    alerteSecondes: 900
+    rappelsSecondes: [2700, 7200]
+  - equipementId: 01a29939-2099-7263-b1f0-5e4e45f51d4e  # Balcon D
+    alerteSecondes: 900
+    rappelsSecondes: [2700, 7200]
+  - equipementId: 01a29939-233a-7efe-bcc7-aa19e63a648d  # Fenêtre de la chambre
+    alerteSecondes: 900
+    rappelsSecondes: [2700, 7200]
