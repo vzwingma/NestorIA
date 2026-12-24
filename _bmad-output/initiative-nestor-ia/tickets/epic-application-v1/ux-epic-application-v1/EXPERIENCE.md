@@ -33,6 +33,67 @@ Retours du 25/12/2026, sur tous les écrans : le bandeau est le panneau de statu
 
 Sur le plan, une pièce montre son nom, sa température, ses lumières allumées et ses volets, en toutes lettres. Aucune n’est ouverte au départ ; touchée, elle montre sous le plan, dans un cadre, son nom, ses ouvertures, sa température et son humidité, puis ses tuiles de même taille : lumières et volets ; puis les groupes dont au moins un membre est dans la pièce. Les capteurs et les boutons n'ont pas de tuile. Le couloir, les WC et les rangements, absents de la configuration, ne sont pas dessinés.
 
+## Onglet État (story 2, proposé le 24/12/2026, à valider)
+
+Un onglet de plus, « État » ; sa place est fixée avec celle des autres onglets (E06 AD-57). Alertes dit ce qui s'est passé, dans l'ordre du temps ; État dit où se trouve le problème et ce qui marche encore. Aucune commande de la maison n'y est possible.
+
+**Qui voit quoi** (VinZ & Caro, 25/12/2026) : pour l'instant, le téléphone ne montre que la vue Maison, sans boutons de vue. Technique, Zigbee et Configuration n'apparaissent que sur le web et la tablette, sur le Wi-Fi de la maison ; à distance, ils ne montrent eux aussi que la vue Maison.
+
+| Vue | Contenu, de haut en bas | Image |
+| --- | --- | --- |
+| Maison, à l'ouverture, partout | Bilan ; plan, chaque pièce avec son état ; « Ce qui ne va pas », ou les équipements de la pièce touchée ; télévision (Player Freebox) | [plan](mockups/etat-maison.png), [écran large](mockups/etat-maison-large.png), [pièce](mockups/etat-piece.png), [passerelle en panne](mockups/etat-passerelle.png) |
+| Technique (web et tablette, Wi-Fi) | Bilan ; schéma des composants et de leurs liaisons ; « Ce qui ne va pas », ou le détail du composant touché ; « Configuration du hub » | [schéma](mockups/etat-technique.png), [avec Mosquitto](mockups/etat-technique-mosquitto.png) |
+| Zigbee (web et tablette, Wi-Fi) | Nombre d'équipements qui répondent ; plan avec les équipements et leurs liens ; détail de la pièce touchée ; heure du relevé, « Refaire le relevé » | [carte](mockups/etat-zigbee-large.png) |
+| Configuration du hub (web et tablette, Wi-Fi) | Un fichier par ligne à gauche, avec un nom clair ; un appui montre son texte à droite ; aucune modification | [configuration](mockups/etat-configuration.png) |
+
+| État d'un équipement ou d'un composant | Affichage | Compté |
+| --- | --- | --- |
+| Alerte ouverte de gravité `erreur` | Rouge sombre, message du hub et heure | Panne |
+| Injoignable, sans alerte ouverte | Rouge sombre, « Injoignable, pas encore d'alerte » | Panne |
+| Alerte ouverte de gravité `alerte` | Jaune, message du hub et heure | À surveiller |
+| Passerelle injoignable | Gris pointillé, « Sans nouvelles » | Non : seule la passerelle compte |
+| Lumière coupée au mur | Gris, « Coupée au mur » | Non |
+| Jamais lu depuis le démarrage du hub | Gris, « Pas encore de nouvelles » | Non |
+| Player inactif | Gris, « Éteint ou en veille » | Non |
+| Le reste | « Répond » | Non |
+
+- Une pièce prend l'état le plus grave de ses équipements et l'écrit : « 1 panne, 1 à surveiller », « Tout va bien ».
+- Un bouton de vue porte le nombre de ses pannes et de ses points à surveiller. L'onglet n'a pas de pastille : celle d'Alertes suffit.
+- Sur la carte Zigbee, un trait relie chaque équipement à son meilleur lien. Toucher un équipement, sur le plan ou dans la liste de sa pièce, montre tous ses liens et leur qualité sur 255.
+- La carte dit « liens relevés », jamais « chemin suivi » : le hub ne connaît pas le trajet des messages.
+- Un capteur à pile peut n'avoir aucun lien relevé tout en marchant. C'est écrit « Aucun lien relevé », sans couleur de panne.
+- Sur un téléphone ou à distance, une panne du NAS ou du Raspberry Pi se lit dans Alertes. Une passerelle en panne reste visible dans la vue Maison.
+- Écran large : plan ou schéma aux deux tiers à gauche, détail à droite, comme l'accueil.
+- Maison injoignable : même voile et même panneau que l'accueil, avec les dernières valeurs lues.
+- TalkBack lit le plan et le schéma comme une liste : « Chambre A, 1 panne, 1 à surveiller, bouton », « NAS, injoignable depuis 21 h 35, bouton ».
+
+### Places sur la carte Zigbee
+
+Données par VinZ & Caro le 25/12/2026. En % de la pièce, depuis son coin haut gauche.
+
+| Pièce | Équipement | Place | x, y |
+| --- | --- | --- | --- |
+| Salon | Prise TV D. | À gauche, au-dessus de TV G. | 17, 42 |
+| Salon | TV G. | À gauche, sous la prise | 17, 73 |
+| Salon | Lumière Salon | Au centre | 50, 51 |
+| Salon | Balcon G | En haut, à gauche de Balcon D, les deux centrés | 33, 22 |
+| Salon | Balcon D | En haut, à droite de Balcon G | 67, 22 |
+| Salon | Temp Salon | En bas à droite | 86, 80 |
+| Chambre A | Fenêtre | En haut, au milieu | 50, 22 |
+| Chambre A | Veilleuse | En haut à gauche | 20, 22 |
+| Chambre A | Temp A | En haut à droite | 80, 22 |
+| Chambre A | Lumière A | Au centre | 50, 51 |
+| Chambre A | Interrupteur | En bas à droite | 80, 80 |
+| Chambre Nous | Lumière Nous | Au centre | 50, 51 |
+| Chambre Nous | Temp Nous | En bas à gauche | 19, 83 |
+| Cuisine | Lumière Cuisine | Au centre | 50, 41 |
+| Cuisine | Temp Cuisine | En bas, au milieu | 50, 79 |
+| Entrée | ConBee | À gauche, à mi-hauteur | 15, 50 |
+| Entrée | Porte | En bas, au milieu | 50, 79 |
+| Salle de bain | Temp Sdb | Inchangée | 49, 51 |
+
+La pièce « Chambre Bébé » devient « Chambre A » partout, comme les noms de ses équipements (VinZ & Caro, 25/12/2026) : changement de la configuration et de l'application, dans une PR à part.
+
 ## Températures, chauffage et ouverture oubliée (story 6)
 
 Validé par VinZ & Caro le 25/12/2026. Images : [onglet Températures](mockups/onglet-temperatures.png), [états du cadran](mockups/chauffage-etats.png), dessinés avant l'onglet et inchangés.

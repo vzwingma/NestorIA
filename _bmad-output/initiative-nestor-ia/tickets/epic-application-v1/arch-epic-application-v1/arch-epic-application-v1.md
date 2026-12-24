@@ -19,7 +19,7 @@ sources:
 
 # Conception technique de l'epic E06 : application v1
 
-> **Story 1 : conception validée** (VinZ & Caro, 23/12/2026) et construite. **Story 3 : [conception validée le 24/12/2026](#story-3--lapplication-hors-de-la-maison-et-sur-le-web).**
+> **Story 1 : conception validée** (VinZ & Caro, 23/12/2026) et construite. **Story 3 : [conception validée le 24/12/2026](#story-3--lapplication-hors-de-la-maison-et-sur-le-web).** **Story 5 : [conception validée le 25/12/2026](#story-5--être-prévenu-dune-alerte-sur-son-téléphone).**
 
 ## Table of Contents
 
@@ -34,7 +34,9 @@ sources:
 - [Tests et recette](#tests-et-recette)
 - [Stack](#stack)
 - [Vérification de conception](#vérification-de-conception)
+- [Story 2 : voir ce qui ne va pas](#story-2--voir-ce-qui-ne-va-pas) : AD-21 à AD-28, ajustées le 25/12/2026
 - [Story 3 : l'application hors de la maison et sur le web](#story-3--lapplication-hors-de-la-maison-et-sur-le-web) : AD-15 à AD-20
+- [Story 5 : être prévenu d'une alerte sur son téléphone](#story-5--être-prévenu-dune-alerte-sur-son-téléphone) : AD-41 à AD-50
 - [Story 6 : régler le chauffage et faire taire une ouverture oubliée](#story-6--régler-le-chauffage-et-faire-taire-une-ouverture-oubliée) : AD-51 à AD-57
 - [Spine impact and deferred](#spine-impact-and-deferred)
 - [Assumptions](#assumptions)
@@ -360,6 +362,146 @@ Versions React Native et modules : celles qu'Expo SDK 58 impose, à vérifier au
 - Graphify : `composants/app` entre dans le graphe au build.
 - Contrôle d'écart non lancé : aucun code n'est modifié.
 
+## Story 2 : voir ce qui ne va pas
+
+> **Conception proposée le 24/12/2026, ajustée le 25/12/2026 à la demande de VinZ & Caro ; la fusion de sa PR vaut validation.** Pour l'instant, le téléphone ne montre que la vue Maison ; Technique, Zigbee et Configuration sont réservées au web et à la tablette, sur le Wi-Fi. Décisions AD-21 à AD-28. Fiche : [Voir ce qui ne va pas dans la maison](../tickets/story-voir-ce-qui-ne-va-pas-dans-la-maison.md), E06-REQ-19 à 22 et 47 à 50. Écrans : [EXPERIENCE.md](../ux-epic-application-v1/EXPERIENCE.md#onglet-état-story-2-proposé-le-24122026-à-valider) et [maquettes](https://claude.ai/artifact/4qqDTq7y9zHxzMGSSf7LtU).
+
+### Ce que le hub donne déjà
+
+| Constat | Conséquence |
+| --- | --- |
+| `GET /maison` porte équipements, disponibilité, lumières coupées au mur et alertes ouvertes, avec leur gravité et leur cible | Le synoptique « maison » n'ajoute que la mesure `player` |
+| `GET /mesures-techniques` donne Freebox, Player, NAS, passerelles, Pi, liaison AWS, et l'heure de la dernière sauvegarde ; il est ouvert à distance | Le synoptique « technique » n'attend rien du hub |
+| Le `protocole` d'un équipement est la clé de la mesure de sa passerelle (`deconz`, `tydom`, `zigbee2mqtt`) | L'application peut rattacher une panne à sa cause (AD-23) |
+| `GET /supervision/zigbee` et `GET /configuration` existent, mais sont fermés à distance (E05 AD-20) | Rien à ouvrir : ces écrans ne servent que sur le Wi-Fi (AD-26) |
+| La version web passe toujours par AWS, même à la maison, jusqu'à l'étape C de la story 3 (AD-19) | Les écrans techniques attendent cette étape (AD-28) |
+| Relevé réel du 22/12/2026 : 57 liens entre 12 équipements et la ConBee ; 5 capteurs à pile sans aucun lien | Tout tracer est illisible ; l'absence de lien n'est pas une panne (AD-25) |
+
+Aucune route et aucune donnée enregistrée ne s'ajoutent. Seule la place des équipements sur la carte Zigbee ajoute un champ facultatif (AD-25).
+
+```mermaid
+flowchart LR
+  M["GET /maison<br/>équipements, alertes"] --> VM[Vue Maison]
+  T["GET /mesures-techniques"] --> VM
+  T --> VT[Vue Technique]
+  M --> VT
+  L{Web ou tablette,<br/>accès local ?} -->|oui| VT & VZ & VC
+  Z["GET /supervision/zigbee"] --> VZ[Vue Zigbee]
+  C["GET /configuration"] --> VC[Configuration du hub]
+```
+
+### AD-21 — Un onglet « État »
+- **Binds:** E06-REQ-19 à 22, 47
+- **Prevents:** des pannes remises sur l'accueil, d'où VinZ & Caro les ont retirées le 23/12/2026.
+- **Rule:** L'onglet « État » a trois vues : Maison, Technique, Zigbee. La configuration du hub s'ouvre depuis Technique.
+- **Rule:** Le tableau suivant dit qui voit quoi (VinZ & Caro, 25/12/2026). Avec la seule vue Maison, aucun bouton de vue n'est affiché.
+
+| Appareil | Sur le Wi-Fi, accès local | À distance, par AWS |
+| --- | --- | --- |
+| Téléphone : APK, ou navigateur | Maison | Maison |
+| Tablette et ordinateur : version web | Maison, Technique, Zigbee, Configuration | Maison |
+
+- **Rule:** « Tablette ou ordinateur » veut dire : version web, sur un écran dont le plus petit côté fait au moins 600 px. C'est l'écran de l'appareil qui compte, pas la fenêtre. « Sur le Wi-Fi » veut dire : accès local en service (AD-15), pas la présence d'un Wi-Fi quelconque.
+- **Rule:** Si l'accès local se perd pendant qu'une vue technique est ouverte, l'application revient à la vue Maison.
+- **Rule:** L'onglet ne commande rien dans la maison. Sa seule action est le relevé du maillage.
+- **Rule:** Sa place parmi les onglets est celle d'AD-57. Les maquettes montrent une barre plus ancienne, sans « Températures » ni « Scénarios ».
+
+| Critère | **A. Onglet « État » (proposé)** | B. Dans l'onglet Alertes | C. Dans Réglages |
+| --- | --- | --- | --- |
+| Trouver une panne | 1 appui | 2 appuis | 2 appuis et un défilement |
+| Voir ce qui marche encore | Oui | Mélangé à la liste du temps | Oui |
+| Onglet de plus | Oui | Non | Non |
+
+### AD-22 — L'application n'invente aucun état
+- **Binds:** E06-REQ-19, 20, 47
+- **Prevents:** un écran qui contredit l'onglet Alertes ou l'accueil, ou un seuil recopié dans l'application.
+- **Rule:** L'état affiché suit cet ordre : passerelle injoignable, lumière coupée au mur, alerte `erreur`, `injoignable`, alerte `alerte`, disponibilité `inconnue`, puis « Répond ». Le premier qui convient gagne ; les autres alertes ouvertes restent listées et comptées, sauf sous une passerelle injoignable.
+- **Rule:** Les messages et les heures sont ceux des alertes du hub. Aucun seuil (pile, lien, température) n'est écrit dans l'application.
+- **Rule:** Une alerte sans cible se rattache au composant « Hub NestorIA » ; une cible inconnue s'affiche dans « Ce qui ne va pas ». Aucune alerte ouverte ne reste sans place dans l'onglet complet.
+- **Rule:** Le bilan de la vue Maison ne compte que la maison et ses passerelles. Là où la vue Technique n'est pas proposée, une panne du NAS ou du Raspberry Pi se lit dans l'onglet Alertes, comme aujourd'hui.
+- **Limite:** un équipement injoignable compte comme une panne avant que le hub n'ouvre son alerte (jusqu'à 24 h pour une prise). État peut donc en compter une de plus qu'Alertes ; il écrit « pas encore d'alerte ».
+
+### AD-23 — Une panne de passerelle, une seule cause
+- **Binds:** E06-REQ-48
+- **Prevents:** 17 pannes affichées parce que deCONZ s'est arrêté.
+- **Rule:** Quand la mesure d'une passerelle vaut `injoignable`, ses équipements passent à « Sans nouvelles » et ne comptent pas. La passerelle compte une fois dans chaque vue, y compris sur un téléphone.
+- **Rule:** Même règle pour ce que la Freebox observe : Freebox `injoignable`, le NAS et le Player sont « Sans nouvelles ». Même règle pour Zigbee2MQTT quand Mosquitto est `injoignable`.
+- **Limite:** le hub attend 5 minutes avant de déclarer une passerelle injoignable. Pendant ce temps, ses équipements peuvent apparaître un par un en panne.
+
+### AD-24 — Un schéma technique aux places fixes
+- **Binds:** E06-REQ-20, E01 AD-42
+- **Prevents:** un composant ajouté au hub mais invisible dans l'application installée.
+- **Rule:** L'application connaît la place de chaque clé : accès distant en haut, Freebox, puis Raspberry Pi avec le hub et les passerelles Zigbee, le NAS, la box Tydom. Une mesure absente n'est pas dessinée.
+- **Rule:** Une clé inconnue s'affiche sous le schéma, dans « Autres composants », avec son nom et son état.
+- **Rule:** Le composant « Hub NestorIA » vient de la version du hub et des alertes sans cible. S'il ne répond pas, tout l'onglet suit la règle « maison injoignable ».
+- **Rule:** Mosquitto a sa place dans le cadre du Raspberry Pi, entre le hub et Zigbee2MQTT (VinZ & Caro, 25/12/2026). Le hub donne déjà la mesure `mosquitto`, mais seulement si un équipement passe par Zigbee2MQTT. Mosquitto apparaît donc le jour de la bascule (E04), quand Zigbee2MQTT remplace deCONZ, sans nouvelle version de l'application.
+- **Rule:** Les places de `zigbee2mqtt`, `api_distante` et `comptes_distants` sont prévues dès maintenant. Le contrat n'est pas modifié pour elles.
+
+### AD-25 — Une carte Zigbee, avec le meilleur lien de chacun
+- **Binds:** E06-REQ-21, 49, E06 AD-11
+- **Prevents:** 57 traits croisés sur le plan.
+- **Rule:** Le plan de l'accueil porte les équipements Zigbee dans leur pièce, à la place donnée par VinZ & Caro le 25/12/2026 ([tableau](../ux-epic-application-v1/EXPERIENCE.md#places-sur-la-carte-zigbee)).
+- **Rule:** Cette place est dans la configuration du hub, comme celle des pièces (AD-11) : champ facultatif `plan: {x, y}` de `config/equipements.yaml`, en % de la pièce. `GET /supervision/zigbee` la renvoie. Le hub refuse au démarrage une valeur hors de 0 à 100.
+- **Rule:** Un équipement sans `plan` est placé par l'application dans un espace libre de sa pièce.
+- **Rule:** Au repos, un seul trait par équipement : son lien de plus forte qualité, dans un sens ou dans l'autre. Un équipement choisi montre tous les siens.
+- **Rule:** Un trait qui passerait sur un autre équipement est courbé, pour ne pas le faire croire relié.
+- **Rule:** L'épaisseur suit la qualité. Un trait n'est coloré comme faible que si le hub a ouvert `lien_faible` pour cet équipement.
+- **Rule:** La ConBee est dans l'Entrée : `config/supervision.yaml` porte `zigbee.coordinateur` (`pieceId`, `plan`), facultatif et renvoyé par la même route. Sans lui, elle n'est pas dessinée. Les nœuds inconnus du hub sont listés sous la carte.
+- **Rule:** « Refaire le relevé » appelle la route existante, puis relit la carte toutes les 5 s, pendant 3 minutes au plus, jusqu'à une nouvelle heure de relevé.
+
+| Critère | **A. Plan et liens sur une carte (proposé)** | B. Liste par pièce et graphe séparés | C. Tous les liens, toujours |
+| --- | --- | --- | --- |
+| Lisible sur la tablette | Oui | Graphe peu lisible | Non |
+| Voir quelle pièce capte mal | Oui | Deux écrans à comparer | Difficile |
+| Voir tous les liens | Un équipement à la fois | Oui | Oui |
+
+### AD-26 — Les écrans techniques restent à la maison
+- **Binds:** E06-REQ-50, INV-3, E05 AD-20
+- **Prevents:** des adresses matérielles et une configuration lisibles de dehors sans besoin.
+- **Rule:** `GET /supervision/zigbee`, `POST /supervision/zigbee/maillage` et `GET /configuration` restent fermés à distance. Le tableau d'E05 AD-20 ne change pas.
+- **Rule:** `GET /mesures-techniques` reste ouverte à distance, comme aujourd'hui : la vue Maison y lit l'état du Player et des passerelles. L'application n'affiche pas le reste hors du Wi-Fi.
+- **Écarté :** ouvrir la carte Zigbee et la configuration à distance (proposé le 24/12/2026, non retenu par VinZ & Caro le 25/12/2026).
+
+### AD-27 — Lire seulement ce qui est à l'écran
+- **Binds:** E06 AD-3, AD-16
+- **Prevents:** des requêtes et un coût AWS pour un onglet fermé.
+
+| Lecture | Quand | Rythme |
+| --- | --- | --- |
+| `GET /mesures-techniques` | Vues Maison et Technique à l'écran | 30 s ; 60 s après 10 minutes sans geste à distance |
+| `GET /supervision/zigbee` | Vue Zigbee à l'écran, accès local seulement | Comme aujourd'hui pour les lumières coupées au mur |
+| `GET /configuration` | Ouverture de l'écran, accès local seulement | Une fois |
+
+- **Rule:** L'application n'appelle jamais à distance une route fermée : chaque refus s'écrirait sur la carte SD du Pi.
+- **Rule:** Ces lectures ne sont pas gardées sur l'appareil. Maison injoignable avant toute lecture : « Pas encore lu ».
+
+### AD-28 — Deux livraisons, la seconde après l'accès local du web
+- **Binds:** AD-19, INV-1
+- **Prevents:** des écrans techniques livrés mais que personne ne peut ouvrir.
+
+| Lot | Contenu | Quand | Le Pi est-il mis à jour ? |
+| --- | --- | --- | --- |
+| **1. Maison** | Onglet « État » et vue Maison, sur téléphone, web et tablette | Dès maintenant ; vérifiable à distance | Non |
+| **2. Technique** | Vues Technique et Zigbee, configuration, sur web et tablette ; places de la carte dans le hub | Après l'étape C de la story 3, au retour | Oui, une fois, pour les places (AD-25) ; peut partir avec l'étape C |
+
+- **Dépendance :** l'étape C (AD-19) donne à la tablette un accès local et fait accepter l'origine du site par le hub. Elle doit couvrir aussi l'ordinateur et les trois routes d'AD-26. Si elle échoue, le lot 2 attend le HTTPS du hub (story 5.4).
+- **Rule:** Après le lot 1, une personne lance le workflow Application et installe l'APK. Le lot 2 ne change rien sur le téléphone.
+
+### Tests et recette
+
+- **Unitaires :** ordre des états (AD-22), regroupement par cause (AD-23), clé et cible inconnues, meilleur lien, équipement sans lien, équipement sans place.
+- **Hub :** places lues, renvoyées, absentes, hors limites ; contrat, Bruno et test d'intégration de `GET /supervision/zigbee`.
+- **Vues proposées :** les quatre cas du tableau d'AD-21, et le retour à Maison quand l'accès local se perd.
+- **Playwright :** les cas de la [fiche](../tickets/story-voir-ce-qui-ne-va-pas-dans-la-maison.md#verification), en local et par le canal distant, aux tailles d'un téléphone, d'une tablette et d'un ordinateur.
+- **À distance :** la vue Maison comparée à Domoticz Ext et à l'onglet Alertes.
+- **Au retour, sur la vraie tablette :** vues Technique et Zigbee, configuration ; relevé à la demande ; NAS éteint 5 minutes ; deCONZ arrêté 6 minutes.
+
+### Vérification de conception
+
+- Archify : aucun composant ni dépendance de plus. `erd-modele` et `docs/hub/modele-donnees.md` : ajouter au build `plan` de l'équipement et `zigbee.coordinateur`.
+- Contrôle d'écart non lancé : aucun code n'est modifié.
+- Aucun ADR : aucune décision d'architecture n'est modifiée. ADR-0016 reste libre.
+
 ## Story 3 : l'application hors de la maison et sur le web
 
 > **Conception validée par VinZ & Caro le 24/12/2026**, mise à jour du hub pendant l'absence comprise. Décisions AD-15 à AD-20. Fiche : [Piloter la maison de l'extérieur, sur téléphone et sur le web](../tickets/story-piloter-la-maison-de-l-exterieur-sur-telephone-et-sur-le-web.md), E06-REQ-23 à 25, 41, 42 et 46. Elle s'appuie sur la [story 3 d'E05](../../epic-acces-distant/arch-epic-acces-distant/arch-epic-acces-distant.md#story-3--consulter-et-piloter-toute-la-maison-à-distance), qui fixe aussi les étapes A, B et C.
@@ -503,6 +645,292 @@ flowchart TB
 - `cfn-lint` et le premier déploiement valident les droits CloudFront de la CI.
 
 Sources lues le 24/12/2026 : [adresses de retour de Cognito](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-client-apps.html), [jetons de renouvellement](https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-refresh-token.html), [droits CloudFront](https://docs.aws.amazon.com/service-authorization/latest/reference/list_cloudfront.html), [connexion avec Expo](https://docs.expo.dev/versions/v58.0.0/sdk/auth-session/), [accès au réseau local dans Chrome](https://developer.chrome.com/blog/local-network-access), [sa livraison sur Android](https://groups.google.com/a/chromium.org/g/blink-dev/c/lRnFRIfzDMU).
+
+## Story 5 : être prévenu d'une alerte sur son téléphone
+
+> **Conception validée par VinZ & Caro le 25/12/2026**, courriel d'AWS quand la maison se tait compris. Aucun code écrit. Décisions AD-41 à AD-50, [ADR-0019](../../../../../docs/architecture/adr/0019-notifications-envoyees-par-le-hub-firebase.md). Fiche : [Être prévenu d'une alerte sur son téléphone](../tickets/story-etre-prevenu-d-une-alerte-sur-son-telephone.md), E06-REQ-28 à 30 et 67 à 75.
+
+### Ce que l'existant impose
+
+| Constat (commit `94520fb`) | Conséquence |
+| --- | --- |
+| Le hub connaît déjà chaque alerte, son début, sa fin et sa gravité (AD-12) | Il décide seul de ce qui mérite une notification |
+| Son registre signale qu'une alerte a changé, sans dire laquelle | La story 3.3 ajoute le fait précis (`ouverte`, `rappel`, `resolue`, `rappels_arretes`) ; cette story s'y abonne |
+| Un seul des deux comptes Google est rattaché à l'accès distant | L'inscription d'un téléphone doit aussi marcher par le Wi-Fi, sans Google |
+| L'API distante relaie toute route que le hub ouvre (E05 AD-19, 20), en `GET`, `POST` et `PUT` | Aucun code à changer dans AWS pour inscrire un téléphone ; pas de `DELETE` |
+| Android n'affiche une notification, application fermée, que par le service de Google (Firebase, « FCM ») ou par un service permanent | Internet est nécessaire pour prévenir un téléphone fermé (AD-48) |
+| Internet coupé, Pi éteint ou courant coupé : le hub ne peut rien envoyer | Quelqu'un d'autre doit s'en rendre compte : AWS (AD-49) |
+
+### Vue d'ensemble
+
+```mermaid
+flowchart LR
+  subgraph Maison
+    AL[Alertes du hub] --> N[Paquet notifications<br/>trie, regroupe, envoie]
+  end
+  N -->|HTTPS sortant| F[Firebase, Google]
+  F --> T1[Téléphone 1]
+  F --> T2[Téléphone 2]
+  N -.->|liaison existante| IOT[AWS IoT Core]
+  IOT -->|15 min de silence| M[Courriel d'AWS]
+  M --> T1
+  M --> T2
+```
+
+```mermaid
+sequenceDiagram
+  participant R as Registre des alertes
+  participant N as Notifications
+  participant F as Firebase
+  participant T as Téléphones inscrits
+  R->>N: alerte ouverte
+  N->>N: à notifier ? déjà prévenu ? attendre 2 min les autres pannes
+  N->>F: un envoi par téléphone
+  F->>T: notification, même application fermée
+  T->>T: appui : l'onglet Alertes s'ouvre sur l'alerte
+  R->>N: alerte résolue
+  N->>F: même étiquette, sans son
+  F->>T: « Terminé » remplace la notification
+```
+
+### Contrats
+
+Trois routes de l'API locale, ouvertes aussi à distance, réservées au rôle `admin` :
+
+| Route | Rôle |
+| --- | --- |
+| `GET /api/v1/notifications` | Dit si l'envoi est réglé et liste les téléphones inscrits, sans leur adresse d'envoi |
+| `PUT /api/v1/notifications/appareils/{id}` | Inscrit ce téléphone, renouvelle son adresse, ou le coupe |
+| `POST /api/v1/notifications/appareils/{id}/essai` | Envoie une notification d'essai à ce téléphone |
+
+```json
+{ "adresse": "<adresse donnée par Firebase>", "actives": true }
+```
+
+```json
+{ "reglees": true, "appareils": [ { "id": "01a2bb10-…", "actives": true, "vuLe": "2026-12-24T10:00:00Z" } ] }
+```
+
+| Champ | Valeurs possibles |
+| --- | --- |
+| `{id}` | UUID tiré par l'application à la première inscription, gardé sur le téléphone |
+| `adresse` | Texte opaque de 1024 caractères au plus ; jamais relu par l'API ni écrit dans les logs |
+| `actives` | `true`, `false` |
+| `vuLe` | Dernière inscription ou dernier renouvellement |
+
+Refus en plus de ceux de l'[API](../../../../../docs/hub/api.md#erreurs) : 503 `notifications_non_reglees` (clé Firebase absente), 404 `introuvable` (téléphone non inscrit), 502 `envoi_refuse` (Firebase a refusé l'essai).
+
+Message remis à Firebase, un par téléphone. Le bloc `notification` est affiché par Android lui-même, sans réveiller l'application :
+
+```json
+{ "message": {
+    "token": "<adresse>",
+    "notification": { "title": "Ouverture oubliée", "body": "Porte : ouverte depuis 5 minutes." },
+    "data": { "alerteId": "01a2bb1f-…" },
+    "android": { "priority": "high", "ttl": "86400s",
+      "notification": { "channel_id": "ouvertures", "tag": "01a2bb1f-…", "visibility": "PRIVATE" } } } }
+```
+
+### Données
+
+| Objet | Changement |
+| --- | --- |
+| `/donnees/notifications.json`, droits 0600 | Nouveau : téléphones inscrits (`id`, adresse, `actives`, sujet du jeton, `vuLe`) et, par alerte, ce qui a déjà été envoyé |
+| Sauvegarde sur le NAS | Ce fichier n'y entre pas : chaque téléphone se réinscrit à l'ouverture de l'application |
+| Mesure technique `notifications` | `normale`, `injoignable` ; absente sans clé Firebase |
+| Alerte `notifications_en_echec` | Gravité `erreur`, `cible` : `{ genre: mesure, id: notifications }` |
+| Variable `NESTOR_IA_NOTIFICATIONS_CLE` | Clé du compte de service Firebase, en base64, dans Portainer seulement |
+| `config/*.yaml` | Aucun changement |
+
+Retour arrière : une version antérieure du hub ignore ce fichier et cette variable.
+
+### AD-41 — Le hub envoie lui-même, par Firebase
+- **Binds:** E06-REQ-28, INV-1, INV-2, [ADR-0019](../../../../../docs/architecture/adr/0019-notifications-envoyees-par-le-hub-firebase.md)
+- **Prevents:** une chaîne de services à entretenir entre l'alerte et le téléphone.
+- **Rule:** Un nouveau paquet `notifications` s'abonne aux alertes, trie et appelle l'API HTTP v1 de Firebase, en HTTPS sortant. Aucune bibliothèque de plus : la signature vient de `golang-jwt`, déjà présente.
+- **Rule:** Un envoi ne bloque jamais une alerte, une commande ou un scénario. Sans clé, le hub fonctionne comme aujourd'hui.
+- **Rule:** L'APK utilise `expo-notifications` avec l'adresse Firebase native. Ni compte Expo, ni service d'envoi d'Expo.
+
+| Critère | **A. Hub vers Firebase (retenu)** | B. Hub vers AWS, puis Firebase | C. Service d'envoi d'Expo | D. ntfy, sans Google |
+| --- | --- | --- | --- | --- |
+| Pièces à ajouter | Un paquet du hub | Fonction, table et droits AWS, plus un paquet du hub | Un paquet du hub, un compte Expo | Un serveur joignable, une seconde application |
+| AWS en panne | Les notifications partent | Rien ne part | Les notifications partent | Selon le serveur |
+| Téléphone sans compte Google rattaché | Inscrit sur le Wi-Fi | À concevoir | Inscrit sur le Wi-Fi | Oui |
+| Qui lit le texte | Google | AWS et Google | Expo et Google | Le serveur ntfy |
+| Prévient si le hub est arrêté | Non : voir AD-49 | Possible | Non | Non |
+| Coût mensuel | 0 € | Quelques centimes au plus | 0 € | 0 € ou un serveur |
+
+### AD-42 — Trois familles, trois façons de déranger
+- **Binds:** E06-REQ-28, 69, contre-mesure de 3 notifications par jour
+- **Prevents:** un téléphone qui sonne pour une pile à 19 %, ou une porte ouverte annoncée le lendemain.
+- **Rule:** Le hub choisit la famille d'après le `type` et la `gravite` (AD-12). Un type inconnu suit sa gravité. Le tri est une table du paquet `notifications` : la story 3.5 (ouvertures et fermetures, maison vide) pourra y ajouter une notification immédiate.
+
+| Famille (canal Android) | Alertes | Quand | Son au départ |
+| --- | --- | --- | --- |
+| **Ouvertures** | `ouverture_oubliee` et ses rappels (story 3.3) | Tout de suite | Oui |
+| **Pannes** | Toutes les alertes de gravité `erreur`, sauf `notifications_en_echec` | Après 2 minutes, si la panne dure encore | Oui |
+| **À surveiller** | Les autres alertes de gravité `alerte` : pile, lien Zigbee, horloge, Raspberry Pi | Un seul résumé par jour, à 19 h, s'il y a du nouveau | Non |
+
+- **Rule:** Chaque famille est un canal Android : chacun règle le son, la vibration ou la coupure dans les réglages de son téléphone. La nuit relève du mode « Ne pas déranger » du téléphone ; NestorIA n'ajoute pas d'horaire.
+- **Rule:** Une même condition (même type, même équipement) qui revient n'est notifiée qu'une fois par 24 h, sauf les ouvertures.
+- **Limite:** pas de plafond dur à 3 par jour : il cacherait une vraie panne. Le hub compte les envois dans ses logs, et la moyenne se vérifie à la recette.
+
+### AD-43 — Une notification par alerte, même après une coupure
+- **Binds:** E06-REQ-29, 70, 71
+- **Prevents:** dix notifications pour une passerelle en panne, ou les mêmes à chaque redémarrage du hub.
+- **Rule:** Les pannes ouvertes pendant les 2 minutes d'attente partent ensemble : « 4 pannes dans la maison », suivi des messages.
+- **Rule:** Le hub enregistre ce qu'il a envoyé, par téléphone. Un redémarrage ne renvoie rien.
+- **Rule:** Quand toutes les alertes d'une notification sont résolues, un second envoi de même étiquette la remplace par « Terminé », sans son. Une alerte résolue avant son envoi n'est jamais notifiée.
+- **Rule:** Un envoi échoué est retenté avec un délai croissant de 1 à 15 minutes, tant que l'alerte est ouverte. Au retour d'internet, les alertes encore ouvertes partent en une notification, avec leur heure de début.
+- **Limite:** un envoi dont la réponse se perd peut arriver deux fois. L'étiquette fait que la seconde remplace la première.
+
+### AD-44 — Les rappels d'ouverture viennent de la story 3.3
+- **Binds:** E06-REQ-75, E03-REQ-31 à 34
+- **Prevents:** deux horloges de rappel, une dans les scénarios et une dans les notifications.
+- **Rule:** La story 3.3 décide quand rappeler. Chaque fait `ouverte` ou `rappel` donne une notification, soit 3 au plus par ouverture. La clé anti-doublon est l'alerte et le nombre de rappels.
+- **Rule:** Un rappel remplace la notification précédente et sonne de nouveau. Un rappel manqué pendant une coupure n'est pas rejoué : seul l'état actuel part.
+- **Rule:** « Laisser ouvert » arrête aussi les notifications. Le bouton est sur l'alerte dans l'application (story 6), pas dans la notification.
+- **Délais** (VinZ & Caro, 25/12/2026, story 3.3) : la porte alerte à 30 s, puis 5 et 30 minutes ; les balcons et la fenêtre de la chambre Bébé à 15 min, puis 45 min et 2 h.
+- **Domoticz :** ses alertes d'ouverture restent en service jusqu'à la recette. Une personne coupe alors, dans `Devices_Ouvertures.lua`, la seule surveillance de la durée (le SMS). Le message à chaque ouverture et fermeture y reste jusqu'à la story 3.5. D'ici à la recette, certaines alertes arrivent deux fois.
+- **Dépendance:** contrat d'alerte de la story 3.3. Sans elle, cette story se livre avec les pannes et le résumé.
+
+### AD-45 — Un texte utile, et ce que Google voit
+- **Binds:** INV-3, OQ-16
+- **Prevents:** une donnée privée envoyée sans décision.
+- **Rule:** Le texte est le message de l'alerte : nom de l'équipement, état, durée. Il ne contient ni nom de personne, ni présence, ni adresse, ni jeton.
+- **Rule:** La visibilité est `PRIVATE` : un écran verrouillé réglé pour masquer le contenu sensible n'affiche que l'application.
+- **À savoir:** Firebase transporte ce texte. Google peut donc lire « Porte : ouverte depuis 5 minutes ». OQ-16 ne parlait que d'AWS : choix nouveau, validé le 25/12/2026.
+
+| Critère | **A. Texte de l'alerte (retenu)** | B. « Nouvelle alerte dans la maison » | C. Texte chiffré pour chaque téléphone |
+| --- | --- | --- | --- |
+| Utile sans ouvrir l'application | Oui | Non | Oui |
+| Google lit le contenu | Oui | Non | Non |
+| Code propre à Android | Aucun | Aucun | Module natif à écrire et à maintenir |
+
+### AD-46 — Chaque téléphone s'inscrit, à la maison ou dehors
+- **Binds:** E06-REQ-68, 74, INV-3
+- **Prevents:** une liste de téléphones tenue à la main, ou un téléphone oublié qui reçoit tout pour toujours.
+- **Rule:** L'application s'inscrit par l'accès en cours, local ou distant. Elle recommence quand son adresse Firebase change, et une fois par semaine à l'ouverture.
+- **Rule:** Le hub oublie un téléphone que Firebase déclare inconnu (`UNREGISTERED`), ou qui ne s'est pas réinscrit depuis 90 jours, durée de l'accès provisoire (AD-5).
+- **Rule:** Seuls les administrateurs s'inscrivent. L'auteur de l'inscription est au journal (INV-6).
+- **Limite:** un téléphone perdu reçoit encore les alertes jusqu'à sa coupure par `PUT … "actives": false`. La révocation (stories 4 et 5.5) devra aussi effacer son inscription.
+- **Limite:** la personne sans compte Google rattaché s'inscrit la première fois sur le Wi-Fi de la maison, donc au retour.
+
+### AD-47 — Dans l'application : demander une fois, ouvrir au bon endroit
+- **Binds:** E06-REQ-67, 68, 74
+- **Prevents:** une permission demandée sans explication, qu'Android ne reproposera pas.
+- **Rule:** Après la première connexion réussie, une carte propose « Être prévenu des alertes », avec « Activer » et « Plus tard ». La permission Android n'est demandée qu'après « Activer ».
+- **Rule:** Réglages, catégorie « Ce téléphone », gagne une ligne « Notifications » : activées, coupées ou refusées par Android ; un interrupteur ; « Envoyer un essai » ; un lien vers les réglages Android des trois familles.
+- **Rule:** Un appui ouvre l'onglet Alertes sur l'alerte, mise en évidence. Si elle est terminée ou absente, l'écran le dit ; si la maison ne répond pas, le texte de la notification reste affiché.
+- **Rule:** Application à l'écran, aucune notification ne s'affiche : la pastille de l'onglet Alertes suffit.
+- **Rule:** L'icône est une silhouette blanche de NestorIA, à dessiner et à valider au build (DESIGN.md).
+- **Hors périmètre:** le web et la tablette. Leurs notifications passent par un autre mécanisme.
+
+### AD-48 — Internet coupé : l'essentiel, sans service permanent
+- **Binds:** E06-REQ-30, 71, OQ-15
+- **Prevents:** une icône permanente et une batterie usée sur chaque téléphone, pour un cas rare.
+- **Constat:** la tâche périodique d'Expo exige une connexion : son code Android impose `NetworkType.CONNECTED` (`expo-background-task`, lu le 24/12/2026). Elle risque donc de ne pas partir quand la box a perdu internet [À CONFIRMER sur téléphone]. Elle ne passe de toute façon qu'au mieux toutes les 15 minutes.
+- **Rule:** internet coupé, un téléphone connecté au Wi-Fi montre les alertes quand l'application est ouverte, comme aujourd'hui. Le courriel d'AWS (AD-49) prévient, par le réseau mobile, que la maison est coupée. Au retour d'internet, les alertes encore ouvertes partent (AD-43).
+- **Écart validé le 25/12/2026:** E06-REQ-30 et OQ-15 prévoyaient une notification sur le Wi-Fi local. Le choix retenu couvre l'information principale, « la maison est coupée », mais pas une fenêtre oubliée pendant la coupure.
+
+| Critère | **A. Courriel, puis rattrapage (retenu)** | B. Service permanent dans l'APK | C. Lecture toutes les 15 minutes |
+| --- | --- | --- | --- |
+| Pi arrêté ou courant coupé | Prévenu | Détectable, à la maison seulement | Idem |
+| Fenêtre oubliée pendant une coupure | Au retour d'internet | En quelques secondes, à la maison | En 15 minutes ou plus, sans garantie |
+| Hors de la maison | Prévenu | Rien | Rien |
+| Batterie et écran | Aucun effet | Icône permanente ; consommation à mesurer | Faible |
+| Code | Modèle AWS seulement | Module Android natif | Module natif, sans la contrainte d'Expo |
+| Essai possible avant le 4 janvier | Oui | Non | Non |
+
+### AD-49 — AWS prévient quand la maison se tait
+- **Binds:** E06-REQ-72, E05 AD-23 (point laissé à cette story)
+- **Prevents:** une maison coupée du monde que personne ne remarque, surtout pendant une absence.
+- **Rule:** Une alarme CloudWatch additionne les signes de vie (`Ping.Success`) et les réponses (`PublishIn.Success`) reçus par IoT Core. Aucun pendant 15 minutes : un courriel part par SNS. Un second part au retour.
+- **Rule:** Il faut les deux mesures. Le hub n'envoie plus de signe de vie quand il répond à l'application : le 24/12 à 22 h 31 UTC, on relève 0 signe de vie et 55 réponses en 5 minutes. Avec une seule mesure, l'alarme aurait sonné à tort. Leur somme n'est jamais passée sous 5 par tranche de 5 minutes, sur 30 heures.
+- **Rule:** Aucun changement dans le hub. L'absence de donnée compte comme un silence.
+- **Rule:** Le texte du courriel est neutre : « La maison ne répond plus depuis 15 minutes : internet, le courant ou le hub. »
+- **Limite:** l'alarme voit toutes les liaisons IoT du compte AWS. Il n'y en a qu'une aujourd'hui ; un autre projet IoT dans ce compte la fausserait.
+- **Limite:** une mise à jour du Pi ne déclenche rien si elle dure moins de 15 minutes.
+
+| Critère | **A. Alarme et courriel (retenu)** | B. Fonction AWS qui envoie aussi par Firebase |
+| --- | --- | --- |
+| Canal | Courriel, notifié par l'application de messagerie | Notification NestorIA |
+| À garder dans AWS | Une adresse de courriel par personne | Clé Firebase et adresses des téléphones |
+| Code | Aucun | Fonction, stockage, synchronisation avec le hub |
+| Tombe en panne avec Firebase | Non | Oui |
+
+### AD-50 — Le canal se surveille lui-même
+- **Binds:** E06-REQ-73, E01 AD-39, AD-42
+- **Prevents:** un silence pris pour « tout va bien ».
+- **Rule:** La mesure `notifications` passe à `injoignable` au premier envoi refusé ou sans réponse, et revient à `normale` au premier envoi réussi. Sans envoi, le hub vérifie sa clé auprès de Google une fois par jour.
+- **Rule:** L'alerte `notifications_en_echec` s'ouvre après 1 heure d'échec avec internet en marche. Elle se lit dans l'application, puisqu'elle ne peut pas être notifiée.
+- **Rule:** Les logs disent la famille, le nombre de téléphones et le résultat, jamais l'adresse ni la clé.
+
+### Android : ce qui peut encore bloquer
+
+- Une application arrêtée par « Forcer l'arrêt » ne reçoit plus rien jusqu'à sa réouverture.
+- Samsung peut mettre une application en veille. À régler sur « Jamais en veille » à la recette, si l'essai arrive en retard.
+- Téléphone éteint ou sans réseau : Firebase garde le message 24 heures.
+
+### Livraison
+
+| Étape | Contenu | Le Pi est-il mis à jour ? | Vérifiable à distance |
+| --- | --- | --- | --- |
+| **1. Maison muette** | Alarme et courriel (AD-49) dans `distant.yaml` ; droits CloudWatch et SNS de la CI dans `amorce.yaml` | Non : `deploy/aws` ne fait pas partie de `CHEMINS_PUBLICATION` | Oui, par l'état de l'alarme ; la coupure réelle attend le retour |
+| **2. Notifications** | Hub, application, APK | **Oui, une fois** | Oui, avec Portainer joignable : essai, puis une vraie alerte |
+| **3. Au retour** | Inscription sur le Wi-Fi, internet coupé, coupure de l'alerte Domoticz, moyenne sur un mois | Non | Non |
+
+Les deux premières étapes sont indépendantes. Elles suivent l'ordre des PR : après la story 3.3 pour les rappels.
+
+**Étapes humaines**, à écrire dans le wiki au build :
+
+1. **Firebase**, 10 minutes, dans un navigateur : créer un projet gratuit, sans Analytics ; y déclarer l'application Android `io.github.vzwingma.nestor.ia` ; télécharger `google-services.json`.
+2. **GitHub** : mettre ce fichier dans un secret du dépôt. Il n'ouvre aucun droit d'envoi, mais le dépôt est public.
+3. **Google Cloud** : créer un compte de service qui n'a que le rôle « Firebase Cloud Messaging API Admin », et sa clé. La mettre dans Portainer. Volée, elle permettrait d'envoyer de fausses notifications, et rien d'autre.
+4. **AWS** : mettre à jour la pile d'amorçage avant l'étape 1, puis confirmer l'abonnement reçu par courriel, une fois par personne.
+5. **Téléphones** : installer le nouvel APK, activer, envoyer un essai.
+
+Aucune clé ne passe par une session d'agent.
+
+### Coût
+
+| Poste | Prix | Par mois |
+| --- | --- | --- |
+| Firebase Cloud Messaging | Gratuit, offre Spark, sans carte bancaire | 0 $ |
+| Alarme CloudWatch, 2 mesures | 10 gratuites, puis 0,10 $ chacune ; le compte n'a aucune alarme à Paris | 0 $ |
+| Courriels SNS | 1 000 gratuits, puis 2 $ les 100 000 | 0 $ |
+| **Total** | | **0 $**, 0,20 $ si l'offre gratuite d'alarmes est prise ailleurs |
+
+### Tests et recette
+
+- **Go, hub :** tri de chaque type, attente et regroupement, une fois par 24 h, redémarrage, rattrapage, `UNREGISTERED`, clé absente ou refusée, aucune adresse ni clé dans les logs. Un faux Firebase rejoint `nestor-ia-sim`.
+- **Intégration et Bruno :** les trois routes, en local et par le canal distant.
+- **Playwright :** carte de proposition, ligne de Réglages, ouverture sur une alerte. Le navigateur ne reçoit pas de vraie notification.
+- **AWS :** `cfn-lint`, puis alarme mise en état d'alerte à la main par une personne.
+- **Recette sur les deux Samsung :** application ouverte, fermée, téléphone en veille une nuit ; appui ; panne provoquée ; porte laissée ouverte ; internet coupé 20 minutes.
+
+### Stack
+
+| Nom | Version | Usage |
+| --- | --- | --- |
+| `expo-notifications` | ~58.1.12 (Expo SDK 58) | Permission, canaux, adresse, appui |
+| Firebase, API HTTP v1 | `v1/projects/{projet}/messages:send` | Envoi |
+
+Google remplace peu à peu l'adresse `token` par un identifiant d'installation (`fid`). Pendant la transition, `token` accepte les deux : le hub garde donc une valeur opaque.
+
+### Vérification de conception
+
+- Archify, à modifier au build : module `notifications` dans `architecture-hub` (il dépend d'`alertes`) ; Firebase et l'alarme dans `architecture-globale` ; appareils, mesure et alerte dans `erd-modele`.
+- `docs/architecture/architecture.md` place les notifications dans AWS (§4) : à corriger au build, avec l'ADR-0019.
+- Contrôle d'écart non lancé : aucun code n'est modifié.
+
+### À vérifier au début du build
+
+- Le remplacement par étiquette change bien de canal, et n'émet aucun son pour « Terminé ».
+- L'APK construit par GitHub Actions embarque `google-services.json`, avec l'icône changée par AD-14.
+- L'alarme à deux mesures passe en alerte quand aucune des deux n'a de donnée.
+
+Sources lues le 24/12/2026 : [notifications d'Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/sdk/notifications.md), [envoi direct par Firebase](https://docs.expo.dev/push-notifications/sending-notifications-custom.md), [tâches en arrière-plan d'Expo](https://docs.expo.dev/versions/v58.0.0/sdk/background-task.md), [format des messages Firebase](https://firebase.google.com/docs/reference/fcm/rest/v1/projects.messages.md.txt), [compte de service](https://firebase.google.com/docs/cloud-messaging/send/v1-api.md.txt), [durée de vie des adresses](https://firebase.google.com/docs/cloud-messaging/manage-tokens), [prix de Firebase](https://firebase.google.com/pricing/?hl=fr), [mesures d'IoT Core](https://docs.aws.amazon.com/iot/latest/developerguide/metrics_dimensions.html), [prix de CloudWatch](https://aws.amazon.com/cloudwatch/pricing/). Prix de SNS à Paris et mesures d'IoT Core lus dans le compte AWS, en lecture seule.
 
 ## Story 6 : régler le chauffage et faire taire une ouverture oubliée
 
@@ -651,10 +1079,8 @@ Mis à jour au build, pas dans cette PR : `docs/architecture/architecture.md`, l
 
 | Story | Point à concevoir |
 | --- | --- |
-| 2 | Formes des deux synoptiques ; le synoptique « maison » reprend le plan de l'accueil (AD-11) |
 | 3 | Tablette : version web installée en plein écran (E06-REQ-41), avec les mêmes accès local et distant que les téléphones (E06-REQ-42 ; internet peut lui être nécessaire). À essayer : appel du hub depuis une page HTTPS, origine web à autoriser dans le hub, certificat du hub sur la tablette après la story 5.4. Son accès partagé, avec peut-être son propre profil ; bascule entre local et distant ; hébergement du web sur AWS ; connexion Google (E05, story 5.2) ; adresses de retour à déclarer |
 | 4 | QR code demandé au hub par le web ou la tablette, échangé sur le Wi-Fi ; compte Google facultatif (routes conçues en story 5.4) ; certificat de l'autorité privée NestorIA dans l'application (ADR-0005) |
-| 5 | Envoi par Firebase ou par le service d'Expo ; notification sans internet ; tri des alertes à notifier |
 | 6 | Conception validée ci-dessus (AD-51 à AD-57) |
 | 8 | Frise des phases, scénarios et actions, sur grand écran d'abord ; routes `scenarios` d'E03, livrées par la story 3.2 ; leur passage par l'accès distant (E05, story 5.3) pour le web |
 | 7 | Bibliothèque de graphes ; périodes et résumés de l'historique |

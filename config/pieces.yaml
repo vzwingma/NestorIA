@@ -19,7 +19,7 @@ pieces:
     plan: {x: 70, y: 0, largeur: 30, hauteur: 59}
   - id: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57
     alias: chambre-bebe
-    nom: Chambre Bébé
+    nom: Chambre A
     ordre: 4
     plan: {x: 42, y: 0, largeur: 28, hauteur: 59}
   - id: 01a29939-1ee1-7a2e-80d2-0be8bb12d910
