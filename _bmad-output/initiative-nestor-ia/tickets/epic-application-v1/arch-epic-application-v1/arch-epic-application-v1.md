@@ -1080,7 +1080,7 @@ stateDiagram-v2
 - **Rule:** Les mesures sont celles déjà lues pour l'accueil : aucune requête, aucun coût de plus.
 - **Rule:** Capteur injoignable : dernière mesure estompée, avec « Mesure de 08:12 ». Capteur qui n'a rien publié : « Inconnu ».
 - **Rule:** Une pièce sans capteur climat n'a pas de tuile. Sur le plan, elle garde son nom seul.
-- **Rule:** Ordre des onglets : Maison, Températures, Alertes, État, Scénarios (web), Réglages. Chaque story ajoute le sien à sa place.
+- **Rule:** Ordre des onglets : Maison, Températures, Alertes, État, Scénarios, Réglages, sur le téléphone comme sur le web (VinZ & Caro, 25/12/2026). Chaque story ajoute le sien à sa place.
 - **À vérifier au build :** « Températures » entier avec 5 onglets sur les deux Samsung, à la taille de texte réglée. Sinon, raccourcir en « Temp. », lu en entier par TalkBack.
 
 ### Livraison de la story 6
@@ -1350,6 +1350,7 @@ flowchart LR
 - **Rule:** L'application lit `role` avec la couleur, à l'ouverture et à chaque retour en ligne, et garde la dernière valeur. Rôle absent ou inconnu : écrans de l'invité, jusqu'à la réponse du hub.
 - **Rule:** Les vues Technique, Zigbee et Configuration demandent le rôle `administrateur`, en plus des conditions d'AD-26 (tablette ou ordinateur).
 - **Rule:** À la maison, l'application lit `GET /maison`, comme à distance. Elle ne lit la carte Zigbee que dans sa vue.
+- **Rule:** L'invité n'a ni l'onglet Alertes, ni l'onglet État. Dans Scénarios, il lit la phase en cours et la suivante, puis les scénarios sans heure (VinZ & Caro, 25/12/2026).
 - **Rule:** Si le rôle baisse pendant l'usage, l'application quitte l'écran devenu interdit.
 
 ### AD-65 — L'invité : les droits maintenant, le lien plus tard

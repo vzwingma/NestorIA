@@ -119,7 +119,7 @@ TalkBack lit « Consigne, 21 degrés, réglable » ; les gestes de volume change
 
 > Validé par VinZ & Caro le 25/12/2026. Exigences E06-REQ-32, 38, 39 et 57 à 59.
 
-Onglet « Scénarios », juste avant Réglages, dans la version web. Ordre des onglets : celui d’E06 AD-57, Maison, Températures, Alertes, État, Scénarios, Réglages.
+Onglet « Scénarios », juste avant Réglages, sur le web et, depuis le 25/12/2026, dans l'application du téléphone ; les phases y sont l'une sous l'autre. Ordre des onglets : celui d’E06 AD-57, Maison, Températures, Alertes, État, Scénarios, Réglages.
 
 | Zone | Contenu |
 | --- | --- |
@@ -153,8 +153,8 @@ Le rôle vient du hub (E06 AD-61). Un écran interdit n'apparaît pas : ni ongle
 | Maison | Complet | Complet | Complet, sans « Laisser ouvert » ni rappel d'ouverture oubliée ; une ouverture ouverte reste visible |
 | Températures | Mesures et cadran | Mesures et cadran | Mesures et cadran |
 | Alertes | Oui | Oui | Pas d'onglet |
-| État | Maison ; Technique, Zigbee et Configuration sur tablette et ordinateur | Maison | Maison : « Répond », « Ne répond pas », « Coupée au mur » ; ni pile faible, ni message d'alerte |
-| Scénarios (tablette et ordinateur) | Suivre, activer, désactiver | Suivre, activer, désactiver | Suivre ; l'état est écrit, sans bouton |
+| État | Maison ; Technique, Zigbee et Configuration sur tablette et ordinateur | Maison | Pas d'onglet |
+| Scénarios | Suivre, activer, désactiver | Suivre, activer, désactiver | Suivre la phase en cours et la suivante ; l'état est écrit, sans bouton |
 | Réglages | Mode et Été réglables ; notifications | Mode et Été réglables ; notifications | Mode et Été écrits, sans bouton ; pas de notifications |
 
 Réglages affiche aussi le profil de la personne, sous l'état de NestorIA : « Administrateur », « Utilisateur » ou « Invité ».
