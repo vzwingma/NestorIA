@@ -8,6 +8,7 @@ export type Groupe = S['Groupe'];
 export type Statut = S['Statut'];
 export type Alerte = S['Alerte'];
 export type CarteZigbee = S['CarteZigbee'];
+export type EntreeJournal = S['EntreeJournal'];
 export type MesureTechnique = S['MesureTechnique'];
 /** Réponse de `GET /api/v1/configuration`. */
 export type Configuration = operations['lireConfiguration']['responses'][200]['content']['application/json'];

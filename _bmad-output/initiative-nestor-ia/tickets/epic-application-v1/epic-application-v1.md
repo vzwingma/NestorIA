@@ -157,6 +157,13 @@ Profils :
 - **E06-REQ-93 — Pas d'alerte pour l'invité :** Le hub shall n'envoyer à un invité ni alerte ni notification.
 - **E06-REQ-94 — Écrans selon le profil :** L'application shall proposer seulement les écrans et les réglages permis par le rôle de la personne.
 
+Journal :
+
+- **E06-REQ-97 — Journal à côté des alertes :** WHERE l'écran est large et en paysage, WHEN un administrateur ouvre l'onglet « Alertes », l'application shall afficher les alertes à gauche et le journal du hub à droite.
+- **E06-REQ-98 — Une ligne lisible :** L'application shall écrire pour chaque ligne du journal l'heure, ce qui a été demandé, le résultat et qui l'a demandé, avec les noms de la maison.
+- **E06-REQ-99 — Journal sans adresse ni compte à distance :** WHEN le journal est lu par AWS, le hub shall en retirer les adresses, les identifiants d'appareil et les identifiants de compte.
+- **E06-REQ-100 — Journal illisible :** IF le journal ne peut pas être lu, THEN l'application shall le dire dans le panneau de droite et garder les alertes à gauche.
+
 ## Story Coverage Matrix
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
@@ -170,6 +177,7 @@ Profils :
 | **S6** | Régler le chauffage et faire taire une ouverture oubliée | E06-REQ-31, 33, 77 à 86 | INV-1, INV-6 | OKR-4 |
 | **S7** | Consulter l'historique des mesures en graphes | E06-REQ-34 | INV-3 | OKR-4 |
 | **S9** | Voir et faire selon son profil : administrateur, utilisateur, invité | E06-REQ-87 à 94 | INV-3, INV-6 | OKR-4 |
+| **S10** | Lire le journal à côté des alertes | E06-REQ-97 à 100 | INV-3, INV-6 | OKR-5 |
 
 ## Done when
 

@@ -7,7 +7,7 @@ import { FournisseurMaison, useMaison } from '../src/donnees/maison';
 import { FournisseurNotifications } from '../src/donnees/notifications';
 import { suffit } from '../src/domaine/role';
 import { accents, c } from '../src/theme';
-import { Icone, type NomIcone } from '../src/ui/base';
+import { Accent, Icone, type NomIcone } from '../src/ui/base';
 import { Connexion } from '../src/ui/Connexion';
 import { LARGEUR_INVITE, useFenetre } from '../src/ui/fenetre';
 
@@ -73,11 +73,13 @@ function Ecrans() {
 }
 
 function Cadre() {
-  const { geste } = useMaison();
+  const { geste, couleur } = useMaison();
   return (
     <View style={{ flex: 1, backgroundColor: c.fond }} onTouchStart={geste} onPointerDown={geste}>
       <StatusBar style="light" />
-      <Ecrans />
+      <Accent.Provider value={accents[couleur]}>
+        <Ecrans />
+      </Accent.Provider>
     </View>
   );
 }

@@ -75,7 +75,7 @@ func TestCommandeADistance(t *testing.T) {
 
 	// Version 2 : toute la maison, puis une route fermée (E05-REQ-23, AD-20).
 	for chemin, attendu := range map[string]string{
-		"/api/v1/maison": `"coupeesAuMur"`, "/api/v1/journal": `"hors_perimetre_distant"`,
+		"/api/v1/maison": `"coupeesAuMur"`, "/api/v1/equipements/hors-inventaire": `"hors_perimetre_distant"`,
 	} {
 		corps, _ := json.Marshal(map[string]any{
 			"version": 2, "commandeId": uuid.Must(uuid.NewV7()).String(),
