@@ -3,7 +3,7 @@ title: 'Suivre les scénarios et les activer ou désactiver'
 type: feature
 ticket: '8'
 created: '2026-12-24'
-status: built
+status: done
 baseline_revision: '3eaa9368760741051a4b6dea5f3866873cda2872'
 route: full
 route_source: auto
@@ -101,6 +101,8 @@ Revue rapide, 25/12/2026 : 0 haut, 3 moyens, 6 bas, 0 faux.
 
 Aucun écart : le diff ne touche ni `composants/hub`, ni `config/`, ni le schéma ; le contrôle Archify du hub est donc identique à la base et n'a pas été relancé.
 Graphe mis à jour ; les seuls appelants hors diff de `maison.tsx` sont les écrans, qui ne lisent aucun champ modifié.
+
+Recette : essai fait par VinZ & Caro le 25/12/2026 sur le site publié, « la page scénario fonctionne ».
 
 ## Verification
 

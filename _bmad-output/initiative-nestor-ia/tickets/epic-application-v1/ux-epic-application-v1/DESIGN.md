@@ -36,6 +36,8 @@ colors:
   presence-home: '#7FD6A4'
   presence-away: '#7D879A'
   attention: '#F5C727'
+  upcoming: '#8FD0F4'
+  neutral: '#C3CAD6'
   fault: '#34101A'
   fault-ink: '#FFD7D7'
   fault-icon: '#FFB4B4'

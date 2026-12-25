@@ -137,6 +137,7 @@ Onglet « Scénarios », juste avant Réglages, dans la version web. Ordre des o
 | Maison injoignable | Dernière lecture grisée et bouton bloqué, ou panneau seul si rien n'a été lu |
 
 - Les phases autres que l'actuelle sont estompées, en-tête et cartes, à 40 % d'opacité (VinZ & Caro, 25/12/2026). Une carte en échec ou manquée garde sa pleine couleur. Le texte secondaire y prend la couleur `ink`, pour rester déchiffrable ; le contraste y passe sous 4,5:1, le détail au toucher reste en pleine couleur. Phase inconnue : rien n'est estompé.
+- Retours après essai (VinZ & Caro, 25/12/2026) : sur une carte, le délai accompagne l'heure (« dans 6 h 38 », « il y a 3 h 02 ») ; un trait sépare l'heure du nom ; les actions sont en liste à puces ; les autres déclencheurs (« Aussi au retour ») sont à part, en italique avec une icône ; l'état est une pastille de couleur (bleu Prévu, vert Fait, jaune Désactivé, rouge en échec, gris sinon). Le voile du panneau de détail couvre tout l'écran.
 - Moins de 900 px de large ou en portrait : les colonnes s'empilent dans l'ordre du jour.
 - Les phases reprennent les couleurs `phase-…` de [DESIGN.md](DESIGN.md), réservées jusqu'ici au bandeau : ici aussi, elles désignent une phase.
 - Une carte se lit d'un bloc par un lecteur d'écran : « 1 h 00, Extinction de 1 h, désactivé, bouton ».

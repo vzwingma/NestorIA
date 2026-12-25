@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { heure, nomPhase, pluriel, statut } from '../src/domaine/affichage';
 import { PHRASES_CAUSE } from '../src/domaine/refus';
 import {
-  actionCourte, actionDetail, autres, conditions, dernier, etatDe, heureDe, placeDe, PHASES, prochain, quand, quandCourt, titreSansHeure,
+  actionCourte, actionDetail, autres, conditions, delai, dernier, etatDe, heureDe, placeDe, PHASES, prochain, quand, quandCourt, titreSansHeure,
   type Etat, type Noms, type Phase, type Place, type Scenario,
 } from '../src/domaine/scenarios';
 import { useMaison } from '../src/donnees/maison';
@@ -20,12 +20,12 @@ const SUSPENDUS = 'Le hub ne connaît pas encore l’heure : les horaires sont s
 const ESTOMPE = { opacity: 0.4 };
 
 const ICONES: Record<Etat['genre'], [NomIcone, string]> = {
-  desactive: ['pause-circle-outline', c.encreDouce],
-  prevu: ['clock-outline', c.encreDouce],
+  desactive: ['pause-circle-outline', c.attention],
+  prevu: ['clock-outline', c.aVenir],
   fait: ['check-circle-outline', c.presents],
-  ecarte: ['minus-circle-outline', c.encreDouce],
+  ecarte: ['minus-circle-outline', c.neutre],
   echec: ['alert-octagon-outline', c.panneIcone],
-  aucun: ['clock-outline', c.encreDouce],
+  aucun: ['clock-outline', c.neutre],
 };
 
 const st = StyleSheet.create({
@@ -40,11 +40,19 @@ const st = StyleSheet.create({
   desactivee: { backgroundColor: 'transparent', borderStyle: 'dashed', elevation: 0 },
   enCours: { backgroundColor: c.blanc, borderRadius: 999, paddingHorizontal: 8 },
   ligne: { flexDirection: 'row', gap: 12 },
+  horaire: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 },
+  nom: { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: c.trait, fontWeight: '700' },
+  actions: { marginTop: 6, gap: 3 },
+  puceListe: { flexDirection: 'row', gap: 6 },
+  autres: { flexDirection: 'row', gap: 6, marginTop: 8 },
+  autresTexte: { flex: 1, fontSize: 13, fontStyle: 'italic' },
+  pastille: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 4, marginTop: 10, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: 1 },
+  pastilleTexte: { fontSize: 13, fontWeight: '700', flexShrink: 1 },
   libelle: { width: 90 },
 });
 
-function Carte({ scenario, place, etat, noms, estompee, ouvrir }: Readonly<{
-  scenario: Scenario; place: Place; etat: Etat; noms: Noms; estompee: boolean; ouvrir: () => void;
+function Carte({ scenario, place, etat, noms, maintenant, estompee, ouvrir }: Readonly<{
+  scenario: Scenario; place: Place; etat: Etat; noms: Noms; maintenant: Date; estompee: boolean; ouvrir: () => void;
 }>) {
   const echec = etat.genre === 'echec';
   const eteinte = estompee && !echec;
@@ -55,24 +63,38 @@ function Carte({ scenario, place, etat, noms, estompee, ouvrir }: Readonly<{
   const passe = etat.genre !== 'prevu' && etat.genre !== 'desactive';
   const [icone, couleur] = ICONES[etat.genre];
   const aussi = autres(scenario, noms);
+  const attente = delai(scenario, etat, maintenant);
   return (
     <Pressable
       testID="scenario"
       accessibilityRole="button"
-      accessibilityLabel={`${titre || 'Sans heure'}, ${scenario.nom}, ${etat.texte}`}
+      accessibilityLabel={[titre || 'Sans heure', scenario.nom, etat.texte, attente].filter(Boolean).join(', ')}
       onPress={ouvrir}
       style={[st.carte, relief, echec && { backgroundColor: c.panne, borderColor: c.panneTrait },
         etat.genre === 'desactive' && st.desactivee, eteinte && ESTOMPE]}
     >
-      {!!titre && <Text style={[s.section, { color: encre }]}>{titre}</Text>}
-      <Text style={[s.texte, { color: encre, fontWeight: '700' }]}>{scenario.nom}</Text>
-      {scenario.actions.map((a, i) => (
-        <Text key={i} style={[s.doux, { color: douce }]}>{actionCourte(a, noms, passe)}</Text>
-      ))}
-      {!!aussi && <Text style={[s.doux, { color: douce }]}>{aussi}</Text>}
-      <View style={[s.ligne, { gap: 4, flexWrap: 'nowrap', marginTop: 4 }]}>
-        <Icone name={icone} size={16} color={couleur} />
-        <Text style={[s.doux, { color: encre, flex: 1, fontSize: 13 }]}>{etat.texte}</Text>
+      <View style={st.horaire}>
+        {!!titre && <Text style={[s.section, { color: encre }]}>{titre}</Text>}
+        {!!attente && <Text style={[s.doux, { color: douce, fontSize: 13 }]}>{attente}</Text>}
+      </View>
+      <Text style={[s.texte, st.nom, { color: encre }]}>{scenario.nom}</Text>
+      <View style={st.actions}>
+        {scenario.actions.map((a) => (
+          <View key={JSON.stringify(a)} style={st.puceListe}>
+            <Text style={[s.doux, { color: douce }]}>•</Text>
+            <Text style={[s.doux, { color: douce, flex: 1 }]}>{actionCourte(a, noms, passe)}</Text>
+          </View>
+        ))}
+      </View>
+      {!!aussi && (
+        <View style={st.autres}>
+          <Icone name="home-import-outline" size={16} color={douce} />
+          <Text style={[s.doux, st.autresTexte, { color: douce }]}>{aussi}</Text>
+        </View>
+      )}
+      <View style={[st.pastille, { borderColor: couleur, backgroundColor: `${couleur}26` }]}>
+        <Icone name={icone} size={14} color={couleur} />
+        <Text style={[st.pastilleTexte, { color: couleur }]}>{etat.texte}</Text>
       </View>
     </Pressable>
   );
@@ -120,7 +142,7 @@ export default function EcranScenarios() {
     .sort((a, b) => a.place.rang - b.place.rang);
   const phaseConnue = PHASES.includes(actuelle);
   const carte = (x: (typeof places)[number], estompee = false) => (
-    <Carte key={x.scenario.id} {...x} noms={noms} estompee={estompee} ouvrir={() => setOuvert(x.scenario.id)} />
+    <Carte key={x.scenario.id} {...x} noms={noms} maintenant={maintenant} estompee={estompee} ouvrir={() => setOuvert(x.scenario.id)} />
   );
   const choisi = scenarios.find((x) => x.id === ouvert);
   const attente = envoi || (!!choisi && m.attente.has(choisi.id));
