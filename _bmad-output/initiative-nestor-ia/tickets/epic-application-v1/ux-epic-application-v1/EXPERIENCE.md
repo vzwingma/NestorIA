@@ -113,6 +113,34 @@ Validé par VinZ & Caro le 25/12/2026. Images : [onglet Températures](mockups/o
 
 TalkBack lit « Consigne, 21 degrés, réglable » ; les gestes de volume changent d'un pas.
 
+## Écran des scénarios (story 8)
+
+> Validé par VinZ & Caro le 25/12/2026. Exigences E06-REQ-32, 38, 39 et 57 à 59.
+
+Onglet « Scénarios », juste avant Réglages, dans la version web. Ordre des onglets : celui d’E06 AD-57, Maison, Températures, Alertes, État, Scénarios, Réglages.
+
+| Zone | Contenu |
+| --- | --- |
+| Bandeau | Couleur de la phase, « Prochain : Extinction du soir, à 23 h 00 », nombre de scénarios désactivés |
+| Cinq colonnes | Une par phase, à sa couleur, avec son heure ; contour blanc et « en cours » pour la phase actuelle ; « Rien de prévu » si elle est vide |
+| Carte | Heure, nom, actions en clair, état avec icône et texte |
+| Quand quelque chose change | Scénarios lancés par un départ, un retour ou un bouton |
+| Détail, au toucher d'une carte | Quand, conditions, actions et variantes, dernier, prochain, puis « Désactiver » ou « Réactiver » |
+
+| État | Ce que montre l'écran |
+| --- | --- |
+| Désactivé | Carte sans fond, contour pointillé, « Désactivé » |
+| Échec ou manqué | Carte rouge sombre, avec la cause |
+| Choix en attente | Bouton bloqué avec un indicateur, ancien état conservé |
+| Réactivé | « Prochain : demain à 1 h 00 » ; rien n'est rattrapé |
+| Phase inconnue | Une seule liste, « Le hub ne connaît pas encore l'heure : les horaires sont suspendus. » |
+| Maison injoignable | Dernière lecture grisée et bouton bloqué, ou panneau seul si rien n'a été lu |
+
+- Les phases autres que l'actuelle sont estompées, en-tête et cartes, à 40 % d'opacité (VinZ & Caro, 25/12/2026). Une carte en échec ou manquée garde sa pleine couleur. Le texte secondaire y prend la couleur `ink`, pour rester déchiffrable ; le contraste y passe sous 4,5:1, le détail au toucher reste en pleine couleur. Phase inconnue : rien n'est estompé.
+- Moins de 900 px de large ou en portrait : les colonnes s'empilent dans l'ordre du jour.
+- Les phases reprennent les couleurs `phase-…` de [DESIGN.md](DESIGN.md), réservées jusqu'ici au bandeau : ici aussi, elles désignent une phase.
+- Une carte se lit d'un bloc par un lecteur d'écran : « 1 h 00, Extinction de 1 h, désactivé, bouton ».
+
 ## Voice and Tone
 
 | Écrire | Ne pas écrire |
