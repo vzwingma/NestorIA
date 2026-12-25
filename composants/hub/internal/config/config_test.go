@@ -53,6 +53,9 @@ func ecrire(t *testing.T, pieces, equipements string) string {
 	if err := os.WriteFile(filepath.Join(dir, FichierScenarios), []byte("scenarios: []\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(dir, FichierProfils), []byte("profils:\n  - {id: 01a2b5c0-0000-7000-8000-000000000001, sujet: essai, couleur: bleu, role: administrateur}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	return dir
 }
 

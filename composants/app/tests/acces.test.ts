@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { lire, page } from '../outils/preparer-web.mjs';
 import { attendUnGeste, causeDe, choisirVoie, estLeHub, INACTIVITE, lireDistant, rythme } from '../src/domaine/acces.ts';
-import { coupeesAuMur } from '../src/domaine/affichage.ts';
 import { phraseDeRefus, PHRASES_CAUSE } from '../src/domaine/refus.ts';
 
 test('un autre appareil à l’adresse du hub n’est pas pris pour la maison', () => { // E06 AD-15
@@ -56,10 +55,4 @@ test('la page en ligne n’appelle que l’API distante et la connexion', () => 
   assert.throws(() => page('<html></html>', d));
   assert.throws(() => lire('{"api":"https://a.exemple.org\\" onload=","connexion":"https://c","client":"abc"}'));
   assert.throws(() => lire('{"api":"https://a","connexion":"https://c","client":"a b"}'));
-});
-
-test('lumières coupées au mur, d’après la carte Zigbee', () => {
-  const carte = { pieces: [{ equipements: [{ equipementId: 'a', coupeAuMur: true }, { equipementId: 'b', coupeAuMur: false }] }] } as never;
-  assert.deepEqual(coupeesAuMur(carte), ['a']);
-  assert.deepEqual(coupeesAuMur(undefined), []);
 });

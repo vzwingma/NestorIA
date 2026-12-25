@@ -66,11 +66,12 @@ func (s *Serveur) handlerDistant() http.Handler {
 			mux.HandleFunc(r.Methode+" "+r.Chemin, fermee)
 			continue
 		}
+		servir := s.reserver(r)
 		mux.HandleFunc(r.Methode+" "+r.Chemin, func(w http.ResponseWriter, req *http.Request) {
 			d := distanteDe(req)
 			rev := &jeton.Revendications{Role: d.Role}
 			rev.Subject = d.Sujet
-			r.h(w, req, rev)
+			servir(w, req, rev)
 		})
 	}
 	mux.HandleFunc("/", fermee)
@@ -80,7 +81,7 @@ func (s *Serveur) handlerDistant() http.Handler {
 func (s *Serveur) refuserDistante(w http.ResponseWriter, d Distante) {
 	chemin, _, _ := strings.Cut(d.Chemin, "?")
 	s.journaliser(journal.Entree{
-		Heure: d.Recu, Type: "securite", Auteur: &journal.Auteur{Sujet: d.Sujet, Role: d.Role}, Origine: journal.Origine{Canal: canalDistant},
+		Heure: d.Recu, Type: "securite", Auteur: &journal.Auteur{Sujet: d.Sujet, Role: s.RoleApplique(d.Sujet, d.Role)}, Origine: journal.Origine{Canal: canalDistant},
 		Nature: journal.NatureHumain, Action: "requete_refusee " + d.Methode + " " + chemin,
 		CommandeID: d.CommandeID, Resultat: journal.ResultatRefus, Motif: "hors_perimetre_distant",
 	})

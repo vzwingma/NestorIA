@@ -23,9 +23,9 @@ export interface Maison {
   groupes: Groupe[];
   statuts: Statut[];
   alertes: Alerte[];
-  /** Lumières coupées au mur, données par la lecture à distance. */
+  /** Lumières coupées au mur, données par le hub. */
   coupeesAuMur?: string[];
-  /** À distance seulement : le hub ouvre les vues techniques (E06 AD-29). */
+  /** Le hub ouvre les vues techniques à distance (E06 AD-29). */
   techniqueADistance?: boolean;
   luLe: string;
 }

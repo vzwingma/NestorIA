@@ -2,11 +2,15 @@ import Constants from 'expo-constants';
 import { Image, Platform, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { heure, statut, versionLisible } from '../src/domaine/affichage';
+import { NOMS_ROLES, suffit } from '../src/domaine/role';
 import { useMaison } from '../src/donnees/maison';
 import { accents, c } from '../src/theme';
 import { Bouton, s } from '../src/ui/base';
 import { LigneNotifications } from '../src/ui/Notifications';
 import { portraits } from '../src/ui/portraits';
+
+/** Un réglage écrit, pour qui ne le change pas (E06 AD-64). */
+const lue = (v: unknown, noms: Record<string, string>) => noms[String(v)] ?? 'inconnu';
 
 export default function EcranReglages() {
   const m = useMaison();
@@ -38,23 +42,33 @@ export default function EcranReglages() {
           style={{ width: 56, height: 56, borderRadius: 28, opacity: m.injoignable ? 0.4 : 1 }} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[s.section, { color: m.injoignable ? c.horsLigneEncre : c.enLigneEncre }]}>{etat}</Text>
+          {m.role && <Text style={s.doux}>{NOMS_ROLES[m.role]}</Text>}
           {!!m.versionHub && <Text style={s.doux}>{versionLisible(m.versionHub)}</Text>}
           {!!reponse && <Text style={s.doux}>{reponse}</Text>}
         </View>
       </View>
 
       <Text style={s.section}>Maison</Text>
-      <View style={[s.carte, { opacity: m.injoignable ? 0.5 : 1 }]}>
-        <Text style={s.texte}>Mode</Text>
-        <View style={s.ligne}>
-          {choix('mode', 'normal', 'Normal', mode)}
-          {choix('mode', 'vacances', 'Vacances', mode)}
-        </View>
-        <Text style={s.texte}>Été</Text>
-        <View style={s.ligne}>
-          {choix('ete', 'inactif', 'Non', ete)}
-          {choix('ete', 'actif', 'Oui', ete)}
-        </View>
+      <View testID="modes" style={[s.carte, { opacity: m.injoignable ? 0.5 : 1 }]}>
+        {suffit(m.role, 'utilisateur') ? (
+          <>
+            <Text style={s.texte}>Mode</Text>
+            <View style={s.ligne}>
+              {choix('mode', 'normal', 'Normal', mode)}
+              {choix('mode', 'vacances', 'Vacances', mode)}
+            </View>
+            <Text style={s.texte}>Été</Text>
+            <View style={s.ligne}>
+              {choix('ete', 'inactif', 'Non', ete)}
+              {choix('ete', 'actif', 'Oui', ete)}
+            </View>
+          </>
+        ) : (
+          <>
+            <Text style={s.texte}>{`Mode : ${lue(mode, { normal: 'Normal', vacances: 'Vacances' })}`}</Text>
+            <Text style={s.texte}>{`Été : ${lue(ete, { inactif: 'Non', actif: 'Oui' })}`}</Text>
+          </>
+        )}
         {!!m.message && <Text style={s.texte}>{m.message}</Text>}
       </View>
 

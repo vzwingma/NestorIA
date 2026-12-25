@@ -37,7 +37,7 @@ Les lampes du salon s'allument le soir quand la famille est là. Tout s'éteint 
 - **E03-REQ-50 — Scénarios consultables :** Le hub shall publier chaque scénario avec ses déclencheurs, ses conditions, ses actions, son état, sa prochaine heure prévue et son dernier résultat.
 - **E03-REQ-51 — Choix de l'état :** WHEN un administrateur active ou désactive un scénario, le hub shall appliquer, conserver et journaliser ce choix.
 - **E03-REQ-52 — Scénario inactif :** WHILE un scénario est inactif, le hub shall ne pas l'exécuter.
-- **E03-REQ-53 — Droit de choisir :** IF une personne qui n'est pas administrateur active ou désactive un scénario, THEN le hub shall refuser la demande.
+- **E03-REQ-53 — Droit de choisir :** IF un invité active ou désactive un scénario, THEN le hub shall refuser la demande.
 - **E03-REQ-54 — Déclenchement manqué :** IF le hub est arrêté à l'heure prévue d'un scénario, THEN le hub shall journaliser le déclenchement manqué sans l'exécuter.
 - **E03-REQ-55 — Scénario invalide :** IF un scénario déclaré est invalide, THEN le hub shall refuser de démarrer en nommant le fichier, la ligne et l'erreur.
 - **E03-REQ-57 — Phases du cycle :** Le hub shall publier les cinq phases du cycle en cours avec leur heure prévue.

@@ -1,10 +1,18 @@
-# Profils de la maison simulée des tests (tests/config/).
+# Profils de la maison simulée des tests (tests/config/) ; le sujet d'invité
+# n'en a pas (E06 AD-62).
 profils:
   - id: 01a2b5c0-0000-7000-8000-00000000e2e1
     alias: admin-e2e
     sujet: admin-e2e
     couleur: bleu
+    role: administrateur
   - id: 01a2b5c0-0000-7000-8000-00000000e2e2
     alias: admin-test
     sujet: admin-test
     couleur: bleu
+    role: administrateur
+  - id: 01a2b5c0-0000-7000-8000-00000000e2e3
+    alias: utilisateur-test
+    sujet: utilisateur-test
+    couleur: jaune
+    role: utilisateur

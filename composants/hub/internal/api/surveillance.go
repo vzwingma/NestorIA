@@ -87,10 +87,6 @@ func (s *Serveur) arreterRappels(w http.ResponseWriter, r *http.Request, rev *je
 		entree.EquipementID = a.Cible.ID
 	}
 	refuser := s.refus(w, &entree)
-	if rev.Role != jeton.RoleAdmin {
-		refuser(http.StatusForbidden, "role_insuffisant", "Seul un administrateur laisse une ouverture ouverte.")
-		return
-	}
 	var d demandeValeur
 	err := lireObjet(w, r, &d)
 	if err == nil && d.Valeur == nil {

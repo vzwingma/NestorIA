@@ -253,7 +253,7 @@ func demarrer() (func(), error) {
 		finiScenarios := make(chan struct{})
 		go func() { defer close(finiScenarios); moteur.Surveiller(ctxScenarios) }()
 		arrets = append(arrets, func() { arretScenarios(); <-finiScenarios })
-		envois, arretEnvois, err := demarrerNotifications(registre, dir, log)
+		envois, arretEnvois, err := demarrerNotifications(cfg.Profils, registre, dir, log)
 		if err != nil {
 			arreter()
 			return nil, err

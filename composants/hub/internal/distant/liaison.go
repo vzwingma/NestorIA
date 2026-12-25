@@ -49,7 +49,9 @@ type Options struct {
 	// Servir fait traiter une requête par l'API locale : statut et corps JSON,
 	// vide s'il n'y en a pas. « distant » ne dépend pas d'« api » (AD-19).
 	Servir func(ctx context.Context, q Requete, recu time.Time) (int, []byte)
-	Log    *slog.Logger
+	// Role rend le rôle appliqué à cette personne, écrit au journal (E06 AD-62).
+	Role func(sujet, role string) string
+	Log  *slog.Logger
 
 	RepriseMin, RepriseMax, DelaiAlerte time.Duration
 }

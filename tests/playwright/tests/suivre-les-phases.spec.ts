@@ -41,13 +41,13 @@ test('un administrateur passe en Vacances et active l’Été, et le journal le 
   expect(entrees.map((e: { action: string; resultat: string }) => `${e.action}:${e.resultat}`)).toEqual(['ete:succes', 'mode:succes']);
 });
 
-test('un enfant ou une valeur inconnue ne changent rien', async ({ request, baseURL, playwright }) => {
+test('un invité ou une valeur inconnue ne changent rien', async ({ request, baseURL, playwright }) => {
   const avant = (await statut(request, 'mode')).valeur;
-  const enfant = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { Authorization: `Bearer ${process.env.NESTOR_IA_JETON_ENFANT}` } });
-  const refus = await enfant.put('/api/v1/statuts/mode', { data: { valeur: 'normal' } });
+  const invite = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { Authorization: `Bearer ${process.env.NESTOR_IA_JETON_INVITE}` } });
+  const refus = await invite.put('/api/v1/statuts/mode', { data: { valeur: 'normal' } });
   expect(refus.status()).toBe(403);
   expect((await refus.json()).motif).toBe('role_insuffisant');
-  await enfant.dispose();
+  await invite.dispose();
 
   const inconnue = await request.put('/api/v1/statuts/mode', { data: { valeur: 'ete' } });
   expect(inconnue.status()).toBe(422);

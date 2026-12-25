@@ -5,14 +5,20 @@ import (
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 )
 
 // lireMaison réunit ce que montre l'accueil, dans la forme des routes
-// séparées : une seule lecture suffit à distance (E05 story 3).
-func (s *Serveur) lireMaison(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
+// séparées : une seule lecture suffit (E05 story 3). Un invité ne reçoit pas
+// les alertes (E06-REQ-93).
+func (s *Serveur) lireMaison(w http.ResponseWriter, _ *http.Request, rev *jeton.Revendications) {
+	vues := []vueAlerte{}
+	if modele.Role(rev.Role).Suffit(modele.Utilisateur) {
+		vues = vuesAlertes(s.Alertes.Lister(alertes.Ouverte, alertesParDefaut))
+	}
 	ecrireJSON(w, http.StatusOK, map[string]any{
 		"version": s.Version, "statuts": s.statuts(), "pieces": s.vuesPieces(), "equipements": s.vuesEquipements(""),
-		"groupes": s.vuesGroupes(), "alertes": vuesAlertes(s.Alertes.Lister(alertes.Ouverte, alertesParDefaut)),
+		"groupes": s.vuesGroupes(), "alertes": vues,
 		"coupeesAuMur": s.coupeesAuMur(), "techniqueADistance": s.TechniqueADistance,
 	})
 }

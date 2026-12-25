@@ -19,9 +19,11 @@ done
 
 NESTOR_IA_JETON="$("$NESTOR_IA_BIN/nestor-ia-hub" jeton emettre --sujet admin-e2e --appareil e2e)"
 export NESTOR_IA_JETON
-# Jeton sans droit d'administration, pour les refus (E03-REQ-15).
-NESTOR_IA_JETON_ENFANT="$("$NESTOR_IA_BIN/nestor-ia-hub" jeton emettre --sujet enfant-e2e --appareil e2e --role enfant)"
-export NESTOR_IA_JETON_ENFANT
+# Les deux autres profils (E06 AD-61) : leur jeton dit « admin », le rôle vient
+# de tests/config/profils.yaml ; « invite-e2e » n'y est pas, donc invité.
+NESTOR_IA_JETON_UTILISATEUR="$("$NESTOR_IA_BIN/nestor-ia-hub" jeton emettre --sujet utilisateur-test --appareil e2e)"
+NESTOR_IA_JETON_INVITE="$("$NESTOR_IA_BIN/nestor-ia-hub" jeton emettre --sujet invite-e2e --appareil e2e)"
+export NESTOR_IA_JETON_UTILISATEUR NESTOR_IA_JETON_INVITE
 
 # Autorisation sur la fausse Freebox par la vraie commande ; le hub la prend en
 # compte sans redémarrer. 65532 : utilisateur de l'image du hub.

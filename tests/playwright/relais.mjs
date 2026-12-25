@@ -43,8 +43,9 @@ const port = Number(process.env.NESTOR_IA_RELAIS_DISTANT_PORT ?? 4174);
 const origine = `http://localhost:${port}`;
 const distant = { api: origine, connexion: `${origine}/cognito`, client: 'clientdetest' };
 const aws = process.env.NESTOR_IA_SIM_AWS_URL ?? 'http://localhost:9104';
-// Un profil de tests/config/profils.yaml.
-const auteur = { sujet: 'admin-e2e', role: 'admin' };
+// Un profil de tests/config/profils.yaml, ou celui que le parcours demande ;
+// comme la vraie API distante, le rôle envoyé est toujours « admin » (E06 AD-62).
+const auteurDe = (req) => ({ sujet: req.headers['x-sujet'] ?? 'admin-e2e', role: 'admin' });
 
 // La vraie règle de sécurité du site, lue dans le modèle AWS.
 const modele = readFileSync(join(import.meta.dirname, '../../deploy/aws/distant.yaml'), 'utf8');
@@ -100,7 +101,7 @@ async function parAws(req, res) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       version: 2, commandeId: randomUUID(), emiseLe: new Date(maintenant), expireLe: new Date(maintenant + 4000),
-      auteur, nature: 'humain', methode: req.method, chemin: req.url, ...(texte && { corps: JSON.parse(texte) }),
+      auteur: auteurDe(req), nature: 'humain', methode: req.method, chemin: req.url, ...(texte && { corps: JSON.parse(texte) }),
     }),
   });
   const { statut, corps } = await r.json();

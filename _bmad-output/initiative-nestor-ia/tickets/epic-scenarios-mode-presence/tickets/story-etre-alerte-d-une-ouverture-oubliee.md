@@ -27,7 +27,7 @@ La porte d'entrée, un balcon ou la fenêtre de la chambre de l'enfant reste ouv
 - **E03-REQ-33 — Laisser ouvert :** WHEN un administrateur demande « laisser ouvert », le hub shall arrêter les rappels de cette ouverture.
 - **E03-REQ-34 — Fermeture :** WHEN l'ouverture se ferme, le hub shall passer l'alerte à résolue.
 - **E03-REQ-70 — Ouvertures déclarées :** Le hub shall charger les ouvertures surveillées et leurs délais depuis un fichier de configuration versionné.
-- **E03-REQ-71 — Droit de laisser ouvert :** IF une personne qui n'est pas administrateur demande « laisser ouvert », THEN le hub shall refuser la demande.
+- **E03-REQ-71 — Droit de laisser ouvert :** IF un invité demande « laisser ouvert », THEN le hub shall refuser la demande.
 - **E03-REQ-72 — Journal de « laisser ouvert » :** WHEN le hub traite une demande « laisser ouvert », le hub shall journaliser l'heure, l'auteur, l'origine et le résultat.
 - **E03-REQ-73 — Reprise au redémarrage :** WHEN le hub redémarre, le hub shall reprendre l'alerte et l'arrêt des rappels, sans émettre plus d'un rappel échu.
 - **E03-REQ-74 — Capteur indisponible :** WHILE un capteur d'ouverture n'est pas disponible, le hub shall n'ouvrir, ne rappeler et ne résoudre aucune alerte d'ouverture oubliée pour lui.

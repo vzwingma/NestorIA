@@ -8,10 +8,11 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"time"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/logs"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/notifications"
 )
 
@@ -28,11 +29,12 @@ func configurerNotifications() (*notifications.Compte, error) {
 
 // demarrerNotifications lance l'envoi ; arreter l'attend.
 func demarrerNotifications(o *options, compte *notifications.Compte, registre *alertes.Registre,
-	fuseau *time.Location, log *slog.Logger) (*notifications.Service, func()) {
+	cfg *config.Config, log *slog.Logger) (*notifications.Service, func()) {
 	s := notifications.Nouveau(notifications.Options{
 		Compte: compte, URL: os.Getenv("NESTOR_IA_NOTIFICATIONS_URL"),
-		Chemin: filepath.Join(o.donnees, notifications.Fichier), Alertes: registre, Fuseau: fuseau,
-		Log: logs.Pour(log, logs.Notification),
+		Chemin: filepath.Join(o.donnees, notifications.Fichier), Alertes: registre, Fuseau: cfg.Calendrier.Fuseau,
+		Admis: func(sujet string) bool { return cfg.Profils.De(sujet).Role.Suffit(modele.Utilisateur) },
+		Log:   logs.Pour(log, logs.Notification),
 	})
 	ctx, annuler := context.WithCancel(context.Background())
 	fini := make(chan struct{})

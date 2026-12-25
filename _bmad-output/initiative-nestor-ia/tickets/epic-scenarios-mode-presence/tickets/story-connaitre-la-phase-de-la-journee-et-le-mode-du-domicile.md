@@ -38,7 +38,7 @@ Le hub publie la phase en cours, la suivante, le mode du domicile et le réglage
 - **E03-REQ-48 — Été publié :** Le hub shall publier le réglage Été, actif ou inactif, indépendant du mode.
 - **E03-REQ-14 — Choix du mode :** WHEN un administrateur choisit un mode, le hub shall l'appliquer et le publier.
 - **E03-REQ-49 — Choix de l'Été :** WHEN un administrateur active ou désactive l'Été, le hub shall appliquer et publier ce réglage.
-- **E03-REQ-15 — Rôle insuffisant :** IF une personne qui n'est pas administrateur change le mode ou l'Été, THEN le hub shall refuser la demande.
+- **E03-REQ-15 — Rôle insuffisant :** IF un invité change le mode ou l'Été, THEN le hub shall refuser la demande.
 - **E03-REQ-16 — Valeur inconnue :** IF la valeur demandée pour le mode ou l'Été n'existe pas, THEN le hub shall refuser la demande avec son motif.
 - **E03-REQ-17 — Journal du mode :** WHEN le hub traite une demande de mode ou d'Été, le hub shall journaliser l'heure, l'auteur, l'origine et le résultat.
 - **E03-REQ-18 — Mode conservé :** WHEN le hub redémarre, le hub shall restaurer le dernier mode choisi et le réglage Été.

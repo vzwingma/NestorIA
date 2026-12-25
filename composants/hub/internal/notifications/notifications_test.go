@@ -301,3 +301,20 @@ func TestCleInvalide(t *testing.T) {
 		}
 	}
 }
+
+// E06-REQ-93 : un téléphone inscrit dont la personne est devenue invitée ne
+// reçoit plus rien ; redevenue utilisateur, elle reçoit la suite.
+func TestInviteNeRecoitRien(t *testing.T) {
+	b := nouveauBanc(t)
+	admis := false
+	b.o.Admis = func(sujet string) bool { return admis && sujet == "adulte" }
+	b.s = Nouveau(b.o)
+	b.registre.OuvrirOubli(cible("porte"), "Porte : restée ouverte.", time.Now(), nil)
+	if m := b.tour(0); len(m) != 0 {
+		t.Fatalf("invité : %+v", m)
+	}
+	admis = true
+	if m := b.tour(time.Minute); len(m) != 1 {
+		t.Fatalf("utilisateur : %+v", m)
+	}
+}

@@ -1,5 +1,5 @@
 meta {
-  name: Lire son profil (couleur)
+  name: Lire son profil (couleur et rôle)
   type: http
   seq: 4
 }
@@ -17,4 +17,5 @@ auth:bearer {
 assert {
   res.status: eq 200
   res.body: isJson
+  res.body.role: in invite, utilisateur, admin
 }

@@ -66,6 +66,7 @@ func ecrireConfiguration(t *testing.T, protocoleEtAdresse string) string {
 		"mesures.yaml":   "mesures: []\n",
 		"phases.yaml":    phasesTest(t),
 		"scenarios.yaml": "scenarios: []\n",
+		"profils.yaml":   "profils:\n  - {id: 01a2b5c0-0000-7000-8000-000000000001, sujet: essai, couleur: bleu, role: administrateur}\n",
 		"supervision.yaml": "zigbee: { pileFaiblePct: 20, lienFaibleLqi: 100, silenceClimatHeures: 24, silenceOuvertureHeures: 168, lumiereHorsReseauHeures: 24 }\n" +
 			"raspberryPi: { memoirePct: 90, processeurPct: 90, temperatureC: 75, disquePct: 85 }\nsauvegarde: { heureUtc: \"03:00\" }\nouvertures: []\n",
 	} {
