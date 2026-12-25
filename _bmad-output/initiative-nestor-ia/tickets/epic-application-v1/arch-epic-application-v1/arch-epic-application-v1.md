@@ -1138,18 +1138,20 @@ GET /api/v1/historique?series=<uuid>.temperature,<uuid>.temperature&periode=sema
 ```json
 { "periode": "semaine", "de": "2026-12-13T23:00:00Z", "a": "2026-12-20T23:00:00Z", "pas": "…",
   "debuts": ["2026-12-13T23:00:00Z", "…"],
-  "series": [{ "serie": "<uuid>.temperature", "unite": "°C", "premiere": "2026-11-02T10:00:00Z",
+  "series": [{ "serie": "<uuid>.temperature", "unite": "celsius", "premiere": "2026-11-02T10:00:00Z",
     "moy": [19.4, null], "min": [19.1, null], "max": [19.8, null] }] }
 ```
 
 | Point | Règle du contrat |
 | --- | --- |
-| Trou | `null` : pas de donnée. Une valeur inchangée est répétée |
+| Trou | `null` : pas de donnée. Une valeur inchangée est répétée ; après le dernier signe de vie, 2 h au plus : un arrêt du hub plus court ne se voit pas |
+| Unité | `celsius`, `pourcent` ou `proportion` |
 | Finesse | Jour : 10 min. Semaine : 1 h. Mois : 3 h. Année : 1 jour |
 | Découpage | Jours et mois à l'heure de Paris, changements d'heure compris |
 | Première mesure | `premiere` borne « précédent » |
 | Limite | 8 séries par requête |
 | Droits | `utilisateur` ; séries `raspberry_pi` : `admin` ; l'invité est refusé |
+| Refus | 400 `requete_invalide` (date future, forme illisible) ; 422 `serie_inconnue` |
 | Panne | 503 `historique_injoignable` |
 
 ### Déroulé d'une lecture
