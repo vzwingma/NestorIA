@@ -1,4 +1,5 @@
-// Onglet Scénarios du web et de la tablette : une colonne par phase (E06 AD-32).
+// Onglet Scénarios : une colonne par phase sur grand écran, l'une sous l'autre
+// sur un téléphone (E06 AD-32).
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
 import { useState } from 'react';
@@ -18,8 +19,9 @@ import { ecranLarge } from '../src/ui/ecran';
 import { useFenetre } from '../src/ui/fenetre';
 
 const SUSPENDUS = 'Le hub ne connaît pas encore l’heure : les horaires sont suspendus.';
-// Les phases autres que l'actuelle sont estompées, sauf un échec.
-const ESTOMPE = { opacity: 0.4 };
+// Les phases autres que l'actuelle sont estompées, sauf un échec. Sans ombre :
+// Android la montrerait à travers la carte.
+const ESTOMPE = { opacity: 0.4, elevation: 0 };
 
 const ICONES: Record<Etat['genre'], [NomIcone, string]> = {
   desactive: ['pause-circle-outline', c.attention],

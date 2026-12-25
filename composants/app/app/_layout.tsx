@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { FournisseurMaison, useMaison } from '../src/donnees/maison';
 import { FournisseurNotifications } from '../src/donnees/notifications';
@@ -21,8 +21,7 @@ const ONGLETS: [string, string, NomIcone][] = [
   ['temperatures', 'Températures', 'thermometer'],
   ['alertes', 'Alertes', 'bell-outline'],
   ['etat', 'État', 'pulse'],
-  // Sur le web et la tablette seulement (E06 story 8).
-  ...(Platform.OS === 'web' ? [['scenarios', 'Scénarios', 'calendar-clock'] as [string, string, NomIcone]] : []),
+  ['scenarios', 'Scénarios', 'calendar-clock'],
   ['reglages', 'Réglages', 'cog-outline'],
 ];
 
@@ -66,7 +65,6 @@ function Ecrans() {
         ))}
         <Tabs.Screen name="connexion" options={{ href: null }} />
         <Tabs.Screen name="invitation" options={{ href: null }} />
-        {Platform.OS !== 'web' && <Tabs.Screen name="scenarios" options={{ href: null }} />}
       </Tabs>
     </View>
   );
