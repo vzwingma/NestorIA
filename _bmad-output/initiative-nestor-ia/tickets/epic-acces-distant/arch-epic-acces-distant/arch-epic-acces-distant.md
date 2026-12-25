@@ -1,9 +1,9 @@
 ---
-title: "Conception technique de l'epic E05 : accès distant (stories 1 à 3)"
+title: "Conception technique de l'epic E05 : accès distant (stories 1 à 3 et 6)"
 template: arch-epic
 status: final
 created: "2026-12-22"
-updated: "2026-12-24"
+updated: "2026-12-25"
 sources:
   - _bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/epic-acces-distant.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/tickets/story-commander-une-lumiere-a-distance.md
@@ -26,7 +26,7 @@ sources:
 
 # Conception technique de l'epic E05 : accès distant
 
-> **Story 1 : conception validée par VinZ & Caro le 22/12/2026, en service.** Story 2 (compte Google) : [conception validée le 23/12/2026](#story-2--se-connecter-avec-son-compte-google). **Story 3 (toute la maison) : [conception validée le 24/12/2026](#story-3--consulter-et-piloter-toute-la-maison-à-distance).**
+> **Story 1 : conception validée par VinZ & Caro le 22/12/2026, en service.** Story 2 (compte Google) : [conception validée le 23/12/2026](#story-2--se-connecter-avec-son-compte-google). **Story 3 (toute la maison) : [conception validée le 24/12/2026](#story-3--consulter-et-piloter-toute-la-maison-à-distance).** Story 6 (historique) : [conception proposée le 25/12/2026](#story-6--conserver-lhistorique-des-mesures).
 
 ## Table of Contents
 
@@ -44,6 +44,7 @@ sources:
 - [Vérification de conception](#vérification-de-conception) : modules et diagrammes à venir
 - [Story 2 : se connecter avec son compte Google](#story-2--se-connecter-avec-son-compte-google) : AD-12 à AD-18, étapes humaines, choix
 - [Story 3 : consulter et piloter toute la maison à distance](#story-3--consulter-et-piloter-toute-la-maison-à-distance) : AD-19 à AD-24, étapes de livraison
+- [Story 6 : conserver l'historique des mesures](#story-6--conserver-lhistorique-des-mesures) : AD-70 à AD-78, contrat de lecture, coût
 - [Spine impact and deferred](#spine-impact-and-deferred) : documents touchés, suite de l'epic
 - [Assumptions](#assumptions)
 - [Open questions](#open-questions)
@@ -720,6 +721,256 @@ L'epic reste sous sa limite de 0,50 $. Un écran laissé ouvert toute la journé
 
 Sources lues le 24/12/2026 : [messages directs](https://docs.aws.amazon.com/iot/latest/developerguide/direct-messaging.html), [unités facturées d'IoT Core](https://aws.amazon.com/iot-core/pricing/additional-details/), [taille des messages](https://docs.aws.amazon.com/guidance/latest/connected-mobility-on-aws/rd-design.html), [CORS et jetons dans API Gateway](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-cors.html), [offre gratuite de CloudFront](https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/).
 
+## Story 6 : conserver l'historique des mesures
+
+> **Conception proposée le 25/12/2026, à valider par VinZ & Caro.** Aucun code écrit. Décisions AD-70 à AD-78, [ADR-0025](../../../../../docs/architecture/adr/0025-historique-dynamodb-lu-par-le-hub.md). Fiche : [Conserver l'historique des mesures dans le cloud](../tickets/story-conserver-l-historique-des-mesures-dans-le-cloud.md), E05-REQ-36 à 38 et 70 à 77. Les graphes sont dans la story 7 d'E06.
+
+### Ce que l'existant impose
+
+| Constat (commit `fe6aa13`) | Conséquence |
+| --- | --- |
+| Le hub ne garde que le dernier état connu (`etats.json`) ; AWS ne garde aucune mesure | Rien à reprendre : l'historique commence à la mise en service |
+| Les rôles vivent dans le hub (ADR-0021) ; AWS sait seulement qui peut entrer | Le hub doit décider qui lit l'historique (AD-70) |
+| Au Wi-Fi, un téléphone a un jeton du hub, pas toujours un compte Google | L'application ne peut pas toujours appeler AWS elle-même (AD-70) |
+| `ouvertures` relit l'état des capteurs chaque seconde, sans toucher aux passerelles | L'historique fait de même : aucune passerelle à modifier (AD-72) |
+| Les droits du certificat n'autorisent le hub à publier que sous `reponses/` | AWS doit être livré avant le hub (AD-77) |
+| Le plafond de droits `nestor-ia-limite` ne couvre ni base de données ni règle IoT | La pile d'amorçage est à mettre à jour à la main, une fois |
+
+### Vue d'ensemble
+
+```mermaid
+flowchart LR
+  A[Application]
+  subgraph Maison
+    R[Routes de l'API locale<br/>rôle vérifié ici]
+    H[Paquet historique<br/>relève, garde, envoie]
+  end
+  subgraph AWS["AWS, région Paris"]
+    I[IoT Core<br/>règle]
+    F[Fonction historique]
+    T[(Table DynamoDB)]
+  end
+  A -->|Wi-Fi, ou relais distant| R --> H
+  H ==>|liaison sortante existante| I --> F
+  F <--> T
+  F -->|accusé ou courbe, message direct| H
+```
+
+Pas de nouveau port, de nouvelle adresse publique ni de nouvelle connexion : tout passe par la liaison que le hub garde déjà ouverte.
+
+```mermaid
+sequenceDiagram
+  participant H as Hub
+  participant F as Fonction historique
+  participant T as Table
+  loop toutes les 5 minutes
+    H->>F: lot de points
+    F->>T: écriture
+    F-->>H: lot écrit
+    H->>H: le lot peut être oublié
+  end
+  Note over H,F: internet coupé : aucun accusé, le hub garde les points
+  H->>F: au retour, les lots en attente, un par un
+```
+
+### Contrat de lecture
+
+Une seule route, `GET /api/v1/historique`, servie par le hub en local et relayée à distance comme les autres (AD-19).
+
+```http
+GET /api/v1/historique?series=01a29939-….temperature,01a29940-….temperature&periode=semaine&date=2026-12-24
+```
+
+```json
+{ "periode": "semaine", "de": "2026-12-20T23:00:00Z", "a": "2026-12-27T23:00:00Z", "pas": "PT1H",
+  "debuts": ["2026-12-20T23:00:00Z", "2026-12-21T00:00:00Z", "2026-12-21T01:00:00Z"],
+  "series": [ { "serie": "01a29939-….temperature", "unite": "celsius", "premiere": "2026-12-21T00:02:00Z",
+                "moy": [null, 19.4, 19.3], "min": [null, 19.2, 19.2], "max": [null, 19.7, 19.4] } ] }
+```
+
+| Champ | Valeurs possibles |
+| --- | --- |
+| `series` (demande) | 1 à 8 séries, séparées par des virgules (le chemin relayé est limité à 512 caractères) |
+| `<uuid>.<capacite>` | `temperature`, `humidite`, `consigne`, `marche`, `niveau`, `position` (volet), `ouvert` (capteur d'ouverture) |
+| `raspberry_pi.<champ>` | `temperatureC`, `processeurPct`, `memoirePct`, `disquePct` |
+| `periode` | `jour`, `semaine` (du lundi au dimanche), `mois`, `annee` |
+| `date` | `AAAA-MM-JJ`, un jour quelconque de la période, à l'heure de Paris |
+| `de`, `a` | Bornes calendaires de la période, en UTC, même si elle est en cours |
+| `pas` | `PT10M` (jour), `PT1H` (semaine), `PT3H` (mois), `P1D` (année) |
+| `debuts` | Début de chaque intervalle, en UTC ; s'arrête à maintenant pour une période en cours |
+| `unite` | `celsius`, `pourcent`, `proportion` (booléens) |
+| `premiere` | Première mesure connue de la série ; `null` si aucune |
+| `moy`, `min`, `max` | Même longueur que `debuts`. `null` : pas de donnée. Pour un booléen, `moy` est la part du temps ouvert ou allumé, de 0 à 1 |
+
+| Statut | `motif` | Cas |
+| --- | --- | --- |
+| 400 | `requete_invalide` | Période, date ou forme illisible ; date future ; plus de 8 séries |
+| 403 | `role_insuffisant` | Invité ; ou série `raspberry_pi` pour un utilisateur |
+| 422 | `serie_inconnue` | Équipement ou capacité absents de la configuration |
+| 503 | `historique_injoignable` | AWS injoignable, muet depuis 6 s, ou accès distant non réglé |
+
+Entre le hub et AWS, un seul sujet dans chaque sens : `nestor-ia/{hubId}/historique` et, en message direct, `nestor-ia/{hubId}/historique/reponses`.
+
+```json
+{ "version": 1, "genre": "lot", "id": "01a2c0…",
+  "points": [ { "s": "01a29939-….temperature", "t": 1798146120000, "v": 19.4 },
+              { "s": "01a29941-….ouvert", "t": 1798146135000, "v": 1 },
+              { "s": "01a29940-….temperature", "t": 1798146180000, "v": null } ] }
+```
+
+| Champ | Valeurs possibles |
+| --- | --- |
+| `genre` | `lot` (500 points au plus), `lecture` (séries, bornes, pas, fuseau) |
+| `t` | Heure du relevé, en millisecondes UTC |
+| `v` | Nombre ; 0 ou 1 pour un booléen ; `null` : la mesure n'est plus connue à partir de là |
+| Réponse à un lot | `ecrit`, ou `refuse` avec un `motif` si le lot est illisible |
+
+### Données
+
+| Objet | Changement |
+| --- | --- |
+| Table DynamoDB `nestor-ia-historique` | Clé `serie` (`{hubId}#{serie}`), tri `t` ; attributs `v` et `fin` (date d'effacement). Facturée à l'usage |
+| `/donnees/historique.jsonl`, droits 0600 | Points pas encore acceptés par AWS ; 30 jours au plus, environ 10 Mo. Hors de la sauvegarde du NAS |
+| Mesure technique `historique` | `normale`, `injoignable` ; absente si l'accès distant n'est pas réglé |
+| Alerte `historique_en_retard` | Gravité `alerte`, `cible` : `{ genre: mesure, id: historique }` |
+| `config/*.yaml`, variables de Portainer | Aucun changement |
+
+Retour arrière : une version antérieure du hub ignore le fichier, la mesure et l'alerte. La table reste.
+
+### AD-70 — Le hub sert l'historique, AWS le garde
+- **Binds:** E05-REQ-37, 72, 76, ADR-0021
+- **Prevents:** deux façons de lire la même courbe, et des rôles recopiés dans AWS.
+- **Rule:** L'application ne connaît que la route du hub. Le hub vérifie le rôle, calcule les bornes, demande la courbe à AWS et la rend.
+- **Rule:** Rôle minimal `utilisateur` ; les séries `raspberry_pi` sont réservées à l'administrateur. La route est ouverte à distance.
+- **Rule:** L'API distante ne change pas : elle relaie sans connaître la route (AD-19).
+
+| Critère | **A. Par le hub** | B. L'application appelle AWS | C. Copie des derniers jours sur le Pi |
+| --- | --- | --- | --- |
+| Au Wi-Fi, sans compte Google | Oui | Non | Oui |
+| Rôles | Ceux du hub | À recopier dans AWS | Ceux du hub |
+| Internet coupé | Pas d'historique | Pas d'historique | Derniers jours |
+| Maison hors ligne, lue de dehors | Pas d'historique | Oui | Pas d'historique |
+| Écritures sur la carte SD | Seulement pendant une coupure | Idem | En continu |
+| Code dans l'application | Une voie | Deux voies | Une voie |
+
+- **Limite:** de l'extérieur, une lecture fait deux allers-retours entre AWS et la maison. Délai attendu de 1 à 2 s, non mesuré.
+
+### AD-71 — Une table DynamoDB, un point par ligne
+- **Binds:** E05-REQ-36, 74, contre-mesure de coût
+- **Prevents:** un serveur de base de données payé au mois pour quelques milliers de points par jour.
+- **Rule:** La clé est la série et l'heure du relevé. Renvoyer un point le réécrit à l'identique : aucun doublon.
+- **Rule:** La table refuse la suppression et survit à celle de la pile. La fonction peut écrire et lire, jamais effacer.
+
+| Critère | **A. DynamoDB** | B. Fichiers S3 | C. Timestream |
+| --- | --- | --- | --- |
+| Lire une période | Une requête par série | Ouvrir un fichier par jour, 365 pour un an | Une requête |
+| Renvoi après coupure | Réécrit la même ligne | Fichier à relire et fusionner | Selon la version |
+| Coût fixe | Aucun | Aucun | LiveAnalytics fermé aux nouveaux clients depuis juin 2025 ; InfluxDB est un serveur payé en permanence |
+| Stockage | 25 Go gratuits ; environ 0,3 Go par an | Quelques centimes | — |
+| Code à écrire | Faible | Moyen | Faible |
+
+- **Remplace :** l'« historique S3 » de l'ADR-0004.
+- **Limite:** pas de sauvegarde continue de la table : au bout de 5 ans, elle coûterait plus que tout le reste (0,24 $ par Go et par mois).
+
+### AD-72 — Ce qui est gardé
+- **Binds:** E05-REQ-36, 12
+- **Prevents:** des milliers de points inutiles, ou une ouverture brève manquée.
+- **Rule:** Le hub lit les états chaque seconde. Lumières, volets, ouvertures et consigne : un point à chaque changement, un volet seulement une fois arrêté.
+- **Rule:** Température, humidité et Raspberry Pi : un point toutes les 5 minutes au plus, s'il a changé.
+- **Rule:** Ni présence, ni mode, ni phase, ni auteur d'une commande. AWS reçoit l'identifiant des équipements, jamais leur nom.
+- **À savoir :** l'heure des ouvertures et des lumières, gardée des années, dit quand la maison est occupée. C'est la première donnée de la maison conservée dans AWS.
+- **Écarté pour l'instant :** le régime du thermostat et la disponibilité des appareils du réseau, qui ne sont pas des nombres ; Linky, qui viendra avec E08 dans la même table.
+- **Rule:** Tant que l'horloge du Pi n'est pas sûre, rien n'est relevé : un point mal daté fausserait la courbe pour toujours.
+
+### AD-73 — Un trou se voit, une valeur stable aussi
+- **Binds:** E05-REQ-70, 73, E06-REQ-34
+- **Prevents:** une ligne droite trompeuse pendant que le hub était arrêté.
+- **Rule:** Une valeur qui ne change pas est répétée toutes les heures. Un équipement devenu injoignable donne tout de suite un point `null`.
+- **Rule:** À la lecture, un point vaut jusqu'au suivant, 2 heures au plus. Au-delà, l'intervalle est `null`.
+- **Rule:** Un capteur de climat muet depuis 3 heures compte comme sans donnée. L'alerte `equipement_muet` garde son propre délai de 24 heures.
+- **Limite:** un arrêt du hub de moins de 2 heures ne se voit pas : la dernière valeur est prolongée.
+
+### AD-74 — Le hub garde chaque point jusqu'à l'accusé d'AWS
+- **Binds:** E05-REQ-38, 74, INV-1
+- **Prevents:** un trou parce qu'internet, AWS ou la fonction a manqué quelques minutes.
+- **Rule:** Le hub envoie un lot toutes les 5 minutes. La fonction répond seulement après l'écriture dans la table ; sans réponse en 30 s, le hub renvoie plus tard, avec un délai croissant jusqu'à 1 heure.
+- **Rule:** En temps normal, tout reste en mémoire. Un point sans accusé depuis 15 minutes est écrit sur la carte SD, par paquets. À l'arrêt du hub, tout ce qui attend est écrit.
+- **Rule:** Au-delà de 30 jours d'attente, les points les plus anciens sont abandonnés, avec une ligne d'erreur dans les logs. Un lot refusé comme illisible est mis de côté, sans bloquer les suivants.
+- **Rule:** L'historique ne retarde jamais une commande : au rattrapage, un seul lot à la fois, un par seconde au plus.
+- **Limite:** une coupure de courant brutale peut perdre 15 minutes au plus.
+
+### AD-75 — AWS résume, l'écran dessine
+- **Binds:** E05-REQ-37, 71
+- **Prevents:** une année de points bruts envoyée à un téléphone.
+- **Rule:** La fonction calcule moyenne, minimum et maximum par intervalle. La moyenne compte la durée de chaque valeur, car les points ne sont pas réguliers.
+- **Rule:** Les jours, semaines et mois suivent l'heure de Paris, prise dans `phases.yaml`. Les intervalles se comptent depuis minuit : un jour de changement d'heure a 23 ou 25 heures.
+- **Rule:** Rien n'est résumé d'avance. La réponse reste sous les 100 ko de la liaison : 8 séries d'un an font environ 50 ko (calcul).
+- **Risque :** une année de 8 séries lit jusqu'à 800 000 points. Le délai est à mesurer au début du build ; au-delà de 3 s, la fonction gardera aussi un résumé par jour.
+
+### AD-76 — Cinq ans, puis effacement automatique
+- **Binds:** E05-REQ-75
+- **Prevents:** les habitudes de la maison gardées sans fin.
+- **Rule:** Chaque point porte sa date d'effacement, 5 ans après le relevé. DynamoDB l'efface seul, sans frais.
+- **Why:** cinq hivers à comparer, pour un stockage qui reste gratuit.
+- **À savoir :** raccourcir la durée plus tard demanderait de réécrire les points déjà gardés ; l'allonger aussi.
+
+### AD-77 — AWS d'abord, le hub ensuite
+- **Binds:** INV-7, AD-9
+- **Prevents:** un hub qui publie sans en avoir le droit, au risque de voir AWS couper sa liaison, commandes à distance comprises.
+- **Rule:** Deux PR. A : table, fonction, règle et droits, sans toucher au Pi. B : le hub, une fois A déployée.
+- **Rule:** Pour revenir en arrière, on annule B avant A.
+- **Écart assumé avec AD-9**, comme en AD-22 : ici, c'est AWS qui doit accepter avant que le hub n'envoie.
+
+### AD-78 — L'historique se surveille lui-même
+- **Binds:** E05-REQ-77, E01 AD-39
+- **Prevents:** découvrir dans six mois que rien n'était gardé.
+- **Rule:** La mesure `historique` est `injoignable` quand un lot attend depuis plus de 15 minutes.
+- **Rule:** L'alerte `historique_en_retard` s'ouvre après 24 heures d'attente si la liaison AWS marche, et se résout quand tout est envoyé. Liaison coupée, `acces_distant_coupe` ou `internet_coupe` suffit.
+
+### Coût
+
+Prix de Paris [publiés par AWS](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonDynamoDB/current/eu-west-3/index.json), hors taxes, lus le 25/12/2026. Hypothèse haute, non mesurée : 36 séries, 5 000 points par jour, soit 150 000 par mois.
+
+| Poste | Calcul | Par mois |
+| --- | --- | --- |
+| Écritures DynamoDB | 150 000 à 0,7423 $ par million | 0,11 $ |
+| Lots et accusés (IoT Core) | 8 640 lots : message, règle, action, message direct | 0,03 $ |
+| Fonction, 512 Mo ARM, 0,3 s par lot | 1 300 Go-secondes | 0,02 $ |
+| Lectures | 300 graphes | moins de 0,02 $ |
+| Stockage | 0,3 Go par an, 25 Go gratuits | 0 $ |
+| **Total ajouté** | | **environ 0,20 $** |
+
+Avec les stories 1 et 3, l'epic arrive vers 0,42 $ par mois, sous sa limite de 0,50. Le nombre réel de points sera relevé après une semaine.
+
+### Livraison et étape humaine
+
+1. **VinZ, avant la fusion de A :** mettre à jour la pile d'amorçage (`Nestor-IA-deploy-stack`) avec le nouveau `amorce.yaml`, dans la console AWS. Elle ajoute les droits sur les tables `nestor-ia-*` et sur les règles IoT `nestor_ia_*`.
+2. PR A, puis contrôle du déploiement.
+3. PR B : le Pi se met à jour seul. Aucune variable à régler.
+4. Wiki : où vit l'historique, combien de temps, comment l'effacer.
+
+Dernier jour utile pour reprendre l'historique de Domoticz : son arrêt (E12). Cette reprise n'est pas dans la story ; la table l'accepterait.
+
+### Tests et recette de la story 6
+
+- **Go, hub :** un point par changement, cadence de 5 minutes, répétition d'une heure, point `null`, horloge non synchronisée ; coupure, redémarrage pendant la coupure, lot refusé, limite de 30 jours ; rôles et refus de la route.
+- **Go, fonction :** moyenne pondérée, trous, jours de 23 et 25 heures, booléens, renvoi du même lot.
+- **Pile sans internet :** le faux AWS (`nestor-ia-sim aws`) garde les lots en mémoire et sert les lectures. Route dans `openapi.yaml`, Bruno, test d'intégration ; Playwright avec les écrans d'E06.
+- **Recette :** une semaine de température du salon, avec une coupure d'internet provoquée de 2 heures et un redémarrage du hub pendant cette coupure ; comparaison avec la courbe de Domoticz.
+
+### Vérification de conception de la story 6
+
+- Archify, à modifier après validation. `architecture-hub` : un module `historique`, vers `modele` et `alertes` ; `api` lit par une fonction donnée par le programme principal, sans lien vers `distant`. `architecture-globale` : la fonction et la table. `erd-modele` : le point d'historique, une mesure et une alerte.
+- Contrôle d'écart non lancé : aucun code n'est modifié.
+
+### À vérifier au début du build
+
+- Délai d'une lecture d'un an, 8 séries, et d'une lecture de l'extérieur.
+- Fréquence réelle des capteurs de climat : le délai de 3 heures d'AD-73 en dépend.
+- Un accusé en message direct arrive pendant que le hub traite une lecture relayée.
+
+Sources lues le 25/12/2026 : [fermeture de Timestream LiveAnalytics](https://docs.aws.amazon.com/timestream/latest/developerguide/AmazonTimestreamForLiveAnalytics-availability-change.html), [erreurs des règles IoT](https://docs.aws.amazon.com/iot/latest/developerguide/rule-error-handling.html), [droits IoT Core](https://docs.aws.amazon.com/iot/latest/developerguide/iot-policy-actions.html).
+
 ## Spine impact and deferred
 
 Mis à jour au build, pas dans cette PR : `docs/hub/api.md`, `docs/hub/modele-donnees.md`, `docs/exploitation/deploiement.md`, `openapi.yaml` (nouvelles valeurs de mesure et d'alerte), `AGENTS.md`, l'index des ADR, `tickets.toml` de l'initiative si besoin, les diagrammes et le wiki.
@@ -729,7 +980,7 @@ Points partagés avec les autres stories en conception :
 - Le paquet `commandes` (AD-4) servira aux scénarios d'E03 et aux volets d'E02. La première story qui en a besoin le crée ; les autres le réutilisent.
 - La story 1.7 (PR 52, fusionnée) touche la confirmation deCONZ : la 5.1 part de ce code.
 
-Suite de l'epic, à concevoir le moment venu : Google (2), état et groupes à distance (3), appairage et HTTPS local (4), révocation (5), historique (6).
+Suite de l'epic, à concevoir le moment venu : Google (2), état et groupes à distance (3), appairage et HTTPS local (4), révocation (5).
 
 Supervision d'AWS, pour le synoptique technique demandé par VinZ & Caro le 22/12/2026. Validé le même jour : la story 1 ne change pas, la story 3 ajoute le reste (E05-REQ-39, 40), à concevoir avec elle. Tout rejoint la supervision technique commune : mêmes `mesures-techniques` et `alertes` du hub, même synoptique (E01 AD-42) :
 
