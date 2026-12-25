@@ -20,6 +20,7 @@ ouvertures:
   - equipementId: 01a29939-23c8-7d27-863c-ed51cc726657  # Porte
     alerteSecondes: 30
     rappelsSecondes: [300, 1800]
+    attenteRetourSecondes: 300  # maison vide : 5 min pour retrouver le Wi-Fi (E03 AD-48)
   - equipementId: 01a29939-20e4-7b72-b7af-df34bbb2ee9d  # Balcon G
     alerteSecondes: 900
     rappelsSecondes: [2700, 7200]

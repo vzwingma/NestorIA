@@ -301,7 +301,7 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 - **Binds:** E06-REQ-17, 44
 - **Prevents:** une version du hub devinée ou recopiée à la main dans l'application.
 - **Rule:** `GET /api/v1/hub` renvoie `{ "version": "0.1.0-20261223-a0f63a65" }`, la version de l'image en service. La route demande un accès, comme les autres.
-- **Rule:** L'application l'affiche sous la forme « Hub 0.1.0 du 23/12/2026 ». Une version d'une autre forme, comme `dev`, s'affiche telle quelle.
+- **Rule:** L'application l'affiche sous la forme « Hub 0.1.0 du 23/12/2026 ». Sur le web, l'administrateur voit en plus le commit de l'image, « (a0f63a65) », pour distinguer deux images du même jour (VinZ & Caro, 25/12/2026). Une version d'une autre forme, comme `dev`, s'affiche telle quelle.
 - **Rule:** « En ligne » ou « Hors ligne » vient des lectures de l'application (AD-3), jamais d'un champ du hub. La durée affichée est celle de la dernière lecture réussie.
 
 ### AD-14 — L'icône suit le profil (validé par VinZ & Caro le 23/12/2026)
@@ -853,7 +853,7 @@ Retour arrière : une version antérieure du hub ignore ce fichier et cette vari
 - **Rule:** Après la première connexion réussie, une carte propose « Être prévenu des alertes », avec « Activer » et « Plus tard ». La permission Android n'est demandée qu'après « Activer ».
 - **Rule:** Réglages, catégorie « Ce téléphone », gagne une ligne « Notifications » : activées, coupées ou refusées par Android ; un interrupteur ; « Envoyer un essai » ; un lien vers les réglages Android des trois familles.
 - **Rule:** Un appui ouvre l'onglet Alertes sur l'alerte, mise en évidence. Si elle est terminée ou absente, l'écran le dit ; si la maison ne répond pas, le texte de la notification reste affiché.
-- **Rule:** Application à l'écran, aucune notification ne s'affiche : la pastille de l'onglet Alertes suffit.
+- **Rule:** Application à l'écran, aucune notification d'alerte ne s'affiche : la pastille de l'onglet Alertes suffit. La notification d'essai, demandée par la personne, s'affiche.
 - **Rule:** L'icône est une silhouette blanche de NestorIA, à dessiner et à valider au build (DESIGN.md).
 - **Hors périmètre:** le web et la tablette. Leurs notifications passent par un autre mécanisme.
 
@@ -1080,7 +1080,7 @@ stateDiagram-v2
 - **Rule:** Les mesures sont celles déjà lues pour l'accueil : aucune requête, aucun coût de plus.
 - **Rule:** Capteur injoignable : dernière mesure estompée, avec « Mesure de 08:12 ». Capteur qui n'a rien publié : « Inconnu ».
 - **Rule:** Une pièce sans capteur climat n'a pas de tuile. Sur le plan, elle garde son nom seul.
-- **Rule:** Ordre des onglets : Maison, Températures, Alertes, État, Scénarios (web), Réglages. Chaque story ajoute le sien à sa place.
+- **Rule:** Ordre des onglets : Maison, Températures, Alertes, État, Scénarios, Réglages, sur le téléphone comme sur le web (VinZ & Caro, 25/12/2026). Chaque story ajoute le sien à sa place.
 - **À vérifier au build :** « Températures » entier avec 5 onglets sur les deux Samsung, à la taille de texte réglée. Sinon, raccourcir en « Temp. », lu en entier par TalkBack.
 
 ### Livraison de la story 6
@@ -1350,6 +1350,7 @@ flowchart LR
 - **Rule:** L'application lit `role` avec la couleur, à l'ouverture et à chaque retour en ligne, et garde la dernière valeur. Rôle absent ou inconnu : écrans de l'invité, jusqu'à la réponse du hub.
 - **Rule:** Les vues Technique, Zigbee et Configuration demandent le rôle `administrateur`, en plus des conditions d'AD-26 (tablette ou ordinateur).
 - **Rule:** À la maison, l'application lit `GET /maison`, comme à distance. Elle ne lit la carte Zigbee que dans sa vue.
+- **Rule:** L'invité n'a ni l'onglet Alertes, ni l'onglet État. Dans Scénarios, il lit la phase en cours et la suivante, puis les scénarios sans heure (VinZ & Caro, 25/12/2026).
 - **Rule:** Si le rôle baisse pendant l'usage, l'application quitte l'écran devenu interdit.
 
 ### AD-65 — L'invité : les droits maintenant, le lien plus tard

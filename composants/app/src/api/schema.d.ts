@@ -1114,7 +1114,7 @@ export interface components {
         Alerte: {
             id: components["schemas"]["Uuid"];
             /** @enum {string} */
-            type: "internet_coupe" | "freebox_muette" | "freebox_non_autorisee" | "horloge_non_synchronisee" | "equipement_muet" | "equipement_injoignable" | "pile_faible" | "lien_faible" | "passerelle_muette" | "pi_memoire" | "pi_processeur" | "pi_temperature" | "pi_disque" | "nas_injoignable" | "acces_distant_coupe" | "sauvegarde_en_echec" | "tydom_non_autorisee" | "ouverture_oubliee" | "notifications_en_echec";
+            type: "internet_coupe" | "freebox_muette" | "freebox_non_autorisee" | "horloge_non_synchronisee" | "equipement_muet" | "equipement_injoignable" | "pile_faible" | "lien_faible" | "passerelle_muette" | "pi_memoire" | "pi_processeur" | "pi_temperature" | "pi_disque" | "nas_injoignable" | "acces_distant_coupe" | "sauvegarde_en_echec" | "tydom_non_autorisee" | "ouverture_oubliee" | "ouverture_maison_vide" | "notifications_en_echec";
             /** @description Objet concerné ; absent si l'alerte concerne le hub */
             cible?: {
                 /** @enum {string} */
@@ -1136,9 +1136,14 @@ export interface components {
             resolueLe?: string;
             /**
              * Format: date-time
-             * @description ouverture_oubliee seulement : heure de l'ouverture
+             * @description ouverture_oubliee et ouverture_maison_vide : heure de l'ouverture ; absent pour une fermeture seule
              */
             depuis?: string;
+            /**
+             * Format: date-time
+             * @description ouverture_maison_vide seulement (E03 AD-47) : heure de la fermeture
+             */
+            refermeeLe?: string;
             /** @description ouverture_oubliee seulement (E03 AD-42) */
             rappels?: {
                 /** @description Rappels déjà émis */

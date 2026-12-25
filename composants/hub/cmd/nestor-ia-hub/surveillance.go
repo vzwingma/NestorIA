@@ -166,6 +166,13 @@ func lirePosition(log *slog.Logger) (phases.Position, error) {
 	return p, nil
 }
 
+// videDe dit si la maison est vide : présence Absents, jamais « inconnue »
+// (E03 AD-47).
+func videDe(maison *presence.Moniteur) func() bool {
+	lire := presenceDe(maison)
+	return func() bool { return lire() == presence.Absents }
+}
+
 // demarrerSurveillance lance la Freebox, la présence, l'horloge, les phases et
 // l'enregistrement des états ; arreter les attend et écrit les derniers états.
 func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, fbx reglagesFreebox, depot *etats.Depot, pilote *pilotage.Multi, log *slog.Logger) (*presence.Moniteur, *supervision.Superviseur, *phases.Moteur, *machine.Releveur, *sauvegarde.Sauvegarde, *alertes.Registre, func()) {
@@ -229,7 +236,7 @@ func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, f
 	oublis := ouvertures.Nouvelle(ouvertures.Options{
 		Ouvertures: cfg.Supervision.Ouvertures, Noms: nomsDe(cfg), Alertes: registre,
 		Etat: pilote.Etat, Horloge: time.Now, Synchronisee: horloge.Synchronisee,
-		Ecoule: func() time.Duration { return time.Since(depart) },
+		Ecoule: func() time.Duration { return time.Since(depart) }, Vide: videDe(maison),
 	})
 	lancer(func() { oublis.Surveiller(ctx) })
 	lancer(func() { maison.Surveiller(ctx) })

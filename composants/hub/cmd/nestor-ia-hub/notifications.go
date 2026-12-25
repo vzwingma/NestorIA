@@ -29,12 +29,13 @@ func configurerNotifications() (*notifications.Compte, error) {
 
 // demarrerNotifications lance l'envoi ; arreter l'attend.
 func demarrerNotifications(o *options, compte *notifications.Compte, registre *alertes.Registre,
-	cfg *config.Config, log *slog.Logger) (*notifications.Service, func()) {
+	cfg *config.Config, vide func() bool, log *slog.Logger) (*notifications.Service, func()) {
 	s := notifications.Nouveau(notifications.Options{
 		Compte: compte, URL: os.Getenv("NESTOR_IA_NOTIFICATIONS_URL"),
 		Chemin: filepath.Join(o.donnees, notifications.Fichier), Alertes: registre, Fuseau: cfg.Calendrier.Fuseau,
 		Admis: func(sujet string) bool { return cfg.Profils.De(sujet).Role.Suffit(modele.Utilisateur) },
-		Log:   logs.Pour(log, logs.Notification),
+		Noms:  nomsDe(cfg), Vide: vide,
+		Log: logs.Pour(log, logs.Notification),
 	})
 	ctx, annuler := context.WithCancel(context.Background())
 	fini := make(chan struct{})

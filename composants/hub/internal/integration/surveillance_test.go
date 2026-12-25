@@ -287,3 +287,60 @@ func TestPresenceDUnInvite(t *testing.T) {
 	appeler(t, "PUT", routeInvites+"/"+id+"/etat", map[string]any{"etat": "retire"}, jetonOK)
 	attendre(t, "/api/v1/statuts", presenceVaut(presence.Absents))
 }
+
+// E03-REQ-79, 81 et 84 : la porte-fenêtre deCONZ ne signale son passage que
+// maison vide, et la fermeture résout l'alerte.
+func TestOuvertureMaisonVide(t *testing.T) {
+	const capteur = "01a29939-765e-7abe-8cb3-ada53d70f694"
+	ouvrir := func(ouvert bool) {
+		controlerDeconz(t, "/sensors/4", map[string]any{"state": map[string]any{"open": ouvert}})
+	}
+	etatCapteur := func(ouvert bool) {
+		attendre(t, "/api/v1/equipements/"+capteur, func(m map[string]any) bool {
+			e, ok := m["etat"].(map[string]any)
+			return ok && e["ouvert"] == ouvert
+		})
+		time.Sleep(1200 * time.Millisecond) // une lecture du paquet ouvertures
+	}
+	passages := func(etat string, n int) func(map[string]any) bool {
+		return func(m map[string]any) bool {
+			vus := 0
+			for _, v := range m["alertes"].([]any) {
+				v := v.(map[string]any)
+				if v["type"] == alertes.OuvertureMaisonVide && (etat == "" || v["etat"] == etat && v["depuis"] != nil && v["gravite"] == alertes.Alarme) {
+					vus++
+				}
+			}
+			return vus == n
+		}
+	}
+	present := map[string]any{"stations": map[string]string{strings.ToUpper(telephone): "telephone-simule"}}
+	t.Cleanup(func() {
+		ouvrir(false)
+		simulerFreebox(t, present)
+		attendre(t, "/api/v1/statuts", presenceVaut(presence.Presents))
+	})
+	simulerFreebox(t, present)
+	attendre(t, "/api/v1/statuts", presenceVaut(presence.Presents))
+	ouvrir(false)
+	etatCapteur(false)
+	avant := 0
+	attendre(t, "/api/v1/alertes?limite=200", func(m map[string]any) bool {
+		for !passages("", avant)(m) {
+			avant++
+		}
+		return true
+	})
+	ouvrir(true)
+	etatCapteur(true)
+	ouvrir(false)
+	etatCapteur(false)
+	attendre(t, "/api/v1/alertes?limite=200", passages("", avant))
+
+	simulerFreebox(t, map[string]any{"stations": map[string]string{}})
+	attendre(t, "/api/v1/statuts", presenceVaut(presence.Absents))
+	ouvrir(true)
+	attendre(t, "/api/v1/alertes?etat=ouverte", passages(alertes.Ouverte, 1))
+	ouvrir(false)
+	attendre(t, "/api/v1/alertes?etat=ouverte", passages("", 0))
+}

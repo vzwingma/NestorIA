@@ -271,6 +271,11 @@ test('sur une tablette, Réglages mène à la configuration du hub', async ({ pa
   await page.getByRole('button', { name: 'Configuration du hub' }).click();
   await page.getByRole('button', { name: /supervision\.yaml/ }).click();
   await expect(page.getByTestId('contenu')).toContainText('coordinateur');
+  // Le retour ramène d'où l'on vient, et l'onglet État reste sur la maison.
+  await page.getByRole('button', { name: 'Réglages' }).click();
+  await expect(page.getByTestId('synthese')).toBeVisible();
+  await onglet(page, 'État').click();
+  await expect(page.getByTestId('bilan')).toBeVisible();
 });
 
 // Story 6.8 : l'écran des scénarios. « Extinction de 1 h » est désactivé puis

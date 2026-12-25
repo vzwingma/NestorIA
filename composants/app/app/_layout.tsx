@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { FournisseurMaison, useMaison } from '../src/donnees/maison';
 import { FournisseurNotifications } from '../src/donnees/notifications';
@@ -21,8 +21,7 @@ const ONGLETS: [string, string, NomIcone][] = [
   ['temperatures', 'Températures', 'thermometer'],
   ['alertes', 'Alertes', 'bell-outline'],
   ['etat', 'État', 'pulse'],
-  // Sur le web et la tablette seulement (E06 story 8).
-  ...(Platform.OS === 'web' ? [['scenarios', 'Scénarios', 'calendar-clock'] as [string, string, NomIcone]] : []),
+  ['scenarios', 'Scénarios', 'calendar-clock'],
   ['reglages', 'Réglages', 'cog-outline'],
 ];
 
@@ -44,9 +43,9 @@ const abreges = onglets.map((o) =>
 function Ecrans() {
   const m = useMaison();
   const { width, fontScale } = useFenetre();
-  // L'invité n'a pas d'alertes (E06 AD-64).
-  const alertes = suffit(m.role, 'utilisateur');
-  const visibles = alertes ? onglets.length : onglets.length - 1;
+  // L'invité n'a ni alertes, ni état de la maison (E06 AD-64).
+  const caches = suffit(m.role, 'utilisateur') ? [] : ['alertes', 'etat'];
+  const visibles = onglets.length - caches.length;
   const serre = width / (visibles * fontScale) < LARGEUR_ONGLET;
   if (m.acces === 'chargement') return null;
   if (m.acces !== 'ok') return <Connexion />;
@@ -62,11 +61,10 @@ function Ecrans() {
         }}
       >
         {(serre ? abreges : onglets).map((o) => (
-          <Tabs.Screen key={o.nom} name={o.nom} options={o.nom === 'alertes' && !alertes ? { ...o.options, href: null } : o.options} />
+          <Tabs.Screen key={o.nom} name={o.nom} options={caches.includes(o.nom) ? { ...o.options, href: null } : o.options} />
         ))}
         <Tabs.Screen name="connexion" options={{ href: null }} />
         <Tabs.Screen name="invitation" options={{ href: null }} />
-        {Platform.OS !== 'web' && <Tabs.Screen name="scenarios" options={{ href: null }} />}
       </Tabs>
     </View>
   );

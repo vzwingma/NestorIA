@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  codeDeLAdresse, dateDeFin, DUREES, echecDEchange, enCours, etatInvite, lienInvitation, nomInvite, presentParDefaut, reste, type Invite,
+  aMontrer, codeDeLAdresse, dateDeFin, DUREES, echecDEchange, enCours, etatInvite, lienInvitation, nomInvite, presentParDefaut, reste, type Invite,
 } from '../src/domaine/invites.ts';
 import { phraseDeRefus } from '../src/domaine/refus.ts';
 
@@ -36,6 +36,13 @@ test('états d’un invité', () => {
   assert.match(etatInvite({ ...invite, etat: 'termine' }), /^Terminé le .*26 décembre/);
   assert.deepEqual((['attendu', 'actif', 'termine', 'retire'] as const).map((etat) => enCours({ ...invite, etat })), [true, true, false, false]);
   assert.deepEqual([nomInvite(invite), nomInvite({ ...invite, repere: 'Week-end' })], ['Invité', 'Week-end']);
+});
+
+test('un invité retiré ne se montre que juste après le geste', () => {
+  const autre: Invite = { ...invite, id: '01a28e1d-9f6a-7b74-b2cd-02d7616c5603', etat: 'retire' };
+  const ids = (retires: string[]) => aMontrer([invite, autre], new Set(retires)).map((i) => i.id);
+  assert.deepEqual(ids([]), [invite.id]);
+  assert.deepEqual(ids([autre.id]), [invite.id, autre.id]);
 });
 
 test('un code refusé ne se réessaie pas, une maison muette si', () => { // E07-REQ-04

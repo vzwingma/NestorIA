@@ -30,7 +30,7 @@ Boutons (25/12/2026) : survolé ou appuyé, un bouton prend la couleur du profil
 | Réglage d'un volet | Appui long | Nom, position, curseur, Fermer, 5 %, Ouvrir |
 | Températures (story 6) | Onglet, ou appui sur la tuile du thermostat | Cadran de l'application actuelle : arc et curseur à glisser, consigne au centre, boutons − et + d'un demi-degré ; mesure ; état de la demande ; « Hors gel, 10° » ; bornes de 10 à 30 °C (story 2.2) ; puis température et humidité de chaque pièce |
 | Alertes | Onglet | Nombre d'alertes en cours, sans sous-titre ; trois filtres à cocher ensemble, « erreurs », « alertes », « terminées », le nombre en grand au-dessus du nom ; au départ erreurs et alertes ; les terminées, estompées. Pour l'administrateur sur écran large, le journal du hub à droite ([maquette](mockups/alertes-et-journal.png)) : une phrase par demande, son auteur, trois filtres « Commandes », « Scénarios », « Refus » (story 10) |
-| Réglages | Onglet | Synthèse de NestorIA : en ligne ou hors ligne, version du hub, durée de la dernière réponse ; puis des catégories, chacune avec son titre et sa carte : « Maison » (mode, Été), « Ce téléphone » (accès, version de l'application). Une nouvelle catégorie s'ajoute à la suite |
+| Réglages | Onglet | Synthèse de NestorIA : en ligne ou hors ligne, version du hub, durée de la dernière réponse ; puis des catégories, chacune avec son titre et sa carte : « Maison » (mode, Été), « Ce téléphone » (accès, version de l'application). Une nouvelle catégorie s'ajoute à la suite. Sur grand écran, les catégories se partagent toute la largeur : « Maison » et « Accès » à la même hauteur, « Invités » au moins aussi haute, qui grandit avec sa liste ; un invité retiré n'y reste que le temps de confirmer le geste |
 | Relier ce téléphone | Premier lancement | Explication, Scanner le code, Coller le code à la main |
 
 Sur le plan, une pièce montre son nom, sa température, ses lumières allumées et ses volets, en toutes lettres. Aucune n’est ouverte au départ ; touchée, elle montre sous le plan, dans un cadre, son nom, ses ouvertures, sa température et son humidité, puis ses tuiles de même taille : lumières et volets ; puis les groupes dont au moins un membre est dans la pièce. Les capteurs et les boutons n'ont pas de tuile. Le couloir, les WC et les rangements, absents de la configuration, ne sont pas dessinés.
@@ -119,7 +119,7 @@ TalkBack lit « Consigne, 21 degrés, réglable » ; les gestes de volume change
 
 > Validé par VinZ & Caro le 25/12/2026. Exigences E06-REQ-32, 38, 39 et 57 à 59.
 
-Onglet « Scénarios », juste avant Réglages, dans la version web. Ordre des onglets : celui d’E06 AD-57, Maison, Températures, Alertes, État, Scénarios, Réglages.
+Onglet « Scénarios », juste avant Réglages, sur le web et, depuis le 25/12/2026, dans l'application du téléphone ; les phases y sont l'une sous l'autre. Ordre des onglets : celui d’E06 AD-57, Maison, Températures, Alertes, État, Scénarios, Réglages.
 
 | Zone | Contenu |
 | --- | --- |
@@ -153,8 +153,8 @@ Le rôle vient du hub (E06 AD-61). Un écran interdit n'apparaît pas : ni ongle
 | Maison | Complet | Complet | Complet, sans « Laisser ouvert » ni rappel d'ouverture oubliée ; une ouverture ouverte reste visible |
 | Températures | Mesures et cadran | Mesures et cadran | Mesures et cadran |
 | Alertes | Oui | Oui | Pas d'onglet |
-| État | Maison ; Technique, Zigbee et Configuration sur tablette et ordinateur | Maison | Maison : « Répond », « Ne répond pas », « Coupée au mur » ; ni pile faible, ni message d'alerte |
-| Scénarios (tablette et ordinateur) | Suivre, activer, désactiver | Suivre, activer, désactiver | Suivre ; l'état est écrit, sans bouton |
+| État | Maison ; Technique, Zigbee et Configuration sur tablette et ordinateur | Maison | Pas d'onglet |
+| Scénarios | Suivre, activer, désactiver | Suivre, activer, désactiver | Suivre la phase en cours et la suivante ; l'état est écrit, sans bouton |
 | Réglages | Mode et Été réglables ; notifications | Mode et Été réglables ; notifications | Mode et Été écrits, sans bouton ; pas de notifications |
 
 Réglages affiche aussi le profil de la personne, sous l'état de NestorIA : « Administrateur », « Utilisateur » ou « Invité ».
