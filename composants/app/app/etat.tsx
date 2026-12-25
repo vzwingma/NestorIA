@@ -273,7 +273,7 @@ const st = StyleSheet.create({
   nom: { fontSize: 14, lineHeight: 18, minHeight: 36, fontWeight: '700' },
   etat: { flexDirection: 'row', gap: 4, alignItems: 'flex-start' },
   texte: { fontSize: 13, flexShrink: 1 },
-  vues: { flexDirection: 'row', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' },
-  vue: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, borderRadius: 14, paddingHorizontal: 18, backgroundColor: c.controle },
+  vues: { flexDirection: 'row', gap: 10 },
+  vue: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, minHeight: 48, borderRadius: 14, paddingHorizontal: 18, backgroundColor: c.controle },
   nombre: { minWidth: 22, textAlign: 'center', borderRadius: 11, backgroundColor: c.panne, color: c.panneEncre, fontSize: 13, fontWeight: '700' },
 });

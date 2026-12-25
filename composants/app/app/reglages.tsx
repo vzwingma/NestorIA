@@ -8,7 +8,7 @@ import { NOMS_ROLES, suffit } from '../src/domaine/role';
 import { vuesTechniques } from '../src/domaine/technique';
 import { useMaison } from '../src/donnees/maison';
 import { accents, c } from '../src/theme';
-import { Bouton, s } from '../src/ui/base';
+import { Bouton, Icone, type NomIcone, s } from '../src/ui/base';
 import { ecranLarge } from '../src/ui/ecran';
 import { useFenetre } from '../src/ui/fenetre';
 import { Invites } from '../src/ui/Invites';
@@ -16,7 +16,20 @@ import { LigneNotifications } from '../src/ui/Notifications';
 import { portraits } from '../src/ui/portraits';
 
 /** Un réglage écrit, pour qui ne le change pas (E06 AD-64). */
-const lue = (v: unknown, noms: Record<string, string>) => noms[String(v)] ?? 'inconnu';
+const lecture = (v: unknown, noms: Record<string, [string, NomIcone]>) => {
+  const [valeur, icone] = noms[String(v)] ?? ['Inconnu', 'help' as NomIcone];
+  return { valeur, icone };
+};
+
+function EtatLu({ nom, valeur, icone, accent }: Readonly<{ nom: string; valeur: string; icone: NomIcone; accent: string }>) {
+  return (
+    <View accessible accessibilityLabel={`${nom} : ${valeur}`} style={r.etatLu}>
+      <Icone name={icone} size={26} color={accent} />
+      <Text style={[s.texte, r.nomLu]}>{nom}</Text>
+      <Text style={[s.texte, r.valeurLue]}>{valeur}</Text>
+    </View>
+  );
+}
 
 export default function EcranReglages() {
   const m = useMaison();
@@ -128,8 +141,8 @@ export default function EcranReglages() {
                 </>
               ) : (
                 <>
-                  <Text style={s.texte}>{`Mode : ${lue(mode, { normal: 'Normal', vacances: 'Vacances' })}`}</Text>
-                  <Text style={s.texte}>{`Été : ${lue(ete, { inactif: 'Non', actif: 'Oui' })}`}</Text>
+                  <EtatLu nom="Mode" accent={accent.fond} {...lecture(mode, { normal: ['Normal', 'home-outline'], vacances: ['Vacances', 'bag-suitcase-outline'] })} />
+                  <EtatLu nom="Été" accent={accent.fond} {...lecture(ete, { inactif: ['Non', 'weather-sunny-off'], actif: ['Oui', 'white-balance-sunny'] })} />
                 </>
               )}
               {!!m.message && <Text style={s.texte}>{m.message}</Text>}
@@ -178,5 +191,8 @@ const r = StyleSheet.create({
   jumeaux: { flexDirection: 'row', gap: 16, alignSelf: 'flex-start', flexGrow: 2, flexShrink: 1, flexBasis: 16 },
   separeGauche: { borderLeftWidth: 1, borderLeftColor: c.trait, paddingLeft: 16 },
   sousBloc: { gap: 8, borderTopWidth: 1, borderTopColor: c.trait, paddingTop: 10, marginTop: 4 },
+  etatLu: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderRadius: 14, paddingHorizontal: 14, backgroundColor: c.controle },
+  nomLu: { flex: 1 },
+  valeurLue: { fontWeight: '700', fontSize: 16 },
   etatCompte: { fontWeight: '700', fontSize: 16 },
 });
