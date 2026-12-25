@@ -5,6 +5,34 @@ import (
 	"math"
 )
 
+// Bornes, pas et hors gel d'une consigne (E02 AD-13, AD-15).
+const (
+	ConsigneMin     = 10
+	ConsigneMax     = 30
+	ConsignePas     = 0.5
+	ConsigneHorsGel = 10
+)
+
+// Limites de réglage d'un équipement, publiées aux écrans (E06 AD-54).
+type Limites struct {
+	Consigne LimitesConsigne `json:"consigne"`
+}
+
+type LimitesConsigne struct {
+	Min     float64 `json:"min"`
+	Max     float64 `json:"max"`
+	Pas     float64 `json:"pas"`
+	HorsGel float64 `json:"horsGel"`
+}
+
+// LimitesDe donne les limites d'un type d'équipement ; nil s'il n'en a pas.
+func LimitesDe(t Type) *Limites {
+	if t != Thermostat {
+		return nil
+	}
+	return &Limites{LimitesConsigne{ConsigneMin, ConsigneMax, ConsignePas, ConsigneHorsGel}}
+}
+
 // NormaliserValeur vérifie la valeur d'une commande et la ramène à son type Go
 // (bool, int ou float64). Les valeurs JSON arrivent en bool ou float64.
 func NormaliserValeur(c Capacite, v any) (any, error) {
@@ -23,8 +51,8 @@ func NormaliserValeur(c Capacite, v any) (any, error) {
 		return int(f), nil
 	case Consigne:
 		f, ok := v.(float64)
-		if !ok || f < 10 || f > 30 || f*2 != math.Trunc(f*2) {
-			return nil, fmt.Errorf("« consigne » attend un nombre de 10 à 30 °C, par pas de 0,5")
+		if !ok || f < ConsigneMin || f > ConsigneMax || f/ConsignePas != math.Trunc(f/ConsignePas) {
+			return nil, fmt.Errorf("« consigne » attend un nombre de %d à %d °C, par pas de 0,5", ConsigneMin, ConsigneMax)
 		}
 		return f, nil
 	}

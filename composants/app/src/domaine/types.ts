@@ -11,6 +11,7 @@ export type CarteZigbee = S['CarteZigbee'];
 export type MesureTechnique = S['MesureTechnique'];
 export type ResultatGroupe = S['ResultatGroupe'];
 export type Capacite = S['Capacite'];
+export type LimitesConsigne = S['Limites']['consigne'];
 export type Couleur = 'jaune' | 'bleu';
 
 /** Ce que le hub a donné à la dernière lecture réussie. */
