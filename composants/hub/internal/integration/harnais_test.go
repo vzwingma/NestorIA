@@ -253,6 +253,12 @@ func demarrer() (func(), error) {
 		finiScenarios := make(chan struct{})
 		go func() { defer close(finiScenarios); moteur.Surveiller(ctxScenarios) }()
 		arrets = append(arrets, func() { arretScenarios(); <-finiScenarios })
+		envois, arretEnvois, err := demarrerNotifications(registre, dir, log)
+		if err != nil {
+			arreter()
+			return nil, err
+		}
+		arrets = append(arrets, arretEnvois)
 		depart := time.Now()
 		oublis := ouvertures.Nouvelle(ouvertures.Options{
 			Ouvertures: cfg.Supervision.Ouvertures, Noms: modele.Noms{}, Alertes: registre, Etat: pilote.Etat,
@@ -263,7 +269,7 @@ func demarrer() (func(), error) {
 		finiOublis := make(chan struct{})
 		go func() { defer close(finiOublis); oublis.Surveiller(ctxOublis) }()
 		arrets = append(arrets, func() { arretOublis(); <-finiOublis })
-		srv := &api.Serveur{Scenarios: moteur, Sauvegarde: quotidienne, Machine: releveur, Phases: calendrier, Supervision: superviseur, Maison: maison, Alertes: registre, Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
+		srv := &api.Serveur{Notifications: envois, Scenarios: moteur, Sauvegarde: quotidienne, Machine: releveur, Phases: calendrier, Supervision: superviseur, Maison: maison, Alertes: registre, Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
 		interne = srv
 		ts := httptest.NewServer(srv.Handler())
 		arrets = append(arrets, ts.Close)

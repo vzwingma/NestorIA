@@ -5,6 +5,7 @@ import { heure, statut, versionLisible } from '../src/domaine/affichage';
 import { useMaison } from '../src/donnees/maison';
 import { accents, c } from '../src/theme';
 import { Bouton, s } from '../src/ui/base';
+import { LigneNotifications } from '../src/ui/Notifications';
 import { portraits } from '../src/ui/portraits';
 
 export default function EcranReglages() {
@@ -75,6 +76,7 @@ export default function EcranReglages() {
 
       <Text style={s.section}>{Platform.OS === 'web' ? 'Cet appareil' : 'Ce téléphone'}</Text>
       <View style={s.carte}>
+        <LigneNotifications />
         <Text style={s.doux}>{`Application ${Constants.expoConfig?.version ?? ''}`}</Text>
         {p95 !== undefined && <Text style={s.doux}>{`Délai ressenti : ${p95} ms`}</Text>}
       </View>

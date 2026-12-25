@@ -22,6 +22,10 @@ export function phraseDeRefus(statut: number, motif?: string): string | null {
   if (statut === 409 && motif === 'remplacee') return null;
   if (statut === 403 && motif === 'role_insuffisant') return 'Ce compte ne peut pas changer ce réglage.';
   switch (motif) {
+    case 'notifications_non_reglees':
+      return 'Les notifications ne sont pas réglées sur le hub.';
+    case 'envoi_refuse':
+      return "Firebase a refusé l'envoi.";
     case 'alerte_resolue':
       return 'Déjà refermé.';
     case 'injoignable':

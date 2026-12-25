@@ -3,7 +3,7 @@ title: "Être prévenu d'une alerte sur son téléphone"
 type: feature
 ticket: '5'
 created: '2026-12-25'
-status: in-progress
+status: built
 baseline_revision: '82e5f51'
 route: full
 route_source: auto
@@ -53,22 +53,28 @@ La table « Verification » de la fiche 5 fait foi.
 ## Tasks & Acceptance
 
 **Execution, étape 1 (PR AWS) :**
-- [ ] `deploy/aws/distant.yaml` -- sujet SNS, abonnements par courriel, alarme sur `Ping.Success + PublishIn.Success` à 0 pendant 15 minutes (AD-49).
-- [ ] `deploy/aws/amorce.yaml`, `.github/workflows/hub.yml` -- droits `cloudwatch` et `sns` bornés à `nestor-ia-*` ; second courriel facultatif.
-- [ ] documentation de déploiement.
+- [x] `deploy/aws/distant.yaml` -- sujet SNS, abonnements par courriel, alarme sur `Ping.Success + PublishIn.Success` à 0 pendant 15 minutes (AD-49).
+- [x] `deploy/aws/amorce.yaml`, `.github/workflows/hub.yml` -- droits `cloudwatch` et `sns` bornés à `nestor-ia-*` ; second courriel facultatif.
+- [x] documentation de déploiement.
 
 **Execution, étape 2 (PR hub et application) :**
-- [ ] `composants/hub/internal/notifications/` -- client Firebase, tri, envoi, `/donnees/notifications.json`, mesure et alerte (AD-41 à AD-46, AD-50), tests.
-- [ ] `internal/api`, `openapi.yaml`, Bruno, intégration, Playwright -- trois routes `admin`, ouvertes à distance.
-- [ ] `cmd/` -- variable `NESTOR_IA_NOTIFICATIONS_CLE`, faux Firebase dans `nestor-ia-sim`, pile e2e.
-- [ ] `composants/app` -- permission après une carte, inscription, Réglages, appui qui ouvre l'alerte, `google-services.json` à la construction (AD-47).
-- [ ] documentation, `architecture-hub`, `erd-modele`, `architecture-globale`, graphify.
+- [x] `composants/hub/internal/notifications/` -- client Firebase, tri, envoi, `/donnees/notifications.json`, mesure et alerte (AD-41 à AD-46, AD-50), tests.
+- [x] `internal/api`, `openapi.yaml`, Bruno, intégration, Playwright -- trois routes `admin`, ouvertes à distance.
+- [x] `cmd/` -- variable `NESTOR_IA_NOTIFICATIONS_CLE`, faux Firebase dans `nestor-ia-sim`, pile e2e.
+- [x] `composants/app` -- permission après une carte, inscription, Réglages, appui qui ouvre l'alerte, `google-services.json` à la construction (AD-47).
+- [x] documentation, `architecture-hub`, `erd-modele`, `architecture-globale`, graphify.
 
 **Acceptance Criteria:** les lignes de la table « Verification » de la fiche 5 vérifiables sans téléphone ni AWS.
 
 ## Implementation Notes
 
+- Étape 1 : PR 134, fusionnée et déployée le 25/12 ; alarme `nestor-ia-maison-muette` à l'état OK et courriel confirmé.
+- Étape 2 : testée avec un faux Firebase seulement. Restent à vérifier avec le vrai service et un téléphone : réception, appui qui ouvre l'alerte, icône.
+- L'icône de notification (silhouette tirée de NestorIA) est validée par VinZ & Caro le 25/12.
+
 ## Plan Change Log
+
+- 25/12 : la story 3.3 ayant été fusionnée avant l'étape 2, les rappels d'ouverture (E06-REQ-75, AD-44) sont notifiés ici. Cela remplace l'exclusion « rappels d'ouverture » ci-dessus.
 
 ## Review Triage Log
 
@@ -83,3 +89,9 @@ La table « Verification » de la fiche 5 fait foi.
 - `cd composants/hub && go vet ./... && go test ./...` -- vert
 - `cd composants/cloud && go test ./...` -- vert
 - `cd composants/app && npm run types && npm test && npm run web` -- vert
+
+## Vérification de conception
+
+- `graphify update .` fait ; `code-analysis check` sur `architecture-hub` : 0 erreur, aucune arête non déclarée nouvelle (celles qui restent existaient avant la story).
+- Diagramme : le paquet `notifications` est rangé dans le composant « Accès distant » (seconde liaison sortante du hub), avec l'arête `api` vers `distant`. Un composant séparé casse le placement automatique d'Archify.
+- `erd-modele` (téléphone) et `architecture-globale` (Firebase) mis à jour.

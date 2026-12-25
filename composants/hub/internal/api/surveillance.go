@@ -33,6 +33,9 @@ func (s *Serveur) listerMesuresTechniques(w http.ResponseWriter, _ *http.Request
 	if s.Distant != nil {
 		mesures = append(mesures, s.Distant.Mesures()...)
 	}
+	if s.Notifications != nil {
+		mesures = append(mesures, s.Notifications.Mesures()...)
+	}
 	ecrireJSON(w, http.StatusOK, map[string]any{"mesures": mesures})
 }
 

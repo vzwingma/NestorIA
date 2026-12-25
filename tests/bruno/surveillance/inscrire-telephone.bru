@@ -1,0 +1,23 @@
+meta {
+  name: Inscrire un téléphone (l'adresse d'exemple n'est pas une vraie adresse Firebase)
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{baseUrl}}/api/v1/notifications/appareils/01a2bb10-0000-7000-8000-000000000001
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  { "adresse": "adresse-bruno", "actives": false }
+}
+
+assert {
+  res.status: in [200, 503]
+}
