@@ -1,4 +1,5 @@
 // Plan de l'appartement, d'après la place des pièces donnée par le hub (E06 AD-11).
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { resumePiece, statut, type Fait } from '../domaine/affichage';
 import type { Maison, Piece } from '../domaine/types';
@@ -17,6 +18,46 @@ function Ligne({ fait, encre }: Readonly<{ fait: Fait; encre: string }>) {
   );
 }
 
+/** Les pièces à leur place, dans le contour de l'appartement ; celles sans place, dessous. */
+export function Disposition({
+  pieces, rendre, contour, pointille = false, hauteur, repere = 'plan',
+}: Readonly<{
+  pieces: Piece[];
+  rendre: (p: Piece, place: object) => ReactNode;
+  contour: string;
+  pointille?: boolean;
+  /** Sur écran large ; sinon la hauteur suit la largeur de la fenêtre. */
+  hauteur?: number;
+  /** Pour les tests : deux onglets restent montés. */
+  repere?: string;
+}>) {
+  const largeur = useWindowDimensions().width;
+  const places = pieces.filter((p) => p.plan);
+  return (
+    <View style={s.tout}>
+      {places.length > 0 && (
+        <View
+          testID={repere}
+          style={[s.contour, { borderColor: contour, borderStyle: pointille ? 'dashed' : 'solid', height: hauteur ?? Math.min(largeur, 520) * 0.72 }]}
+        >
+          <View style={s.interieur}>
+            {places.map((p) =>
+              rendre(p, {
+                position: 'absolute',
+                left: `${p.plan!.x}%`,
+                top: `${p.plan!.y}%`,
+                width: `${p.plan!.largeur}%`,
+                height: `${p.plan!.hauteur}%`,
+              }),
+            )}
+          </View>
+        </View>
+      )}
+      {pieces.filter((p) => !p.plan).map((p) => rendre(p, { minHeight: 64 }))}
+    </View>
+  );
+}
+
 export function Plan({
   maison, choisie, choisir, accent, injoignable, hauteur,
 }: Readonly<{
@@ -25,17 +66,13 @@ export function Plan({
   choisir: (id: string) => void;
   accent: { fond: string; encre: string };
   injoignable: boolean;
-  /** Sur écran large ; sinon la hauteur suit la largeur de la fenêtre. */
   hauteur?: number;
 }>) {
-  const largeur = useWindowDimensions().width;
   const presence = statut(maison.statuts, 'presence')?.valeur;
   const absents = !injoignable && presence === 'absents';
-  const places = maison.pieces.filter((p) => p.plan);
-  const autres = maison.pieces.filter((p) => !p.plan);
   let contour = c.absents;
   if (!injoignable && presence === 'presents') contour = c.presents;
-  const piece = (p: Piece, place?: object) => {
+  const piece = (p: Piece, place: object) => {
     const lignes = resumePiece(p, maison.equipements);
     const allumee = lignes.some((l) => l.genre === 'lumieres');
     const encre = allumee ? accent.encre : c.encre;
@@ -69,30 +106,8 @@ export function Plan({
     );
   };
 
-  return (
-    <View style={s.tout}>
-      {/* La présence se lit sur le contour, et en texte dans le bandeau. */}
-      {places.length > 0 && (
-        <View
-          testID="plan"
-          style={[s.contour, { borderColor: contour, borderStyle: absents ? 'dashed' : 'solid', height: hauteur ?? Math.min(largeur, 520) * 0.72 }]}
-        >
-          <View style={s.interieur}>
-            {places.map((p) =>
-              piece(p, {
-                position: 'absolute',
-                left: `${p.plan!.x}%`,
-                top: `${p.plan!.y}%`,
-                width: `${p.plan!.largeur}%`,
-                height: `${p.plan!.hauteur}%`,
-              }),
-            )}
-          </View>
-        </View>
-      )}
-      {autres.map((p) => piece(p, { minHeight: 64 }))}
-    </View>
-  );
+  // La présence se lit sur le contour, et en texte dans le bandeau.
+  return <Disposition pieces={maison.pieces} rendre={piece} contour={contour} pointille={absents} hauteur={hauteur} />;
 }
 
 const s = StyleSheet.create({

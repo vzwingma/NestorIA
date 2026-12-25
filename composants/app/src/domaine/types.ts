@@ -8,6 +8,7 @@ export type Groupe = S['Groupe'];
 export type Statut = S['Statut'];
 export type Alerte = S['Alerte'];
 export type CarteZigbee = S['CarteZigbee'];
+export type MesureTechnique = S['MesureTechnique'];
 export type ResultatGroupe = S['ResultatGroupe'];
 export type Capacite = S['Capacite'];
 export type Couleur = 'jaune' | 'bleu';
