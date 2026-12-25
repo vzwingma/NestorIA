@@ -1,9 +1,9 @@
 ---
-title: "Conception technique de l'epic E05 : accès distant (stories 1 à 3)"
+title: "Conception technique de l'epic E05 : accès distant (stories 1 à 5)"
 template: arch-epic
 status: final
 created: "2026-12-22"
-updated: "2026-12-24"
+updated: "2026-12-25"
 sources:
   - _bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/epic-acces-distant.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/tickets/story-commander-une-lumiere-a-distance.md
@@ -26,7 +26,7 @@ sources:
 
 # Conception technique de l'epic E05 : accès distant
 
-> **Story 1 : conception validée par VinZ & Caro le 22/12/2026, en service.** Story 2 (compte Google) : [conception validée le 23/12/2026](#story-2--se-connecter-avec-son-compte-google). **Story 3 (toute la maison) : [conception validée le 24/12/2026](#story-3--consulter-et-piloter-toute-la-maison-à-distance).** Story 5 (révoquer un téléphone) : [conception validée le 25/12/2026](#story-5--révoquer-un-téléphone-perdu-même-à-distance).
+> **Story 1 : conception validée par VinZ & Caro le 22/12/2026, en service.** Story 2 (compte Google) : [conception validée le 23/12/2026](#story-2--se-connecter-avec-son-compte-google). **Story 3 (toute la maison) : [conception validée le 24/12/2026](#story-3--consulter-et-piloter-toute-la-maison-à-distance).** **Story 4 (appairage) : [conception validée le 25/12/2026](#story-4--appairer-un-téléphone-au-hub-en-local-et-en-https).** **Story 5 (révoquer un téléphone) : [conception validée le 25/12/2026](#story-5--révoquer-un-téléphone-perdu-même-à-distance).**
 
 ## Table of Contents
 
@@ -44,6 +44,7 @@ sources:
 - [Vérification de conception](#vérification-de-conception) : modules et diagrammes à venir
 - [Story 2 : se connecter avec son compte Google](#story-2--se-connecter-avec-son-compte-google) : AD-12 à AD-18, étapes humaines, choix
 - [Story 3 : consulter et piloter toute la maison à distance](#story-3--consulter-et-piloter-toute-la-maison-à-distance) : AD-19 à AD-24, étapes de livraison
+- [Story 4 : appairer un téléphone au hub](#story-4--appairer-un-téléphone-au-hub-en-local-et-en-https) : AD-50 à AD-57, codes, HTTPS, compte Google associé
 - [Story 5 : révoquer un téléphone perdu, même à distance](#story-5--révoquer-un-téléphone-perdu-même-à-distance) : AD-60 à AD-67
 - [Spine impact and deferred](#spine-impact-and-deferred) : documents touchés, suite de l'epic
 - [Assumptions](#assumptions)
@@ -721,13 +722,223 @@ L'epic reste sous sa limite de 0,50 $. Un écran laissé ouvert toute la journé
 
 Sources lues le 24/12/2026 : [messages directs](https://docs.aws.amazon.com/iot/latest/developerguide/direct-messaging.html), [unités facturées d'IoT Core](https://aws.amazon.com/iot-core/pricing/additional-details/), [taille des messages](https://docs.aws.amazon.com/guidance/latest/connected-mobility-on-aws/rd-design.html), [CORS et jetons dans API Gateway](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-cors.html), [offre gratuite de CloudFront](https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/).
 
+## Story 4 : appairer un téléphone au hub, en local et en HTTPS
+
+> **Conception validée par VinZ & Caro le 25/12/2026, association Google depuis le téléphone comprise.** Aucun code écrit. Décisions AD-50 à AD-57, [ADR-0023](../../../../../docs/architecture/adr/0023-appairage-par-code-et-comptes-associes-sur-le-hub.md). Fiche : [Appairer un téléphone au hub](../tickets/story-appairer-un-telephone-au-hub.md), E05-REQ-26 à 31, 41, 42 et 50 à 54. Les écrans sont dans la story 4 d'E06.
+
+**En bref.** Un administrateur choisit une personne sur le web ou la tablette ; un QR code s'affiche 5 minutes. Le nouveau téléphone le scanne et l'échange sur le Wi-Fi, en HTTPS, contre son propre accès. Cet accès se renouvelle seul. Ensuite, le téléphone peut associer un compte Google : la même personne pilote alors la maison de l'extérieur, sans commande à lancer dans AWS.
+
+### Parcours
+
+| Cas | Ce que fait la personne | Internet nécessaire |
+| --- | --- | --- |
+| Nouveau téléphone | Un administrateur affiche le QR code, le téléphone le scanne sur le Wi-Fi | Pour afficher le code depuis le site, oui ; pour l'échanger, non |
+| Téléphone déjà connecté avec Google | Rien à scanner : à la maison, l'application demande un code pour elle-même et l'échange aussitôt | Oui, une fois |
+| Secours, sans site ni internet | `docker exec` sur le Pi affiche le QR code dans le terminal | Non |
+| Téléphone absent plus de 90 jours | Comme un nouveau, ou tout seul s'il est connecté avec Google | Selon le cas |
+
+```mermaid
+sequenceDiagram
+  participant A as Administrateur (web, tablette)
+  participant C as API distante (AWS)
+  participant H as Hub
+  participant T as Nouveau téléphone
+  A->>C: ajouter un appareil pour une personne
+  C->>H: requête relayée
+  H-->>A: code signé, 5 minutes, usage unique
+  A->>A: affiche le QR code
+  T->>T: scanne le code
+  T->>H: échange, sur le Wi-Fi et en HTTPS
+  H->>H: signature, date, code jamais utilisé
+  H-->>T: jeton du téléphone, 90 jours
+  A->>H: relit la liste (par AWS) : « relié »
+  T->>H: allumer une lampe, sans internet
+```
+
+### Constats de la story 4
+
+| Constat (commit `fe6aa13`) | Conséquence |
+| --- | --- |
+| La story 1 d'E07 a construit un code signé, à usage unique et de 5 minutes, et sa liste sur le hub | Même mécanisme pour les téléphones, dans une liste à part |
+| Le rôle vient du profil, retrouvé par le `sujet` (ADR-0021) | Le code désigne une personne ; aucun rôle à choisir |
+| `jeton emettre` donne un jeton que le hub ne connaît pas : il ne peut ni le lister, ni le renouveler, ni le retirer | Un nouveau type de jeton, toujours inscrit (AD-51) |
+| L'API locale est en HTTP, port 8080. Le hub ne connaît pas son adresse sur le Wi-Fi, car il tourne dans Docker | L'adresse du certificat vient de la pile (AD-53) |
+| `adulte-c` n'a pas encore de compte Cognito | Son compte peut naître à la première connexion Google : rien à rattacher (AD-55) |
+| Le portier refuse tout compte Google inconnu. Les droits de nos fonctions AWS sont plafonnés par la pile d'amorçage | L'association demande une mise à jour de cette pile, une fois |
+| Un compte admis à distance, mais sans profil, a le rôle `invite` (E06 AD-62) | À fermer : ce compte ne doit rien pouvoir faire (AD-55) |
+
+### Modèle et API de la story 4
+
+`/donnees/appareils.json`, droits 0600, **hors de la sauvegarde** : restaurer une vieille liste rendrait l'accès à un téléphone retiré.
+
+| Champ | Sens |
+| --- | --- |
+| `id` | UUID ; porté par le code, puis par le jeton, et repris pour les notifications |
+| `sujet` | Personne, par son `sujet` de `config/profils.yaml` |
+| `nom` | Modèle donné par le téléphone (« Pixel 10 »), 40 caractères au plus, jamais un nom de personne |
+| `creePar`, `creeLe`, `relieLe` | Auteur du code et dates |
+| `vuLe` | Dernier usage, écrit une fois par jour au plus |
+| `finLe` | Fin du jeton en cours |
+| `generation`, `generationEmise` | Dernière génération utilisée, dernière génération remise (AD-52) |
+| `revoqueLe`, `revoquePar` | Réservés à la story 5 |
+
+`/donnees/comptes.json`, **sauvegardé** : `compte` (sub Cognito), `sujet`, `associeLe`. Ni nom, ni adresse de courriel.
+
+| Route du hub | Rôle | À distance | Usage |
+| --- | --- | --- | --- |
+| `GET /api/v1/profils` | Administrateur | Oui | Personnes à choisir : `id`, `alias`, `couleur`, `role` |
+| `GET /api/v1/appareils` | Administrateur | Oui | Liste ; `etat` : `attendu`, `relie`, `expire`. L'écran la relit pour savoir que le code a servi |
+| `POST /api/v1/appareils` | Utilisateur | Oui | Crée un code ; sans `profilId`, pour soi. Pour un autre, administrateur seulement |
+| `POST /api/v1/appareils/echange` | Aucun jeton : le code fait foi | **Non** | Rend le jeton, l'`id` et la date de fin |
+| `POST /api/v1/appareils/moi/jeton` | Invité | **Non** | Renouvelle ; 204 s'il reste plus de 30 jours |
+| `POST /api/v1/appareils/moi/association` | Utilisateur | **Non** | Rend un ticket de 10 minutes pour associer Google |
+| `POST /api/v1/comptes/association` | Aucun rôle : le ticket fait foi | **Seulement** | Associe le compte Google connecté à la personne du ticket |
+
+Refus : `code_invalide` (faux, déjà utilisé ou périmé, sans dire lequel), `horloge_non_synchronisee`, `https_obligatoire`, `trop_d_appareils` (20 au plus), `compte_sans_profil`.
+
+### AD-50 — Un code pour entrer, toujours échangé à la maison
+- **Binds:** E05-REQ-26 à 28, 31, 41, INV-3
+- **Prevents:** un accès de téléphone obtenu de loin, ou deux mécanismes d'appairage à tenir.
+- **Rule:** Le code est un jeton Ed25519 de type `appairage`, avec la personne et l'`id` du futur appareil. Il vaut 5 minutes et une fois. Le hub note l'échange avant de rendre le jeton.
+- **Rule:** On peut demander un code de loin ; on ne l'échange que sur le Wi-Fi, en HTTPS. La route d'échange est fermée à distance.
+- **Rule:** Une personne connectée avec Google peut demander un code pour son propre profil. Elle n'y gagne aucun droit : le rôle reste celui du profil.
+- **Rule:** Le secours `appareil inviter --profil adulte-v --qr`, sur le Pi, signe le même code. Le hub l'accepte sans l'avoir en attente, une seule fois lui aussi.
+- **Rule:** Le QR code contient `nestor-ia:2:<code>`, sans adresse (E06 AD-6). L'application le lit avec son propre scanner. L'ancien préfixe `nestor-ia:1:` disparaît avec l'accès provisoire.
+- **Rule:** Horloge non synchronisée : ni code, ni jeton, ni renouvellement.
+- **Exception à E05-REQ-12 :** le code passe par AWS quand le site l'affiche, comme celui d'un invité (E07 AD-3). Il n'y est ni gardé ni journalisé. Le jeton du téléphone, lui, ne quitte jamais la maison.
+- **Limite :** si la réponse de l'échange se perd, le code est consommé : on en affiche un autre.
+
+| Critère | **A. Un code dans tous les cas (retenu)** | B. Le hub vérifie aussi les jetons Cognito (ADR-0005, voie a) |
+| --- | --- | --- |
+| Téléphone déjà connecté avec Google | Automatique : il demande son code par AWS | Automatique : il présente son jeton au hub |
+| À régler dans Portainer | Rien | Adresse et client de Cognito |
+| Le hub dépend des clés de Cognito | Non | Oui, à garder à jour |
+| Maison sans internet, téléphone en 4G | QR code du Pi, ou plus tard | Possible |
+| Confiance dans AWS pour l'identité | Oui, comme toute commande distante | Oui |
+
+### AD-51 — Un jeton que le hub connaît, et rien d'autre
+- **Binds:** E05-REQ-26, 27, 51, INV-3
+- **Prevents:** un accès que personne ne peut lister ni retirer.
+- **Rule:** Le jeton du téléphone est de type `telephone`, valable 90 jours. Le hub l'accepte si la signature, la date, l'appareil inscrit et la génération sont bons.
+- **Rule:** Il n'est accepté et remis qu'en HTTPS. Présenté en HTTP, il est refusé par `https_obligatoire`.
+- **Rule:** La date se compare à la plus tardive entre l'horloge et la dernière heure sûre, gardée dans `/donnees/heure.json` à chaque émission et une fois par jour. Un redémarrage sans internet ne rajeunit donc aucun jeton.
+- **Rule:** Si `appareils.json` est perdu ou illisible, tous les téléphones sont à appairer de nouveau. Le hub ne devine jamais.
+- **Fin de l'accès provisoire :** les jetons actuels, de type `appareil`, marchent jusqu'à la livraison de la story 4 d'E06. Ensuite le hub ne les accepte que s'ils vivent 1 heure au plus, pour les tests et le dépannage.
+
+### AD-52 — Un renouvellement qui supporte une réponse perdue
+- **Binds:** E05-REQ-30, 35, 52
+- **Prevents:** un téléphone honnête pris pour un voleur parce que le Wi-Fi a coupé au mauvais moment.
+- **Rule:** L'application demande le renouvellement à l'ouverture, une fois par jour au plus. Le hub décide seul, selon son horloge : nouveau jeton s'il reste moins de 30 jours, rien sinon.
+- **Rule:** L'ancienne génération reste admise jusqu'au premier usage de la nouvelle, puis 1 minute pour les requêtes déjà parties. Si la réponse s'est perdue, le téléphone redemande.
+- **Rule:** Après cela, une ancienne génération est refusée (401) et va au journal. La story 5 y ajoute la révocation et l'alerte (E05-REQ-35).
+
+### AD-53 — HTTPS avec une autorité propre à la maison
+- **Binds:** E05-REQ-29, INV-1, INV-7, ADR-0005
+- **Prevents:** un jeton lisible par un autre appareil du Wi-Fi, ou un certificat à renouveler à la main.
+- **Rule:** Le hub crée une autorité (P-256, 10 ans) au premier démarrage à l'heure. Elle ne peut signer que pour des adresses privées `192.168.0.0/16` : volée, elle ne permet pas d'imiter un site d'internet.
+- **Rule:** Il signe son certificat de service pour l'adresse de `NESTOR_IA_HTTPS_ADRESSE` (défaut de la pile : `192.168.1.83`), valable 1 an. Il le renouvelle seul à 30 jours de la fin, sans redémarrer.
+- **Rule:** L'API écoute en HTTPS sur le port 8443, avec les mêmes routes. TLS 1.2 au minimum.
+- **Rule:** L'APK embarque le certificat de l'autorité et ne l'admet que pour le hub. Il vient de la variable GitHub `NESTOR_IA_AUTORITE`. Ce certificat est public ; le hub l'écrit dans ses logs à sa création.
+- **Rule:** La clé de l'autorité est chiffrée dans `/donnees/autorite.cle`, avec `NESTOR_IA_CHIFFREMENT_CLE`. Sans cette variable, pas de HTTPS et un avertissement au démarrage ; le reste marche.
+- **Change dans l'ADR-0005 :** cette clé entre dans la sauvegarde, elle-même chiffrée. Sans cela, une carte SD en panne obligerait à construire et réinstaller l'APK partout. La clé des jetons, elle, reste hors de la sauvegarde.
+- **Limite :** changer l'adresse du hub demande un nouvel APK, comme aujourd'hui.
+
+### AD-54 — Le HTTP s'éteint en dernier
+- **Binds:** E05-REQ-29, 51
+- **Prevents:** un téléphone coupé de la maison pendant la transition.
+- **Rule:** Le port 8080 reste ouvert, pour l'application actuelle et ses jetons provisoires, jusqu'à ce que chaque téléphone ait le nouvel APK et son appairage.
+- **Rule:** Une PR retire alors le port 8080 de la pile du Pi et applique la fin des jetons provisoires (AD-51). Elle clôt la story 4 d'E06 et demande votre accord.
+- **Rule:** Dans la pile de tests, le HTTP reste, sans sortir du réseau Docker. Un parcours y couvre le HTTPS.
+
+### AD-55 — Google s'associe depuis le téléphone, sans commande dans AWS
+- **Binds:** E05-REQ-21, 22, 42, 53, INV-3, INV-6
+- **Prevents:** une commande à lancer dans CloudShell, ou deux auteurs pour une même personne.
+- **Rule:** Le téléphone appairé demande un ticket au hub, sur le Wi-Fi. Le ticket est signé, vaut 10 minutes et une fois, et désigne la personne.
+- **Rule:** Le téléphone se connecte à Google. Si le compte est inconnu, le portier demande au hub si un ticket est en cours : oui, le compte est créé, sans aucun droit ; non, il est refusé comme aujourd'hui. Sans réponse du hub, il refuse.
+- **Rule:** Le téléphone présente le ticket par AWS, avec sa connexion Google. Le hub note que ce compte est cette personne. L'API distante ajoute alors le compte au groupe `administrateurs`, puis l'application renouvelle son jeton.
+- **Rule:** Le hub traduit le compte en `sujet` du profil avant toute chose : droits, journal et notifications voient la même personne à la maison et dehors. `config/profils.yaml` ne change pas.
+- **Rule:** Un compte sans profil ni association est refusé à distance par `compte_sans_profil`, sauf pour présenter un ticket. Cela remplace « sans profil, le rôle est `invite` » (E06 AD-62), à distance seulement.
+- **Rule:** L'association est facultative et peut se faire plus tard. Une nouvelle association remplace la précédente de la même personne. Le premier compte, rattaché à la main, ne change pas.
+- **Remplace :** AD-13 pour les nouveaux comptes, et la règle « création par un administrateur seulement » d'AD-14 pendant la vie d'un ticket.
+- **Droits AWS ajoutés :** le portier peut écrire au hub ; l'API distante peut ajouter un compte au groupe, et rien d'autre dans l'annuaire. Elle parle déjà au hub au nom des administrateurs : ce droit n'ouvre rien de plus à qui la détournerait.
+- **Limite :** un inconnu qui se connecterait pendant ces 10 minutes obtiendrait un compte vide. Sans ticket, le hub lui refuse tout.
+
+| Critère | **A. Ticket du téléphone (retenu)** | B. À la main, une dernière fois | C. Fonction qui rattache les comptes |
+| --- | --- | --- | --- |
+| À faire pour le second compte | Se connecter à Google | Un essai refusé, une commande, une PR de configuration | Se connecter à Google |
+| Compte suivant | Rien de plus | Tout refaire | Rien de plus |
+| Droit de créer un administrateur, dans AWS | Aucun à lui seul : il faut aussi le hub | Aucun | Oui |
+| À construire | Moyen | Rien | Fort |
+
+Choix de VinZ & Caro, 25/12/2026.
+
+### AD-56 — La tablette est un appareil à part entière
+- **Binds:** E05-REQ-41, E06 AD-19, AD-66
+- **Prevents:** des gestes de toute la famille signés du nom d'une seule personne.
+- **Rule:** La tablette reçoit son propre profil dans `config/profils.yaml`, alias `tablette`, avec le `sujet` `tablette`. Le journal montre « tablette ».
+- **Rule:** Son rôle est `administrateur`, pour afficher les QR codes des téléphones et des invités, comme aujourd'hui. Le passer à `utilisateur` est une ligne à changer, mais elle n'affichera plus de QR code.
+- **Rule:** Elle s'appaire comme un téléphone, sans compte Google. Elle ne pilote alors la maison que sur le Wi-Fi.
+- **Condition :** la tablette utilise le site, pas l'APK. Il faut y installer une fois le certificat de l'autorité, dans les réglages d'Android, et que le hub accepte l'adresse du site. Cette partie reste dans l'étape C de la story 3 d'E06, à essayer sur la vraie tablette. D'ici là, elle garde le compte Google connecté.
+
+### AD-57 — Ce que le journal garde
+- **Binds:** INV-6, E05-REQ-22, E05-REQ-54
+- **Rule:** Code créé, appareil relié, jeton renouvelé, compte associé, refus : une ligne de type `securite`, avec la personne et l'`id` de l'appareil. Jamais le code, le jeton, le ticket ni une adresse de courriel.
+- **Rule:** Le portier garde ses 30 jours de logs, avec l'adresse masquée.
+
+### Livraison de la story 4
+
+| Étape | Contenu | Met à jour le Pi | À faire par VinZ & Caro |
+| --- | --- | --- | --- |
+| 1. Hub | HTTPS sur 8443, appareils, codes, renouvellement | Oui, seul | Copier le certificat de l'autorité des logs vers la variable GitHub |
+| 2. Google | Tickets, comptes associés, portier, API distante | Oui, seul | Avant la fusion : mettre à jour la pile d'amorçage dans la console AWS |
+| 3. Écrans | Story 4 d'E06 : scan, liste, association ; nouvel APK | Non | Installer l'APK, appairer chaque téléphone |
+| 4. Fin du HTTP | AD-54 | Oui, seul | Donner l'accord |
+
+- Les étapes 1 et 2 ajoutent sans rien retirer : l'application actuelle continue de marcher.
+- Retour arrière : annuler la PR. À l'étape 1, les accès provisoires restent valables. À l'étape 2, le second compte perd l'accès distant, pas l'accès local.
+- Coût AWS : aucun coût fixe, quelques appels par association.
+
+### Tests et recette de la story 4
+
+- **Unitaires :** code réutilisé, périmé, falsifié, pris pour un pass d'invité et inversement ; chaque type de jeton à la place d'un autre ; réponse de renouvellement perdue ; requêtes croisées pendant le changement ; horloge non synchronisée, en retard ; certificat renouvelé sans coupure ; autorité restaurée.
+- **Intégration :** chaque route avec les trois rôles, en local, à distance et en HTTP ; ticket réutilisé, d'une autre personne, sans connexion ; compte sans profil refusé partout ; même auteur en local et à distance.
+- **AWS :** portier avec et sans ticket en cours, hub muet, délai de 5 s ; rien de secret dans les logs.
+- **Bruno et Playwright :** une requête par route ; appairage complet en HTTPS dans la pile sans internet.
+- **Réel :** internet coupé, un téléphone appairé allume une lampe ; le second compte Google s'associe et commande depuis la 4G sous le même auteur ; un troisième est refusé.
+
+### À vérifier au début du build de la story 4
+
+- Android admet une autorité privée limitée à une adresse IP. La documentation ne le dit que pour un nom, mais l'exception HTTP actuelle vise déjà une adresse IP. À prouver par un petit APK **avant** le reste. En cas d'échec : autorité admise pour toute l'application, toujours limitée aux adresses privées.
+- Android applique bien cette limite d'adresses, inscrite dans l'autorité.
+- Le portier obtient la réponse du hub avant la limite de 5 s de Cognito, démarrage à froid compris.
+- Le groupe apparaît dans le jeton dès son renouvellement. À défaut, l'application refait la connexion Google, sans question.
+- Un compte créé à la première connexion Google garde le même identifiant ensuite.
+
+### Vérification de conception de la story 4
+
+- `architecture-hub` : un module `appareils` (codes, appareils, comptes) et un module `https` (autorité, certificat), appelés par `api` ; `appareils` appelle `jeton` et `secrets`, `https` appelle `secrets`. À déclarer après validation.
+- `erd-modele` : entités « appareil » et « compte ». `architecture-globale` : le lien local devient HTTPS ; un lien du portier vers IoT Core.
+- Au build : `docs/architecture/architecture.md` §7, `openapi.yaml`, `docs/hub/api.md`, `docs/hub/modele-donnees.md`, `docs/exploitation/deploiement.md`, E06 AD-62, wiki.
+- Contrôle d'écart non lancé : aucun code n'est modifié.
+
+### Questions de la story 4, tranchées par la validation du 25/12/2026
+
+| Question | Retenu |
+| --- | --- |
+| Associer Google depuis le téléphone, ou rattacher le second compte à la main ? | Depuis le téléphone (AD-55) |
+| À qui appartient l'accès de la tablette ? | À elle-même, avec le rôle administrateur (AD-56) |
+| Une personne connectée avec Google peut-elle appairer son propre téléphone sans l'autre ? | Oui, pour son profil seulement (AD-50) |
+| Sauvegarder la clé de l'autorité ? | Oui, chiffrée sur le NAS (AD-53) |
+
+Sources lues le 25/12/2026 : [sécurité réseau d'Android](https://developer.android.com/privacy-and-security/security-config), [« pre sign-up »](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-lambda-pre-sign-up.html), [délai des fonctions de Cognito](https://repost.aws/knowledge-center/cognito-lambda-trigger-errors), [`AdminAddUserToGroup`](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_AdminAddUserToGroup.html), [renouvellement des jetons](https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-refresh-token.html), [accès au réseau local dans Chrome](https://developer.chrome.com/blog/local-network-access).
+
 ## Story 5 : révoquer un téléphone perdu, même à distance
 
 > **Conception validée par VinZ & Caro le 25/12/2026.** Rien n'est construit. Décisions AD-60 à AD-67, [ADR-0024](../../../../../docs/architecture/adr/0024-le-hub-refuse-les-sessions-distantes.md). Fiche : [Révoquer un téléphone perdu, même à distance](../tickets/story-revoquer-un-telephone-perdu-meme-a-distance.md).
 
 **En bref.** Un téléphone perdu a trois liens avec la maison : son jeton du hub, sa session Google et ses notifications. L'administrateur touche « Révoquer » une fois, à la maison ou depuis n'importe quel navigateur, et le hub coupe les trois. Le hub apprend donc à reconnaître chaque session distante, ce qu'il ne sait pas faire aujourd'hui.
 
-### Parcours
+### Parcours de la story 5
 
 | Situation | Ce que fait l'administrateur | Effet |
 | --- | --- | --- |
@@ -755,7 +966,7 @@ sequenceDiagram
   H-->>T: 401 acces_revoque
 ```
 
-### Constats
+### Constats de la story 5
 
 | Constat (commit `fe6aa13`) | Conséquence |
 | --- | --- |
@@ -767,7 +978,7 @@ sequenceDiagram
 | Chaque requête locale sans jeton valide écrit une ligne au journal, sur la carte SD | Un téléphone révoqué qui insiste ne doit pas la remplir (AD-65) |
 | Le retrait d'un invité (story 1 d'E07) : `PUT …/etat`, contrôle à chaque requête, liste sur le hub | Même modèle, même forme de route |
 
-### Modèle et API
+### Modèle et API de la story 5
 
 Le registre des téléphones, `/donnees/appareils.json`, vient de la story 4. Cette story y remplit `revoqueLe` et `revoquePar`, et ajoute un second fichier, `/donnees/acces.json` :
 
@@ -819,15 +1030,15 @@ Message d'AWS au hub, version 2 : deux champs de plus, `session` (`origin_jti`) 
 - **Binds:** E05-REQ-60, 61, 62
 - **Prevents:** une session qu'on ne saurait pas rattacher au téléphone perdu.
 - **Rule:** Après la connexion Google, l'application lie sa session à son téléphone par `PUT /sessions/courante`. Le hub vérifie que le téléphone est actif et appartient à la même personne. Un lien fait ne se change pas.
-- **Rule:** Un navigateur ou la tablette n'est pas un téléphone : la page donne un repère, par exemple « Chrome sur Windows ».
+- **Rule:** Une session ouverte dans un navigateur, tablette comprise tant qu'elle passe par Google (AD-56), n'est liée à aucun appareil : la page donne un repère, par exemple « Chrome sur Windows ».
 - **Limite :** un voleur qui se reconnecte avec le compte Google ouvre une session neuve, sans lien. Elle apparaît dans la liste et au journal, et se ferme de la même façon. S'il recommence, l'administrateur suspend la personne.
 
 ### AD-63 — Suspendre une personne, dans NestorIA
 - **Binds:** E05-REQ-34, 65, ADR-0021
 - **Prevents:** une fonction AWS qui surveille les comptes, pour deux personnes.
-- **Rule:** Le « compte désactivé » d'E05-REQ-34 est un profil suspendu dans NestorIA. Le hub révoque tous ses téléphones et toutes ses sessions, puis refuse toute nouvelle session et tout appairage à son nom.
+- **Rule:** Le « compte désactivé » d'E05-REQ-34 est un profil suspendu dans NestorIA. Le hub révoque tous ses téléphones et toutes ses sessions, puis refuse à son nom toute nouvelle session, tout appairage et toute association d'un compte Google (AD-50, AD-55).
 - **Rule:** « Rouvrir » permet de se reconnecter et d'appairer de nouveau. Tout jeton ou session d'avant la réouverture reste refusé, accès provisoires compris.
-- **Rule:** Le dernier administrateur non suspendu ne peut pas l'être : 409 `dernier_administrateur`. Aujourd'hui, c'est le profil `adulte-v`.
+- **Rule:** Le dernier administrateur qui a un accès distant ne peut pas être suspendu : 409 `dernier_administrateur`. Aujourd'hui, c'est le profil `adulte-v`. Le profil de la tablette (AD-56), sans compte Google, ne compte pas.
 - **Limite :** désactiver un compte directement dans la console de Cognito coupe l'accès distant en 1 h au plus, mais pas les téléphones de la maison. Le geste à faire est donc celui de NestorIA.
 
 ### AD-64 — Ce que devient une révocation après une panne
@@ -876,11 +1087,11 @@ Message d'AWS au hub, version 2 : deux champs de plus, `session` (`origin_jti`) 
 | Écrans, confirmation, effacement des accès dans un téléphone révoqué | — | — | Oui |
 | Fin de l'accès provisoire par `jeton emettre` | Oui | — | Côté application |
 
-Points convenus avec la conception de la story 4, elle aussi à valider : un jeton de téléphone absent du registre est refusé ; un compte Google associé donne le `sujet` du profil, et un compte inconnu est refusé par le hub.
+Points convenus avec la conception de la story 4, validée le même jour : un jeton de téléphone absent du registre est refusé ; un compte Google associé donne le `sujet` du profil, et un compte inconnu est refusé par le hub.
 
 **Limite jusqu'à la story 4 d'E06 :** les téléphones reliés aujourd'hui par l'accès provisoire ne sont pas au registre et ne se révoquent pas un par un sur le Wi-Fi. D'ici là, suspendre puis rouvrir la personne coupe aussi ces accès (AD-63). Pour l'unique administrateur, qui ne peut pas être suspendu, il faut encore recréer la clé du hub, comme aujourd'hui.
 
-### Tests et recette
+### Tests et recette de la story 5
 
 - **Unitaires :** téléphone révoqué, session liée, notifications effacées ; ancien jeton avant et après le premier usage du nouveau ; dernier administrateur ; `refuserAvant` ; fichier illisible.
 - **Intégration :** chaque route avec les trois rôles, en local et par le canal distant ; lien refusé vers le téléphone d'une autre personne ; relecture après redémarrage ; une ligne de journal par heure.
@@ -889,7 +1100,7 @@ Points convenus avec la conception de la story 4, elle aussi à valider : un jet
 - **Bruno :** une requête par route.
 - **Réel :** un téléphone en 4G est révoqué depuis un ordinateur ; sa commande suivante est refusée, puis aussi sur le Wi-Fi.
 
-### À vérifier au début du build
+### À vérifier au début du build de la story 5
 
 - `origin_jti` reste le même après un renouvellement tournant. AWS l'écrit pour le renouvellement classique ; la page du renouvellement tournant dit seulement que le champ est ajouté. S'il changeait, le lien serait refait à chaque renouvellement et la conception serait à revoir.
 - La passerelle AWS transmet bien `origin_jti` et `auth_time` à la fonction.
@@ -897,7 +1108,7 @@ Points convenus avec la conception de la story 4, elle aussi à valider : un jet
 
 Sources lues le 25/12/2026 : [fin de session et révocation](https://docs.aws.amazon.com/cognito/latest/developerguide/token-revocation.html), [renouvellement tournant](https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-refresh-token.html), [`origin_jti`](https://repost.aws/knowledge-center/cognito-revoke-refresh-tokens).
 
-### Vérification de conception
+### Vérification de conception de la story 5
 
 - `architecture-hub` : un module `acces` (sessions et suspensions), appelé par `api` ; la révocation d'un téléphone reste dans le module de la story 4. À déclarer au build.
 - `erd-modele` : les entités « session distante » et « suspension ».
@@ -905,7 +1116,7 @@ Sources lues le 25/12/2026 : [fin de session et révocation](https://docs.aws.am
 - Contrôle d'écart non lancé : aucun code n'est modifié.
 - Au build : `openapi.yaml`, `contrat-distant.yaml`, `docs/hub/api.md`, `docs/hub/modele-donnees.md`, `docs/architecture/architecture.md` §7, wiki (« Téléphone perdu »).
 
-### Questions tranchées par la validation du 25/12/2026
+### Questions de la story 5, tranchées par la validation du 25/12/2026
 
 | Question | Décidé |
 | --- | --- |
