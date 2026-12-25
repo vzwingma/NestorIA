@@ -174,9 +174,8 @@ func TestCommandeSansCorps(t *testing.T) {
 	if res.StatusCode != 200 || c.recu == nil {
 		t.Fatalf("%d %v, envoyé=%v", res.StatusCode, corps, c.recu != nil)
 	}
-	var m messages.Commande
-	if err := json.Unmarshal(c.recu, &m); err != nil || m.Methode != http.MethodPost || m.Corps != nil {
-		t.Fatalf("message : %s (%v)", c.recu, err)
+	if c.recu.Methode != http.MethodPost || c.recu.Corps != nil {
+		t.Fatalf("message : %+v", c.recu)
 	}
 }
 

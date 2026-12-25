@@ -1,7 +1,7 @@
 # Graph Report - nestoria  (2026-12-25)
 
 ## Corpus Check
-- 449 files · ~399,640 words
+- 449 files · ~399,627 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 90 file(s) not represented in the graph (top: .bru 72, (none) 8, .toml 7)
 
@@ -11,7 +11,7 @@
 - Token cost: 415,041 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `5c8675f7`
+- Built from commit: `9720c72f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1521,10 +1521,10 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `go_pkg_time` be split into smaller, more focused modules?**
   _Cohesion score 0.07146157400277221 - nodes in this community are weakly interconnected._
 - **Why does `Niveau` connect `etat.ts` to `story-fiabiliser-la-confirmation-des-commandes-deconz-plan.md`, `placer`?**
-  _High betweenness centrality (0.061) - this node is a cross-community bridge._
+  _High betweenness centrality (0.062) - this node is a cross-community bridge._
 - **Should `.Routes` be split into smaller, more focused modules?**
   _Cohesion score 0.09803921568627451 - nodes in this community are weakly interconnected._
-- **Why does `AD-45 — Onze rubriques, fixées dans le code` connect `maison.tsx` to `freebox/faux/faux.go`, `Décisions`?**
-  _High betweenness centrality (0.046) - this node is a cross-community bridge._
+- **Why does `API locale du hub` connect `API locale du hub` to `Serveur`, `adr/README.md`?**
+  _High betweenness centrality (0.041) - this node is a cross-community bridge._
 - **Should `nouveauBanc` be split into smaller, more focused modules?**
   _Cohesion score 0.12698412698412698 - nodes in this community are weakly interconnected._
