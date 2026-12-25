@@ -19,6 +19,8 @@ Décision de VinZ & Caro, 24/12/2026. À partir de 900 px de large, en paysage :
 
 Retours du 25/12/2026, sur tous les écrans : le bandeau est le panneau de statut (phase, lumières, volets, présence) ; le statut d'une pièce (température, humidité, ouvertures) est regroupé ; « Groupes de la pièce » a la même taille que « Autres groupes de la maison » ; un volet en mouvement affiche seulement « Vers N % ». L'icône d'un volet a trois lattes, comme dans Domoticz Mobile : pleines quand il est fermé, vides quand il est ouvert, et elles descendent ou remontent une à une pendant le mouvement. Sur écran large seulement : « Tout éteindre » et « Fermer les volets » rejoignent les groupes de la maison dans le panneau, qui a le même haut et le même bas que le plan. Sur téléphone, ces deux boutons restent dans le bandeau.
 
+Boutons (25/12/2026) : survolé ou appuyé, un bouton prend la couleur du profil et une tuile son contour ; un arrêt garde son rouge. La confirmation « Fermer tous les volets ? » partage sa largeur entre les deux choix. « Tout éteindre » et « Fermer les volets » sont grisés quand il n'y a rien à faire.
+
 ## Information Architecture
 
 | Écran | Accès | Contenu, de haut en bas |

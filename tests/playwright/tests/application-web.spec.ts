@@ -80,9 +80,14 @@ test('tout éteindre et fermer les volets commandent les groupes', async ({ page
   await expect(page.getByRole('button', { name: /^Salon,/ }).getByTestId('volet-lattes-0').first()).toBeVisible();
   await page.getByRole('button', { name: 'Fermer les volets' }).click();
   await expect(page.getByText('Fermer tous les volets ?')).toBeVisible();
+  // Les deux choix se partagent la largeur.
+  const [non, oui] = await Promise.all(['Annuler', 'Fermer'].map((nom) => page.getByTestId('choix').getByRole('button', { name: nom }).boundingBox()));
+  expect(Math.abs(non!.width - oui!.width)).toBeLessThan(2);
   await page.getByRole('button', { name: 'Fermer', exact: true }).click();
   await expect(tuile(page, 'Volet du salon')).toHaveAccessibleName(/Fermé/, { timeout: 15000 });
   await expect(tuile(page, 'Volet du salon').getByTestId('volet-lattes-3')).toBeVisible();
+  // Tout est fermé : le raccourci ne sert plus.
+  await expect(page.getByRole('button', { name: 'Fermer les volets' })).toBeDisabled({ timeout: 15000 });
 });
 
 test('une commande refusée laisse l’ancien état et dit la cause', async ({ page }) => {
