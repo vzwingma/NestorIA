@@ -45,6 +45,8 @@ export interface Valeur {
   commander: (e: Equipement, capacite: Capacite, valeur: boolean | number) => Promise<void>;
   commanderGroupe: (g: Groupe, capacite: Capacite, valeur: boolean | number) => Promise<void>;
   regler: (cle: 'mode' | 'ete', valeur: string) => Promise<void>;
+  /** Arrête les rappels d'une ouverture oubliée (E06 AD-56). */
+  laisserOuvert: (a: Alerte) => Promise<void>;
   lireResolues: () => Promise<Alerte[]>;
   lireMesures: () => Promise<MesureTechnique[]>;
   lireScenarios: () => Promise<ListeScenarios>;
@@ -414,6 +416,13 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     [ecrire],
   );
 
+  const laisserOuvert = useCallback(
+    async (a: Alerte) => {
+      await ecrire(a.id, `/alertes/${a.id}/rappels`, 'PUT', { valeur: 'arretes' }, 3000);
+    },
+    [ecrire],
+  );
+
   const lireResolues = useCallback(
     async () => (await lireRoute<{ alertes: Alerte[] }>('/alertes?etat=resolue')).alertes,
     [lireRoute],
@@ -451,12 +460,12 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     () => ({
       acces, actif, reseauInterdit, maison, coupees, injoignable, voie, cause: motif, distantPossible: !!distant, accesMaison: !!jeton,
       google, erreurGoogle, couleur, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
-      regler, lireResolues, lireMesures, lireScenarios, choisirEtat, periodeScenarios, relire, periode, geste, connecterGoogle, deconnecterGoogle,
+      regler, laisserOuvert, lireResolues, lireMesures, lireScenarios, choisirEtat, periodeScenarios, relire, periode, geste, connecterGoogle, deconnecterGoogle,
     }),
     [
       acces, actif, reseauInterdit, maison, coupees, injoignable, voie, motif, distant, jeton,
       google, erreurGoogle, couleur, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
-      regler, lireResolues, lireMesures, lireScenarios, choisirEtat, periodeScenarios, relire, periode, geste, connecterGoogle, deconnecterGoogle,
+      regler, laisserOuvert, lireResolues, lireMesures, lireScenarios, choisirEtat, periodeScenarios, relire, periode, geste, connecterGoogle, deconnecterGoogle,
     ],
   );
 

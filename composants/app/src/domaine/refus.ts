@@ -22,6 +22,8 @@ export function phraseDeRefus(statut: number, motif?: string): string | null {
   if (statut === 409 && motif === 'remplacee') return null;
   if (statut === 403 && motif === 'role_insuffisant') return 'Ce compte ne peut pas changer ce réglage.';
   switch (motif) {
+    case 'alerte_resolue':
+      return 'Déjà refermé.';
     case 'injoignable':
       return "L'équipement est injoignable.";
     case 'sans_accuse':

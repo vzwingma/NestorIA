@@ -16,6 +16,7 @@ import { accents, c, phases } from '../src/theme';
 import { Bouton, Feuille, Icone, s, type NomIcone } from '../src/ui/base';
 import { PanneauInjoignable } from '../src/ui/Injoignable';
 import { Plan } from '../src/ui/Plan';
+import { Rappels } from '../src/ui/Rappels';
 import { ReglageLumiere, ReglageVolet } from '../src/ui/Reglage';
 import { Surcouches } from '../src/ui/Surcouches';
 import { Tuile } from '../src/ui/Tuile';
@@ -215,13 +216,19 @@ export default function EcranMaison() {
         )}
         {ouvertures.length > 0 && (
           <View testID="ouvertures" style={{ gap: 6 }}>
-            {ouvertures.map((o) => (
-              <View key={o.id} accessible style={[s.ligne, { flexWrap: 'nowrap' }]}>
-                <Icone name={o.etat.ouvert ? 'window-open-variant' : 'window-closed-variant'} size={20} color={o.etat.ouvert ? c.attention : c.encreDouce} />
-                <Text style={s.doux}>{o.nom}</Text>
-                <Text style={o.etat.ouvert ? [s.texte, { color: c.attention, fontWeight: '700' }] : s.doux}>{ouverture(o.etat.ouvert)}</Text>
-              </View>
-            ))}
+            {ouvertures.map((o) => {
+              const oubli = maison.alertes.find((a) => a.type === 'ouverture_oubliee' && a.cible?.id === o.id);
+              return (
+                <View key={o.id} style={{ gap: 6 }}>
+                  <View accessible style={[s.ligne, { flexWrap: 'nowrap' }]}>
+                    <Icone name={o.etat.ouvert ? 'window-open-variant' : 'window-closed-variant'} size={20} color={o.etat.ouvert ? c.attention : c.encreDouce} />
+                    <Text style={s.doux}>{o.nom}</Text>
+                    <Text style={o.etat.ouvert ? [s.texte, { color: c.attention, fontWeight: '700' }] : s.doux}>{ouverture(o.etat.ouvert)}</Text>
+                  </View>
+                  {oubli && <Rappels alerte={oubli} />}
+                </View>
+              );
+            })}
           </View>
         )}
       </View>

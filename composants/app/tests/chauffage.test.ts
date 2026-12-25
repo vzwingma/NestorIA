@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { borner, cadran, etatChauffage, phraseReglage, placeSurArc, pointSurArc, prochainReglage, releve, sansSuite, valeurAuDoigt } from '../src/domaine/chauffage.ts';
+import { suiteRappels } from '../src/domaine/affichage.ts';
 import { Envoi } from '../src/domaine/envoi.ts';
+import { phraseDeRefus } from '../src/domaine/refus.ts';
 
 const limites = { min: 10, max: 30, pas: 0.5, horsGel: 10 };
 const thermostat = (etat: object, demande?: number) =>
@@ -66,6 +68,15 @@ test('les mesures des pièces (E06-REQ-86)', () => {
   assert.equal(releve(piece({ equipementId: 'c' }), capteur('inconnue'))!.temperature, 'Inconnu');
   const r = releve(piece({ equipementId: 'c', temperature: 21.2, humidite: 45.4, misAJour: new Date(2026, 0, 10, 8, 12).toISOString() }), capteur('injoignable'))!;
   assert.deepEqual([r.temperature, r.humidite, r.ancienne], ['21,2°', 'Humidité 45 %', 'Mesure de 08:12']);
+});
+
+test('le bouton « Laisser ouvert » (E06-REQ-33, 83)', () => {
+  const alerte = (rappels?: object, etat = 'ouverte') => ({ type: 'ouverture_oubliee', etat, rappels }) as never;
+  assert.deepEqual(suiteRappels(alerte({ nombre: 0, prochainLe: 'x' })), { bouton: true });
+  assert.deepEqual(suiteRappels(alerte({ nombre: 1, arretesLe: 'x' })), { texte: "Rappels arrêtés jusqu'à la fermeture" });
+  assert.deepEqual(suiteRappels(alerte({ nombre: 2 })), { texte: 'Dernier rappel envoyé' });
+  assert.equal(suiteRappels(alerte({ nombre: 2 }, 'resolue')), null);
+  assert.equal(phraseDeRefus(409, 'alerte_resolue'), 'Déjà refermé.');
 });
 
 const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));

@@ -49,8 +49,8 @@ test('la tuile du Salon ouvre l’onglet, qui montre le thermostat et les pièce
   await expect(page.getByTestId('consigne')).toHaveText('21,0°', { timeout: 15000 });
   await expect(page.getByTestId('mesures')).toContainText('Salon');
   await expect(page.getByTestId('mesures')).not.toContainText('Entrée');
-  // À 360 px, le nom de l'onglet n'est pas coupé (AD-57).
-  const nom = page.getByRole('tab', { name: 'Températures' }).getByText('Températures');
+  // À 360 px, l'onglet s'abrège au lieu d'être coupé, et se lit en entier (AD-57).
+  const nom = page.getByRole('tab', { name: 'Températures' }).getByText('Temp.');
   expect(await nom.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBeTruthy();
 });
 
