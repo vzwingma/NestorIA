@@ -83,7 +83,7 @@ export function Technique({
       </View>
       {etat.autres.length > 0 && (
         <View testID="autres" style={{ gap: 10, marginTop: 14 }}>
-          <Text style={s.section}>Autres composants</Text>
+          <Text style={s.rubrique}>Autres composants</Text>
           {etat.autres.map((x) => boite(x.id))}
         </View>
       )}
@@ -95,12 +95,12 @@ export function Technique({
   const panneau = (
     <>
       <View testID="soucis-techniques" style={{ gap: 10 }}>
-        <Text style={s.section}>{detail ? detail.nom : 'Ce qui ne va pas'}</Text>
-        {!lu && <Text style={s.doux}>Pas encore lu</Text>}
+        <Text style={s.rubrique}>{detail ? detail.nom : 'Ce qui ne va pas'}</Text>
+        {!lu && <View style={st.cadre}><Text style={[s.doux, st.vide]}>Pas encore lu</Text></View>}
         {lu && lignes.length === 0 && (
           detail
             ? <View style={st.cadre}><Ligne constat={detail} plus={plusDe(detail)} /></View>
-            : <Text style={s.doux}>Rien à signaler.</Text>
+            : <View style={st.cadre}><Text style={[s.doux, st.vide]}>Rien à signaler.</Text></View>
         )}
         {lignes.length > 0 && (
           <View style={st.cadre}>

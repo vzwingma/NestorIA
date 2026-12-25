@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons as Icone } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, type PressableStateCallbackType, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { c } from '../theme';
 
@@ -10,6 +10,9 @@ export { MaterialCommunityIcons as Icone } from '@expo/vector-icons';
 /** Relief de ce qui se touche ; ce qui se lit seulement reste à plat, sans fond. */
 export const relief = { borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', elevation: 4 } as const;
 
+/** Survol (souris) ou appui ; react-native-web ajoute « hovered ». */
+export const vise = (e: PressableStateCallbackType) => e.pressed || !!(e as { hovered?: boolean }).hovered;
+
 export function Bouton({
   titre,
   onPress,
@@ -17,14 +20,16 @@ export function Bouton({
   encre = c.encre,
   desactive = false,
   large = false,
-}: Readonly<{ titre: string; onPress: () => void; fond?: string; encre?: string; desactive?: boolean; large?: boolean }>) {
+  danger = false,
+}: Readonly<{ titre: string; onPress: () => void; fond?: string; encre?: string; desactive?: boolean; large?: boolean; danger?: boolean }>) {
+  const survol = danger ? s.survolDanger : s.survol;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: desactive }}
       disabled={desactive}
       onPress={onPress}
-      style={[s.bouton, relief, large && s.large, { backgroundColor: fond, opacity: desactive ? 0.45 : 1 }]}
+      style={(e) => [s.bouton, relief, large && s.large, { backgroundColor: fond, opacity: desactive ? 0.45 : 1 }, danger && s.danger, !desactive && vise(e) && survol]}
     >
       <Text style={[s.texteBouton, { color: encre }]}>{titre}</Text>
     </Pressable>
@@ -52,6 +57,9 @@ export function Feuille({ titre, fermer, children }: Readonly<{ titre: string; f
 export const s = StyleSheet.create({
   bouton: { minHeight: 48, borderRadius: 14, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   large: { flex: 1 },
+  survol: { borderColor: c.blanc, elevation: 8 },
+  danger: { borderColor: c.panneTrait },
+  survolDanger: { backgroundColor: c.horsLigne, borderColor: c.panneIcone },
   texteBouton: { fontSize: 15, fontWeight: '700' },
   fenetre: { flex: 1, justifyContent: 'flex-end' },
   voile: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.55)' },
@@ -60,6 +68,8 @@ export const s = StyleSheet.create({
   texte: { color: c.encre, fontSize: 15 },
   doux: { color: c.encreDouce, fontSize: 14 },
   section: { color: c.encre, fontSize: 18, fontWeight: '700' },
+  /** Titre d'un bloc, en couleur pour le détacher du contenu. */
+  rubrique: { color: c.aVenir, fontSize: 19, fontWeight: '700' },
   titre: { color: c.encre, fontSize: 27, fontWeight: '700' },
   carte: { backgroundColor: c.surface, borderRadius: 20, padding: 14, gap: 10 },
   ligne: { flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' },

@@ -153,12 +153,12 @@ export function Zigbee({
     ].filter(Boolean).join(', ');
     const constat: Constat = { id: e.id, nom: e.nom, niveau: principal?.niveau ?? 'gris', texte: faits.charAt(0).toUpperCase() + faits.slice(1) };
     const autres = choisi === e.id
-      ? tous.filter((l) => l.a === e.id || l.b === e.id).map((l) => `Vers ${nom(l.a === e.id ? l.b : l.a)} : ${l.lqi} sur 255`)
+      ? tous.filter((l) => l.a === e.id || l.b === e.id).map((l) => `${nom(l.a === e.id ? l.b : l.a)} : ${l.lqi} sur 255`)
       : [];
     const emission = v.derniereEmission ? [`Dernière émission le ${jourEtHeure(v.derniereEmission)}`] : [];
     return (
       <Pressable key={e.id} accessibilityRole="button" onPress={() => setChoisi(choisi === e.id ? '' : e.id)}>
-        <Ligne constat={constat} icone={icones[e.type]} plus={[...emission, ...autres]} />
+        <Ligne constat={constat} icone={icones[e.type]} plus={emission} liens={autres} />
       </Pressable>
     );
   };
@@ -173,7 +173,7 @@ export function Zigbee({
     <>
       {ici ? (
         <View testID="piece-zigbee" style={st.cadre}>
-          <Text style={[s.section, { paddingHorizontal: 8 }]}>{ici.nom}</Text>
+          <Text style={[s.rubrique, { paddingHorizontal: 8 }]}>{ici.nom}</Text>
           {equipements.filter((e) => e.pieceId === ici.id).map(ligne)}
         </View>
       ) : (
