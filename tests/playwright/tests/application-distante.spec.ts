@@ -187,3 +187,13 @@ test('se déconnecter efface l’accès et le dernier état', async ({ page }) =
   await page.reload();
   await expect(google(page)).toBeVisible();
 });
+
+test('un scénario se désactive et se réactive à distance', async ({ page }) => { // E06-REQ-39, story 6.8
+  await connecter(page);
+  await page.getByRole('tab', { name: 'Scénarios' }).click();
+  await page.getByRole('button', { name: /, Extinction de 1 h,/ }).click();
+  await page.getByRole('button', { name: 'Désactiver', exact: true }).click();
+  await expect(page.getByTestId('bandeau-scenarios')).toContainText('1 scénario désactivé');
+  await page.getByRole('button', { name: 'Réactiver', exact: true }).click();
+  await expect(page.getByTestId('bandeau-scenarios')).not.toContainText('désactivé');
+});

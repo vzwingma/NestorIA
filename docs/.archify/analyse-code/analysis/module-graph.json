@@ -2,14 +2,14 @@
   "schema_version": 1,
   "repository": {
     "revision": null,
-    "baseRevision": "ff2c56c3bf1506e40145a22d02d2da4d9357efbc",
+    "baseRevision": "583003fe75bc93b57fbbffec29514a97e29afaee",
     "sourceKind": "working-tree",
     "root": "composants/hub",
     "url": "https://github.com/vzwingma/nestoria",
     "language": "go",
     "adapter": "go-parser@1.27.5",
     "adapterRevision": 7,
-    "snapshotId": "3b3c2a00a5ce98a2498754e835d1d97fc353b8df7bd3bb9e5a3e97491c7d9fc5"
+    "snapshotId": "a340e8978853fac5977925fde796c06d586b996bbf9c40fd95e5644ea1b2db82"
   },
   "grouping": {
     "depth": 2,
@@ -21,70 +21,101 @@
       "generated",
       "test"
     ],
-    "files": 44
+    "files": 73
   },
   "modules": [
     {
       "id": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
       "label": "github.com/vzwingma/NestorIA/composants/hub/cmd/nestor-ia-hub",
       "path": "github.com/vzwingma/NestorIA/composants/hub/cmd/nestor-ia-hub",
-      "files": 2,
-      "loc": 670,
+      "files": 8,
+      "loc": 1289,
       "fanIn": 0,
-      "fanOut": 16,
+      "fanOut": 24,
       "instability": 1,
       "entry": [
         "cmd/nestor-ia-hub/main.go",
-        "cmd/nestor-ia-hub/surveillance.go"
+        "cmd/nestor-ia-hub/distant.go",
+        "cmd/nestor-ia-hub/noms.go"
       ]
     },
     {
       "id": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim",
       "label": "github.com/vzwingma/NestorIA/composants/hub/cmd/nestor-ia-sim",
       "path": "github.com/vzwingma/NestorIA/composants/hub/cmd/nestor-ia-sim",
-      "files": 1,
-      "loc": 162,
+      "files": 3,
+      "loc": 381,
       "fanIn": 0,
-      "fanOut": 6,
+      "fanOut": 12,
       "instability": 1,
       "entry": [
-        "cmd/nestor-ia-sim/main.go"
+        "cmd/nestor-ia-sim/main.go",
+        "cmd/nestor-ia-sim/aws.go",
+        "cmd/nestor-ia-sim/tydom.go"
+      ]
+    },
+    {
+      "id": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-tydom-tls",
+      "label": "github.com/vzwingma/NestorIA/composants/hub/cmd/nestor-ia-tydom-tls",
+      "path": "github.com/vzwingma/NestorIA/composants/hub/cmd/nestor-ia-tydom-tls",
+      "files": 1,
+      "loc": 158,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "cmd/nestor-ia-tydom-tls/main.go"
       ]
     },
     {
       "id": "github-com-vzwingma-nestoria-composants-hub-internal-alertes",
       "label": "github.com/vzwingma/NestorIA/composants/hub/internal/alertes",
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/alertes",
-      "files": 1,
-      "loc": 160,
-      "fanIn": 6,
+      "files": 2,
+      "loc": 450,
+      "fanIn": 10,
       "fanOut": 0,
       "instability": 0,
       "entry": [
-        "internal/alertes/alertes.go"
+        "internal/alertes/alertes.go",
+        "internal/alertes/rappels.go"
       ]
     },
     {
       "id": "github-com-vzwingma-nestoria-composants-hub-internal-api",
       "label": "github.com/vzwingma/NestorIA/composants/hub/internal/api",
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/api",
-      "files": 5,
-      "loc": 807,
+      "files": 8,
+      "loc": 1171,
       "fanIn": 1,
-      "fanOut": 9,
-      "instability": 0.9,
+      "fanOut": 10,
+      "instability": 0.909,
       "entry": [
         "internal/api/api.go",
-        "internal/api/groupes.go",
-        "internal/api/phases.go"
+        "internal/api/distant.go",
+        "internal/api/groupes.go"
+      ]
+    },
+    {
+      "id": "github-com-vzwingma-nestoria-composants-hub-internal-commandes",
+      "label": "github.com/vzwingma/NestorIA/composants/hub/internal/commandes",
+      "path": "github.com/vzwingma/NestorIA/composants/hub/internal/commandes",
+      "files": 2,
+      "loc": 381,
+      "fanIn": 4,
+      "fanOut": 3,
+      "instability": 0.429,
+      "entry": [
+        "internal/commandes/annonce.go",
+        "internal/commandes/commandes.go"
       ]
     },
     {
       "id": "github-com-vzwingma-nestoria-composants-hub-internal-config",
       "label": "github.com/vzwingma/NestorIA/composants/hub/internal/config",
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/config",
-      "files": 5,
-      "loc": 813,
+      "files": 7,
+      "loc": 1253,
       "fanIn": 3,
       "fanOut": 1,
       "instability": 0.25,
@@ -99,7 +130,7 @@
       "label": "github.com/vzwingma/NestorIA/composants/hub/internal/deconz",
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/deconz",
       "files": 4,
-      "loc": 1355,
+      "loc": 1363,
       "fanIn": 2,
       "fanOut": 1,
       "instability": 0.333,
@@ -124,14 +155,43 @@
       ]
     },
     {
+      "id": "github-com-vzwingma-nestoria-composants-hub-internal-distant",
+      "label": "github.com/vzwingma/NestorIA/composants/hub/internal/distant",
+      "path": "github.com/vzwingma/NestorIA/composants/hub/internal/distant",
+      "files": 5,
+      "loc": 706,
+      "fanIn": 2,
+      "fanOut": 6,
+      "instability": 0.75,
+      "entry": [
+        "internal/distant/cle.go",
+        "internal/distant/liaison.go",
+        "internal/distant/messages.go"
+      ]
+    },
+    {
+      "id": "github-com-vzwingma-nestoria-composants-hub-internal-distant-faux",
+      "label": "github.com/vzwingma/NestorIA/composants/hub/internal/distant/faux",
+      "path": "github.com/vzwingma/NestorIA/composants/hub/internal/distant/faux",
+      "files": 2,
+      "loc": 285,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/distant/faux/aws.go",
+        "internal/distant/faux/certificats.go"
+      ]
+    },
+    {
       "id": "github-com-vzwingma-nestoria-composants-hub-internal-etats",
       "label": "github.com/vzwingma/NestorIA/composants/hub/internal/etats",
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/etats",
       "files": 1,
-      "loc": 115,
-      "fanIn": 4,
+      "loc": 140,
+      "fanIn": 6,
       "fanOut": 3,
-      "instability": 0.429,
+      "instability": 0.333,
       "entry": [
         "internal/etats/etats.go"
       ]
@@ -183,7 +243,7 @@
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/jeton",
       "files": 1,
       "loc": 228,
-      "fanIn": 2,
+      "fanIn": 3,
       "fanOut": 0,
       "instability": 0,
       "entry": [
@@ -195,8 +255,8 @@
       "label": "github.com/vzwingma/NestorIA/composants/hub/internal/journal",
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/journal",
       "files": 2,
-      "loc": 290,
-      "fanIn": 2,
+      "loc": 296,
+      "fanIn": 5,
       "fanOut": 0,
       "instability": 0,
       "entry": [
@@ -205,12 +265,39 @@
       ]
     },
     {
+      "id": "github-com-vzwingma-nestoria-composants-hub-internal-logs",
+      "label": "github.com/vzwingma/NestorIA/composants/hub/internal/logs",
+      "path": "github.com/vzwingma/NestorIA/composants/hub/internal/logs",
+      "files": 1,
+      "loc": 153,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/logs/logs.go"
+      ]
+    },
+    {
+      "id": "github-com-vzwingma-nestoria-composants-hub-internal-machine",
+      "label": "github.com/vzwingma/NestorIA/composants/hub/internal/machine",
+      "path": "github.com/vzwingma/NestorIA/composants/hub/internal/machine",
+      "files": 2,
+      "loc": 302,
+      "fanIn": 1,
+      "fanOut": 2,
+      "instability": 0.667,
+      "entry": [
+        "internal/machine/disque_linux.go",
+        "internal/machine/machine.go"
+      ]
+    },
+    {
       "id": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
       "label": "github.com/vzwingma/NestorIA/composants/hub/internal/modele",
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/modele",
-      "files": 8,
-      "loc": 500,
-      "fanIn": 11,
+      "files": 10,
+      "loc": 763,
+      "fanIn": 17,
       "fanOut": 0,
       "instability": 0,
       "entry": [
@@ -220,18 +307,31 @@
       ]
     },
     {
+      "id": "github-com-vzwingma-nestoria-composants-hub-internal-ouvertures",
+      "label": "github.com/vzwingma/NestorIA/composants/hub/internal/ouvertures",
+      "path": "github.com/vzwingma/NestorIA/composants/hub/internal/ouvertures",
+      "files": 1,
+      "loc": 165,
+      "fanIn": 1,
+      "fanOut": 2,
+      "instability": 0.667,
+      "entry": [
+        "internal/ouvertures/ouvertures.go"
+      ]
+    },
+    {
       "id": "github-com-vzwingma-nestoria-composants-hub-internal-phases",
       "label": "github.com/vzwingma/NestorIA/composants/hub/internal/phases",
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/phases",
-      "files": 5,
-      "loc": 484,
+      "files": 6,
+      "loc": 614,
       "fanIn": 2,
       "fanOut": 2,
       "instability": 0.5,
       "entry": [
         "internal/phases/calcul.go",
-        "internal/phases/feries.go",
-        "internal/phases/moteur.go"
+        "internal/phases/echeances.go",
+        "internal/phases/feries.go"
       ]
     },
     {
@@ -239,7 +339,7 @@
       "label": "github.com/vzwingma/NestorIA/composants/hub/internal/pilotage",
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/pilotage",
       "files": 2,
-      "loc": 142,
+      "loc": 150,
       "fanIn": 2,
       "fanOut": 1,
       "instability": 0.333,
@@ -253,7 +353,7 @@
       "label": "github.com/vzwingma/NestorIA/composants/hub/internal/presence",
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/presence",
       "files": 1,
-      "loc": 340,
+      "loc": 424,
       "fanIn": 2,
       "fanOut": 4,
       "instability": 0.667,
@@ -262,12 +362,53 @@
       ]
     },
     {
+      "id": "github-com-vzwingma-nestoria-composants-hub-internal-sauvegarde",
+      "label": "github.com/vzwingma/NestorIA/composants/hub/internal/sauvegarde",
+      "path": "github.com/vzwingma/NestorIA/composants/hub/internal/sauvegarde",
+      "files": 4,
+      "loc": 623,
+      "fanIn": 1,
+      "fanOut": 3,
+      "instability": 0.75,
+      "entry": [
+        "internal/sauvegarde/archive.go",
+        "internal/sauvegarde/restauration.go",
+        "internal/sauvegarde/sauvegarde.go"
+      ]
+    },
+    {
+      "id": "github-com-vzwingma-nestoria-composants-hub-internal-sauvegarde-faux",
+      "label": "github.com/vzwingma/NestorIA/composants/hub/internal/sauvegarde/faux",
+      "path": "github.com/vzwingma/NestorIA/composants/hub/internal/sauvegarde/faux",
+      "files": 1,
+      "loc": 137,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/sauvegarde/faux/faux.go"
+      ]
+    },
+    {
+      "id": "github-com-vzwingma-nestoria-composants-hub-internal-scenarios",
+      "label": "github.com/vzwingma/NestorIA/composants/hub/internal/scenarios",
+      "path": "github.com/vzwingma/NestorIA/composants/hub/internal/scenarios",
+      "files": 1,
+      "loc": 551,
+      "fanIn": 2,
+      "fanOut": 4,
+      "instability": 0.667,
+      "entry": [
+        "internal/scenarios/scenarios.go"
+      ]
+    },
+    {
       "id": "github-com-vzwingma-nestoria-composants-hub-internal-secrets",
       "label": "github.com/vzwingma/NestorIA/composants/hub/internal/secrets",
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/secrets",
       "files": 1,
-      "loc": 111,
-      "fanIn": 3,
+      "loc": 128,
+      "fanIn": 7,
       "fanOut": 0,
       "instability": 0,
       "entry": [
@@ -278,12 +419,13 @@
       "id": "github-com-vzwingma-nestoria-composants-hub-internal-simulateur",
       "label": "github.com/vzwingma/NestorIA/composants/hub/internal/simulateur",
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/simulateur",
-      "files": 1,
-      "loc": 280,
+      "files": 2,
+      "loc": 429,
       "fanIn": 1,
       "fanOut": 1,
       "instability": 0.5,
       "entry": [
+        "internal/simulateur/pont.go",
         "internal/simulateur/simulateur.go"
       ]
     },
@@ -292,7 +434,7 @@
       "label": "github.com/vzwingma/NestorIA/composants/hub/internal/supervision",
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/supervision",
       "files": 1,
-      "loc": 487,
+      "loc": 639,
       "fanIn": 2,
       "fanOut": 3,
       "instability": 0.6,
@@ -301,33 +443,79 @@
       ]
     },
     {
+      "id": "github-com-vzwingma-nestoria-composants-hub-internal-tydom",
+      "label": "github.com/vzwingma/NestorIA/composants/hub/internal/tydom",
+      "path": "github.com/vzwingma/NestorIA/composants/hub/internal/tydom",
+      "files": 7,
+      "loc": 1470,
+      "fanIn": 2,
+      "fanOut": 2,
+      "instability": 0.5,
+      "entry": [
+        "internal/tydom/acces.go",
+        "internal/tydom/liaison.go",
+        "internal/tydom/relais.go"
+      ]
+    },
+    {
+      "id": "github-com-vzwingma-nestoria-composants-hub-internal-tydom-faux",
+      "label": "github.com/vzwingma/NestorIA/composants/hub/internal/tydom/faux",
+      "path": "github.com/vzwingma/NestorIA/composants/hub/internal/tydom/faux",
+      "files": 1,
+      "loc": 569,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "internal/tydom/faux/faux.go"
+      ]
+    },
+    {
       "id": "github-com-vzwingma-nestoria-composants-hub-internal-z2m",
       "label": "github.com/vzwingma/NestorIA/composants/hub/internal/z2m",
       "path": "github.com/vzwingma/NestorIA/composants/hub/internal/z2m",
-      "files": 1,
-      "loc": 513,
+      "files": 2,
+      "loc": 938,
       "fanIn": 2,
       "fanOut": 1,
       "instability": 0.333,
       "entry": [
+        "internal/z2m/pont.go",
         "internal/z2m/z2m.go"
       ]
     }
   ],
   "fileModules": {
+    "cmd/nestor-ia-hub/distant.go": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
     "cmd/nestor-ia-hub/main.go": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+    "cmd/nestor-ia-hub/noms.go": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+    "cmd/nestor-ia-hub/qr.go": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+    "cmd/nestor-ia-hub/sauvegarde.go": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+    "cmd/nestor-ia-hub/scenarios.go": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
     "cmd/nestor-ia-hub/surveillance.go": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+    "cmd/nestor-ia-hub/tydom.go": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+    "cmd/nestor-ia-sim/aws.go": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim",
     "cmd/nestor-ia-sim/main.go": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim",
+    "cmd/nestor-ia-sim/tydom.go": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim",
+    "cmd/nestor-ia-tydom-tls/main.go": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-tydom-tls",
     "internal/alertes/alertes.go": "github-com-vzwingma-nestoria-composants-hub-internal-alertes",
+    "internal/alertes/rappels.go": "github-com-vzwingma-nestoria-composants-hub-internal-alertes",
     "internal/api/api.go": "github-com-vzwingma-nestoria-composants-hub-internal-api",
+    "internal/api/distant.go": "github-com-vzwingma-nestoria-composants-hub-internal-api",
     "internal/api/groupes.go": "github-com-vzwingma-nestoria-composants-hub-internal-api",
+    "internal/api/maison.go": "github-com-vzwingma-nestoria-composants-hub-internal-api",
     "internal/api/phases.go": "github-com-vzwingma-nestoria-composants-hub-internal-api",
+    "internal/api/scenarios.go": "github-com-vzwingma-nestoria-composants-hub-internal-api",
     "internal/api/supervision.go": "github-com-vzwingma-nestoria-composants-hub-internal-api",
     "internal/api/surveillance.go": "github-com-vzwingma-nestoria-composants-hub-internal-api",
+    "internal/commandes/annonce.go": "github-com-vzwingma-nestoria-composants-hub-internal-commandes",
+    "internal/commandes/commandes.go": "github-com-vzwingma-nestoria-composants-hub-internal-commandes",
     "internal/config/config.go": "github-com-vzwingma-nestoria-composants-hub-internal-config",
     "internal/config/groupes.go": "github-com-vzwingma-nestoria-composants-hub-internal-config",
     "internal/config/mesures.go": "github-com-vzwingma-nestoria-composants-hub-internal-config",
     "internal/config/phases.go": "github-com-vzwingma-nestoria-composants-hub-internal-config",
+    "internal/config/profils.go": "github-com-vzwingma-nestoria-composants-hub-internal-config",
+    "internal/config/scenarios.go": "github-com-vzwingma-nestoria-composants-hub-internal-config",
     "internal/config/supervision.go": "github-com-vzwingma-nestoria-composants-hub-internal-config",
     "internal/deconz/client.go": "github-com-vzwingma-nestoria-composants-hub-internal-deconz",
     "internal/deconz/conversion.go": "github-com-vzwingma-nestoria-composants-hub-internal-deconz",
@@ -335,6 +523,13 @@
     "internal/deconz/faux/donnees.go": "github-com-vzwingma-nestoria-composants-hub-internal-deconz-faux",
     "internal/deconz/faux/faux.go": "github-com-vzwingma-nestoria-composants-hub-internal-deconz-faux",
     "internal/deconz/sante.go": "github-com-vzwingma-nestoria-composants-hub-internal-deconz",
+    "internal/distant/cle.go": "github-com-vzwingma-nestoria-composants-hub-internal-distant",
+    "internal/distant/faux/aws.go": "github-com-vzwingma-nestoria-composants-hub-internal-distant-faux",
+    "internal/distant/faux/certificats.go": "github-com-vzwingma-nestoria-composants-hub-internal-distant-faux",
+    "internal/distant/liaison.go": "github-com-vzwingma-nestoria-composants-hub-internal-distant",
+    "internal/distant/messages.go": "github-com-vzwingma-nestoria-composants-hub-internal-distant",
+    "internal/distant/reglages.go": "github-com-vzwingma-nestoria-composants-hub-internal-distant",
+    "internal/distant/traiter.go": "github-com-vzwingma-nestoria-composants-hub-internal-distant",
     "internal/etats/etats.go": "github-com-vzwingma-nestoria-composants-hub-internal-etats",
     "internal/freebox/acces.go": "github-com-vzwingma-nestoria-composants-hub-internal-freebox",
     "internal/freebox/client.go": "github-com-vzwingma-nestoria-composants-hub-internal-freebox",
@@ -344,15 +539,22 @@
     "internal/jeton/jeton.go": "github-com-vzwingma-nestoria-composants-hub-internal-jeton",
     "internal/journal/espace_unix.go": "github-com-vzwingma-nestoria-composants-hub-internal-journal",
     "internal/journal/journal.go": "github-com-vzwingma-nestoria-composants-hub-internal-journal",
+    "internal/logs/logs.go": "github-com-vzwingma-nestoria-composants-hub-internal-logs",
+    "internal/machine/disque_linux.go": "github-com-vzwingma-nestoria-composants-hub-internal-machine",
+    "internal/machine/machine.go": "github-com-vzwingma-nestoria-composants-hub-internal-machine",
     "internal/modele/calendrier.go": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
     "internal/modele/groupe.go": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
     "internal/modele/mesure.go": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
     "internal/modele/modele.go": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
+    "internal/modele/noms.go": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
     "internal/modele/pilotage.go": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
+    "internal/modele/scenario.go": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
     "internal/modele/statut.go": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
     "internal/modele/supervision.go": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
     "internal/modele/valeur.go": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
+    "internal/ouvertures/ouvertures.go": "github-com-vzwingma-nestoria-composants-hub-internal-ouvertures",
     "internal/phases/calcul.go": "github-com-vzwingma-nestoria-composants-hub-internal-phases",
+    "internal/phases/echeances.go": "github-com-vzwingma-nestoria-composants-hub-internal-phases",
     "internal/phases/feries.go": "github-com-vzwingma-nestoria-composants-hub-internal-phases",
     "internal/phases/moteur.go": "github-com-vzwingma-nestoria-composants-hub-internal-phases",
     "internal/phases/position.go": "github-com-vzwingma-nestoria-composants-hub-internal-phases",
@@ -360,24 +562,60 @@
     "internal/pilotage/groupe.go": "github-com-vzwingma-nestoria-composants-hub-internal-pilotage",
     "internal/pilotage/multi.go": "github-com-vzwingma-nestoria-composants-hub-internal-pilotage",
     "internal/presence/presence.go": "github-com-vzwingma-nestoria-composants-hub-internal-presence",
+    "internal/sauvegarde/archive.go": "github-com-vzwingma-nestoria-composants-hub-internal-sauvegarde",
+    "internal/sauvegarde/faux/faux.go": "github-com-vzwingma-nestoria-composants-hub-internal-sauvegarde-faux",
+    "internal/sauvegarde/restauration.go": "github-com-vzwingma-nestoria-composants-hub-internal-sauvegarde",
+    "internal/sauvegarde/sauvegarde.go": "github-com-vzwingma-nestoria-composants-hub-internal-sauvegarde",
+    "internal/sauvegarde/webdav.go": "github-com-vzwingma-nestoria-composants-hub-internal-sauvegarde",
+    "internal/scenarios/scenarios.go": "github-com-vzwingma-nestoria-composants-hub-internal-scenarios",
     "internal/secrets/secrets.go": "github-com-vzwingma-nestoria-composants-hub-internal-secrets",
+    "internal/simulateur/pont.go": "github-com-vzwingma-nestoria-composants-hub-internal-simulateur",
     "internal/simulateur/simulateur.go": "github-com-vzwingma-nestoria-composants-hub-internal-simulateur",
     "internal/supervision/supervision.go": "github-com-vzwingma-nestoria-composants-hub-internal-supervision",
+    "internal/tydom/acces.go": "github-com-vzwingma-nestoria-composants-hub-internal-tydom",
+    "internal/tydom/faux/faux.go": "github-com-vzwingma-nestoria-composants-hub-internal-tydom-faux",
+    "internal/tydom/liaison.go": "github-com-vzwingma-nestoria-composants-hub-internal-tydom",
+    "internal/tydom/relais.go": "github-com-vzwingma-nestoria-composants-hub-internal-tydom",
+    "internal/tydom/relais_linux.go": "github-com-vzwingma-nestoria-composants-hub-internal-tydom",
+    "internal/tydom/session.go": "github-com-vzwingma-nestoria-composants-hub-internal-tydom",
+    "internal/tydom/thermostat.go": "github-com-vzwingma-nestoria-composants-hub-internal-tydom",
+    "internal/tydom/tydom.go": "github-com-vzwingma-nestoria-composants-hub-internal-tydom",
+    "internal/z2m/pont.go": "github-com-vzwingma-nestoria-composants-hub-internal-z2m",
     "internal/z2m/z2m.go": "github-com-vzwingma-nestoria-composants-hub-internal-z2m"
   },
   "edges": [
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-alertes",
-      "weight": 1,
+      "weight": 8,
       "kinds": {
-        "eager": 1,
-        "static": 1
+        "eager": 8,
+        "static": 8
       },
       "evidence": [
         {
-          "file": "cmd/nestor-ia-hub/surveillance.go",
-          "line": 20,
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 16,
+          "to": "internal/alertes/alertes.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 16,
+          "to": "internal/alertes/rappels.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 39,
+          "to": "internal/alertes/alertes.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 39,
+          "to": "internal/alertes/rappels.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/sauvegarde.go",
+          "line": 18,
           "to": "internal/alertes/alertes.go"
         }
       ]
@@ -385,72 +623,108 @@
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-api",
-      "weight": 5,
+      "weight": 16,
       "kinds": {
-        "eager": 5,
-        "static": 5
+        "eager": 16,
+        "static": 16
       },
       "evidence": [
         {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 35,
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 17,
           "to": "internal/api/api.go"
         },
         {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 35,
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 17,
+          "to": "internal/api/distant.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 17,
           "to": "internal/api/groupes.go"
         },
         {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 35,
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 17,
+          "to": "internal/api/maison.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 17,
           "to": "internal/api/phases.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-commandes",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 18,
+          "to": "internal/commandes/annonce.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 18,
+          "to": "internal/commandes/commandes.go"
         },
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 35,
-          "to": "internal/api/supervision.go"
+          "line": 41,
+          "to": "internal/commandes/annonce.go"
         },
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 35,
-          "to": "internal/api/surveillance.go"
+          "line": 41,
+          "to": "internal/commandes/commandes.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/scenarios.go",
+          "line": 7,
+          "to": "internal/commandes/annonce.go"
         }
       ]
     },
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-config",
-      "weight": 10,
+      "weight": 42,
       "kinds": {
-        "eager": 10,
-        "static": 10
+        "eager": 42,
+        "static": 42
       },
       "evidence": [
         {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 36,
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 19,
           "to": "internal/config/config.go"
         },
         {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 36,
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 19,
           "to": "internal/config/groupes.go"
         },
         {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 36,
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 19,
           "to": "internal/config/mesures.go"
         },
         {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 36,
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 19,
           "to": "internal/config/phases.go"
         },
         {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 36,
-          "to": "internal/config/supervision.go"
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 19,
+          "to": "internal/config/profils.go"
         }
       ]
     },
@@ -465,38 +739,84 @@
       "evidence": [
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 37,
+          "line": 43,
           "to": "internal/deconz/client.go"
         },
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 37,
+          "line": 43,
           "to": "internal/deconz/conversion.go"
         },
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 37,
+          "line": 43,
           "to": "internal/deconz/deconz.go"
         },
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 37,
+          "line": 43,
           "to": "internal/deconz/sante.go"
         }
       ]
     },
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
-      "to": "github-com-vzwingma-nestoria-composants-hub-internal-etats",
-      "weight": 2,
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-distant",
+      "weight": 15,
       "kinds": {
-        "eager": 2,
-        "static": 2
+        "eager": 15,
+        "static": 15
+      },
+      "evidence": [
+        {
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 20,
+          "to": "internal/distant/cle.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 20,
+          "to": "internal/distant/liaison.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 20,
+          "to": "internal/distant/messages.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 20,
+          "to": "internal/distant/reglages.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 20,
+          "to": "internal/distant/traiter.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-etats",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "static": 4
       },
       "evidence": [
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 38,
+          "line": 45,
+          "to": "internal/etats/etats.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/sauvegarde.go",
+          "line": 20,
+          "to": "internal/etats/etats.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/scenarios.go",
+          "line": 9,
           "to": "internal/etats/etats.go"
         },
         {
@@ -517,12 +837,12 @@
       "evidence": [
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 39,
+          "line": 46,
           "to": "internal/freebox/acces.go"
         },
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 39,
+          "line": 46,
           "to": "internal/freebox/client.go"
         },
         {
@@ -569,7 +889,7 @@
       "evidence": [
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 40,
+          "line": 47,
           "to": "internal/jeton/jeton.go"
         }
       ]
@@ -577,99 +897,6 @@
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-journal",
-      "weight": 2,
-      "kinds": {
-        "eager": 2,
-        "static": 2
-      },
-      "evidence": [
-        {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 41,
-          "to": "internal/journal/espace_unix.go"
-        },
-        {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 41,
-          "to": "internal/journal/journal.go"
-        }
-      ]
-    },
-    {
-      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
-      "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
-      "weight": 16,
-      "kinds": {
-        "eager": 16,
-        "static": 16
-      },
-      "evidence": [
-        {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 42,
-          "to": "internal/modele/calendrier.go"
-        },
-        {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 42,
-          "to": "internal/modele/groupe.go"
-        },
-        {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 42,
-          "to": "internal/modele/mesure.go"
-        },
-        {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 42,
-          "to": "internal/modele/modele.go"
-        },
-        {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 42,
-          "to": "internal/modele/pilotage.go"
-        }
-      ]
-    },
-    {
-      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
-      "to": "github-com-vzwingma-nestoria-composants-hub-internal-phases",
-      "weight": 10,
-      "kinds": {
-        "eager": 10,
-        "static": 10
-      },
-      "evidence": [
-        {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 43,
-          "to": "internal/phases/calcul.go"
-        },
-        {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 43,
-          "to": "internal/phases/feries.go"
-        },
-        {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 43,
-          "to": "internal/phases/moteur.go"
-        },
-        {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 43,
-          "to": "internal/phases/position.go"
-        },
-        {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 43,
-          "to": "internal/phases/soleil.go"
-        }
-      ]
-    },
-    {
-      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
-      "to": "github-com-vzwingma-nestoria-composants-hub-internal-pilotage",
       "weight": 4,
       "kinds": {
         "eager": 4,
@@ -677,30 +904,113 @@
       },
       "evidence": [
         {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 44,
-          "to": "internal/pilotage/groupe.go"
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 21,
+          "to": "internal/journal/espace_unix.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 21,
+          "to": "internal/journal/journal.go"
         },
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 44,
-          "to": "internal/pilotage/multi.go"
+          "line": 48,
+          "to": "internal/journal/espace_unix.go"
         },
         {
-          "file": "cmd/nestor-ia-hub/surveillance.go",
-          "line": 27,
-          "to": "internal/pilotage/groupe.go"
-        },
-        {
-          "file": "cmd/nestor-ia-hub/surveillance.go",
-          "line": 27,
-          "to": "internal/pilotage/multi.go"
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 48,
+          "to": "internal/journal/journal.go"
         }
       ]
     },
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
-      "to": "github-com-vzwingma-nestoria-composants-hub-internal-presence",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-logs",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 22,
+          "to": "internal/logs/logs.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 49,
+          "to": "internal/logs/logs.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/surveillance.go",
+          "line": 25,
+          "to": "internal/logs/logs.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-machine",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "cmd/nestor-ia-hub/surveillance.go",
+          "line": 26,
+          "to": "internal/machine/disque_linux.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/surveillance.go",
+          "line": 26,
+          "to": "internal/machine/machine.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
+      "weight": 40,
+      "kinds": {
+        "eager": 40,
+        "static": 40
+      },
+      "evidence": [
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 50,
+          "to": "internal/modele/calendrier.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 50,
+          "to": "internal/modele/groupe.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 50,
+          "to": "internal/modele/mesure.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 50,
+          "to": "internal/modele/modele.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 50,
+          "to": "internal/modele/noms.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-ouvertures",
       "weight": 1,
       "kinds": {
         "eager": 1,
@@ -710,13 +1020,85 @@
         {
           "file": "cmd/nestor-ia-hub/surveillance.go",
           "line": 28,
-          "to": "internal/presence/presence.go"
+          "to": "internal/ouvertures/ouvertures.go"
         }
       ]
     },
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
-      "to": "github-com-vzwingma-nestoria-composants-hub-internal-secrets",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-phases",
+      "weight": 18,
+      "kinds": {
+        "eager": 18,
+        "static": 18
+      },
+      "evidence": [
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 51,
+          "to": "internal/phases/calcul.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 51,
+          "to": "internal/phases/echeances.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 51,
+          "to": "internal/phases/feries.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 51,
+          "to": "internal/phases/moteur.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 51,
+          "to": "internal/phases/position.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-pilotage",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 23,
+          "to": "internal/pilotage/groupe.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 23,
+          "to": "internal/pilotage/multi.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 52,
+          "to": "internal/pilotage/groupe.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 52,
+          "to": "internal/pilotage/multi.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/surveillance.go",
+          "line": 30,
+          "to": "internal/pilotage/groupe.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-presence",
       "weight": 2,
       "kinds": {
         "eager": 2,
@@ -724,52 +1106,72 @@
       },
       "evidence": [
         {
-          "file": "cmd/nestor-ia-hub/main.go",
-          "line": 45,
-          "to": "internal/secrets/secrets.go"
+          "file": "cmd/nestor-ia-hub/scenarios.go",
+          "line": 11,
+          "to": "internal/presence/presence.go"
         },
         {
           "file": "cmd/nestor-ia-hub/surveillance.go",
-          "line": 29,
-          "to": "internal/secrets/secrets.go"
+          "line": 31,
+          "to": "internal/presence/presence.go"
         }
       ]
     },
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
-      "to": "github-com-vzwingma-nestoria-composants-hub-internal-supervision",
-      "weight": 1,
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-sauvegarde",
+      "weight": 12,
       "kinds": {
-        "eager": 1,
-        "static": 1
-      },
-      "evidence": [
-        {
-          "file": "cmd/nestor-ia-hub/surveillance.go",
-          "line": 30,
-          "to": "internal/supervision/supervision.go"
-        }
-      ]
-    },
-    {
-      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
-      "to": "github-com-vzwingma-nestoria-composants-hub-internal-z2m",
-      "weight": 1,
-      "kinds": {
-        "eager": 1,
-        "static": 1
+        "eager": 12,
+        "static": 12
       },
       "evidence": [
         {
           "file": "cmd/nestor-ia-hub/main.go",
-          "line": 46,
-          "to": "internal/z2m/z2m.go"
+          "line": 53,
+          "to": "internal/sauvegarde/archive.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 53,
+          "to": "internal/sauvegarde/restauration.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 53,
+          "to": "internal/sauvegarde/sauvegarde.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 53,
+          "to": "internal/sauvegarde/webdav.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/sauvegarde.go",
+          "line": 22,
+          "to": "internal/sauvegarde/archive.go"
         }
       ]
     },
     {
-      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim",
-      "to": "github-com-vzwingma-nestoria-composants-hub-internal-config",
+      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-scenarios",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "cmd/nestor-ia-hub/scenarios.go",
+          "line": 12,
+          "to": "internal/scenarios/scenarios.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-secrets",
       "weight": 5,
       "kinds": {
         "eager": 5,
@@ -777,29 +1179,158 @@
       },
       "evidence": [
         {
+          "file": "cmd/nestor-ia-hub/distant.go",
+          "line": 24,
+          "to": "internal/secrets/secrets.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 54,
+          "to": "internal/secrets/secrets.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/sauvegarde.go",
+          "line": 23,
+          "to": "internal/secrets/secrets.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/surveillance.go",
+          "line": 33,
+          "to": "internal/secrets/secrets.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/tydom.go",
+          "line": 19,
+          "to": "internal/secrets/secrets.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-supervision",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "cmd/nestor-ia-hub/noms.go",
+          "line": 7,
+          "to": "internal/supervision/supervision.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/surveillance.go",
+          "line": 34,
+          "to": "internal/supervision/supervision.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-tydom",
+      "weight": 21,
+      "kinds": {
+        "eager": 21,
+        "static": 21
+      },
+      "evidence": [
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 55,
+          "to": "internal/tydom/acces.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 55,
+          "to": "internal/tydom/liaison.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 55,
+          "to": "internal/tydom/relais.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 55,
+          "to": "internal/tydom/relais_linux.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 55,
+          "to": "internal/tydom/session.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-z2m",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 56,
+          "to": "internal/z2m/pont.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/main.go",
+          "line": 56,
+          "to": "internal/z2m/z2m.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/sauvegarde.go",
+          "line": 24,
+          "to": "internal/z2m/pont.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/sauvegarde.go",
+          "line": 24,
+          "to": "internal/z2m/z2m.go"
+        },
+        {
+          "file": "cmd/nestor-ia-hub/surveillance.go",
+          "line": 36,
+          "to": "internal/z2m/pont.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-config",
+      "weight": 7,
+      "kinds": {
+        "eager": 7,
+        "static": 7
+      },
+      "evidence": [
+        {
           "file": "cmd/nestor-ia-sim/main.go",
-          "line": 30,
+          "line": 39,
           "to": "internal/config/config.go"
         },
         {
           "file": "cmd/nestor-ia-sim/main.go",
-          "line": 30,
+          "line": 39,
           "to": "internal/config/groupes.go"
         },
         {
           "file": "cmd/nestor-ia-sim/main.go",
-          "line": 30,
+          "line": 39,
           "to": "internal/config/mesures.go"
         },
         {
           "file": "cmd/nestor-ia-sim/main.go",
-          "line": 30,
+          "line": 39,
           "to": "internal/config/phases.go"
         },
         {
           "file": "cmd/nestor-ia-sim/main.go",
-          "line": 30,
-          "to": "internal/config/supervision.go"
+          "line": 39,
+          "to": "internal/config/profils.go"
         }
       ]
     },
@@ -814,22 +1345,22 @@
       "evidence": [
         {
           "file": "cmd/nestor-ia-sim/main.go",
-          "line": 31,
+          "line": 40,
           "to": "internal/deconz/client.go"
         },
         {
           "file": "cmd/nestor-ia-sim/main.go",
-          "line": 31,
+          "line": 40,
           "to": "internal/deconz/conversion.go"
         },
         {
           "file": "cmd/nestor-ia-sim/main.go",
-          "line": 31,
+          "line": 40,
           "to": "internal/deconz/deconz.go"
         },
         {
           "file": "cmd/nestor-ia-sim/main.go",
-          "line": 31,
+          "line": 40,
           "to": "internal/deconz/sante.go"
         }
       ]
@@ -845,13 +1376,70 @@
       "evidence": [
         {
           "file": "cmd/nestor-ia-sim/main.go",
-          "line": 32,
+          "line": 41,
           "to": "internal/deconz/faux/donnees.go"
         },
         {
           "file": "cmd/nestor-ia-sim/main.go",
-          "line": 32,
+          "line": 41,
           "to": "internal/deconz/faux/faux.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-distant",
+      "weight": 5,
+      "kinds": {
+        "eager": 5,
+        "static": 5
+      },
+      "evidence": [
+        {
+          "file": "cmd/nestor-ia-sim/aws.go",
+          "line": 17,
+          "to": "internal/distant/cle.go"
+        },
+        {
+          "file": "cmd/nestor-ia-sim/aws.go",
+          "line": 17,
+          "to": "internal/distant/liaison.go"
+        },
+        {
+          "file": "cmd/nestor-ia-sim/aws.go",
+          "line": 17,
+          "to": "internal/distant/messages.go"
+        },
+        {
+          "file": "cmd/nestor-ia-sim/aws.go",
+          "line": 17,
+          "to": "internal/distant/reglages.go"
+        },
+        {
+          "file": "cmd/nestor-ia-sim/aws.go",
+          "line": 17,
+          "to": "internal/distant/traiter.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-distant-faux",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "cmd/nestor-ia-sim/aws.go",
+          "line": 18,
+          "to": "internal/distant/faux/aws.go"
+        },
+        {
+          "file": "cmd/nestor-ia-sim/aws.go",
+          "line": 18,
+          "to": "internal/distant/faux/certificats.go"
         }
       ]
     },
@@ -866,14 +1454,14 @@
       "evidence": [
         {
           "file": "cmd/nestor-ia-sim/main.go",
-          "line": 33,
+          "line": 42,
           "to": "internal/freebox/faux/faux.go"
         }
       ]
     },
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim",
-      "to": "github-com-vzwingma-nestoria-composants-hub-internal-simulateur",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-sauvegarde-faux",
       "weight": 1,
       "kinds": {
         "eager": 1,
@@ -882,14 +1470,14 @@
       "evidence": [
         {
           "file": "cmd/nestor-ia-sim/main.go",
-          "line": 34,
-          "to": "internal/simulateur/simulateur.go"
+          "line": 43,
+          "to": "internal/sauvegarde/faux/faux.go"
         }
       ]
     },
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim",
-      "to": "github-com-vzwingma-nestoria-composants-hub-internal-z2m",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-secrets",
       "weight": 1,
       "kinds": {
         "eager": 1,
@@ -897,15 +1485,15 @@
       },
       "evidence": [
         {
-          "file": "cmd/nestor-ia-sim/main.go",
-          "line": 35,
-          "to": "internal/z2m/z2m.go"
+          "file": "cmd/nestor-ia-sim/aws.go",
+          "line": 19,
+          "to": "internal/secrets/secrets.go"
         }
       ]
     },
     {
-      "from": "github-com-vzwingma-nestoria-composants-hub-internal-api",
-      "to": "github-com-vzwingma-nestoria-composants-hub-internal-alertes",
+      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-simulateur",
       "weight": 2,
       "kinds": {
         "eager": 2,
@@ -913,92 +1501,196 @@
       },
       "evidence": [
         {
+          "file": "cmd/nestor-ia-sim/main.go",
+          "line": 44,
+          "to": "internal/simulateur/pont.go"
+        },
+        {
+          "file": "cmd/nestor-ia-sim/main.go",
+          "line": 44,
+          "to": "internal/simulateur/simulateur.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-tydom",
+      "weight": 7,
+      "kinds": {
+        "eager": 7,
+        "static": 7
+      },
+      "evidence": [
+        {
+          "file": "cmd/nestor-ia-sim/main.go",
+          "line": 45,
+          "to": "internal/tydom/acces.go"
+        },
+        {
+          "file": "cmd/nestor-ia-sim/main.go",
+          "line": 45,
+          "to": "internal/tydom/liaison.go"
+        },
+        {
+          "file": "cmd/nestor-ia-sim/main.go",
+          "line": 45,
+          "to": "internal/tydom/relais.go"
+        },
+        {
+          "file": "cmd/nestor-ia-sim/main.go",
+          "line": 45,
+          "to": "internal/tydom/relais_linux.go"
+        },
+        {
+          "file": "cmd/nestor-ia-sim/main.go",
+          "line": 45,
+          "to": "internal/tydom/session.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-tydom-faux",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "cmd/nestor-ia-sim/tydom.go",
+          "line": 15,
+          "to": "internal/tydom/faux/faux.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-z2m",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "cmd/nestor-ia-sim/main.go",
+          "line": 46,
+          "to": "internal/z2m/pont.go"
+        },
+        {
+          "file": "cmd/nestor-ia-sim/main.go",
+          "line": 46,
+          "to": "internal/z2m/z2m.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-api",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-alertes",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "static": 6
+      },
+      "evidence": [
+        {
           "file": "internal/api/api.go",
-          "line": 21,
+          "line": 23,
           "to": "internal/alertes/alertes.go"
         },
         {
-          "file": "internal/api/surveillance.go",
-          "line": 7,
+          "file": "internal/api/api.go",
+          "line": 23,
+          "to": "internal/alertes/rappels.go"
+        },
+        {
+          "file": "internal/api/maison.go",
+          "line": 6,
           "to": "internal/alertes/alertes.go"
+        },
+        {
+          "file": "internal/api/maison.go",
+          "line": 6,
+          "to": "internal/alertes/rappels.go"
+        },
+        {
+          "file": "internal/api/surveillance.go",
+          "line": 9,
+          "to": "internal/alertes/alertes.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-api",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-commandes",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "internal/api/api.go",
+          "line": 24,
+          "to": "internal/commandes/annonce.go"
+        },
+        {
+          "file": "internal/api/api.go",
+          "line": 24,
+          "to": "internal/commandes/commandes.go"
+        },
+        {
+          "file": "internal/api/groupes.go",
+          "line": 7,
+          "to": "internal/commandes/annonce.go"
+        },
+        {
+          "file": "internal/api/groupes.go",
+          "line": 7,
+          "to": "internal/commandes/commandes.go"
         }
       ]
     },
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-internal-api",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-config",
-      "weight": 5,
+      "weight": 7,
       "kinds": {
-        "eager": 5,
-        "static": 5
+        "eager": 7,
+        "static": 7
       },
       "evidence": [
         {
           "file": "internal/api/api.go",
-          "line": 22,
+          "line": 25,
           "to": "internal/config/config.go"
         },
         {
           "file": "internal/api/api.go",
-          "line": 22,
+          "line": 25,
           "to": "internal/config/groupes.go"
         },
         {
           "file": "internal/api/api.go",
-          "line": 22,
+          "line": 25,
           "to": "internal/config/mesures.go"
         },
         {
           "file": "internal/api/api.go",
-          "line": 22,
+          "line": 25,
           "to": "internal/config/phases.go"
         },
         {
           "file": "internal/api/api.go",
-          "line": 22,
-          "to": "internal/config/supervision.go"
+          "line": 25,
+          "to": "internal/config/profils.go"
         }
       ]
     },
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-internal-api",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-jeton",
-      "weight": 5,
-      "kinds": {
-        "eager": 5,
-        "static": 5
-      },
-      "evidence": [
-        {
-          "file": "internal/api/api.go",
-          "line": 23,
-          "to": "internal/jeton/jeton.go"
-        },
-        {
-          "file": "internal/api/groupes.go",
-          "line": 10,
-          "to": "internal/jeton/jeton.go"
-        },
-        {
-          "file": "internal/api/phases.go",
-          "line": 11,
-          "to": "internal/jeton/jeton.go"
-        },
-        {
-          "file": "internal/api/supervision.go",
-          "line": 8,
-          "to": "internal/jeton/jeton.go"
-        },
-        {
-          "file": "internal/api/surveillance.go",
-          "line": 8,
-          "to": "internal/jeton/jeton.go"
-        }
-      ]
-    },
-    {
-      "from": "github-com-vzwingma-nestoria-composants-hub-internal-api",
-      "to": "github-com-vzwingma-nestoria-composants-hub-internal-journal",
       "weight": 8,
       "kinds": {
         "eager": 8,
@@ -1007,27 +1699,63 @@
       "evidence": [
         {
           "file": "internal/api/api.go",
-          "line": 24,
+          "line": 26,
+          "to": "internal/jeton/jeton.go"
+        },
+        {
+          "file": "internal/api/distant.go",
+          "line": 15,
+          "to": "internal/jeton/jeton.go"
+        },
+        {
+          "file": "internal/api/groupes.go",
+          "line": 8,
+          "to": "internal/jeton/jeton.go"
+        },
+        {
+          "file": "internal/api/maison.go",
+          "line": 7,
+          "to": "internal/jeton/jeton.go"
+        },
+        {
+          "file": "internal/api/phases.go",
+          "line": 11,
+          "to": "internal/jeton/jeton.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-api",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-journal",
+      "weight": 14,
+      "kinds": {
+        "eager": 14,
+        "static": 14
+      },
+      "evidence": [
+        {
+          "file": "internal/api/api.go",
+          "line": 27,
           "to": "internal/journal/espace_unix.go"
         },
         {
           "file": "internal/api/api.go",
-          "line": 24,
+          "line": 27,
           "to": "internal/journal/journal.go"
         },
         {
-          "file": "internal/api/groupes.go",
-          "line": 11,
+          "file": "internal/api/distant.go",
+          "line": 16,
           "to": "internal/journal/espace_unix.go"
         },
         {
-          "file": "internal/api/groupes.go",
-          "line": 11,
+          "file": "internal/api/distant.go",
+          "line": 16,
           "to": "internal/journal/journal.go"
         },
         {
-          "file": "internal/api/phases.go",
-          "line": 12,
+          "file": "internal/api/groupes.go",
+          "line": 9,
           "to": "internal/journal/espace_unix.go"
         }
       ]
@@ -1035,93 +1763,72 @@
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-internal-api",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
-      "weight": 16,
+      "weight": 30,
       "kinds": {
-        "eager": 16,
-        "static": 16
+        "eager": 30,
+        "static": 30
       },
       "evidence": [
         {
           "file": "internal/api/api.go",
-          "line": 25,
+          "line": 28,
           "to": "internal/modele/calendrier.go"
         },
         {
           "file": "internal/api/api.go",
-          "line": 25,
+          "line": 28,
           "to": "internal/modele/groupe.go"
         },
         {
           "file": "internal/api/api.go",
-          "line": 25,
+          "line": 28,
           "to": "internal/modele/mesure.go"
         },
         {
           "file": "internal/api/api.go",
-          "line": 25,
+          "line": 28,
           "to": "internal/modele/modele.go"
         },
         {
           "file": "internal/api/api.go",
-          "line": 25,
-          "to": "internal/modele/pilotage.go"
+          "line": 28,
+          "to": "internal/modele/noms.go"
         }
       ]
     },
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-internal-api",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-phases",
-      "weight": 10,
+      "weight": 12,
       "kinds": {
-        "eager": 10,
-        "static": 10
+        "eager": 12,
+        "static": 12
       },
       "evidence": [
         {
           "file": "internal/api/api.go",
-          "line": 26,
+          "line": 29,
           "to": "internal/phases/calcul.go"
         },
         {
           "file": "internal/api/api.go",
-          "line": 26,
+          "line": 29,
+          "to": "internal/phases/echeances.go"
+        },
+        {
+          "file": "internal/api/api.go",
+          "line": 29,
           "to": "internal/phases/feries.go"
         },
         {
           "file": "internal/api/api.go",
-          "line": 26,
+          "line": 29,
           "to": "internal/phases/moteur.go"
         },
         {
           "file": "internal/api/api.go",
-          "line": 26,
+          "line": 29,
           "to": "internal/phases/position.go"
-        },
-        {
-          "file": "internal/api/api.go",
-          "line": 26,
-          "to": "internal/phases/soleil.go"
-        }
-      ]
-    },
-    {
-      "from": "github-com-vzwingma-nestoria-composants-hub-internal-api",
-      "to": "github-com-vzwingma-nestoria-composants-hub-internal-pilotage",
-      "weight": 2,
-      "kinds": {
-        "eager": 2,
-        "static": 2
-      },
-      "evidence": [
-        {
-          "file": "internal/api/groupes.go",
-          "line": 13,
-          "to": "internal/pilotage/groupe.go"
-        },
-        {
-          "file": "internal/api/groupes.go",
-          "line": 13,
-          "to": "internal/pilotage/multi.go"
         }
       ]
     },
@@ -1136,8 +1843,29 @@
       "evidence": [
         {
           "file": "internal/api/api.go",
-          "line": 27,
+          "line": 30,
           "to": "internal/presence/presence.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-api",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-scenarios",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "internal/api/api.go",
+          "line": 31,
+          "to": "internal/scenarios/scenarios.go"
+        },
+        {
+          "file": "internal/api/scenarios.go",
+          "line": 13,
+          "to": "internal/scenarios/scenarios.go"
         }
       ]
     },
@@ -1152,7 +1880,7 @@
       "evidence": [
         {
           "file": "internal/api/api.go",
-          "line": 28,
+          "line": 32,
           "to": "internal/supervision/supervision.go"
         },
         {
@@ -1163,48 +1891,136 @@
       ]
     },
     {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-commandes",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-journal",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "internal/commandes/annonce.go",
+          "line": 9,
+          "to": "internal/journal/espace_unix.go"
+        },
+        {
+          "file": "internal/commandes/annonce.go",
+          "line": 9,
+          "to": "internal/journal/journal.go"
+        },
+        {
+          "file": "internal/commandes/commandes.go",
+          "line": 15,
+          "to": "internal/journal/espace_unix.go"
+        },
+        {
+          "file": "internal/commandes/commandes.go",
+          "line": 15,
+          "to": "internal/journal/journal.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-commandes",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
+      "weight": 20,
+      "kinds": {
+        "eager": 20,
+        "static": 20
+      },
+      "evidence": [
+        {
+          "file": "internal/commandes/annonce.go",
+          "line": 10,
+          "to": "internal/modele/calendrier.go"
+        },
+        {
+          "file": "internal/commandes/annonce.go",
+          "line": 10,
+          "to": "internal/modele/groupe.go"
+        },
+        {
+          "file": "internal/commandes/annonce.go",
+          "line": 10,
+          "to": "internal/modele/mesure.go"
+        },
+        {
+          "file": "internal/commandes/annonce.go",
+          "line": 10,
+          "to": "internal/modele/modele.go"
+        },
+        {
+          "file": "internal/commandes/annonce.go",
+          "line": 10,
+          "to": "internal/modele/noms.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-commandes",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-pilotage",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "internal/commandes/commandes.go",
+          "line": 17,
+          "to": "internal/pilotage/groupe.go"
+        },
+        {
+          "file": "internal/commandes/commandes.go",
+          "line": 17,
+          "to": "internal/pilotage/multi.go"
+        }
+      ]
+    },
+    {
       "from": "github-com-vzwingma-nestoria-composants-hub-internal-config",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
-      "weight": 32,
+      "weight": 70,
       "kinds": {
-        "eager": 32,
-        "static": 32
+        "eager": 70,
+        "static": 70
       },
       "evidence": [
         {
           "file": "internal/config/config.go",
-          "line": 24,
+          "line": 25,
           "to": "internal/modele/calendrier.go"
         },
         {
           "file": "internal/config/config.go",
-          "line": 24,
+          "line": 25,
           "to": "internal/modele/groupe.go"
         },
         {
           "file": "internal/config/config.go",
-          "line": 24,
+          "line": 25,
           "to": "internal/modele/mesure.go"
         },
         {
           "file": "internal/config/config.go",
-          "line": 24,
+          "line": 25,
           "to": "internal/modele/modele.go"
         },
         {
           "file": "internal/config/config.go",
-          "line": 24,
-          "to": "internal/modele/pilotage.go"
+          "line": 25,
+          "to": "internal/modele/noms.go"
         }
       ]
     },
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-internal-deconz",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
-      "weight": 24,
+      "weight": 30,
       "kinds": {
-        "eager": 24,
-        "static": 24
+        "eager": 30,
+        "static": 30
       },
       "evidence": [
         {
@@ -1230,13 +2046,65 @@
         {
           "file": "internal/deconz/conversion.go",
           "line": 10,
-          "to": "internal/modele/pilotage.go"
+          "to": "internal/modele/noms.go"
         }
       ]
     },
     {
-      "from": "github-com-vzwingma-nestoria-composants-hub-internal-etats",
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-distant",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-alertes",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "internal/distant/liaison.go",
+          "line": 18,
+          "to": "internal/alertes/alertes.go"
+        },
+        {
+          "file": "internal/distant/liaison.go",
+          "line": 18,
+          "to": "internal/alertes/rappels.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-distant",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-commandes",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "internal/distant/liaison.go",
+          "line": 19,
+          "to": "internal/commandes/annonce.go"
+        },
+        {
+          "file": "internal/distant/liaison.go",
+          "line": 19,
+          "to": "internal/commandes/commandes.go"
+        },
+        {
+          "file": "internal/distant/traiter.go",
+          "line": 15,
+          "to": "internal/commandes/annonce.go"
+        },
+        {
+          "file": "internal/distant/traiter.go",
+          "line": 15,
+          "to": "internal/commandes/commandes.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-distant",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-jeton",
       "weight": 1,
       "kinds": {
         "eager": 1,
@@ -1244,19 +2112,118 @@
       },
       "evidence": [
         {
+          "file": "internal/distant/traiter.go",
+          "line": 16,
+          "to": "internal/jeton/jeton.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-distant",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-journal",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "internal/distant/traiter.go",
+          "line": 17,
+          "to": "internal/journal/espace_unix.go"
+        },
+        {
+          "file": "internal/distant/traiter.go",
+          "line": 17,
+          "to": "internal/journal/journal.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-distant",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
+      "weight": 30,
+      "kinds": {
+        "eager": 30,
+        "static": 30
+      },
+      "evidence": [
+        {
+          "file": "internal/distant/liaison.go",
+          "line": 20,
+          "to": "internal/modele/calendrier.go"
+        },
+        {
+          "file": "internal/distant/liaison.go",
+          "line": 20,
+          "to": "internal/modele/groupe.go"
+        },
+        {
+          "file": "internal/distant/liaison.go",
+          "line": 20,
+          "to": "internal/modele/mesure.go"
+        },
+        {
+          "file": "internal/distant/liaison.go",
+          "line": 20,
+          "to": "internal/modele/modele.go"
+        },
+        {
+          "file": "internal/distant/liaison.go",
+          "line": 20,
+          "to": "internal/modele/noms.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-distant",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-secrets",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "internal/distant/cle.go",
+          "line": 14,
+          "to": "internal/secrets/secrets.go"
+        },
+        {
+          "file": "internal/distant/liaison.go",
+          "line": 21,
+          "to": "internal/secrets/secrets.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-etats",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-alertes",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
           "file": "internal/etats/etats.go",
           "line": 15,
           "to": "internal/alertes/alertes.go"
+        },
+        {
+          "file": "internal/etats/etats.go",
+          "line": 15,
+          "to": "internal/alertes/rappels.go"
         }
       ]
     },
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-internal-etats",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
-      "weight": 8,
+      "weight": 10,
       "kinds": {
-        "eager": 8,
-        "static": 8
+        "eager": 10,
+        "static": 10
       },
       "evidence": [
         {
@@ -1282,7 +2249,7 @@
         {
           "file": "internal/etats/etats.go",
           "line": 16,
-          "to": "internal/modele/pilotage.go"
+          "to": "internal/modele/noms.go"
         }
       ]
     },
@@ -1321,16 +2288,135 @@
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-internal-horloge",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-alertes",
-      "weight": 1,
+      "weight": 2,
       "kinds": {
-        "eager": 1,
-        "static": 1
+        "eager": 2,
+        "static": 2
       },
       "evidence": [
         {
           "file": "internal/horloge/horloge.go",
           "line": 10,
           "to": "internal/alertes/alertes.go"
+        },
+        {
+          "file": "internal/horloge/horloge.go",
+          "line": 10,
+          "to": "internal/alertes/rappels.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-machine",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-alertes",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "internal/machine/machine.go",
+          "line": 19,
+          "to": "internal/alertes/alertes.go"
+        },
+        {
+          "file": "internal/machine/machine.go",
+          "line": 19,
+          "to": "internal/alertes/rappels.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-machine",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
+      "weight": 10,
+      "kinds": {
+        "eager": 10,
+        "static": 10
+      },
+      "evidence": [
+        {
+          "file": "internal/machine/machine.go",
+          "line": 20,
+          "to": "internal/modele/calendrier.go"
+        },
+        {
+          "file": "internal/machine/machine.go",
+          "line": 20,
+          "to": "internal/modele/groupe.go"
+        },
+        {
+          "file": "internal/machine/machine.go",
+          "line": 20,
+          "to": "internal/modele/mesure.go"
+        },
+        {
+          "file": "internal/machine/machine.go",
+          "line": 20,
+          "to": "internal/modele/modele.go"
+        },
+        {
+          "file": "internal/machine/machine.go",
+          "line": 20,
+          "to": "internal/modele/noms.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-ouvertures",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-alertes",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "internal/ouvertures/ouvertures.go",
+          "line": 12,
+          "to": "internal/alertes/alertes.go"
+        },
+        {
+          "file": "internal/ouvertures/ouvertures.go",
+          "line": 12,
+          "to": "internal/alertes/rappels.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-ouvertures",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
+      "weight": 10,
+      "kinds": {
+        "eager": 10,
+        "static": 10
+      },
+      "evidence": [
+        {
+          "file": "internal/ouvertures/ouvertures.go",
+          "line": 13,
+          "to": "internal/modele/calendrier.go"
+        },
+        {
+          "file": "internal/ouvertures/ouvertures.go",
+          "line": 13,
+          "to": "internal/modele/groupe.go"
+        },
+        {
+          "file": "internal/ouvertures/ouvertures.go",
+          "line": 13,
+          "to": "internal/modele/mesure.go"
+        },
+        {
+          "file": "internal/ouvertures/ouvertures.go",
+          "line": 13,
+          "to": "internal/modele/modele.go"
+        },
+        {
+          "file": "internal/ouvertures/ouvertures.go",
+          "line": 13,
+          "to": "internal/modele/noms.go"
         }
       ]
     },
@@ -1353,10 +2439,10 @@
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-internal-phases",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
-      "weight": 16,
+      "weight": 30,
       "kinds": {
-        "eager": 16,
-        "static": 16
+        "eager": 30,
+        "static": 30
       },
       "evidence": [
         {
@@ -1382,59 +2468,64 @@
         {
           "file": "internal/phases/calcul.go",
           "line": 9,
-          "to": "internal/modele/pilotage.go"
+          "to": "internal/modele/noms.go"
         }
       ]
     },
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-internal-pilotage",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
-      "weight": 16,
+      "weight": 20,
       "kinds": {
-        "eager": 16,
-        "static": 16
+        "eager": 20,
+        "static": 20
       },
       "evidence": [
         {
           "file": "internal/pilotage/groupe.go",
-          "line": 8,
+          "line": 9,
           "to": "internal/modele/calendrier.go"
         },
         {
           "file": "internal/pilotage/groupe.go",
-          "line": 8,
+          "line": 9,
           "to": "internal/modele/groupe.go"
         },
         {
           "file": "internal/pilotage/groupe.go",
-          "line": 8,
+          "line": 9,
           "to": "internal/modele/mesure.go"
         },
         {
           "file": "internal/pilotage/groupe.go",
-          "line": 8,
+          "line": 9,
           "to": "internal/modele/modele.go"
         },
         {
           "file": "internal/pilotage/groupe.go",
-          "line": 8,
-          "to": "internal/modele/pilotage.go"
+          "line": 9,
+          "to": "internal/modele/noms.go"
         }
       ]
     },
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-internal-presence",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-alertes",
-      "weight": 1,
+      "weight": 2,
       "kinds": {
-        "eager": 1,
-        "static": 1
+        "eager": 2,
+        "static": 2
       },
       "evidence": [
         {
           "file": "internal/presence/presence.go",
-          "line": 17,
+          "line": 18,
           "to": "internal/alertes/alertes.go"
+        },
+        {
+          "file": "internal/presence/presence.go",
+          "line": 18,
+          "to": "internal/alertes/rappels.go"
         }
       ]
     },
@@ -1449,7 +2540,7 @@
       "evidence": [
         {
           "file": "internal/presence/presence.go",
-          "line": 18,
+          "line": 19,
           "to": "internal/etats/etats.go"
         }
       ]
@@ -1465,12 +2556,12 @@
       "evidence": [
         {
           "file": "internal/presence/presence.go",
-          "line": 19,
+          "line": 20,
           "to": "internal/freebox/acces.go"
         },
         {
           "file": "internal/presence/presence.go",
-          "line": 19,
+          "line": 20,
           "to": "internal/freebox/client.go"
         }
       ]
@@ -1478,78 +2569,63 @@
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-internal-presence",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
-      "weight": 8,
+      "weight": 10,
       "kinds": {
-        "eager": 8,
-        "static": 8
+        "eager": 10,
+        "static": 10
       },
       "evidence": [
         {
           "file": "internal/presence/presence.go",
-          "line": 20,
+          "line": 21,
           "to": "internal/modele/calendrier.go"
         },
         {
           "file": "internal/presence/presence.go",
-          "line": 20,
+          "line": 21,
           "to": "internal/modele/groupe.go"
         },
         {
           "file": "internal/presence/presence.go",
-          "line": 20,
+          "line": 21,
           "to": "internal/modele/mesure.go"
         },
         {
           "file": "internal/presence/presence.go",
-          "line": 20,
+          "line": 21,
           "to": "internal/modele/modele.go"
         },
         {
           "file": "internal/presence/presence.go",
-          "line": 20,
-          "to": "internal/modele/pilotage.go"
+          "line": 21,
+          "to": "internal/modele/noms.go"
         }
       ]
     },
     {
-      "from": "github-com-vzwingma-nestoria-composants-hub-internal-simulateur",
-      "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
-      "weight": 8,
-      "kinds": {
-        "eager": 8,
-        "static": 8
-      },
-      "evidence": [
-        {
-          "file": "internal/simulateur/simulateur.go",
-          "line": 31,
-          "to": "internal/modele/calendrier.go"
-        },
-        {
-          "file": "internal/simulateur/simulateur.go",
-          "line": 31,
-          "to": "internal/modele/groupe.go"
-        },
-        {
-          "file": "internal/simulateur/simulateur.go",
-          "line": 31,
-          "to": "internal/modele/mesure.go"
-        },
-        {
-          "file": "internal/simulateur/simulateur.go",
-          "line": 31,
-          "to": "internal/modele/modele.go"
-        },
-        {
-          "file": "internal/simulateur/simulateur.go",
-          "line": 31,
-          "to": "internal/modele/pilotage.go"
-        }
-      ]
-    },
-    {
-      "from": "github-com-vzwingma-nestoria-composants-hub-internal-supervision",
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-sauvegarde",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-alertes",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "internal/sauvegarde/sauvegarde.go",
+          "line": 15,
+          "to": "internal/alertes/alertes.go"
+        },
+        {
+          "file": "internal/sauvegarde/sauvegarde.go",
+          "line": 15,
+          "to": "internal/alertes/rappels.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-sauvegarde",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-etats",
       "weight": 1,
       "kinds": {
         "eager": 1,
@@ -1557,9 +2633,186 @@
       },
       "evidence": [
         {
-          "file": "internal/supervision/supervision.go",
+          "file": "internal/sauvegarde/sauvegarde.go",
+          "line": 16,
+          "to": "internal/etats/etats.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-sauvegarde",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-secrets",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "internal/sauvegarde/archive.go",
+          "line": 18,
+          "to": "internal/secrets/secrets.go"
+        },
+        {
+          "file": "internal/sauvegarde/restauration.go",
           "line": 14,
+          "to": "internal/secrets/secrets.go"
+        },
+        {
+          "file": "internal/sauvegarde/sauvegarde.go",
+          "line": 17,
+          "to": "internal/secrets/secrets.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-scenarios",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-commandes",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "internal/scenarios/scenarios.go",
+          "line": 19,
+          "to": "internal/commandes/annonce.go"
+        },
+        {
+          "file": "internal/scenarios/scenarios.go",
+          "line": 19,
+          "to": "internal/commandes/commandes.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-scenarios",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-etats",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "internal/scenarios/scenarios.go",
+          "line": 20,
+          "to": "internal/etats/etats.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-scenarios",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-journal",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "internal/scenarios/scenarios.go",
+          "line": 21,
+          "to": "internal/journal/espace_unix.go"
+        },
+        {
+          "file": "internal/scenarios/scenarios.go",
+          "line": 21,
+          "to": "internal/journal/journal.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-scenarios",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
+      "weight": 10,
+      "kinds": {
+        "eager": 10,
+        "static": 10
+      },
+      "evidence": [
+        {
+          "file": "internal/scenarios/scenarios.go",
+          "line": 22,
+          "to": "internal/modele/calendrier.go"
+        },
+        {
+          "file": "internal/scenarios/scenarios.go",
+          "line": 22,
+          "to": "internal/modele/groupe.go"
+        },
+        {
+          "file": "internal/scenarios/scenarios.go",
+          "line": 22,
+          "to": "internal/modele/mesure.go"
+        },
+        {
+          "file": "internal/scenarios/scenarios.go",
+          "line": 22,
+          "to": "internal/modele/modele.go"
+        },
+        {
+          "file": "internal/scenarios/scenarios.go",
+          "line": 22,
+          "to": "internal/modele/noms.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-simulateur",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
+      "weight": 10,
+      "kinds": {
+        "eager": 10,
+        "static": 10
+      },
+      "evidence": [
+        {
+          "file": "internal/simulateur/simulateur.go",
+          "line": 37,
+          "to": "internal/modele/calendrier.go"
+        },
+        {
+          "file": "internal/simulateur/simulateur.go",
+          "line": 37,
+          "to": "internal/modele/groupe.go"
+        },
+        {
+          "file": "internal/simulateur/simulateur.go",
+          "line": 37,
+          "to": "internal/modele/mesure.go"
+        },
+        {
+          "file": "internal/simulateur/simulateur.go",
+          "line": 37,
+          "to": "internal/modele/modele.go"
+        },
+        {
+          "file": "internal/simulateur/simulateur.go",
+          "line": 37,
+          "to": "internal/modele/noms.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-supervision",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-alertes",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "internal/supervision/supervision.go",
+          "line": 17,
           "to": "internal/alertes/alertes.go"
+        },
+        {
+          "file": "internal/supervision/supervision.go",
+          "line": 17,
+          "to": "internal/alertes/rappels.go"
         }
       ]
     },
@@ -1574,7 +2827,7 @@
       "evidence": [
         {
           "file": "internal/supervision/supervision.go",
-          "line": 15,
+          "line": 18,
           "to": "internal/etats/etats.go"
         }
       ]
@@ -1582,78 +2835,135 @@
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-internal-supervision",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
-      "weight": 8,
+      "weight": 10,
       "kinds": {
-        "eager": 8,
-        "static": 8
+        "eager": 10,
+        "static": 10
       },
       "evidence": [
         {
           "file": "internal/supervision/supervision.go",
-          "line": 16,
+          "line": 19,
           "to": "internal/modele/calendrier.go"
         },
         {
           "file": "internal/supervision/supervision.go",
-          "line": 16,
+          "line": 19,
           "to": "internal/modele/groupe.go"
         },
         {
           "file": "internal/supervision/supervision.go",
-          "line": 16,
+          "line": 19,
           "to": "internal/modele/mesure.go"
         },
         {
           "file": "internal/supervision/supervision.go",
-          "line": 16,
+          "line": 19,
           "to": "internal/modele/modele.go"
         },
         {
           "file": "internal/supervision/supervision.go",
-          "line": 16,
-          "to": "internal/modele/pilotage.go"
+          "line": 19,
+          "to": "internal/modele/noms.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-tydom",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
+      "weight": 50,
+      "kinds": {
+        "eager": 50,
+        "static": 50
+      },
+      "evidence": [
+        {
+          "file": "internal/tydom/liaison.go",
+          "line": 26,
+          "to": "internal/modele/calendrier.go"
+        },
+        {
+          "file": "internal/tydom/liaison.go",
+          "line": 26,
+          "to": "internal/modele/groupe.go"
+        },
+        {
+          "file": "internal/tydom/liaison.go",
+          "line": 26,
+          "to": "internal/modele/mesure.go"
+        },
+        {
+          "file": "internal/tydom/liaison.go",
+          "line": 26,
+          "to": "internal/modele/modele.go"
+        },
+        {
+          "file": "internal/tydom/liaison.go",
+          "line": 26,
+          "to": "internal/modele/noms.go"
+        }
+      ]
+    },
+    {
+      "from": "github-com-vzwingma-nestoria-composants-hub-internal-tydom",
+      "to": "github-com-vzwingma-nestoria-composants-hub-internal-secrets",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "internal/tydom/acces.go",
+          "line": 9,
+          "to": "internal/secrets/secrets.go"
+        },
+        {
+          "file": "internal/tydom/tydom.go",
+          "line": 26,
+          "to": "internal/secrets/secrets.go"
         }
       ]
     },
     {
       "from": "github-com-vzwingma-nestoria-composants-hub-internal-z2m",
       "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
-      "weight": 8,
+      "weight": 20,
       "kinds": {
-        "eager": 8,
-        "static": 8
+        "eager": 20,
+        "static": 20
       },
       "evidence": [
         {
-          "file": "internal/z2m/z2m.go",
-          "line": 19,
+          "file": "internal/z2m/pont.go",
+          "line": 20,
           "to": "internal/modele/calendrier.go"
         },
         {
-          "file": "internal/z2m/z2m.go",
-          "line": 19,
+          "file": "internal/z2m/pont.go",
+          "line": 20,
           "to": "internal/modele/groupe.go"
         },
         {
-          "file": "internal/z2m/z2m.go",
-          "line": 19,
+          "file": "internal/z2m/pont.go",
+          "line": 20,
           "to": "internal/modele/mesure.go"
         },
         {
-          "file": "internal/z2m/z2m.go",
-          "line": 19,
+          "file": "internal/z2m/pont.go",
+          "line": 20,
           "to": "internal/modele/modele.go"
         },
         {
-          "file": "internal/z2m/z2m.go",
-          "line": 19,
-          "to": "internal/modele/pilotage.go"
+          "file": "internal/z2m/pont.go",
+          "line": 20,
+          "to": "internal/modele/noms.go"
         }
       ]
     }
   ],
   "unresolved": {
-    "external": 595,
+    "external": 1176,
     "outside": 0,
     "unknown": 0,
     "opaque": 0

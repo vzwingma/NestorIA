@@ -347,6 +347,33 @@ Resources:
                 Condition:
                   StringEquals:
                     aws:ResourceTag/projet: nestor-ia
+              # Courriel quand la maison se tait (E06 AD-49). L'abonnement
+              # d'un courriel porte l'adresse du sujet, suivie d'un suffixe.
+              - Sid: AlarmeMaisonMuette
+                Effect: Allow
+                Action:
+                  - cloudwatch:PutMetricAlarm
+                  - cloudwatch:DeleteAlarms
+                  - cloudwatch:DescribeAlarms
+                  - cloudwatch:TagResource
+                  - cloudwatch:UntagResource
+                  - cloudwatch:ListTagsForResource
+                Resource: !Sub arn:aws:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:nestor-ia-*
+              - Sid: SujetMaisonMuette
+                Effect: Allow
+                Action:
+                  - sns:CreateTopic
+                  - sns:DeleteTopic
+                  - sns:GetTopicAttributes
+                  - sns:SetTopicAttributes
+                  - sns:Subscribe
+                  - sns:Unsubscribe
+                  - sns:GetSubscriptionAttributes
+                  - sns:ListSubscriptionsByTopic
+                  - sns:TagResource
+                  - sns:UntagResource
+                  - sns:ListTagsForResource
+                Resource: !Sub arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nestor-ia-*
               - Sid: Budget
                 Effect: Allow
                 Action: ["budgets:ModifyBudget", "budgets:ViewBudget", "budgets:TagResource", "budgets:ListTagsForResource"]

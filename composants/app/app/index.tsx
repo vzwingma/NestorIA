@@ -1,20 +1,24 @@
 // Onglet Maison : bandeau de la phase, plan, pièce choisie (EXPERIENCE.md).
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   aUneTuile, estLumiere, estVolets, etatEquipement, etatGroupe, groupesDe,
-  heure, nombre, nomPhase, pluriel, resumeVolets, statut,
+  nombre, nomPhase, pluriel, resumeVolets, statut,
 } from '../src/domaine/affichage';
+import { etatChauffage } from '../src/domaine/chauffage';
 import type { Equipement, Groupe } from '../src/domaine/types';
 import { useMaison } from '../src/donnees/maison';
 import { ecranLarge } from '../src/ui/ecran';
 import * as stockage from '../src/donnees/stockage';
 import { accents, c, phases } from '../src/theme';
 import { Bouton, Feuille, Icone, s, type NomIcone } from '../src/ui/base';
-import { PanneauInjoignable, Voile } from '../src/ui/Injoignable';
+import { PanneauInjoignable } from '../src/ui/Injoignable';
 import { Plan } from '../src/ui/Plan';
+import { Rappels } from '../src/ui/Rappels';
 import { ReglageLumiere, ReglageVolet } from '../src/ui/Reglage';
+import { Surcouches } from '../src/ui/Surcouches';
 import { Tuile } from '../src/ui/Tuile';
 
 // La pièce ouverte, dans son cadre.
@@ -212,18 +216,32 @@ export default function EcranMaison() {
         )}
         {ouvertures.length > 0 && (
           <View testID="ouvertures" style={{ gap: 6 }}>
-            {ouvertures.map((o) => (
-              <View key={o.id} accessible style={[s.ligne, { flexWrap: 'nowrap' }]}>
-                <Icone name={o.etat.ouvert ? 'window-open-variant' : 'window-closed-variant'} size={20} color={o.etat.ouvert ? c.attention : c.encreDouce} />
-                <Text style={s.doux}>{o.nom}</Text>
-                <Text style={o.etat.ouvert ? [s.texte, { color: c.attention, fontWeight: '700' }] : s.doux}>{ouverture(o.etat.ouvert)}</Text>
-              </View>
-            ))}
+            {ouvertures.map((o) => {
+              const oubli = maison.alertes.find((a) => a.type === 'ouverture_oubliee' && a.cible?.id === o.id);
+              return (
+                <View key={o.id} style={{ gap: 6 }}>
+                  <View accessible style={[s.ligne, { flexWrap: 'nowrap' }]}>
+                    <Icone name={o.etat.ouvert ? 'window-open-variant' : 'window-closed-variant'} size={20} color={o.etat.ouvert ? c.attention : c.encreDouce} />
+                    <Text style={s.doux}>{o.nom}</Text>
+                    <Text style={o.etat.ouvert ? [s.texte, { color: c.attention, fontWeight: '700' }] : s.doux}>{ouverture(o.etat.ouvert)}</Text>
+                  </View>
+                  {oubli && <Rappels alerte={oubli} />}
+                </View>
+              );
+            })}
           </View>
         )}
       </View>
     )}
-    <View testID="tuiles" style={s.ligne}>{ici.filter(aUneTuile).map(tuileEquipement)}</View>
+    <View testID="tuiles" style={s.ligne}>
+      {ici.filter(aUneTuile).map(tuileEquipement)}
+      {/* Le thermostat se règle dans son onglet (E06 AD-51). */}
+      {ici.filter((e) => e.type === 'thermostat').map((e) => (
+        <Tuile key={e.id} nom={e.nom} etat={etatChauffage(e)} icone="thermometer"
+          fond={e.disponibilite === 'injoignable' ? c.panne : c.surface} encre={e.disponibilite === 'injoignable' ? c.panneEncre : c.encre}
+          attente={false} bloquee={false} onPress={() => router.navigate('/temperatures')} />
+      ))}
+    </View>
     {!appris && <Text style={s.doux}>Appui long sur une tuile pour régler</Text>}
     {groupes.ici.length > 0 && (
       <>
@@ -277,18 +295,7 @@ export default function EcranMaison() {
         </ScrollView>
       )}
 
-      {/* Maison injoignable : dernier état connu, grisé et sans commande. */}
-      {m.injoignable && (
-        <>
-          <Voile />
-          <PanneauInjoignable depuis={heure(maison.luLe)} />
-        </>
-      )}
-      {!!m.message && (
-        <View accessibilityLiveRegion="polite" style={[s.carte, { position: 'absolute', left: 16, right: 16, bottom: 16, backgroundColor: c.controle }]}>
-          <Text testID="message" style={s.texte}>{m.message}</Text>
-        </View>
-      )}
+      <Surcouches />
 
       {regle?.type === 'volet' && (
         <ReglageVolet nom={regle.nom} etat={etatEquipement(regle, false)} position={regle.mouvement?.cible ?? regle.etat.position}

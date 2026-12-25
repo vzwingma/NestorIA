@@ -1,0 +1,226 @@
+// Onglet Scénarios du web et de la tablette : une colonne par phase (E06 AD-32).
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useIsFocused } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { heure, nomPhase, pluriel, statut } from '../src/domaine/affichage';
+import { PHRASES_CAUSE } from '../src/domaine/refus';
+import {
+  actionCourte, actionDetail, autres, conditions, dernier, etatDe, heureDe, placeDe, PHASES, prochain, quand, quandCourt, titreSansHeure,
+  type Etat, type Noms, type Phase, type Place, type Scenario,
+} from '../src/domaine/scenarios';
+import { useMaison } from '../src/donnees/maison';
+import { c, phases as couleurs } from '../src/theme';
+import { Bouton, Feuille, Icone, relief, s, type NomIcone } from '../src/ui/base';
+import { ecranLarge } from '../src/ui/ecran';
+
+const SUSPENDUS = 'Le hub ne connaît pas encore l’heure : les horaires sont suspendus.';
+// Les phases autres que l'actuelle sont estompées, sauf un échec.
+const ESTOMPE = { opacity: 0.4 };
+
+const ICONES: Record<Etat['genre'], [NomIcone, string]> = {
+  desactive: ['pause-circle-outline', c.encreDouce],
+  prevu: ['clock-outline', c.encreDouce],
+  fait: ['check-circle-outline', c.presents],
+  ecarte: ['minus-circle-outline', c.encreDouce],
+  echec: ['alert-octagon-outline', c.panneIcone],
+  aucun: ['clock-outline', c.encreDouce],
+};
+
+const st = StyleSheet.create({
+  bandeau: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
+  colonnes: { flexDirection: 'row', gap: 8, alignItems: 'stretch' },
+  colonne: { borderWidth: 1, borderColor: c.trait, borderRadius: 14, overflow: 'hidden' },
+  large: { flex: 1 },
+  actuelle: { borderWidth: 2, borderColor: c.blanc },
+  entete: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 8 },
+  cartes: { padding: 8, gap: 8 },
+  carte: { borderRadius: 12, padding: 10, gap: 2, backgroundColor: c.surface },
+  desactivee: { backgroundColor: 'transparent', borderStyle: 'dashed', elevation: 0 },
+  enCours: { backgroundColor: c.blanc, borderRadius: 999, paddingHorizontal: 8 },
+  ligne: { flexDirection: 'row', gap: 12 },
+  libelle: { width: 90 },
+});
+
+function Carte({ scenario, place, etat, noms, estompee, ouvrir }: Readonly<{
+  scenario: Scenario; place: Place; etat: Etat; noms: Noms; estompee: boolean; ouvrir: () => void;
+}>) {
+  const echec = etat.genre === 'echec';
+  const eteinte = estompee && !echec;
+  const encre = echec ? c.panneEncre : c.encre;
+  // En estompé, le texte secondaire reprend la couleur principale.
+  const douce = eteinte || echec ? encre : c.encreDouce;
+  const titre = place.heure ?? titreSansHeure(scenario, noms);
+  const passe = etat.genre !== 'prevu' && etat.genre !== 'desactive';
+  const [icone, couleur] = ICONES[etat.genre];
+  const aussi = autres(scenario, noms);
+  return (
+    <Pressable
+      testID="scenario"
+      accessibilityRole="button"
+      accessibilityLabel={`${titre || 'Sans heure'}, ${scenario.nom}, ${etat.texte}`}
+      onPress={ouvrir}
+      style={[st.carte, relief, echec && { backgroundColor: c.panne, borderColor: c.panneTrait },
+        etat.genre === 'desactive' && st.desactivee, eteinte && ESTOMPE]}
+    >
+      {!!titre && <Text style={[s.section, { color: encre }]}>{titre}</Text>}
+      <Text style={[s.texte, { color: encre, fontWeight: '700' }]}>{scenario.nom}</Text>
+      {scenario.actions.map((a, i) => (
+        <Text key={i} style={[s.doux, { color: douce }]}>{actionCourte(a, noms, passe)}</Text>
+      ))}
+      {!!aussi && <Text style={[s.doux, { color: douce }]}>{aussi}</Text>}
+      <View style={[s.ligne, { gap: 4, flexWrap: 'nowrap', marginTop: 4 }]}>
+        <Icone name={icone} size={16} color={couleur} />
+        <Text style={[s.doux, { color: encre, flex: 1, fontSize: 13 }]}>{etat.texte}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+function Ligne({ libelle, lignes }: Readonly<{ libelle: string; lignes: string[] }>) {
+  if (!lignes.some(Boolean)) return null;
+  return (
+    <View style={st.ligne}>
+      <Text style={[s.doux, st.libelle]}>{libelle}</Text>
+      <View style={{ flex: 1 }}>
+        {lignes.map((t, i) => <Text key={i} style={s.texte}>{t}</Text>)}
+      </View>
+    </View>
+  );
+}
+
+export default function EcranScenarios() {
+  const m = useMaison();
+  const marge = useSafeAreaInsets();
+  const visible = useIsFocused();
+  const [ouvert, setOuvert] = useState('');
+  // Le bouton reste bloqué jusqu'à ce que l'état ait été relu.
+  const [envoi, setEnvoi] = useState(false);
+  const fenetre = useWindowDimensions();
+  const large = ecranLarge(fenetre);
+  const lecture = useQuery({
+    queryKey: ['scenarios', m.voie],
+    queryFn: m.lireScenarios,
+    enabled: m.actif && !m.injoignable && !!m.voie && m.voie !== 'aucune' && visible,
+    refetchInterval: m.periodeScenarios,
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+
+  const maintenant = new Date();
+  const noms: Noms = new Map([...(m.maison?.equipements ?? []), ...(m.maison?.groupes ?? [])].map((x) => [x.id, x.nom]));
+  const actuelle = String(statut(m.maison?.statuts ?? [], 'phase')?.valeur ?? 'inconnue');
+  const bandeau = couleurs[actuelle] ?? couleurs.inconnue;
+  const scenarios = lecture.data?.scenarios ?? [];
+  const cycle: Phase[] = lecture.data?.phases ?? [];
+  const desactives = scenarios.filter((x) => x.etat === 'inactif').length;
+  const places = scenarios
+    .map((scenario) => ({ scenario, place: placeDe(scenario, cycle), etat: etatDe(scenario, cycle, maintenant) }))
+    .sort((a, b) => a.place.rang - b.place.rang);
+  const phaseConnue = PHASES.includes(actuelle);
+  const carte = (x: (typeof places)[number], estompee = false) => (
+    <Carte key={x.scenario.id} {...x} noms={noms} estompee={estompee} ouvrir={() => setOuvert(x.scenario.id)} />
+  );
+  const choisi = scenarios.find((x) => x.id === ouvert);
+  const attente = envoi || (!!choisi && m.attente.has(choisi.id));
+  const choisir = async (id: string, valeur: 'actif' | 'inactif') => {
+    setEnvoi(true);
+    await m.choisirEtat(id, valeur);
+    setEnvoi(false);
+  };
+  const inactif = choisi?.etat === 'inactif';
+  const sinon = places.filter((x) => !x.place.phase);
+
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ height: marge.top, backgroundColor: bandeau.fond }} />
+      <View testID="bandeau-scenarios" style={[st.bandeau, { backgroundColor: bandeau.fond }]}>
+        <View>
+          <Text style={[s.titre, { color: bandeau.encre }]}>Scénarios</Text>
+          <Text style={[s.texte, { color: bandeau.encre }]}>{prochain(scenarios, maintenant)}</Text>
+        </View>
+        {desactives > 0 && (
+          <Text style={[s.texte, { color: bandeau.encre }]}>{`${pluriel(desactives, 'scénario')} désactivé${desactives > 1 ? 's' : ''}`}</Text>
+        )}
+      </View>
+      <ScrollView contentContainerStyle={s.ecran}>
+        {m.injoignable && (
+          <View style={[s.carte, { backgroundColor: c.panne }]}>
+            <Text style={[s.texte, { color: c.panneEncre }]}>
+              {`La maison ne répond pas.${m.cause ? ` ${PHRASES_CAUSE[m.cause]}` : ''}${m.maison ? ` Dernier état connu à ${heure(m.maison.luLe)}.` : ''}`}
+            </Text>
+            {m.cause === 'google_requis' && <Bouton titre="Se connecter avec Google" onPress={() => void m.connecterGoogle()} />}
+            <Bouton titre="Réessayer maintenant" onPress={m.relire} />
+          </View>
+        )}
+        {lecture.isError && !m.injoignable && <Text style={s.doux}>Les scénarios n’ont pas pu être relus.</Text>}
+        {!lecture.data && !lecture.isError && !m.injoignable && <Text style={s.doux}>Lecture des scénarios…</Text>}
+        <View style={{ gap: 14, opacity: m.injoignable ? 0.55 : 1 }}>
+          {lecture.data && !cycle.length && (
+            <>
+              <Text style={s.texte}>{SUSPENDUS}</Text>
+              <View testID="liste" style={{ gap: 8 }}>{places.map((x) => carte(x))}</View>
+            </>
+          )}
+          {cycle.length > 0 && (
+            <View style={large ? st.colonnes : { gap: 8 }}>
+              {PHASES.map((valeur) => {
+                const ici = places.filter((x) => x.place.phase === valeur);
+                const debut = cycle.find((p) => p.valeur === valeur)?.debut;
+                const couleur = couleurs[valeur];
+                const enCours = valeur === actuelle;
+                const estompee = phaseConnue && !enCours;
+                return (
+                  <View key={valeur} testID={`phase-${valeur}`} style={[st.colonne, large && st.large, enCours && st.actuelle]}>
+                    <View style={[st.entete, { backgroundColor: couleur.fond }, estompee && ESTOMPE]}>
+                      <Text style={[s.texte, { color: couleur.encre, fontWeight: '700' }]}>{nomPhase(valeur)}</Text>
+                      {enCours && <View style={st.enCours}><Text style={{ color: c.fond, fontSize: 12 }}>en cours</Text></View>}
+                      <Text style={[s.doux, { color: couleur.encre, marginLeft: 'auto' }]}>{debut ? heureDe(debut) : ''}</Text>
+                    </View>
+                    <View style={st.cartes}>
+                      {ici.map((x) => carte(x, estompee))}
+                      {!ici.length && <Text style={[s.doux, estompee && ESTOMPE]}>Rien de prévu</Text>}
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+          {cycle.length > 0 && sinon.length > 0 && (
+            <View testID="changements" style={{ gap: 8 }}>
+              <Text style={s.section}>Quand quelque chose change</Text>
+              <View style={s.ligne}>{sinon.map((x) => <View key={x.scenario.id} style={{ minWidth: 220 }}>{carte(x)}</View>)}</View>
+            </View>
+          )}
+        </View>
+      </ScrollView>
+
+      {!!m.message && (
+        <View accessibilityLiveRegion="polite" style={[s.carte, { position: 'absolute', left: 16, right: 16, bottom: 16, backgroundColor: c.controle }]}>
+          <Text testID="message" style={s.texte}>{m.message}</Text>
+        </View>
+      )}
+
+      {choisi && (
+        <Feuille titre={choisi.nom} fermer={() => setOuvert('')}>
+          <ScrollView testID="detail" style={{ maxHeight: fenetre.height * 0.7 }} contentContainerStyle={{ gap: 10 }}>
+            <Ligne libelle="Quand" lignes={[quand(choisi, noms)]} />
+            <Ligne libelle="Si" lignes={[conditions(choisi)]} />
+            <Ligne libelle="Action" lignes={choisi.actions.flatMap((a) => actionDetail(a, noms))} />
+            <Ligne libelle="Dernier" lignes={choisi.derniere ? [dernier(choisi.derniere, maintenant)] : []} />
+            <Ligne libelle="Prochain" lignes={choisi.prochaine ? [quandCourt(choisi.prochaine.prevueLe, maintenant)] : []} />
+            {!inactif && <Text style={s.doux}>Désactivé, il ne part plus jusqu’à ce que vous le réactiviez. Rien ne bouge tout de suite.</Text>}
+            {!!m.message && <Text style={[s.texte, { color: c.attention }]}>{m.message}</Text>}
+            {attente && <ActivityIndicator color={c.encre} />}
+            <Bouton
+              titre={inactif ? 'Réactiver' : 'Désactiver'}
+              desactive={attente || m.injoignable}
+              onPress={() => void choisir(choisi.id, inactif ? 'actif' : 'inactif')}
+            />
+          </ScrollView>
+        </Feuille>
+      )}
+    </View>
+  );
+}
