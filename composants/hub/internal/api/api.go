@@ -169,7 +169,7 @@ func (s *Serveur) Routes() []Route {
 		{"POST", "/api/v1/supervision/zigbee/maillage", SelonReglage, modele.Administrateur, s.demanderMaillage},
 		{"GET", "/api/v1/configuration", SelonReglage, modele.Administrateur, s.lireConfiguration},
 		{"GET", "/api/v1/configuration/jours-feries", Ouverte, modele.Invite, s.listerJoursFeries},
-		{"GET", "/api/v1/journal", Fermee, modele.Administrateur, s.lireJournal},
+		{"GET", "/api/v1/journal", SelonReglage, modele.Administrateur, s.lireJournal},
 		{"GET", "/api/v1/openapi.yaml", Fermee, modele.Administrateur, s.lireOpenAPI},
 	}
 }
@@ -594,7 +594,8 @@ func (s *Serveur) lireJournal(w http.ResponseWriter, r *http.Request, _ *jeton.R
 		probleme(w, http.StatusBadRequest, "requete_invalide", "« type » attend commande, securite ou scenario.")
 		return
 	}
-	ecrireJSON(w, http.StatusOK, map[string]any{"entrees": s.Journal.DernieresDeType(typ, n)})
+	entrees := vuesJournal(s.Journal.DernieresDeType(typ, n), s.Config.Profils, distanteDe(r) != nil)
+	ecrireJSON(w, http.StatusOK, map[string]any{"entrees": entrees})
 }
 
 func (s *Serveur) lireOpenAPI(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {

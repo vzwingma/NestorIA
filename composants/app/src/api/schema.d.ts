@@ -534,7 +534,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Dernières entrées du journal, la plus récente en premier */
+        /**
+         * Dernières entrées du journal, la plus récente en premier
+         * @description Par AWS, l'entrée n'a ni « sujet », ni « appareil », ni « adresse »
+         *     (E06 AD-73). « auteur.alias » vient du profil, s'il est déclaré.
+         */
         get: operations["lireJournal"];
         put?: never;
         post?: never;
@@ -742,7 +746,9 @@ export interface components {
             /** @enum {string} */
             type: "commande" | "securite" | "scenario";
             auteur?: {
-                sujet: string;
+                /** @description Absent à distance */
+                sujet?: string;
+                alias?: components["schemas"]["Alias"];
                 role: string;
             };
             origine: {

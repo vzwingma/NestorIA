@@ -11,7 +11,7 @@ import { attendUnGeste, causeDe, choisirVoie, INACTIVITE, rythme, type Cause, ty
 import type { ListeScenarios } from '../domaine/scenarios';
 import { lireRole, type Role } from '../domaine/role';
 import { PHRASE_PERDUE, phraseDeRefus, PHRASES_CAUSE } from '../domaine/refus';
-import type { Alerte, Capacite, CarteZigbee, Couleur, Equipement, Groupe, Maison, MaisonRecue, MesureTechnique, ResultatGroupe, Configuration } from '../domaine/types';
+import type { Alerte, Capacite, CarteZigbee, Couleur, EntreeJournal, Equipement, Groupe, Maison, MaisonRecue, MesureTechnique, ResultatGroupe, Configuration } from '../domaine/types';
 import * as connexion from './connexion';
 import { chargerDistant } from './distant';
 import { suivreLaCouleur } from './icone';
@@ -40,6 +40,8 @@ export interface Valeur {
   couleur: Couleur;
   /** Rôle appliqué par le hub ; null tant qu'il n'est pas lu (E06 AD-65). */
   role: Role | null;
+  /** Alias du profil connecté ; vide tant qu'il n'est pas lu, ou sans profil. */
+  alias: string;
   versionHub?: string;
   dureeMs?: number;
   attente: ReadonlySet<string>;
@@ -53,6 +55,8 @@ export interface Valeur {
   laisserOuvert: (a: Alerte) => Promise<void>;
   lireResolues: () => Promise<Alerte[]>;
   lireMesures: () => Promise<MesureTechnique[]>;
+  /** Dernières lignes du journal du hub, la plus récente d'abord (E06 AD-74). */
+  lireJournal: () => Promise<EntreeJournal[]>;
   /** Les trois lectures des vues techniques (E06 AD-27). */
   lireCarte: () => Promise<CarteZigbee>;
   lireConfiguration: () => Promise<Configuration>;
@@ -110,6 +114,7 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
   const [cache, setCache] = useState<Maison | null>(null);
   const [couleur, setCouleur] = useState<Couleur>('jaune');
   const [role, setRole] = useState<Role | null>(null);
+  const [alias, setAlias] = useState('');
   const [versionHub, setVersionHub] = useState<string>();
   const [dureeMs, setDureeMs] = useState<number>();
   const [echecs, setEchecs] = useState(0);
@@ -154,6 +159,7 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
 
   const oublierRole = useCallback(() => {
     setRole(null);
+    setAlias('');
     stockage.effacer('role');
   }, []);
 
@@ -293,10 +299,11 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
   useEffect(() => {
     if (!lisible || injoignable || !lu) return;
     void (async () => {
-      const profil = await requete<{ couleur?: Couleur; role?: string }>('/profil');
+      const profil = await requete<{ alias?: string; couleur?: Couleur; role?: string }>('/profil');
       if (profil?.statut === 200) {
         const lue = lireRole(profil.corps.role);
         setRole(lue);
+        setAlias(profil.corps.alias ?? '');
         stockage.garder('role', lue);
         const recue = profil.corps.couleur === 'bleu' ? 'bleu' : 'jaune';
         setCouleur(recue);
@@ -438,6 +445,11 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     [lireRoute],
   );
 
+  const lireJournal = useCallback(
+    async () => (await lireRoute<{ entrees: EntreeJournal[] }>('/journal?limite=100')).entrees,
+    [lireRoute],
+  );
+
   const lireConfiguration = useCallback(() => lireRoute<Configuration>('/configuration'), [lireRoute]);
   const demanderMaillage = useCallback(
     async () => (await requete('/supervision/zigbee/maillage', { methode: 'POST' }))?.statut ?? 0,
@@ -466,13 +478,13 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
   const valeur = useMemo<Valeur>(
     () => ({
       acces, actif, reseauInterdit, maison, coupees, injoignable, voie, cause: motif, distantPossible: !!distant, accesMaison: !!jeton,
-      google, courriel, erreurGoogle, couleur, role, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
-      regler, laisserOuvert, lireResolues, lireMesures, lireCarte, lireConfiguration, demanderMaillage, lireScenarios, choisirEtat, periodeScenarios, relire, requete, periode, geste, connecterGoogle, deconnecterGoogle,
+      google, courriel, erreurGoogle, couleur, role, alias, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
+      regler, laisserOuvert, lireResolues, lireMesures, lireJournal, lireCarte, lireConfiguration, demanderMaillage, lireScenarios, choisirEtat, periodeScenarios, relire, requete, periode, geste, connecterGoogle, deconnecterGoogle,
     }),
     [
       acces, actif, reseauInterdit, maison, coupees, injoignable, voie, motif, distant, jeton,
-      google, courriel, erreurGoogle, couleur, role, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
-      regler, laisserOuvert, lireResolues, lireMesures, lireCarte, lireConfiguration, demanderMaillage, lireScenarios, choisirEtat, periodeScenarios, relire, requete, periode, geste, connecterGoogle, deconnecterGoogle,
+      google, courriel, erreurGoogle, couleur, role, alias, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
+      regler, laisserOuvert, lireResolues, lireMesures, lireJournal, lireCarte, lireConfiguration, demanderMaillage, lireScenarios, choisirEtat, periodeScenarios, relire, requete, periode, geste, connecterGoogle, deconnecterGoogle,
     ],
   );
 

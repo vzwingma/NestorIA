@@ -8,14 +8,14 @@ okrs: [OKR-5]
 invariants: [INV-3, INV-6]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/EXPERIENCE.md, docs/hub/api.md]
 after: [2, 9]
-refined: false
+refined: true
 hitl: false
 risk: low
 ---
 
 # Lire le journal à côté des alertes
 
-> **Conception proposée le 25/12/2026, à valider par VinZ & Caro.**
+> **Conception validée par VinZ & Caro le 25/12/2026.**
 
 ## Description
 
@@ -56,3 +56,4 @@ Verify: sur le site web, une lampe allumée apparaît dans le journal avec « Vo
 ## Notes
 
 - Decision: 2026-12-25 (VinZ & Caro) — alertes à gauche et journal à droite sur l'écran Alertes de l'administrateur, version web.
+- Decision: 2026-12-25 (VinZ & Caro, sur carte) — le panneau de droite est le journal du hub, pas les alertes terminées.

@@ -40,7 +40,7 @@ sources:
 - [Story 6 : régler le chauffage et faire taire une ouverture oubliée](#story-6--régler-le-chauffage-et-faire-taire-une-ouverture-oubliée) : AD-51 à AD-57
 - [Story 8 : suivre et activer les scénarios](#story-8--suivre-et-activer-les-scénarios) : AD-31 à AD-35
 - [Story 9 : trois profils, trois niveaux de droits](#story-9--trois-profils-trois-niveaux-de-droits) : AD-61 à AD-66
-- [Story 10 : le journal à côté des alertes](#story-10--le-journal-à-côté-des-alertes) : AD-71 à AD-74, à valider
+- [Story 10 : le journal à côté des alertes](#story-10--le-journal-à-côté-des-alertes) : AD-71 à AD-74
 - [Spine impact and deferred](#spine-impact-and-deferred)
 - [Assumptions](#assumptions)
 - [Questions tranchées par la validation du 23/12/2026](#questions-tranchées-par-la-validation-du-23122026)
@@ -1392,7 +1392,7 @@ flowchart LR
 
 ## Story 10 : le journal à côté des alertes
 
-> **Proposée le 25/12/2026, à valider par VinZ & Caro.** Aucun code écrit. Décisions AD-71 à AD-74, E06-REQ-97 à 100. Fiche : [Lire le journal à côté des alertes](../tickets/story-lire-le-journal-a-cote-des-alertes.md).
+> **Conception validée par VinZ & Caro le 25/12/2026.** Décisions AD-71 à AD-74, E06-REQ-97 à 100. Fiche : [Lire le journal à côté des alertes](../tickets/story-lire-le-journal-a-cote-des-alertes.md).
 
 **En bref.** Sur grand écran, l'administrateur voit les alertes à gauche et le journal du hub à droite. Le hub tient déjà ce journal ; il faut l'ouvrir à distance, car le site web passe toujours par AWS.
 
@@ -1426,7 +1426,7 @@ flowchart LR
 
 ### AD-73 — Ni adresse ni compte par AWS
 - **Binds:** E06-REQ-99, E05-REQ-12, AD-30
-- **Rule:** Pour une requête venue d'AWS, le hub retire `origine.adresse`, `origine.appareil` et `auteur.sujet`. Le fichier du journal et la réponse sur le Wi-Fi gardent ces champs.
+- **Rule:** Pour une requête venue d'AWS, le hub retire `origine.adresse`, `origine.appareil` et `auteur.sujet`, et masque le téléphone cité dans une action. Le fichier du journal et la réponse sur le Wi-Fi gardent ces champs.
 - **Rule:** Sur les deux voies, le hub ajoute `auteur.alias`, l'alias du profil dans `config/profils.yaml`. Il est absent si aucun profil ne correspond.
 - **À savoir :** les habitudes de la maison (heures des commandes) passent alors par AWS à la lecture. L'API distante ne les écrit pas dans ses logs.
 

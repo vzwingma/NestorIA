@@ -945,7 +945,11 @@ paths:
       tags: [journal]
       operationId: lireJournal
       x-role-minimal: admin
+      x-distante: reglage
       summary: Dernières entrées du journal, la plus récente en premier
+      description: |
+        Par AWS, l'entrée n'a ni « sujet », ni « appareil », ni « adresse »
+        (E06 AD-73). « auteur.alias » vient du profil, s'il est déclaré.
       parameters:
         - name: limite
           in: query
@@ -1256,10 +1260,11 @@ components:
         type: { type: string, enum: [commande, securite, scenario] }
         auteur:
           type: object
-          required: [sujet, role]
+          required: [role]
           additionalProperties: false
           properties:
-            sujet: { type: string }
+            sujet: { type: string, description: "Absent à distance" }
+            alias: { $ref: "#/components/schemas/Alias" }
             role: { type: string }
         origine:
           type: object

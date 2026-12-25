@@ -1,14 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
 import { Redirect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { filtrer, jourEtHeure, pluriel, type Filtre } from '../src/domaine/affichage';
 import { suffit } from '../src/domaine/role';
 import type { Alerte } from '../src/domaine/types';
 import { useMaison } from '../src/donnees/maison';
+import { useTechnique } from '../src/donnees/technique';
 import { accents, c } from '../src/theme';
 import { Icone, s, type NomIcone } from '../src/ui/base';
+import { ecranLarge } from '../src/ui/ecran';
+import { Journal } from '../src/ui/Journal';
 import { Rappels } from '../src/ui/Rappels';
 import { Annonce } from '../src/ui/Surcouches';
 
@@ -39,6 +42,9 @@ function Alertes() {
   const alertes = [...(m.maison?.alertes ?? []), ...(resolues.data ?? [])];
   const enCours = m.maison?.alertes.length ?? 0;
   const accent = accents[m.couleur];
+  // Le journal à droite, pour l'administrateur sur grand écran (E06 AD-71).
+  const large = ecranLarge(useWindowDimensions());
+  const journal = useTechnique() && large;
   // Ouvert depuis une notification : l'alerte en tête, mise en évidence.
   const { alerte: appelee, texte } = useLocalSearchParams<{ alerte?: string; texte?: string }>();
   const trouvee = alertes.find((a) => a.id === appelee);
@@ -54,7 +60,8 @@ function Alertes() {
 
   return (
     <View style={{ flex: 1 }}>
-    <ScrollView style={{ marginTop: marge.top }} contentContainerStyle={s.ecran}>
+    <View style={{ flex: 1, flexDirection: 'row', marginTop: marge.top }}>
+    <ScrollView testID="alertes" style={{ flex: 1 }} contentContainerStyle={s.ecran}>
       <Text style={s.titre}>{enCours === 0 ? 'Aucune alerte en cours' : `${pluriel(enCours, 'alerte')} en cours`}</Text>
       <View style={[s.ligne, { gap: 6, flexWrap: 'nowrap' }]}>
         {FILTRES.map(([cle, nom]) => {
@@ -91,6 +98,8 @@ function Alertes() {
         );
       })}
     </ScrollView>
+    {journal && <View style={{ flex: 1, padding: 16 }}><Journal visible={visible} /></View>}
+    </View>
     <Annonce />
     </View>
   );

@@ -4,14 +4,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Dimensions, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { heure, jourEtHeure, versionLisible } from '../src/domaine/affichage';
 import { detailPasserelle, etatMaison, etatPiece, etatPlayer, lignesDePiece, texteBilan } from '../src/domaine/etat';
 import { suffit } from '../src/domaine/role';
-import { etatTechnique, vuesTechniques } from '../src/domaine/technique';
+import { etatTechnique } from '../src/domaine/technique';
 import type { Equipement, Piece } from '../src/domaine/types';
 import { useMaison } from '../src/donnees/maison';
+import { useTechnique } from '../src/donnees/technique';
 import { accents, c } from '../src/theme';
 import { Icone, relief, s, vise, type NomIcone } from '../src/ui/base';
 import { Configuration } from '../src/ui/Configuration';
@@ -54,12 +55,7 @@ export default function EcranEtat() {
     setVueChoisie('configuration');
     router.setParams({ vue: undefined });
   }, [demandee]);
-  // Page cachée ou bascule vers AWS : tant que le rôle, la voie ou le réglage ne sont pas
-  // lus, les vues restent comme elles étaient.
-  const offertes = vuesTechniques(m.role, Platform.OS === 'web', Dimensions.get('screen'), m.voie, m.maison?.techniqueADistance);
-  const connue = !!m.role && (m.voie === 'locale' || (m.voie === 'distante' && m.maison?.techniqueADistance !== undefined));
-  const [technique, setTechnique] = useState(false);
-  if (connue && technique !== offertes) setTechnique(offertes);
+  const technique = useTechnique();
   // Une vue qui cesse d'être proposée ramène à la maison (AD-21).
   const vue: Vue = technique ? vueChoisie : 'maison';
   useEffect(() => {

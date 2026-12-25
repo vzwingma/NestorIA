@@ -138,6 +138,16 @@ func TestVuesTechniquesDistantesMasquees(t *testing.T) {
 			t.Errorf("%s en local : les adresses ont disparu", chemin)
 		}
 	}
+	// E06-REQ-99 : le journal, avec l'auteur par son alias.
+	corps := string(aDistance(t, "GET", "/api/v1/journal?limite=100", nil).corps)
+	for _, interdit := range []string{`"sujet"`, `"adresse"`, `"appareil"`} {
+		if strings.Contains(corps, interdit) {
+			t.Errorf("journal à distance : %s", interdit)
+		}
+	}
+	if !strings.Contains(corps, `"alias":"admin-test"`) {
+		t.Errorf("journal à distance sans alias : %.300s", corps)
+	}
 	// Les liens désignent toujours des nœuds de la carte.
 	carte := aDistance(t, "GET", "/api/v1/supervision/zigbee", nil).json(t)
 	maillage := carte["maillage"].(map[string]any)
