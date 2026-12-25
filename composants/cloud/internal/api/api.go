@@ -171,7 +171,9 @@ func lire(methode string, req events.APIGatewayV2HTTPRequest) (string, json.RawM
 	if len(corps) > corpsMax {
 		return "", nil, &refus{"corps_trop_grand", "Corps de 4096 octets au plus."}
 	}
-	if methode == http.MethodGet {
+	// Des commandes sans contenu existent (essai de notification, relevé du
+	// maillage) : le hub refuse lui-même un corps qui lui manque.
+	if methode == http.MethodGet || (methode == http.MethodPost && len(corps) == 0) {
 		return chemin, nil, nil
 	}
 	var objet map[string]json.RawMessage
