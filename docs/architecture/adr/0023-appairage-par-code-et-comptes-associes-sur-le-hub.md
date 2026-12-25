@@ -1,6 +1,6 @@
 # ADR-0023 : Appairage par un code du hub, comptes Google associés sur le hub
 
-- Statut : Proposé
+- Statut : Accepté (validé par VinZ & Caro le 2026-12-25)
 - Date : 2026-12-25
 
 ## Contexte

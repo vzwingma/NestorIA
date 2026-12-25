@@ -26,7 +26,7 @@ sources:
 
 # Conception technique de l'epic E05 : accès distant
 
-> **Story 1 : conception validée par VinZ & Caro le 22/12/2026, en service.** Story 2 (compte Google) : [conception validée le 23/12/2026](#story-2--se-connecter-avec-son-compte-google). **Story 3 (toute la maison) : [conception validée le 24/12/2026](#story-3--consulter-et-piloter-toute-la-maison-à-distance).** **Story 4 (appairage) : [conception proposée le 25/12/2026, à valider](#story-4--appairer-un-téléphone-au-hub-en-local-et-en-https).**
+> **Story 1 : conception validée par VinZ & Caro le 22/12/2026, en service.** Story 2 (compte Google) : [conception validée le 23/12/2026](#story-2--se-connecter-avec-son-compte-google). **Story 3 (toute la maison) : [conception validée le 24/12/2026](#story-3--consulter-et-piloter-toute-la-maison-à-distance).** **Story 4 (appairage) : [conception validée le 25/12/2026](#story-4--appairer-un-téléphone-au-hub-en-local-et-en-https).**
 
 ## Table of Contents
 
@@ -723,7 +723,7 @@ Sources lues le 24/12/2026 : [messages directs](https://docs.aws.amazon.com/iot/
 
 ## Story 4 : appairer un téléphone au hub, en local et en HTTPS
 
-> **Conception proposée le 25/12/2026, à valider par VinZ & Caro.** Aucun code écrit. Décisions AD-50 à AD-57, [ADR-0023](../../../../../docs/architecture/adr/0023-appairage-par-code-et-comptes-associes-sur-le-hub.md). Fiche : [Appairer un téléphone au hub](../tickets/story-appairer-un-telephone-au-hub.md), E05-REQ-26 à 31, 41, 42 et 50 à 54. Les écrans sont dans la story 4 d'E06.
+> **Conception validée par VinZ & Caro le 25/12/2026, association Google depuis le téléphone comprise.** Aucun code écrit. Décisions AD-50 à AD-57, [ADR-0023](../../../../../docs/architecture/adr/0023-appairage-par-code-et-comptes-associes-sur-le-hub.md). Fiche : [Appairer un téléphone au hub](../tickets/story-appairer-un-telephone-au-hub.md), E05-REQ-26 à 31, 41, 42 et 50 à 54. Les écrans sont dans la story 4 d'E06.
 
 **En bref.** Un administrateur choisit une personne sur le web ou la tablette ; un QR code s'affiche 5 minutes. Le nouveau téléphone le scanne et l'échange sur le Wi-Fi, en HTTPS, contre son propre accès. Cet accès se renouvelle seul. Ensuite, le téléphone peut associer un compte Google : la même personne pilote alors la maison de l'extérieur, sans commande à lancer dans AWS.
 
@@ -869,7 +869,7 @@ Refus : `code_invalide` (faux, déjà utilisé ou périmé, sans dire lequel), `
 | Droit de créer un administrateur, dans AWS | Aucun à lui seul : il faut aussi le hub | Aucun | Oui |
 | À construire | Moyen | Rien | Fort |
 
-B reste possible : elle retire l'étape 2 de la story et suffit si vous n'êtes que deux.
+Choix de VinZ & Caro, 25/12/2026.
 
 ### AD-56 — La tablette est un appareil à part entière
 - **Binds:** E05-REQ-41, E06 AD-19, AD-66
@@ -920,9 +920,9 @@ B reste possible : elle retire l'étape 2 de la story et suffit si vous n'êtes 
 - Au build : `docs/architecture/architecture.md` §7, `openapi.yaml`, `docs/hub/api.md`, `docs/hub/modele-donnees.md`, `docs/exploitation/deploiement.md`, E06 AD-62, wiki.
 - Contrôle d'écart non lancé : aucun code n'est modifié.
 
-### Questions de la story 4, à trancher
+### Questions de la story 4, tranchées par la validation du 25/12/2026
 
-| Question | Proposé |
+| Question | Retenu |
 | --- | --- |
 | Associer Google depuis le téléphone, ou rattacher le second compte à la main ? | Depuis le téléphone (AD-55) |
 | À qui appartient l'accès de la tablette ? | À elle-même, avec le rôle administrateur (AD-56) |

@@ -8,14 +8,14 @@ okrs: []
 invariants: [INV-1, INV-3, INV-6]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/epic-acces-distant.md, _bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/arch-epic-acces-distant/arch-epic-acces-distant.md, docs/architecture/adr/0005-jetons-identite-emis-par-le-hub.md, docs/architecture/adr/0021-role-porte-par-le-profil.md, docs/architecture/adr/0022-pass-invite-verifie-par-le-cloud-et-le-hub.md, docs/architecture/adr/0023-appairage-par-code-et-comptes-associes-sur-le-hub.md, docs/hub/api.md, docs/hub/modele-donnees.md, docs/exploitation/deploiement.md, deploy/aws/distant.yaml, deploy/aws/amorce.yaml]
 after: [1, 2, 3, "6.9", "7.1"]
-refined: false
+refined: true
 hitl: true
 risk: high
 ---
 
 # Appairer un téléphone au hub, en local et en HTTPS
 
-> **Conception proposée le 25/12/2026, à valider par VinZ & Caro avant tout code.**
+> **Conception validée par VinZ & Caro le 25/12/2026.**
 
 ## Description
 
@@ -64,5 +64,5 @@ Verify: internet coupé, un client appairé par code commande une lumière en HT
 ## Notes
 
 - Decision: 2026-12-23 (VinZ & Caro) — QR code affiché par le web ou la tablette, puis compte Google proposé ; le second compte s'enrôle ainsi.
-- Open question: association Google depuis le téléphone ou à la main (AD-55) ; profil de la tablette (AD-56).
+- Decision: 2026-12-25 (VinZ & Caro) — conception validée ; compte Google associé depuis le téléphone (AD-55) ; la tablette a son propre profil, administrateur (AD-56).
 - Assumption: Android admet l'autorité privée pour une adresse IP ; à prouver avant le reste du build.
