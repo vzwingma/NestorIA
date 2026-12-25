@@ -1199,14 +1199,14 @@ Dans le dépôt [domotique](https://github.com/vzwingma/domotique), sur une bran
 
 | Situation | Résultat |
 | --- | --- |
-| Maison vide, Balcon G s'ouvre | Notification sonore en quelques secondes : « Balcon G ouvert », « À 14:02. » |
-| Il se referme, maison toujours vide | La même notification devient « Balcon G refermé », « Ouvert à 14:02, refermé à 14:10. », avec son |
+| Maison vide, Balcon G s'ouvre | Notification sonore en quelques secondes : « Ouverture : Balcon G », « À 14:02. » |
+| Il se referme, maison toujours vide | La même notification devient « Fermeture : Balcon G », « Ouverture à 14:02, fermeture à 14:10. », avec son |
 | Il se referme après un retour | Même texte, sans son |
 | Vous rentrez : la porte s'ouvre, un téléphone retrouve le Wi-Fi en moins de 5 min | Rien |
 | Maison vide, la porte s'ouvre et personne ne revient sur le Wi-Fi | Notification 5 min après l'ouverture |
 | La porte s'ouvre et se referme pendant ces 5 minutes | Une seule notification, avec les deux heures |
 | Vous partez : la porte s'ouvre et se ferme avant le passage en Absents | Rien |
-| Un balcon laissé ouvert au départ se referme maison vide | « Balcon G refermé », avec son |
+| Un balcon laissé ouvert au départ se referme maison vide | « Fermeture : Balcon G », avec son |
 | Un invité déclaré « reste à la maison » est seul | Rien : la présence reste Présents (E07 AD-6) |
 | Présence inconnue | Rien ; les ouvertures oubliées préviennent toujours |
 | Internet coupé | La notification part au retour d'internet, même si tout est refermé |
@@ -1263,7 +1263,7 @@ ouvertures:
 
 | Champ | Sens pour ce type |
 | --- | --- |
-| `message` | « Balcon G : ouvert, maison vide. » ou, pour une fermeture seule, « Balcon G : refermé, maison vide. » Lu dans l'application, jamais envoyé à Google |
+| `message` | « Balcon G : ouverture, maison vide. » ou, pour une fermeture seule, « Balcon G : fermeture, maison vide. » Lu dans l'application, jamais envoyé à Google |
 | `depuis` | Heure de l'ouverture ; absent pour une fermeture seule |
 | `ouverteLe` | Heure du signalement, après l'attente de retour |
 | `resolueLe` | Heure de la fermeture, ou du signalement si l'ouverture s'est refermée pendant l'attente |
@@ -1279,7 +1279,7 @@ Aucune route ajoutée. `GET /api/v1/alertes` et `/api/v1/maison` gagnent le type
 ```json
 { "id": "…", "type": "ouverture_maison_vide", "gravite": "alerte", "etat": "resolue",
   "cible": { "genre": "equipement", "id": "01a29939-20e4-7b72-b7af-df34bbb2ee9d" },
-  "message": "Balcon G : ouvert, maison vide.",
+  "message": "Balcon G : ouverture, maison vide.",
   "depuis": "2027-01-05T13:02:00Z", "ouverteLe": "2027-01-05T13:02:01Z",
   "refermeeLe": "2027-01-05T13:10:00Z", "resolueLe": "2027-01-05T13:10:00Z" }
 ```
@@ -1300,10 +1300,10 @@ sequenceDiagram
     Note over O: retour, rien ne part
   else toujours Absents
     O->>R: ouvrir ouverture_maison_vide
-    R->>T: « Porte ouverte », avec son
+    R->>T: « Ouverture : Porte », avec son
     C-->>O: fermée
     O->>R: résoudre
-    R->>T: « Porte refermée », même notification
+    R->>T: « Fermeture : Porte », même notification
   end
 ```
 
