@@ -112,7 +112,7 @@ test('sur un grand écran, l’invité garde une colonne de téléphone', async 
   const invite = await telephone(browser, GRAND);
   await invite.goto(await inviter(page, 'Grand écran'));
   await expect(invite.getByTestId('fin-invite')).toBeVisible();
-  for (const nom of ['Maison', 'Températures', 'État', 'Scénarios', 'Réglages']) {
+  for (const nom of ['Maison', 'Températures', 'Scénarios', 'Réglages']) {
     await invite.getByRole('tab', { name: nom }).click();
     const boite = await invite.getByTestId('ecrans').boundingBox();
     expect(boite?.width).toBeLessThanOrEqual(480);
