@@ -73,23 +73,26 @@ func (h *Handler) verifier(ctx context.Context, brut, typ string, non refus) *re
 		Type string `json:"typ"`
 		jwt.RegisteredClaims
 	}
-	// Lu une première fois sans sa signature : un jeton d'une autre forme ne
-	// fait pas demander la clé au hub.
-	t, _, err := jwt.NewParser().ParseUnverified(brut, &lu)
-	if err != nil || lu.Type != typ || lu.ExpiresAt == nil || !time.Now().Before(lu.ExpiresAt.Time) {
-		return &non
+	var (
+		cle   cleHub
+		panne *refus
+	)
+	_, err := jwt.ParseWithClaims(brut, &lu, func(t *jwt.Token) (any, error) {
+		// Rien n'est encore vérifié : un jeton d'une autre forme ou périmé ne
+		// fait pas demander la clé au hub.
+		if lu.Type != typ || lu.ExpiresAt == nil || !time.Now().Before(lu.ExpiresAt.Time) {
+			return nil, jwt.ErrTokenInvalidClaims
+		}
+		kid, _ := t.Header["kid"].(string)
+		if cle, panne = h.cle(ctx, kid); panne != nil || cle.KID != kid || len(cle.Cle) != ed25519.PublicKeySize {
+			return nil, jwt.ErrTokenUnverifiable
+		}
+		return ed25519.PublicKey(cle.Cle), nil
+	}, jwt.WithValidMethods([]string{jwt.SigningMethodEdDSA.Alg()}), jwt.WithExpirationRequired())
+	if panne != nil {
+		return panne
 	}
-	kid, _ := t.Header["kid"].(string)
-	cle, r := h.cle(ctx, kid)
-	if r != nil {
-		return r
-	}
-	if cle.KID != kid || len(cle.Cle) != ed25519.PublicKeySize {
-		return &non
-	}
-	_, err = jwt.ParseWithClaims(brut, &lu, func(*jwt.Token) (any, error) { return ed25519.PublicKey(cle.Cle), nil },
-		jwt.WithValidMethods([]string{jwt.SigningMethodEdDSA.Alg()}), jwt.WithIssuer(cle.Emetteur), jwt.WithExpirationRequired())
-	if err != nil {
+	if err != nil || lu.Issuer != cle.Emetteur {
 		return &non
 	}
 	return nil

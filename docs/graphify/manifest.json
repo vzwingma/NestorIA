@@ -444,9 +444,9 @@
     "semantic_hash": ""
   },
   "composants/cloud/contrat-distant.yaml": {
-    "mtime": 1798220598.61718,
-    "seen": 1798220605.9246974,
-    "ast_hash": "",
+    "mtime": 1798221359.7711062,
+    "seen": 1798222020.710612,
+    "ast_hash": "d0948b72de6d6a550beb5703e0e31780",
     "semantic_hash": ""
   },
   "composants/cloud/go.mod": {
@@ -2976,9 +2976,9 @@
     "semantic_hash": ""
   },
   "composants/cloud/internal/api/invite.go": {
-    "mtime": 1798220260.5330637,
-    "seen": 1798221351.0394578,
-    "ast_hash": "9e208dda9cfaa6f88e5b92d35597d275",
+    "mtime": 1798222015.7601402,
+    "seen": 1798222020.7106178,
+    "ast_hash": "cb7b37f1018a549be192d9c2d6667b2b",
     "semantic_hash": ""
   },
   "composants/cloud/internal/api/invite_test.go": {
