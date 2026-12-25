@@ -36,6 +36,11 @@ export function reste(fin: string, maintenant: number): string | null {
 
 export const enCours = (i: Invite) => i.etat === 'attendu' || i.etat === 'actif';
 
+/** Un invité retiré ne reste dans la liste que pour confirmer le geste qu'on
+ *  vient de faire ; le hub, lui, le garde 30 jours (E07 AD-4). */
+export const aMontrer = (invites: Invite[], retiresIci: ReadonlySet<string>) =>
+  invites.filter((i) => i.etat !== 'retire' || retiresIci.has(i.id));
+
 /** « ven. 26 décembre à 18:32 » */
 export const dateDeFin = (iso: string) => {
   const d = new Date(iso);
