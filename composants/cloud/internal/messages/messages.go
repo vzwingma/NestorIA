@@ -20,14 +20,15 @@ func SujetReponse(hubID, commandeID string) string {
 	return "nestor-ia/" + hubID + "/reponses/" + commandeID
 }
 
-// Auteur d'une commande, tiré du jeton Cognito (ADR-0005).
+// Auteur d'une commande, tiré du jeton Cognito (ADR-0005) ; pour un invité,
+// aucun sujet : son pass l'identifie.
 type Auteur struct {
 	Sujet string `json:"sujet"`
 	Role  string `json:"role"`
 }
 
-// Commande envoyée au hub : une requête de son API locale. Ni jeton, ni
-// adresse (E05 AD-5).
+// Commande envoyée au hub : une requête de son API locale. Ni jeton d'un
+// appareil, ni adresse (E05 AD-5).
 type Commande struct {
 	Version    int             `json:"version"`
 	CommandeID string          `json:"commandeId"`
@@ -38,6 +39,8 @@ type Commande struct {
 	Methode    string          `json:"methode"`
 	Chemin     string          `json:"chemin"`
 	Corps      json.RawMessage `json:"corps,omitempty"`
+	// Pass d'un invité, contrôlé aussi par le hub (E07 AD-3).
+	Pass string `json:"pass,omitempty"`
 }
 
 // Reponse du hub : statut et corps de son API locale.

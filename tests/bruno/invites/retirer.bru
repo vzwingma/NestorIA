@@ -1,0 +1,24 @@
+meta {
+  name: Retirer un invité
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{baseUrl}}/api/v1/invites/{{inviteId}}/etat
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  { "etat": "retire" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.etat: eq retire
+}

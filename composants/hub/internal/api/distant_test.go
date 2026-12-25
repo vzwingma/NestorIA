@@ -17,6 +17,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/api"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/invites"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
@@ -49,11 +50,19 @@ func monter(t *testing.T) (*api.Serveur, *pilote) {
 	}
 	t.Cleanup(func() { _ = jl.Fermer() })
 	p := &pilote{}
+	dir := t.TempDir()
+	cle, err := jeton.Generer(filepath.Join(dir, "cle.pem"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	emetteur := &jeton.Emetteur{HubID: "essai", Cle: cle}
 	return &api.Serveur{
+		Invites: invites.Ouvrir(invites.Options{Chemin: filepath.Join(dir, invites.Fichier), Jetons: emetteur, Log: slog.New(slog.DiscardHandler),
+			Synchronisee: func() (bool, error) { return true, nil }}),
 		Config: &config.Config{Profils: modele.Profils{
 			{Sujet: "sujet-cognito", Role: modele.Administrateur}, {Sujet: "sujet-utilisateur", Role: modele.Utilisateur},
 			{Sujet: "sujet-invite", Role: modele.Invite}}}, Pilote: p, Journal: jl, Log: slog.New(slog.DiscardHandler), Version: "essai",
-		Alertes: alertes.Nouveau(nil), Jetons: &jeton.Emetteur{},
+		Alertes: alertes.Nouveau(nil), Jetons: emetteur,
 		Equipements: []modele.Equipement{
 			{ID: lampe, Type: modele.Lumiere, Capacites: []modele.Capacite{modele.Marche}},
 			{ID: volet, Type: modele.Volet, Capacites: []modele.Capacite{modele.Ouvert, modele.Position}},

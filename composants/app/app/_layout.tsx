@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Platform, useWindowDimensions, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { FournisseurMaison, useMaison } from '../src/donnees/maison';
 import { FournisseurNotifications } from '../src/donnees/notifications';
@@ -9,6 +9,7 @@ import { suffit } from '../src/domaine/role';
 import { accents, c } from '../src/theme';
 import { Accent, Icone, type NomIcone } from '../src/ui/base';
 import { Connexion } from '../src/ui/Connexion';
+import { LARGEUR_INVITE, useFenetre } from '../src/ui/fenetre';
 
 // À la maison, le hub est sur le Wi-Fi : les lectures ne dépendent pas d'internet (E06 AD-7).
 const client = new QueryClient({
@@ -42,7 +43,7 @@ const abreges = onglets.map((o) =>
 
 function Ecrans() {
   const m = useMaison();
-  const { width, fontScale } = useWindowDimensions();
+  const { width, fontScale } = useFenetre();
   // L'invité n'a pas d'alertes (E06 AD-64).
   const alertes = suffit(m.role, 'utilisateur');
   const visibles = alertes ? onglets.length : onglets.length - 1;
@@ -50,21 +51,24 @@ function Ecrans() {
   if (m.acces === 'chargement') return null;
   if (m.acces !== 'ok') return <Connexion />;
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: accents[m.couleur].fond,
-        tabBarInactiveTintColor: c.encreDouce,
-        tabBarStyle: { backgroundColor: c.bandeau, borderTopColor: c.trait },
-        sceneStyle: { backgroundColor: c.fond },
-      }}
-    >
-      {(serre ? abreges : onglets).map((o) => (
-        <Tabs.Screen key={o.nom} name={o.nom} options={o.nom === 'alertes' && !alertes ? { ...o.options, href: null } : o.options} />
-      ))}
-      <Tabs.Screen name="connexion" options={{ href: null }} />
-      {Platform.OS !== 'web' && <Tabs.Screen name="scenarios" options={{ href: null }} />}
-    </Tabs>
+    <View testID="ecrans" style={[{ flex: 1 }, m.role === 'invite' && { width: '100%', maxWidth: LARGEUR_INVITE, alignSelf: 'center' }]}>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: accents[m.couleur].fond,
+          tabBarInactiveTintColor: c.encreDouce,
+          tabBarStyle: { backgroundColor: c.bandeau, borderTopColor: c.trait },
+          sceneStyle: { backgroundColor: c.fond },
+        }}
+      >
+        {(serre ? abreges : onglets).map((o) => (
+          <Tabs.Screen key={o.nom} name={o.nom} options={o.nom === 'alertes' && !alertes ? { ...o.options, href: null } : o.options} />
+        ))}
+        <Tabs.Screen name="connexion" options={{ href: null }} />
+        <Tabs.Screen name="invitation" options={{ href: null }} />
+        {Platform.OS !== 'web' && <Tabs.Screen name="scenarios" options={{ href: null }} />}
+      </Tabs>
+    </View>
   );
 }
 

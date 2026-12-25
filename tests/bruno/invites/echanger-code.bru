@@ -1,0 +1,24 @@
+meta {
+  name: Échanger le code contre un pass
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/invites/echange
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  { "code": "{{codeInvite}}" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.pass: isDefined
+}

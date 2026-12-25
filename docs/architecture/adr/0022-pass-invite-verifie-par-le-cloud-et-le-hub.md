@@ -1,6 +1,6 @@
 # ADR-0022 : Pass invité signé par le hub, filtré par le cloud, décidé par le hub
 
-- Statut : Proposé
+- Statut : Accepté
 - Date : 2026-12-25
 
 ## Contexte

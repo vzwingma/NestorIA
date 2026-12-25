@@ -143,13 +143,18 @@ async function revoquer(d: Distant, token?: string | null): Promise<void> {
   if (token) await revokeAsync({ clientId: d.client, token }, adresses(d)).catch(() => undefined);
 }
 
-/** Révoque, efface, puis ferme la session de la page de connexion. */
-export async function deconnecter(d: Distant): Promise<void> {
+/** Révoque et efface, sans quitter la page. */
+export async function oublier(d: Distant): Promise<void> {
   session++;
   acces = null;
   const token = await stockage.lireSecret('google');
   await oublierCompte();
   await revoquer(d, token);
+}
+
+/** Révoque, efface, puis ferme la session de la page de connexion. */
+export async function deconnecter(d: Distant): Promise<void> {
+  await oublier(d);
   const suite = new URLSearchParams({ client_id: d.client, logout_uri: RETOUR });
   await ouvrir(`${d.connexion}/logout?${suite}`);
 }

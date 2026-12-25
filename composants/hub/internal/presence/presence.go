@@ -70,6 +70,8 @@ type Options struct {
 	Silence     time.Duration // 30 s par défaut
 	// DelaiPlayer : inactivité du Player avant « injoignable », 15 min par défaut.
 	DelaiPlayer time.Duration
+	// Invite dit si un invité compte comme présent (INV-10, E07 AD-6).
+	Invite func() bool
 }
 
 // Moniteur interroge la Freebox et tient l'état publié.
@@ -288,8 +290,12 @@ func (m *Moniteur) presenter(r freebox.Releve, maintenant time.Time) bool {
 		}
 	}
 	slices.Sort(noms)
+	invite := m.o.Invite != nil && m.o.Invite()
+	if invite {
+		noms = append(noms, "un invité")
+	}
 	valeur := m.presence.Valeur
-	if m.connectes > 0 {
+	if m.connectes > 0 || invite {
 		m.absences, valeur = 0, Presents
 	} else if m.absences++; m.absences >= relevesDepart {
 		valeur = Absents

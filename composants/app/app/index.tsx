@@ -1,17 +1,19 @@
 // Onglet Maison : bandeau de la phase, plan, pièce choisie (EXPERIENCE.md).
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   aUneTuile, estLumiere, estVolets, etatEquipement, etatGroupe, groupesDe,
   nombre, nomPhase, pluriel, resumeVolets, statut,
 } from '../src/domaine/affichage';
 import { etatChauffage } from '../src/domaine/chauffage';
+import { dateDeFin } from '../src/domaine/invites';
 import type { Equipement, Groupe } from '../src/domaine/types';
 import { sensDe } from '../src/domaine/volet';
 import { useMaison } from '../src/donnees/maison';
 import { ecranLarge } from '../src/ui/ecran';
+import { useFenetre } from '../src/ui/fenetre';
 import * as stockage from '../src/donnees/stockage';
 import { accents, c, phases } from '../src/theme';
 import { Bouton, Feuille, Icone, s, type NomIcone } from '../src/ui/base';
@@ -59,7 +61,7 @@ const PRESENCE: Record<string, [NomIcone, string]> = {
 export default function EcranMaison() {
   const m = useMaison();
   const marge = useSafeAreaInsets();
-  const fenetre = useWindowDimensions();
+  const fenetre = useFenetre();
   const [zone, setZone] = useState({ width: 0, height: 0 });
   const [choisie, setChoisie] = useState('');
   const [reglage, setReglage] = useState('');
@@ -198,6 +200,7 @@ export default function EcranMaison() {
           </View>
         )}
       </View>
+      {!!m.finInvite && <Text testID="fin-invite" style={[s.texte, { color: bandeau.encre }]}>{`Accès invité jusqu'au ${dateDeFin(m.finInvite)}`}</Text>}
       <View testID="statut" style={st.statut}>
         <Etat icone="lightbulb-outline" encre={bandeau.encre} texte={lumieres.length === 0 ? 'Aucune lumière allumée' : allumage(lumieres.length)} />
         {volets.length > 0 && <Etat icone="window-shutter" encre={bandeau.encre} texte={resumeVolets(volets).texte} />}

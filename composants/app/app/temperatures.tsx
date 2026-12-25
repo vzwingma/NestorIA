@@ -1,6 +1,6 @@
 // Onglet Températures : le thermostat et les mesures des pièces (E06 AD-51, AD-57).
 import { useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { releve } from '../src/domaine/chauffage';
 import { useMaison } from '../src/donnees/maison';
@@ -8,6 +8,7 @@ import { c } from '../src/theme';
 import { s } from '../src/ui/base';
 import { Chauffage } from '../src/ui/Chauffage';
 import { ecranLarge } from '../src/ui/ecran';
+import { useFenetre } from '../src/ui/fenetre';
 import { Mesure } from '../src/ui/Mesure';
 import { Plan } from '../src/ui/Plan';
 import { PanneauInjoignable } from '../src/ui/Injoignable';
@@ -16,7 +17,7 @@ import { Surcouches } from '../src/ui/Surcouches';
 export default function EcranTemperatures() {
   const m = useMaison();
   const marge = useSafeAreaInsets();
-  const fenetre = useWindowDimensions();
+  const fenetre = useFenetre();
   const [zone, setZone] = useState({ width: 0, height: 0 });
   const maison = m.maison;
   if (!maison) {
