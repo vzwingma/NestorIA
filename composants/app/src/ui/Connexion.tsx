@@ -9,6 +9,35 @@ import { accents, c } from '../theme';
 import { Bouton, s } from './base';
 import { portraits } from './portraits';
 
+/** Après le scan du QR code d'un invité (E07 AD-2). */
+function Invitation() {
+  const m = useMaison();
+  const [enCours, setEnCours] = useState(false);
+  const accepter = async () => {
+    setEnCours(true);
+    await m.accepterInvitation();
+    setEnCours(false);
+  };
+  const demande = m.invitation?.remplace || !!m.erreurInvite;
+  return (
+    <ScrollView testID="invitation" contentContainerStyle={[s.ecran, { paddingTop: 72, width: '100%', maxWidth: 420, alignSelf: 'center' }]}>
+      <Image accessibilityLabel="NestorIA" source={portraits.jaune} style={{ width: 96, height: 96, borderRadius: 48, alignSelf: 'center' }} />
+      <Text style={s.titre}>Bienvenue à la maison</Text>
+      {!demande && <Text style={s.texte}>Ouverture de votre accès invité…</Text>}
+      {!!m.erreurInvite && <Text accessibilityLiveRegion="polite" style={[s.texte, { color: c.panneEncre }]}>{m.erreurInvite}</Text>}
+      {m.invitation?.remplace && !m.erreurInvite && (
+        <Text style={s.texte}>Ce navigateur a déjà un accès à NestorIA. Devenir invité ici le remplace.</Text>
+      )}
+      {demande && (
+        <>
+          <Bouton titre={m.erreurInvite ? 'Réessayer' : 'Devenir invité'} desactive={enCours} fond={accents.jaune.fond} encre={accents.jaune.encre} onPress={() => void accepter()} />
+          <Bouton titre={m.invitation?.remplace ? 'Garder mon accès' : 'Annuler'} desactive={enCours} onPress={m.refuserInvitation} />
+        </>
+      )}
+    </ScrollView>
+  );
+}
+
 export function Connexion() {
   const m = useMaison();
   const [permission, demander] = useCameraPermissions();
@@ -39,6 +68,8 @@ export function Connexion() {
     );
   }
 
+  if (m.invitation) return <Invitation />;
+
   const maisonPossible = Platform.OS !== 'web' || !m.distantPossible;
 
   return (
@@ -46,6 +77,7 @@ export function Connexion() {
       <Image accessibilityLabel="NestorIA" source={portraits.jaune} style={{ width: 96, height: 96, borderRadius: 48, alignSelf: 'center' }} />
       <Text style={s.titre}>{maisonPossible ? 'Relier ce téléphone' : 'Votre maison, à distance'}</Text>
       {m.acces === 'refuse' && <Text style={[s.texte, { color: c.panneEncre }]}>L'accès de ce téléphone a été refusé ou a expiré.</Text>}
+      {!!m.erreurInvite && <Text accessibilityLiveRegion="polite" style={[s.texte, { color: c.panneEncre }]}>{m.erreurInvite}</Text>}
       {m.distantPossible && (
         <>
           <Bouton titre="Se connecter avec Google" fond={accents.jaune.fond} encre={accents.jaune.encre} onPress={() => void m.connecterGoogle()} />

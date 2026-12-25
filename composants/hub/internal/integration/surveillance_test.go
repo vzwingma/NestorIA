@@ -64,7 +64,7 @@ func demarrerSurveillance(cfg *config.Config, dir string, log *slog.Logger) (*pr
 	m := presence.Nouveau(presence.Options{
 		Source:     &freebox.Acces{Client: client, Cle: cle, Chemin: chemin},
 		Telephones: []string{telephone}, Mesures: cfg.Mesures, Alertes: registre,
-		Depot: etats.Ouvrir("", log), Log: log, Periode: 50 * time.Millisecond, Silence: 300 * time.Millisecond, DelaiPlayer: 300 * time.Millisecond,
+		Depot: etats.Ouvrir("", log), Log: log, Invite: lesInvites.UnPresent, Periode: 50 * time.Millisecond, Silence: 300 * time.Millisecond, DelaiPlayer: 300 * time.Millisecond,
 	})
 	fini := make(chan struct{})
 	go func() { defer close(fini); m.Surveiller(ctx) }()
@@ -265,4 +265,25 @@ func TestOuvertureOubliee(t *testing.T) {
 	ouvrir(false)
 	attendre(t, "/api/v1/alertes?limite=200", oubli(func(v map[string]any) bool { return v["etat"] == alertes.Resolue }))
 	refus(chemin, arret, jetonOK, http.StatusConflict, "alerte_resolue")
+}
+
+// E07-REQ-11 : le dernier téléphone parti, un invité présent garde la maison
+// en Présents ; son retrait la fait passer en Absents.
+func TestPresenceDUnInvite(t *testing.T) {
+	id, code := creerInvite(t, true)
+	passDe(t, code)
+	t.Cleanup(func() {
+		simulerFreebox(t, map[string]any{"stations": map[string]string{strings.ToUpper(telephone): "telephone-simule"}})
+		attendre(t, "/api/v1/statuts", presenceVaut(presence.Presents))
+	})
+	simulerFreebox(t, map[string]any{"stations": map[string]string{}})
+	// Plusieurs relevés : un toutes les 50 ms ici, un par seconde dans la pile.
+	duree := 500 * time.Millisecond
+	if interne == nil {
+		duree = 4 * time.Second
+	}
+	time.Sleep(duree)
+	attendre(t, "/api/v1/statuts", presenceVaut(presence.Presents))
+	appeler(t, "PUT", routeInvites+"/"+id+"/etat", map[string]any{"etat": "retire"}, jetonOK)
+	attendre(t, "/api/v1/statuts", presenceVaut(presence.Absents))
 }

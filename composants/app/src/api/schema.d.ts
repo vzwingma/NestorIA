@@ -374,6 +374,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Invités de la maison (E07-REQ-02)
+         * @description Du plus récent au plus ancien ; un invité terminé ou retiré quitte la
+         *     liste après 30 jours. Aucun code ni pass.
+         */
+        get: operations["listerInvites"];
+        put?: never;
+        /**
+         * Crée un invité et le code de son QR code (E07-REQ-01)
+         * @description Le code vaut 5 minutes et ne sert qu'une fois. L'accès commence à la
+         *     création. « present » : la maison ne passe pas en Absents tant que
+         *     l'invité a accès (INV-10, E07 AD-6). Journalisé, refus compris.
+         */
+        post: operations["creerInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invites/{id}/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Nouveau code pour un invité (E07 AD-2)
+         * @description Annule le code précédent, pas les téléphones déjà reliés. Corps : {}.
+         */
+        post: operations["renouvelerCodeInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invites/{id}/etat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Retire un invité (E07-REQ-07)
+         * @description Sa requête suivante est refusée. Un accès retiré ne se rend pas : on crée
+         *     un nouvel invité.
+         */
+        put: operations["retirerInvite"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invites/echange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Échange un code contre un pass (E07-REQ-03)
+         * @description Le code fait foi. À distance, aucun compte n'est demandé (E07 AD-3) ; sur
+         *     le Wi-Fi, un jeton d'appareil reste exigé. Un code faux, déjà utilisé ou
+         *     périmé reçoit 401 (motif code_invalide), sans dire lequel.
+         */
+        post: operations["echangerCodeInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invites/cle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Clé publique des codes et des pass (E07 AD-3)
+         * @description Lue par l'API distante, qui écarte les faux codes et les faux pass sans
+         *     déranger la maison.
+         */
+        get: operations["lireCleInvites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mesures-techniques": {
         parameters: {
             query?: never;
@@ -565,6 +676,30 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Invite: {
+            id: components["schemas"]["Uuid"];
+            repere?: string;
+            /** Format: date-time */
+            creeLe: string;
+            /** Format: date-time */
+            finLe: string;
+            /** @description Compte comme présent à la maison */
+            present: boolean;
+            /** @enum {string} */
+            etat: "attendu" | "actif" | "termine" | "retire";
+            /**
+             * Format: date-time
+             * @description Fin du code pas encore utilisé
+             */
+            codeFinLe?: string;
+        };
+        InviteEtCode: {
+            invite: components["schemas"]["Invite"];
+            /** @description À mettre dans le QR code, jamais journalisé */
+            code: string;
+            /** Format: date-time */
+            codeFinLe: string;
+        };
         /** @description UUID canonique en minuscules (v7 conseillé, « nestor-ia-hub id ») */
         Uuid: string;
         /** @description Nom court facultatif, unique, pour les humains et les fichiers */
@@ -831,7 +966,7 @@ export interface components {
              * @description hors_perimetre_distant, expiree et reponse_trop_grande n'existent qu'à distance
              * @enum {string}
              */
-            motif: "non_authentifie" | "requete_invalide" | "introuvable" | "capacite_absente" | "valeur_invalide" | "injoignable" | "sans_accuse" | "annulee" | "remplacee" | "methode_non_prevue" | "corps_trop_grand" | "journal_indisponible" | "releve_en_cours" | "role_insuffisant" | "hors_perimetre_distant" | "expiree" | "reponse_trop_grande" | "alerte_resolue" | "sans_rappel" | "erreur_interne" | "notifications_non_reglees" | "envoi_refuse";
+            motif: "non_authentifie" | "requete_invalide" | "introuvable" | "capacite_absente" | "valeur_invalide" | "injoignable" | "sans_accuse" | "annulee" | "remplacee" | "methode_non_prevue" | "corps_trop_grand" | "journal_indisponible" | "releve_en_cours" | "role_insuffisant" | "hors_perimetre_distant" | "expiree" | "reponse_trop_grande" | "alerte_resolue" | "sans_rappel" | "erreur_interne" | "notifications_non_reglees" | "envoi_refuse" | "code_invalide" | "pass_termine" | "trop_d_invites" | "horloge_non_synchronisee";
             detail: string;
         };
         /**
@@ -1743,6 +1878,307 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Probleme"];
                 };
             };
+        };
+    };
+    listerInvites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Liste */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        invites: components["schemas"]["Invite"][];
+                    };
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+        };
+    };
+    creerInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description Durée de l'accès
+                     * @enum {integer}
+                     */
+                    jours: 1 | 3 | 7 | 30;
+                    present: boolean;
+                    /** @description Facultatif, sans nom de personne */
+                    repere?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Invité créé */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteEtCode"];
+                };
+            };
+            400: components["responses"]["Probleme"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+            /** @description 20 invités en cours au plus (motif trop_d_invites) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Demande non enregistrée (motif erreur_interne) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Rien ne change (motifs journal_indisponible, horloge_non_synchronisee) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    renouvelerCodeInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Nouveau code */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteEtCode"];
+                };
+            };
+            400: components["responses"]["Probleme"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+            404: components["responses"]["Probleme"];
+            /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Demande non enregistrée (motif erreur_interne) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Rien ne change (motifs journal_indisponible, horloge_non_synchronisee) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    retirerInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    etat: "retire";
+                };
+            };
+        };
+        responses: {
+            /** @description L'invité */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invite"];
+                };
+            };
+            400: components["responses"]["Probleme"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+            404: components["responses"]["Probleme"];
+            /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Demande non enregistrée (motif erreur_interne) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Rien ne change (motifs journal_indisponible, horloge_non_synchronisee) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    echangerCodeInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Pass de l'invité, accepté à distance seulement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        pass: string;
+                        /** Format: date-time */
+                        finLe: string;
+                    };
+                };
+            };
+            400: components["responses"]["Probleme"];
+            401: components["responses"]["NonAuthentifie"];
+            /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Demande non enregistrée (motif erreur_interne) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Rien ne change (motifs journal_indisponible, horloge_non_synchronisee) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    lireCleInvites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Clé Ed25519 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        kid: string;
+                        /**
+                         * Format: byte
+                         * @description Clé publique de 32 octets, en base64
+                         */
+                        cle: string;
+                        emetteur: string;
+                    };
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
         };
     };
     listerMesuresTechniques: {

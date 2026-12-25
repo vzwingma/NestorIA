@@ -6,6 +6,10 @@ export interface Demande {
   codeVerifier: string;
 }
 
+/** Inviter se fait depuis la version web (E07 AD-7). */
+export const SITE = '';
+export const invitationDePage = (): string | null => null;
+
 export const RETOUR = 'nestor-ia://connexion';
 
 /** Adresse de retour, ou null si la personne a fermé la page. */

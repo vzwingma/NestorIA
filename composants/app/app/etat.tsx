@@ -4,7 +4,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Dimensions, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Dimensions, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { heure, jourEtHeure, versionLisible } from '../src/domaine/affichage';
 import { detailPasserelle, etatMaison, etatPiece, etatPlayer, lignesDePiece, texteBilan } from '../src/domaine/etat';
@@ -16,6 +16,7 @@ import { accents, c } from '../src/theme';
 import { Icone, relief, s, vise, type NomIcone } from '../src/ui/base';
 import { Configuration } from '../src/ui/Configuration';
 import { ecranLarge } from '../src/ui/ecran';
+import { useFenetre } from '../src/ui/fenetre';
 import { APPARENCE, Ligne, st as cadre } from '../src/ui/Etat';
 import { PanneauInjoignable, Voile } from '../src/ui/Injoignable';
 import { Disposition } from '../src/ui/Plan';
@@ -40,7 +41,7 @@ const ICONES: Record<Equipement['type'], NomIcone> = {
 export default function EcranEtat() {
   const m = useMaison();
   const marge = useSafeAreaInsets();
-  const fenetre = useWindowDimensions();
+  const fenetre = useFenetre();
   const [choisie, setChoisie] = useState('');
   // Les mesures ne sont demandées que quand l'onglet est à l'écran (AD-27). Une
   // seule clé pour les deux voies : maison injoignable, les dernières restent.

@@ -133,7 +133,24 @@ Chaque route a un rôle minimal, `x-role-minimal` dans `openapi.yaml`, comparé 
 |---|---|
 | `invite` | lire `hub`, `profil`, `maison`, `pieces`, `equipements`, `groupes`, `statuts`, `scenarios`, `mesures-techniques`, jours fériés ; commander équipements et groupes |
 | `utilisateur` | `alertes` et « laisser ouvert », mode, Été, état d'un scénario, `notifications` |
-| `admin` (administrateur) | `configuration`, `supervision/zigbee` et son relevé, `journal`, `equipements/hors-inventaire`, `openapi.yaml` |
+| `admin` (administrateur) | `configuration`, `supervision/zigbee` et son relevé, `journal`, `equipements/hors-inventaire`, `openapi.yaml`, `invites` |
+
+## Invités
+
+Un invité entre par un QR code, sans compte ([ADR-0022](../architecture/adr/0022-pass-invite-verifie-par-le-cloud-et-le-hub.md)). Champs et durées : [modele-donnees.md](modele-donnees.md#invités-invitesjson).
+
+| Méthode | Route | Usage |
+|---|---|---|
+| GET | `/api/v1/invites` | Liste, du plus récent au plus ancien |
+| POST | `/api/v1/invites` | `{ "jours": 1, "present": true, "repere": "…" }` → 201, l'invité, son code et `codeFinLe` |
+| POST | `/api/v1/invites/{id}/code` | `{}` → nouveau code ; l'ancien ne sert plus, les téléphones reliés gardent leur accès |
+| PUT | `/api/v1/invites/{id}/etat` | `{ "etat": "retire" }` ; définitif |
+| POST | `/api/v1/invites/echange` | `{ "code": "…" }` → `{ "pass": "…", "finLe": "…" }`, une seule fois |
+| GET | `/api/v1/invites/cle` | Clé publique, lue par l'API distante |
+
+- Les quatre premières sont réservées à l'administrateur. Le QR code porte `https://<site>/invitation#<code>`.
+- Un pass n'est accepté qu'à distance, sous `/invite/api/v1/…` de l'API distante, avec le rôle `invite`. Sur le Wi-Fi, seul un jeton d'appareil ouvre l'API.
+- Créer, recoder, relier et retirer s'écrivent au journal (`invite_cree`, `invite_code`, `invite_relie`, `invite_retire`), jamais le code ni le pass.
 
 ## Erreurs
 
@@ -141,10 +158,13 @@ Chaque route a un rôle minimal, `x-role-minimal` dans `openapi.yaml`, comparé 
 |---|---|---|
 | 400 | `requete_invalide` | corps illisible ou suivi d'autres données, capacité inconnue, paramètre hors bornes |
 | 401 | `non_authentifie` | jeton absent, expiré, `kid` inconnu, algorithme autre qu'EdDSA |
+| 401 | `code_invalide` | code d'invité faux, déjà utilisé ou de plus de 5 minutes, sans dire lequel |
+| 401 | `pass_termine` | à distance : pass d'invité faux, terminé ou retiré |
 | 403 | `role_insuffisant` | rôle inférieur à celui de la route ([Rôles](#rôles)) ; une écriture refusée est journalisée, une lecture refusée n'est que dans les logs |
 | 404 | `introuvable` | équipement ou route inconnus |
 | 405 | `methode_non_prevue` | route existante, méthode non prévue ; non journalisé |
 | 409 | `alerte_resolue` | « laisser ouvert » sur une ouverture refermée entre-temps |
+| 409 | `trop_d_invites` | déjà 20 invités en cours |
 | 409 | `releve_en_cours` | un relevé du maillage est déjà en cours |
 | 409 | `remplacee` | une commande plus récente sur le même équipement a remplacé celle-ci |
 | 413 | `corps_trop_grand` | corps de commande ou de réglage de plus de 4 096 octets |
@@ -153,6 +173,7 @@ Chaque route a un rôle minimal, `x-role-minimal` dans `openapi.yaml`, comparé 
 | 422 | `sans_rappel` | « laisser ouvert » sur une alerte d'un autre type |
 | 503 | `injoignable` | équipement hors ligne, broker MQTT ou flux deCONZ perdus, erreur renvoyée par deCONZ, box Tydom perdue ou qui refuse la commande |
 | 503 | `journal_indisponible` | le journal ne peut pas être écrit (fichier, moins de 1 Mio libre, entrée précédente en échec) ; rien n'est envoyé à l'équipement, et ce refus n'est que dans les logs du conteneur (AD-14) |
+| 503 | `horloge_non_synchronisee` | le hub n'est pas à l'heure : aucun code ni pass n'est émis |
 | 503 | `annulee` | le client a abandonné la requête avant l'accusé |
 | 504 | `sans_accuse` | aucune confirmation de l'équipement en 2 s, ou aucune réponse de la box Tydom en 5 s |
 

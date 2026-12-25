@@ -63,7 +63,7 @@ func (r reglagesDistant) demarrer(o *options, cfg *config.Config, pilote *pilota
 		Servir: func(ctx context.Context, q distant.Requete, recu time.Time) (int, []byte) {
 			return srv.ServirDistante(ctx, api.Distante{
 				Methode: q.Methode, Chemin: q.Chemin, Corps: q.Corps,
-				Sujet: q.Auteur.Sujet, Role: q.Auteur.Role, CommandeID: q.CommandeID, Recu: recu,
+				Sujet: q.Auteur.Sujet, Role: q.Auteur.Role, CommandeID: q.CommandeID, Recu: recu, Pass: q.Pass,
 			})
 		},
 	})
