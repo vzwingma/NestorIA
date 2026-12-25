@@ -1,7 +1,7 @@
 # Graph Report - nestoria  (2026-12-25)
 
 ## Corpus Check
-- 476 files · ~422,126 words
+- 476 files · ~422,130 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 99 file(s) not represented in the graph (top: .bru 80, (none) 8, .toml 8)
 
@@ -11,7 +11,7 @@
 - Token cost: 415,041 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6b635c9d`
+- Built from commit: `145865fc`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -327,22 +327,22 @@
 10. `Adaptateur` - 43 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Supervision Zigbee` --references--> `meilleurLien()`  [INFERRED]
-  docs/hub/api.md → composants/app/src/domaine/zigbee.ts
-- `Entrée du journal` --references--> `appareil`  [INFERRED]
-  docs/hub/api.md → composants/hub/internal/simulateur/simulateur.go
-- `Vérification de conception` --references--> `vuesAlertes()`  [INFERRED]
-  _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/tickets/story-etre-alerte-d-une-ouverture-oubliee-plan.md → composants/hub/internal/api/surveillance.go
 - `Codebase grounding` --references--> `Instantane`  [INFERRED]
   _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/arch-epic-socle-du-hub/arch-epic-socle-du-hub.md → composants/hub/internal/modele/modele.go
 - `Design Notes` --references--> `Valeur`  [INFERRED]
   _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/tickets/story-connaitre-la-phase-de-la-journee-et-le-mode-du-domicile-plan.md → composants/hub/internal/etats/etats.go
+- `Entrée du journal` --references--> `appareil`  [INFERRED]
+  docs/hub/api.md → composants/hub/internal/simulateur/simulateur.go
+- `Tasks & Acceptance` --references--> `Inconnu`  [INFERRED]
+  _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-piloter-les-vrais-equipements-zigbee-par-deconz-plan.md → composants/hub/internal/modele/pilotage.go
+- `Constats dans l'existant` --references--> `Service`  [INFERRED]
+  _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence.md → composants/hub/internal/commandes/commandes.go
 
 ## Import Cycles
-- 2-file cycle: `composants/hub/internal/scenarios/bouton_test.go -> composants/hub/internal/scenarios/scenarios_test.go -> composants/hub/internal/scenarios/bouton_test.go`
 - 2-file cycle: `composants/hub/internal/distant/distant_test.go -> composants/hub/internal/distant/messages_test.go -> composants/hub/internal/distant/distant_test.go`
 - 2-file cycle: `composants/hub/internal/distant/distant_test.go -> composants/hub/internal/distant/requete_test.go -> composants/hub/internal/distant/distant_test.go`
 - 2-file cycle: `composants/cloud/internal/api/api_test.go -> composants/cloud/internal/api/invite_test.go -> composants/cloud/internal/api/api_test.go`
+- 2-file cycle: `composants/hub/internal/scenarios/bouton_test.go -> composants/hub/internal/scenarios/scenarios_test.go -> composants/hub/internal/scenarios/bouton_test.go`
 - 2-file cycle: `composants/hub/internal/distant/messages_test.go -> composants/hub/internal/distant/requete_test.go -> composants/hub/internal/distant/messages_test.go`
 - 3-file cycle: `composants/hub/internal/distant/distant_test.go -> composants/hub/internal/distant/messages_test.go -> composants/hub/internal/distant/requete_test.go -> composants/hub/internal/distant/distant_test.go`
 - 3-file cycle: `composants/hub/internal/distant/distant_test.go -> composants/hub/internal/distant/requete_test.go -> composants/hub/internal/distant/messages_test.go -> composants/hub/internal/distant/distant_test.go`
@@ -1474,16 +1474,16 @@ Nodes (5): ADR-0004 : Hub local + AWS comme plan de contrôle, Alternatives, Con
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Code Map` connect `appeler` to `etat.ts`, `Capacite`, `story-fiabiliser-la-confirmation-des-commandes-deconz-plan.md`?**
-  _High betweenness centrality (0.088) - this node is a cross-community bridge._
+  _High betweenness centrality (0.103) - this node is a cross-community bridge._
 - **What connects `github.com/vzwingma/NestorIA/composants/cloud`, `github.com/vzwingma/NestorIA/composants/hub`, `expo/tsconfig.base` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `go_pkg_time` be split into smaller, more focused modules?**
   _Cohesion score 0.06370929683813119 - nodes in this community are weakly interconnected._
 - **Why does `Niveau` connect `etat.ts` to `Zigbee.tsx`, `etat.tsx`, `appeler`?**
-  _High betweenness centrality (0.074) - this node is a cross-community bridge._
+  _High betweenness centrality (0.086) - this node is a cross-community bridge._
 - **Should `Client` be split into smaller, more focused modules?**
   _Cohesion score 0.12962962962962962 - nodes in this community are weakly interconnected._
-- **Why does `Conception technique de l'epic E06 : application v1` connect `Conception technique de l'epic E06 : application v1` to `Story 5 : être prévenu d'une alerte sur son téléphone`, `Story 6 : régler le chauffage et faire taire une ouverture oubliée`, `Story 8 : suivre et activer les scénarios`, `Invariants and decisions`, `Story 2 : voir ce qui ne va pas`, `Story 3 : l'application hors de la maison et sur le web`, `arch-epic-application-v1.md`, `Story 10 : le journal à côté des alertes`, `Story 9 : trois profils, trois niveaux de droits`?**
-  _High betweenness centrality (0.050) - this node is a cross-community bridge._
+- **Why does `meilleurLien()` connect `Zigbee.tsx` to `API locale du hub`, `story-voir-ce-qui-ne-va-pas-dans-la-maison-lot2-plan.md`?**
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
 - **Should `deconz/deconz_test.go` be split into smaller, more focused modules?**
   _Cohesion score 0.10017050298380221 - nodes in this community are weakly interconnected._

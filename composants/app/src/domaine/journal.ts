@@ -142,6 +142,7 @@ export function lignesDuJournal(entrees: EntreeJournal[], c: Contexte): LigneJou
     const reussi = e.resultat === 'succes';
     const refusee = e.action.startsWith('requete_refusee ');
     const raison = motifDe(e) || (e.resultat === 'echec' ? 'pas abouti' : 'refusé');
+    const suite = reussi ? demande : raison;
     let compte = 0;
     if (e.groupeId && e.commandeId) compte = membres.get(e.commandeId) ?? 0;
     else if (e.type === 'scenario' && typeof e.valeur === 'number') compte = e.valeur;
@@ -151,7 +152,7 @@ export function lignesDuJournal(entrees: EntreeJournal[], c: Contexte): LigneJou
       heure: heure(e.heure),
       jour: jourDe(date, c.maintenant),
       filtre: filtreDe(e),
-      titre: refusee ? quoi : `${quoi} : ${reussi ? demande : raison}`,
+      titre: refusee ? quoi : `${quoi} : ${suite}`,
       detail: [
         nom,
         CANAUX[e.origine.canal],
