@@ -3,13 +3,14 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { aRenouveler, proposerCarte, type Inscription, type Permission } from '../domaine/notifications';
+import { suffit } from '../domaine/role';
 import { phraseDeRefus, PHRASE_PERDUE } from '../domaine/refus';
 import { useMaison } from './maison';
 import * as stockage from './stockage';
 import * as telephone from './telephone';
 
 interface Valeur {
-  /** Le hub sait envoyer et ce compte est administrateur. */
+  /** Le hub sait envoyer, et cette personne reçoit les alertes (AD-64). */
   offertes: boolean;
   carte: boolean;
   inscription: Inscription | null;
@@ -36,6 +37,7 @@ export function FournisseurNotifications({ children }: Readonly<{ children: Reac
   const [message, setMessage] = useState<string | null>(null);
   const [appui, setAppui] = useState<telephone.Appui | null>(null);
   const { requete } = m;
+  const admis = suffit(m.role, 'utilisateur');
   const pret = telephone.disponible && m.acces === 'ok' && !m.injoignable && !!m.maison && !!m.voie && m.voie !== 'aucune';
 
   useEffect(() => {
@@ -50,14 +52,13 @@ export function FournisseurNotifications({ children }: Readonly<{ children: Reac
     queryKey: ['notifications', m.voie],
     queryFn: async () => {
       const r = await requete<{ reglees: boolean }>('/notifications');
-      if (r?.statut === 403) return false;
       if (r?.statut !== 200) throw new Error('/notifications');
       return r.corps.reglees;
     },
-    enabled: pret,
+    enabled: pret && admis,
     retry: false,
   });
-  const offertes = telephone.disponible && hub.data === true;
+  const offertes = telephone.disponible && admis && hub.data === true;
 
   const garder = useCallback((i: Inscription) => {
     setInscription(i);

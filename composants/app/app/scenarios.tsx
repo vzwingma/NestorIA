@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { heure, nomPhase, pluriel, statut } from '../src/domaine/affichage';
 import { PHRASES_CAUSE } from '../src/domaine/refus';
+import { suffit } from '../src/domaine/role';
 import {
   actionCourte, actionDetail, autres, conditions, delai, dernier, etatDe, heureDe, placeDe, PHASES, prochain, quand, quandCourt, titreSansHeure,
   type Etat, type Noms, type Phase, type Place, type Scenario,
@@ -151,6 +152,8 @@ export default function EcranScenarios() {
     await m.choisirEtat(id, valeur);
     setEnvoi(false);
   };
+  // L'invité lit seulement (E06 AD-64).
+  const modifiable = suffit(m.role, 'utilisateur');
   const inactif = choisi?.etat === 'inactif';
   const sinon = places.filter((x) => !x.place.phase);
 
@@ -236,14 +239,16 @@ export default function EcranScenarios() {
             <Ligne libelle="Action" lignes={choisi.actions.flatMap((a) => actionDetail(a, noms))} />
             <Ligne libelle="Dernier" lignes={choisi.derniere ? [dernier(choisi.derniere, maintenant)] : []} />
             <Ligne libelle="Prochain" lignes={choisi.prochaine ? [quandCourt(choisi.prochaine.prevueLe, maintenant)] : []} />
-            {!inactif && <Text style={s.doux}>Désactivé, il ne part plus jusqu’à ce que vous le réactiviez. Rien ne bouge tout de suite.</Text>}
+            {modifiable && !inactif && <Text style={s.doux}>Désactivé, il ne part plus jusqu’à ce que vous le réactiviez. Rien ne bouge tout de suite.</Text>}
             {!!m.message && <Text style={[s.texte, { color: c.attention }]}>{m.message}</Text>}
             {attente && <ActivityIndicator color={c.encre} />}
-            <Bouton
-              titre={inactif ? 'Réactiver' : 'Désactiver'}
-              desactive={attente || m.injoignable}
-              onPress={() => void choisir(choisi.id, inactif ? 'actif' : 'inactif')}
-            />
+            {modifiable && (
+              <Bouton
+                titre={inactif ? 'Réactiver' : 'Désactiver'}
+                desactive={attente || m.injoignable}
+                onPress={() => void choisir(choisi.id, inactif ? 'actif' : 'inactif')}
+              />
+            )}
           </ScrollView>
         </Feuille>
       )}

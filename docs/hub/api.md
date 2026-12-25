@@ -19,8 +19,8 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 | Méthode | Route | Rôle | Réponses | Story |
 |---|---|---|---|---|
 | GET | `/api/v1/hub` | Version du hub en service | 200, 401 | 6.1 |
-| GET | `/api/v1/profil` | Profil de l'appelant : `{ "id", "alias", "couleur": "jaune"\|"bleu" }`, retrouvé par le sujet du jeton ; `{}` sans profil | 200, 401 | 6.1 |
-| GET | `/api/v1/maison` | Tout l'accueil en une lecture : `version`, `statuts`, `pieces`, `equipements`, `groupes`, `alertes` (50 dernières ouvertes), dans la forme des routes séparées, et `coupeesAuMur` (lumières coupées au mur), `techniqueADistance` (vues techniques ouvertes à distance) | 200, 401 | 5.3 |
+| GET | `/api/v1/profil` | Profil de l'appelant : `{ "id", "alias", "couleur": "jaune"\|"bleu", "role" }`, retrouvé par le sujet du jeton ; `role`, le rôle appliqué, est toujours présent, et seul sans profil | 200, 401 | 6.1 |
+| GET | `/api/v1/maison` | Tout l'accueil en une lecture : `version`, `statuts`, `pieces`, `equipements`, `groupes`, `alertes` (50 dernières ouvertes ; vide pour un invité), dans la forme des routes séparées, et `coupeesAuMur` (lumières coupées au mur), `techniqueADistance` (vues techniques ouvertes à distance) | 200, 401 | 5.3 |
 | GET | `/api/v1/pieces` | Liste des pièces, avec la `mesure` de leur capteur climat (1.5) | 200, 401 | 1.1 |
 | GET | `/api/v1/equipements` | Équipements avec état et disponibilité ; filtre `?pieceId=` | 200, 400, 401 | 1.1 |
 | GET | `/api/v1/equipements/hors-inventaire` | Équipements vus par une passerelle sans entrée dans la configuration ; aucune commande possible | 200, 401 | 1.5 |
@@ -33,14 +33,14 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 | GET | `/api/v1/groupes/{id}` | Un groupe | 200, 401, 404 | 1.2 |
 | POST | `/api/v1/groupes/{id}/commandes` | Commander les équipements finals ; résultat par membre | 200, 202, 207, 400, 401, 404, 413, 422, 503 | 1.2 |
 | GET | `/api/v1/statuts` | Présence, mode, réglage Été et phase de la journée | 200, 401 | 1.3, 3.1 |
-| PUT | `/api/v1/statuts/mode` | Choisir le mode (rôle `admin`) | 200, 400, 401, 403, 413, 422, 503 | 3.1 |
-| PUT | `/api/v1/statuts/ete` | Activer ou désactiver l'Été (rôle `admin`) | 200, 400, 401, 403, 413, 422, 503 | 3.1 |
+| PUT | `/api/v1/statuts/mode` | Choisir le mode (rôle `utilisateur`) | 200, 400, 401, 403, 413, 422, 503 | 3.1 |
+| PUT | `/api/v1/statuts/ete` | Activer ou désactiver l'Été (rôle `utilisateur`) | 200, 400, 401, 403, 413, 422, 503 | 3.1 |
 | GET | `/api/v1/configuration/jours-feries` | Jours fériés de métropole ; `?annee=` 2000 à 2099, l'année en cours sans lui | 200, 401, 422 | 3.1 |
 | GET | `/api/v1/scenarios` | Phases du cycle et scénarios, avec leur état et leurs déclenchements | 200, 401 | 3.2 |
-| PUT | `/api/v1/scenarios/{id}/etat` | Activer ou désactiver un scénario (rôle `admin`) | 200, 400, 401, 403, 404, 413, 422, 503 | 3.2 |
-| GET | `/api/v1/notifications` | Envoi réglé ou non, et téléphones inscrits sans leur adresse (rôle `admin`) | 200, 401, 403 | 6.5 |
-| PUT | `/api/v1/notifications/appareils/{id}` | Inscrire un téléphone, renouveler son adresse ou le couper : `{ "adresse", "actives" }` (rôle `admin`, journalisé) | 200, 400, 401, 403, 413, 500, 503 | 6.5 |
-| POST | `/api/v1/notifications/appareils/{id}/essai` | Envoyer une notification d'essai (rôle `admin`) ; `notifications_non_reglees`, `introuvable`, `envoi_refuse` | 200, 401, 403, 404, 502, 503 | 6.5 |
+| PUT | `/api/v1/scenarios/{id}/etat` | Activer ou désactiver un scénario (rôle `utilisateur`) | 200, 400, 401, 403, 404, 413, 422, 503 | 3.2 |
+| GET | `/api/v1/notifications` | Envoi réglé ou non, et téléphones inscrits sans leur adresse (rôle `utilisateur`) | 200, 401, 403 | 6.5 |
+| PUT | `/api/v1/notifications/appareils/{id}` | Inscrire un téléphone, renouveler son adresse ou le couper : `{ "adresse", "actives" }` (rôle `utilisateur`, journalisé) | 200, 400, 401, 403, 413, 500, 503 | 6.5 |
+| POST | `/api/v1/notifications/appareils/{id}/essai` | Envoyer une notification d'essai (rôle `utilisateur`) ; `notifications_non_reglees`, `introuvable`, `envoi_refuse` | 200, 401, 403, 404, 502, 503 | 6.5 |
 | GET | `/api/v1/supervision/zigbee` | Carte par pièce, et maillage s'il est connu | 200, 401 | 1.4 |
 | POST | `/api/v1/supervision/zigbee/maillage` | Demander un relevé du maillage, sans corps et sans attendre | 202, 401, 409, 503 | 1.4 |
 
@@ -125,13 +125,23 @@ Seule la consigne se commande : `{ "capacite": "consigne", "valeur": 19.5 }`, de
 
 200 : chaque équipement a confirmé, ou est une lumière murale coupée au mur. 202 : tous les volets ont accepté et au moins un part ; chaque résultat porte son `mouvement`. 207 : au moins un en échec (`injoignable`, `sans_accuse`, `remplacee`). Règles : [modele-donnees.md](modele-donnees.md#groupes-groupesyaml).
 
+## Rôles
+
+Chaque route a un rôle minimal, `x-role-minimal` dans `openapi.yaml`, comparé par un test à la table du hub ; le hub le vérifie en un seul endroit, à la maison comme à distance ([ADR-0021](../architecture/adr/0021-role-porte-par-le-profil.md)). Le rôle appliqué est le plus bas entre celui du jeton et celui du [profil](modele-donnees.md#profils-profilsyaml) ; sans profil, c'est `invite`.
+
+| Rôle minimal | Routes |
+|---|---|
+| `invite` | lire `hub`, `profil`, `maison`, `pieces`, `equipements`, `groupes`, `statuts`, `scenarios`, `mesures-techniques`, jours fériés ; commander équipements et groupes |
+| `utilisateur` | `alertes` et « laisser ouvert », mode, Été, état d'un scénario, `notifications` |
+| `admin` (administrateur) | `configuration`, `supervision/zigbee` et son relevé, `journal`, `equipements/hors-inventaire`, `openapi.yaml` |
+
 ## Erreurs
 
 | Statut | `motif` | Cas |
 |---|---|---|
 | 400 | `requete_invalide` | corps illisible ou suivi d'autres données, capacité inconnue, paramètre hors bornes |
 | 401 | `non_authentifie` | jeton absent, expiré, `kid` inconnu, algorithme autre qu'EdDSA |
-| 403 | `role_insuffisant` | jeton valide, rôle autre que `admin`, sur le mode, l'Été, un scénario ou « laisser ouvert » ; journalisé |
+| 403 | `role_insuffisant` | rôle inférieur à celui de la route ([Rôles](#rôles)) ; une écriture refusée est journalisée, une lecture refusée n'est que dans les logs |
 | 404 | `introuvable` | équipement ou route inconnus |
 | 405 | `methode_non_prevue` | route existante, méthode non prévue ; non journalisé |
 | 409 | `alerte_resolue` | « laisser ouvert » sur une ouverture refermée entre-temps |
@@ -181,7 +191,7 @@ En lecture, sauf « laisser ouvert » (plus bas) ; les valeurs possibles sont da
 - `GET /api/v1/statuts` → `{ "statuts": [{ "cle": "presence", "nom": "Présence", "valeur": "presents", "depuis": "…", "misAJour": "…", "telephones": { "declares": 2, "connectes": 1 } }, { "cle": "mode", "nom": "Mode", "valeur": "normal" }, { "cle": "ete", "nom": "Été", "valeur": "inactif" }, { "cle": "phase", "nom": "Phase", "valeur": "soiree", "depuis": "…", "misAJour": "…", "prochaine": { "valeur": "nuit", "prevueLe": "…" } }] }`. Jamais quels téléphones. `depuis` est absent pour un mode ou un Été jamais choisi ; `prochaine` est absente quand la phase vaut `inconnue`.
 - `GET /api/v1/mesures-techniques` → `{ "mesures": [{ "cle": "freebox", "nom": "Freebox", "etat": "normale", "connexion": "up", "versionApi": "16.1", "depuis": "…", "misAJour": "…" }, …] }` ; `etat` et `misAJour` absents si jamais lue.
 - `GET /api/v1/alertes?etat=ouverte|resolue&limite=1..200` (50 par défaut) → `{ "alertes": [{ "id", "type", "cible": { "genre": "mesure", "id": "freebox" }, "etat", "message", "ouverteLe", "resolueLe", "gravite" }] }`, la plus récente d'abord ; `gravite` vaut `erreur` (quelque chose ne marche plus) ou `alerte` (à surveiller), déduite du `type` ; `cible` absente si l'alerte concerne le hub ; `genre` vaut `mesure` ou `equipement` (l'`id` est alors l'UUID de l'équipement). Une `ouverture_oubliee` porte en plus `depuis` (heure de l'ouverture ; `ouverteLe` reste celle de l'alerte) et `rappels` : `{ "nombre", "dernierLe", "prochainLe", "arretesLe" }`.
-- `PUT /api/v1/alertes/{id}/rappels` avec `{ "valeur": "arretes" }` : « laisser ouvert » (rôle `admin`, ouverte à distance). Répond 200 et l'alerte, qui reste ouverte jusqu'à la fermeture, sans plus de rappel ; un second appel ne change pas `arretesLe`. Refus : 400, 403, 404, 409 `alerte_resolue`, 413, 422 `sans_rappel` ou `valeur_invalide`. Chaque demande est journalisée (`action` `laisser_ouvert`), refus compris ; journal non inscriptible : 503, les rappels continuent.
+- `PUT /api/v1/alertes/{id}/rappels` avec `{ "valeur": "arretes" }` : « laisser ouvert » (rôle `utilisateur`, ouverte à distance). Répond 200 et l'alerte, qui reste ouverte jusqu'à la fermeture, sans plus de rappel ; un second appel ne change pas `arretesLe`. Refus : 400, 403, 404, 409 `alerte_resolue`, 413, 422 `sans_rappel` ou `valeur_invalide`. Chaque demande est journalisée (`action` `laisser_ouvert`), refus compris ; journal non inscriptible : 503, les rappels continuent.
 - `statuts` porte aussi `{ "cle": "equipements_connectes", "valeur": "14", "equipements": { "declares": 17, "connectes": 14, "coupesAuMur": 3 } }`.
 - `mesures-techniques` rend dans l'ordre `freebox`, les appareils de `mesures.yaml` (`player`, `nas`), `deconz` (`normale`, `injoignable`, si un équipement l'utilise), `tydom`, `mosquitto`, `zigbee2mqtt` (mêmes valeurs, même condition) puis `raspberry_pi` (`normale`, `degradee`), avec `"pi": { "memoirePct": 50, "memoireDisponibleMo": 461, "memoireDisponibleMinMo": 440, "processeurPct": 12, "temperatureC": 48.3, "disquePct": 42 }`. `acces_distant` (`normale`, `injoignable`) vient en dernier, si l'accès distant est réglé. La mesure `nas` porte `sauvegardeLe`, la dernière sauvegarde réussie, dès qu'il y en a une.
 
@@ -227,7 +237,7 @@ Ouvert à distance (`x-distante: true` dans `openapi.yaml`, comparé par un test
 
 Selon le réglage `NESTOR_IA_DISTANT_TECHNIQUE` du hub (`x-distante: reglage`, E06 AD-29) : `configuration`, `supervision/zigbee` et son relevé de maillage. `oui` les ouvre ; absente ou autre, elles répondent 403 `hors_perimetre_distant`.
 
-L'identité vient du message (`sujet` Cognito, rôle `admin`), jamais d'un en-tête ; le journal porte l'origine `distante` et le `commandeId` d'AWS. Le hub accepte encore les commandes de lumière de la version 1.
+L'identité vient du message (`sujet` Cognito, rôle toujours `admin`), jamais d'un en-tête ; le hub applique ensuite le rôle du profil ; le journal porte l'origine `distante` et le `commandeId` d'AWS. Le hub accepte encore les commandes de lumière de la version 1.
 
 ## Entrée du journal
 

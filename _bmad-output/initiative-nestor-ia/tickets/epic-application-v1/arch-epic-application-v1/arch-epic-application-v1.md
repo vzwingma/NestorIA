@@ -113,7 +113,7 @@ Les 8 s couvrent les 5 s laissées à la box Tydom (E02 AD-5). Rien n'est demand
 | Réponse | Ce que fait l'application |
 | --- | --- |
 | 401 | Efface l'accès, arrête toute requête, affiche « Relier ce téléphone » |
-| 403 `role_insuffisant` | Phrase « Ce compte ne peut pas changer ce réglage. » |
+| 403 `role_insuffisant` | Phrase « Votre profil ne permet pas ce réglage. » |
 | 409 `remplacee` | Relit l'état, sans message : une commande plus récente a gagné |
 | 503, 504 | Relit l'état, affiche la cause |
 | 207 | Affiche les membres qui n'ont pas suivi |

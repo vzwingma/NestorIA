@@ -59,6 +59,7 @@ func (r reglagesDistant) demarrer(o *options, cfg *config.Config, pilote *pilota
 		Reglages: *r.liaison, Cle: r.cle, CheminCle: filepath.Join(o.donnees, distant.FichierCle),
 		HubID: o.hubID, Equipements: cfg.Equipements, Alertes: registre, Log: logs.Pour(log, logs.Distant),
 		Commandes: &commandes.Service{Pilote: pilote, Journal: jl, Log: logs.Pour(log, logs.Commande), Noms: nomsDe(cfg)},
+		Role:      srv.RoleApplique,
 		Servir: func(ctx context.Context, q distant.Requete, recu time.Time) (int, []byte) {
 			return srv.ServirDistante(ctx, api.Distante{
 				Methode: q.Methode, Chemin: q.Chemin, Corps: q.Corps,

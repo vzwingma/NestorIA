@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { useIsFocused, useLocalSearchParams } from 'expo-router';
+import { Redirect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { filtrer, jourEtHeure, pluriel, type Filtre } from '../src/domaine/affichage';
+import { suffit } from '../src/domaine/role';
 import type { Alerte } from '../src/domaine/types';
 import { useMaison } from '../src/donnees/maison';
 import { accents, c } from '../src/theme';
@@ -19,7 +20,14 @@ function apparence(a: Alerte): { icone: NomIcone; couleur: string; fond: string;
   return { icone: 'alert-octagon-outline', couleur: c.panneIcone, fond: c.panne, encre: c.panneEncre };
 }
 
+/** Un invité n'a pas d'alertes : l'écran ramène à la maison (E06 AD-64). */
 export default function EcranAlertes() {
+  const { role } = useMaison();
+  if (role === 'invite') return <Redirect href="/" />;
+  return suffit(role, 'utilisateur') ? <Alertes /> : null;
+}
+
+function Alertes() {
   const m = useMaison();
   const marge = useSafeAreaInsets();
   // Plusieurs filtres à la fois ; les terminées ne sont pas cochées au départ.

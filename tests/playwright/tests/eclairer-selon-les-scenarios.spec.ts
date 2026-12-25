@@ -36,11 +36,11 @@ test('un administrateur désactive puis réactive un scénario', async ({ reques
   expect(entrees[0]).toMatchObject({ action: 'etat_scenario', scenarioId: DEPART, resultat: 'succes' });
 });
 
-test('un enfant ne change pas un scénario', async ({ baseURL, playwright, request }) => {
-  const enfant = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { Authorization: `Bearer ${process.env.NESTOR_IA_JETON_ENFANT}` } });
-  const refus = await enfant.put(`/api/v1/scenarios/${DEPART}/etat`, { data: { valeur: 'inactif' } });
+test('un invité ne change pas un scénario', async ({ baseURL, playwright, request }) => {
+  const invite = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { Authorization: `Bearer ${process.env.NESTOR_IA_JETON_INVITE}` } });
+  const refus = await invite.put(`/api/v1/scenarios/${DEPART}/etat`, { data: { valeur: 'inactif' } });
   expect(refus.status()).toBe(403);
-  await enfant.dispose();
+  await invite.dispose();
   expect((await scenario(request, DEPART)).etat).toBe('actif');
 });
 

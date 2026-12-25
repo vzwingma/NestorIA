@@ -96,15 +96,10 @@ test('une commande refusée laisse l’ancien état et dit la cause', async ({ p
 });
 
 test('un équipement injoignable ou coupé au mur est dit et bloqué', async ({ page }) => {
-  await page.route('**/api/v1/equipements', async (route) => {
+  await page.route('**/api/v1/maison', async (route) => {
     const corps = await (await route.fetch()).json();
     for (const e of corps.equipements) if (e.id === SALON) e.disponibilite = 'injoignable';
-    await route.fulfill({ json: corps });
-  });
-  await page.route('**/api/v1/supervision/zigbee', async (route) => {
-    const corps = await (await route.fetch()).json();
-    for (const p of corps.pieces)
-      for (const e of p.equipements) if (e.equipementId === '01a29939-7590-79cd-85d3-3df55c013a10') e.coupeAuMur = true;
+    corps.coupeesAuMur = ['01a29939-7590-79cd-85d3-3df55c013a10'];
     await route.fulfill({ json: corps });
   });
   await relier(page);
@@ -125,6 +120,7 @@ test('les alertes se filtrent et les réglages montrent le hub et le profil', as
   await onglet(page, 'Réglages').click();
   await expect(page.getByTestId('synthese')).toContainText('En ligne');
   await expect(page.getByTestId('synthese')).toContainText('Hub ');
+  await expect(page.getByTestId('synthese')).toContainText('Administrateur');
   await expect(page.getByLabel('NestorIA, gilet bleu')).toBeVisible();
   await page.getByRole('button', { name: 'Vacances' }).click();
   await expect(page.getByRole('button', { name: 'Vacances' })).toHaveCSS('background-color', 'rgb(92, 184, 255)');
@@ -171,35 +167,26 @@ test('sur un écran large, le plan est à gauche et la pièce à droite', async 
 // Story 6.2, lot 1 : la vue Maison de l'onglet État. Les pannes sont posées
 // sur les réponses du hub, pour ne pas dépendre de ses délais d'alerte.
 /** Tout répond et aucune passerelle n'est en panne, quoi qu'aient laissé les autres parcours. */
-async function toutRepond(page: Page, mesures: object[] = []) {
-  await page.route('**/api/v1/equipements', async (route) => {
+async function toutRepond(page: Page, mesures: object[], alertes?: object[]) {
+  await page.route('**/api/v1/maison', async (route) => {
     const corps = await (await route.fetch()).json();
     for (const e of corps.equipements) e.disponibilite = 'disponible';
-    await route.fulfill({ json: corps });
+    await route.fulfill({ json: { ...corps, coupeesAuMur: [], ...(alertes && { alertes }) } });
   });
-  await page.route('**/api/v1/supervision/zigbee', (route) => route.fulfill({ json: { pieces: [] } }));
   await page.route('**/api/v1/mesures-techniques', (route) => route.fulfill({ json: { mesures } }));
 }
-const ALERTES_OUVERTES = /\/api\/v1\/alertes\?etat=ouverte/;
 
 test('État montre où est la panne, sans vue technique', async ({ page }) => {
   const interdites: string[] = [];
   page.on('request', (r) => {
-    if (/\/api\/v1\/(configuration|supervision\/zigbee\/maillage)/.test(r.url())) interdites.push(r.url());
+    if (/\/api\/v1\/(configuration|supervision)/.test(r.url())) interdites.push(r.url());
   });
-  await page.route(ALERTES_OUVERTES, (route) =>
-    route.fulfill({
-      json: {
-        alertes: [
-          {
-            id: '01a29939-0000-7000-8000-000000000001', type: 'equipement_muet', etat: 'ouverte', gravite: 'erreur',
-            message: 'Lumière du salon muette', ouverteLe: '2026-12-24T10:00:00Z', cible: { genre: 'equipement', id: SALON },
-          },
-        ],
-      },
-    }),
-  );
-  await toutRepond(page, [{ cle: 'player', nom: 'Player Freebox', etat: 'injoignable' }]);
+  await toutRepond(page, [{ cle: 'player', nom: 'Player Freebox', etat: 'injoignable' }], [
+    {
+      id: '01a29939-0000-7000-8000-000000000001', type: 'equipement_muet', etat: 'ouverte', gravite: 'erreur',
+      message: 'Lumière du salon muette', ouverteLe: '2026-12-24T10:00:00Z', cible: { genre: 'equipement', id: SALON },
+    },
+  ]);
   await relier(page, false);
   await onglet(page, 'État').click();
   await expect(page.getByTestId('bilan')).toHaveText('1 panne');
@@ -214,8 +201,7 @@ test('État montre où est la panne, sans vue technique', async ({ page }) => {
 });
 
 test('une passerelle arrêtée ne fait qu’une panne', async ({ page }) => {
-  await toutRepond(page, [{ cle: 'deconz', nom: 'deCONZ', etat: 'injoignable' }]);
-  await page.route(ALERTES_OUVERTES, (route) => route.fulfill({ json: { alertes: [] } }));
+  await toutRepond(page, [{ cle: 'deconz', nom: 'deCONZ', etat: 'injoignable' }], []);
   await relier(page, false);
   await onglet(page, 'État').click();
   await expect(page.getByTestId('passerelle')).toContainText('deCONZ ne répond plus');
@@ -263,8 +249,7 @@ test('sur une tablette, les vues Technique, Zigbee et la configuration se lisent
 
 test('sur une tablette, un NAS éteint se voit en panne dans la vue Technique', async ({ page }) => { // E06-REQ-20
   await page.setViewportSize({ width: 1280, height: 800 });
-  await toutRepond(page, [{ cle: 'nas', nom: 'NAS', etat: 'injoignable' }]);
-  await page.route(ALERTES_OUVERTES, (route) => route.fulfill({ json: { alertes: [] } }));
+  await toutRepond(page, [{ cle: 'nas', nom: 'NAS', etat: 'injoignable' }], []);
   await relier(page, false);
   await onglet(page, 'État').click();
   await page.getByTestId('vues').getByRole('button', { name: /^Technique/ }).click();
@@ -313,7 +298,7 @@ test('un choix refusé garde l’ancien état, dit pourquoi et n’est pas renvo
   await onglet(page, 'Scénarios').click();
   await scenario(page, 'Extinction de 1 h').click();
   await page.getByRole('button', { name: 'Désactiver', exact: true }).click();
-  await expect(page.getByTestId('detail')).toContainText('Ce compte ne peut pas changer ce réglage.');
+  await expect(page.getByTestId('detail')).toContainText('Votre profil ne permet pas ce réglage.');
   await expect(page.getByRole('button', { name: 'Désactiver', exact: true })).toBeEnabled();
   expect(envois).toBe(1);
 });

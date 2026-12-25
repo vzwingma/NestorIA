@@ -25,7 +25,7 @@ func aDistance(t *testing.T, methode, chemin string, corps any) reponse {
 	}
 	brut, _ := json.Marshal(corps)
 	statut, rep := interne.ServirDistante(context.Background(), api.Distante{Methode: methode, Chemin: chemin, Corps: brut,
-		Sujet: "sujet-cognito", Role: jeton.RoleAdmin, CommandeID: uuid.Must(uuid.NewV7()).String(), Recu: time.Now()})
+		Sujet: "admin-test", Role: jeton.RoleAdmin, CommandeID: uuid.Must(uuid.NewV7()).String(), Recu: time.Now()})
 	return reponse{statut: statut, corps: rep}
 }
 
@@ -41,8 +41,7 @@ func TestLecturesDistantes(t *testing.T) {
 		egal := false
 		for range 20 {
 			distant, local = aDistance(t, "GET", r.Chemin, nil), appeler(t, "GET", r.Chemin, nil, jetonOK)
-			// Le profil dépend du sujet, vide pour celui-ci.
-			if egal = r.Chemin == "/api/v1/profil" || reflect.DeepEqual(sansHeure(distant.json(t)), sansHeure(local.json(t))); egal {
+			if egal = reflect.DeepEqual(sansHeure(distant.json(t)), sansHeure(local.json(t))); egal {
 				break
 			}
 			time.Sleep(20 * time.Millisecond)

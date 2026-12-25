@@ -92,7 +92,7 @@ test('le curseur se fait glisser, l’arc seul ne fait rien (AD-52)', async ({ p
 
 /** Le thermostat tel que le hub le donnerait, retouché. */
 async function retoucher(page: Page, retouche: (e: Record<string, unknown>) => void) {
-  await page.route('**/api/v1/equipements', async (route) => {
+  await page.route('**/api/v1/maison', async (route) => {
     const reponse = await route.fetch();
     const corps = await reponse.json();
     retouche(corps.equipements.find((e: { id: string }) => e.id === THERMOSTAT));

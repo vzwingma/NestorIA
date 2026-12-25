@@ -40,7 +40,7 @@ func TestRevendicationsObligatoires(t *testing.T) {
 	for nom, modif := range map[string]func(*Revendications){
 		"sans sujet":    func(r *Revendications) { r.Subject = "" },
 		"sans appareil": func(r *Revendications) { r.Appareil = "" },
-		"rôle inconnu":  func(r *Revendications) { r.Role = "invite" },
+		"rôle inconnu":  func(r *Revendications) { r.Role = "enfant" },
 	} {
 		rev := revOK(e)
 		modif(&rev)

@@ -25,7 +25,17 @@ La pièce peut porter `plan`, sa place sur le plan de l'appartement (application
 
 ## Profils (`profils.yaml`)
 
-Fichier facultatif : la couleur d'accent de l'application pour chaque personne. `id` (UUID), `alias` facultatif, `sujet` (le `--sujet` du jeton de la personne, unique), `couleur` (`jaune` ou `bleu`). Un profil ne donne aucun droit. Le dépôt est public : ni nom, ni courriel.
+Fichier obligatoire : la couleur d'accent de l'application et le rôle de chaque personne. Le dépôt est public : ni nom, ni courriel.
+
+| Champ | Type | Obligatoire | Valeurs possibles |
+|---|---|---|---|
+| `id` | UUID | oui | unique, immuable |
+| `alias` | texte | non | voir Identifiants |
+| `sujet` | texte | oui | le `--sujet` du jeton de la personne, unique |
+| `couleur` | énumération | oui | `jaune`, `bleu` |
+| `role` | énumération | oui | `administrateur` (tout, vues techniques, configuration et journal compris), `utilisateur` (la maison, ses réglages et ses alertes), `invite` (voir et commander, sans alerte ni réglage) ; au moins un administrateur |
+
+Une personne sans profil est un invité. Dans les jetons, l'API et le journal, `administrateur` s'écrit `admin`. Droits par route : [api.md](api.md#rôles).
 
 ## Équipement (`equipements.yaml`)
 

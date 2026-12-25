@@ -49,12 +49,12 @@ function causeDe(protocole: string, mesures: MesureTechnique[]): MesureTechnique
 }
 
 /** Un équipement, et ce qu'il ajoute au bilan : une ligne par alerte ouverte. */
-function lignesDe(e: Equipement, coupee: boolean, alertes: Alerte[]): Constat[] {
+function lignesDe(e: Equipement, coupee: boolean, alertes: Alerte[], sansAlertes: boolean): Constat[] {
   const siennes = alertes.filter((a) => a.cible?.genre === 'equipement' && a.cible.id === e.id);
   const lignes: Constat[] = siennes.map((a) => ({ id: e.id, nom: e.nom, niveau: niveauDe(a), texte: a.message, depuis: a.ouverteLe }));
   if (coupee) return [{ id: e.id, nom: e.nom, niveau: 'gris', texte: 'Coupée au mur' }, ...lignes];
   if (e.disponibilite === 'injoignable' && !lignes.some((l) => l.niveau === 'panne')) {
-    lignes.push({ id: e.id, nom: e.nom, niveau: 'panne', texte: "Injoignable, pas encore d'alerte" });
+    lignes.push({ id: e.id, nom: e.nom, niveau: 'panne', texte: sansAlertes ? 'Ne répond pas' : "Injoignable, pas encore d'alerte" });
   }
   if (lignes.length) return trier(lignes);
   if (e.disponibilite === 'inconnue') return [{ id: e.id, nom: e.nom, niveau: 'gris', texte: 'Pas encore de nouvelles' }];
@@ -73,6 +73,8 @@ export function etatMaison(
   alertes: Alerte[],
   mesures: MesureTechnique[],
   coupees: ReadonlySet<string>,
+  /** Invité : le hub ne lui donne aucune alerte (AD-64). */
+  sansAlertes = false,
 ): EtatMaison {
   const visees = (id: string) => alertes.filter((a) => a.cible?.genre === 'mesure' && a.cible.id === id);
   // Ce qui dépend d'un support en panne (Zigbee2MQTT de Mosquitto) n'est pas une seconde cause.
@@ -99,7 +101,7 @@ export function etatMaison(
       etats.set(e.id, { id: e.id, nom: e.nom, niveau: 'sans', texte: 'Sans nouvelles' });
       continue;
     }
-    const lignes = lignesDe(e, coupees.has(e.id), alertes);
+    const lignes = lignesDe(e, coupees.has(e.id), alertes, sansAlertes);
     etats.set(e.id, lignes[0]);
     soucis.push(...lignes.filter((l) => l.niveau === 'panne' || l.niveau === 'surveiller'));
   }

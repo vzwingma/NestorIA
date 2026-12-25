@@ -148,13 +148,67 @@ const (
 	Bleu  Couleur = "bleu"
 )
 
-// Profil d'une personne, retrouvé par le sujet de son jeton ; il ne donne aucun
-// droit (E06 AD-10).
+// Role d'une personne, du plus bas au plus élevé (E06 AD-61).
+type Role string
+
+// Rôles, tels qu'écrits dans les jetons.
+const (
+	Invite         Role = "invite"
+	Utilisateur    Role = "utilisateur"
+	Administrateur Role = "admin"
+)
+
+// rang : un rôle inconnu vaut celui d'un invité.
+func (r Role) rang() int {
+	switch r {
+	case Administrateur:
+		return 2
+	case Utilisateur:
+		return 1
+	}
+	return 0
+}
+
+// Suffit dit si le rôle atteint le minimum demandé ; un minimum inconnu ou
+// absent réserve à l'administrateur (AD-63).
+func (r Role) Suffit(minimal Role) bool {
+	if minimal != Invite && minimal != Utilisateur {
+		minimal = Administrateur
+	}
+	return r.rang() >= minimal.rang()
+}
+
+// PlusBas des deux rôles (AD-62).
+func PlusBas(a, b Role) Role {
+	switch min(a.rang(), b.rang()) {
+	case 2:
+		return Administrateur
+	case 1:
+		return Utilisateur
+	}
+	return Invite
+}
+
+// Profil d'une personne, retrouvé par le sujet de son jeton (E06 AD-10, AD-61).
 type Profil struct {
 	ID      string
 	Alias   string
 	Sujet   string
 	Couleur Couleur
+	Role    Role
+}
+
+// Profils de la maison.
+type Profils []Profil
+
+// De rend le profil de cette personne ; sans profil déclaré, celui d'un invité.
+func (l Profils) De(sujet string) Profil {
+	for _, p := range l {
+		if p.Sujet == sujet {
+			return p
+		}
+	}
+	return Profil{Role: Invite}
 }
 
 // Equipement décrit un équipement déclaré (E01-REQ-03).

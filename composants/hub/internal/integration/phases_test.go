@@ -99,7 +99,7 @@ func TestModeEtEte(t *testing.T) {
 
 // E03-REQ-15 à 17 : refus journalisés, mode et Été inchangés.
 func TestModeRefus(t *testing.T) {
-	enfant, err := emetteur.Emettre(jeton.Demande{Sujet: "enfant-test", Role: jeton.RoleEnfant, Appareil: "tests-integration"})
+	invite, err := emetteur.Emettre(jeton.Demande{Sujet: "invite-test", Role: jeton.RoleAdmin, Appareil: "tests-integration"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,8 +113,9 @@ func TestModeRefus(t *testing.T) {
 			t.Errorf("%s : journal %v", nom, e)
 		}
 	}
-	verifier("enfant, mode", "mode", choisir(t, "mode", "vacances", enfant), 403, "role_insuffisant")
-	verifier("enfant, Été", "ete", choisir(t, "ete", "actif", enfant), 403, "role_insuffisant")
+	for _, cle := range []string{"mode", "ete"} {
+		verifier("invité, "+cle, "requete_refusee PUT /api/v1/statuts/"+cle, choisir(t, cle, "actif", invite), 403, "role_insuffisant")
+	}
 	verifier("mode ete", "mode", choisir(t, "mode", "ete", jetonOK), 422, "valeur_invalide")
 	verifier("Été oui", "ete", choisir(t, "ete", "oui", jetonOK), 422, "valeur_invalide")
 	verifier("booléen", "ete", choisir(t, "ete", true, jetonOK), 422, "valeur_invalide")

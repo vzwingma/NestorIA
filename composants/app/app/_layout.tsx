@@ -5,6 +5,7 @@ import { Platform, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { FournisseurMaison, useMaison } from '../src/donnees/maison';
 import { FournisseurNotifications } from '../src/donnees/notifications';
+import { suffit } from '../src/domaine/role';
 import { accents, c } from '../src/theme';
 import { Icone, type NomIcone } from '../src/ui/base';
 import { Connexion } from '../src/ui/Connexion';
@@ -42,7 +43,10 @@ const abreges = onglets.map((o) =>
 function Ecrans() {
   const m = useMaison();
   const { width, fontScale } = useWindowDimensions();
-  const serre = width / (onglets.length * fontScale) < LARGEUR_ONGLET;
+  // L'invité n'a pas d'alertes (E06 AD-64).
+  const alertes = suffit(m.role, 'utilisateur');
+  const visibles = alertes ? onglets.length : onglets.length - 1;
+  const serre = width / (visibles * fontScale) < LARGEUR_ONGLET;
   if (m.acces === 'chargement') return null;
   if (m.acces !== 'ok') return <Connexion />;
   return (
@@ -56,7 +60,7 @@ function Ecrans() {
       }}
     >
       {(serre ? abreges : onglets).map((o) => (
-        <Tabs.Screen key={o.nom} name={o.nom} options={o.options} />
+        <Tabs.Screen key={o.nom} name={o.nom} options={o.nom === 'alertes' && !alertes ? { ...o.options, href: null } : o.options} />
       ))}
       <Tabs.Screen name="connexion" options={{ href: null }} />
       {Platform.OS !== 'web' && <Tabs.Screen name="scenarios" options={{ href: null }} />}

@@ -67,7 +67,7 @@ func TestChoisirEtatDUnScenario(t *testing.T) {
 
 // E03-REQ-53 : refus journalisés, état inchangé.
 func TestChoisirEtatRefuse(t *testing.T) {
-	enfant, err := emetteur.Emettre(jeton.Demande{Sujet: "enfant-test", Role: jeton.RoleEnfant, Appareil: "tests-integration"})
+	invite, err := emetteur.Emettre(jeton.Demande{Sujet: "invite-test", Role: jeton.RoleAdmin, Appareil: "tests-integration"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestChoisirEtatRefuse(t *testing.T) {
 		statut    int
 		motif     string
 	}{
-		{scenarioDepart, enfant, "inactif", http.StatusForbidden, "role_insuffisant"},
+		{scenarioDepart, invite, "inactif", http.StatusForbidden, "role_insuffisant"},
 		{scenarioDepart, jetonOK, "non", http.StatusUnprocessableEntity, "valeur_invalide"},
 		{"01a2a300-0009-7000-8000-000000000009", jetonOK, "inactif", http.StatusNotFound, "introuvable"},
 	} {

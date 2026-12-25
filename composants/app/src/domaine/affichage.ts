@@ -1,5 +1,5 @@
 // Ce que l'écran écrit (E06-REQ-01, 08, 10 ; EXPERIENCE.md).
-import type { Alerte, CarteZigbee, Equipement, Groupe, Piece, Statut } from './types';
+import type { Alerte, Equipement, Groupe, Piece, Statut } from './types';
 
 export const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
@@ -15,10 +15,6 @@ export function resumeVolets(volets: Equipement[]): { texte: string; court: stri
 
 export const estLumiere = (e: Equipement) => e.type === 'lumiere' || e.type === 'lumiere_switch';
 export const aUneTuile = (e: Equipement) => estLumiere(e) || e.type === 'prise' || e.type === 'volet';
-
-export function coupeesAuMur(carte: CarteZigbee | undefined): string[] {
-  return (carte?.pieces ?? []).flatMap((p) => p.equipements.filter((e) => e.coupeAuMur).map((e) => e.equipementId));
-}
 
 export function etatEquipement(e: Equipement, coupee: boolean): string {
   if (coupee) return 'Coupée au mur';
