@@ -283,7 +283,9 @@ jobs:
           NESTOR_IA_CHIFFREMENT_CLE: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
         run: |
           go run ./cmd/nestor-ia-sim aws preparer --sortie "$RUNNER_TEMP/aws"
+          firebase=$(go run ./cmd/nestor-ia-sim firebase cle)
           {
+            echo "NESTOR_IA_E2E_FIREBASE_CLE=$firebase"
             echo "NESTOR_IA_E2E_AWS=$RUNNER_TEMP/aws"
             echo "NESTOR_IA_E2E_CERTIFICAT=$(cat "$RUNNER_TEMP/aws/certificat.b64")"
             echo "NESTOR_IA_E2E_AUTORITE=$(cat "$RUNNER_TEMP/aws/autorite.b64")"
@@ -325,7 +327,7 @@ jobs:
         if: failure()
         env:
           NESTOR_IA_BIN_TESTS: ${{ runner.temp }}/bin
-        run: docker compose -f deploy/pi/docker-compose.yml -f deploy/pi/docker-compose.e2e.yml logs hub sim deconz freebox mosquitto aws nas tydom
+        run: docker compose -f deploy/pi/docker-compose.yml -f deploy/pi/docker-compose.e2e.yml logs hub sim deconz freebox mosquitto aws nas tydom firebase
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

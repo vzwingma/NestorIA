@@ -7,7 +7,7 @@
     "output": "docs/.archify/architecture-hub/architecture-hub.html",
     "quality_profile": "showcase",
     "parentHref": "architecture-globale.html",
-    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "b22a102ad01d76e47e9da1e2757f754d5442751f" }
+    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "7eb8a56313fcc06fe18ef1b1306fcc54f87d9253" }
   },
   "layout": { "mode": "auto" },
   "components": [
@@ -18,7 +18,7 @@
     { "id": "pilotage", "type": "backend", "label": "Pilotage multi-protocole", "sublabel": "route la commande", "sources": [{ "path": "composants/hub/internal/pilotage/multi.go" }] },
     { "id": "z2m", "type": "backend", "label": "Adaptateur Zigbee2MQTT", "sublabel": "client MQTT", "sources": [{ "path": "composants/hub/internal/z2m/z2m.go" }] },
     { "id": "horloge", "type": "backend", "label": "Horloge", "sublabel": "synchronisation", "sources": [{ "path": "composants/hub/internal/horloge/horloge.go" }] },
-    { "id": "distant", "type": "backend", "label": "Accès distant", "sublabel": "liaison sortante, périmètre", "sources": [{ "path": "composants/hub/internal/distant/liaison.go" }] },
+    { "id": "distant", "type": "backend", "label": "Accès distant", "sublabel": "liaison sortante, notifications", "sources": [{ "path": "composants/hub/internal/distant/liaison.go" }, { "path": "composants/hub/internal/notifications/notifications.go" }] },
     { "id": "iot", "type": "external", "label": "AWS IoT Core", "sublabel": "commandes à distance" },
     { "id": "api", "type": "backend", "label": "API HTTP", "sublabel": "internal/api", "sources": [{ "path": "composants/hub/internal/api/api.go" }] },
     { "id": "modele", "type": "backend", "label": "Modèle", "sublabel": "types, capacités, instantané", "sources": [{ "path": "composants/hub/internal/modele/modele.go" }] },
@@ -150,7 +150,8 @@
     { "id": "simdeconzproto", "from": "sim", "to": "deconz", "label": "Faux deCONZ", "variant": "dashed" },
     { "id": "simdistproto", "from": "sim", "to": "distant", "label": "Messages déclarés", "variant": "dashed" },
     { "id": "simsec", "from": "sim", "to": "secrets", "label": "Clé de test", "variant": "dashed" },
-    { "id": "simz2mproto", "from": "sim", "to": "z2m", "label": "Protocole déclaré", "variant": "dashed" }
+    { "id": "simz2mproto", "from": "sim", "to": "z2m", "label": "Protocole déclaré", "variant": "dashed" },
+    { "id": "apinot", "from": "api", "to": "distant", "label": "Essai" }
   ],
   "cards": [
     { "dot": "cyan", "title": "Hors internet", "items": ["Le hub pilote la maison en local ; MQTT, deCONZ, la box Tydom et la Freebox sont joignables sans internet."] },

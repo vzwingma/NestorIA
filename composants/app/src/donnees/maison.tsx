@@ -54,6 +54,8 @@ export interface Valeur {
   /** Délai avant la lecture suivante des scénarios (E06 AD-34). */
   periodeScenarios: () => number;
   relire: () => void;
+  /** Une requête par le chemin choisi. */
+  requete: <T>(chemin: string, options?: Options) => Promise<Reponse<T> | null>;
   /** Délai avant la lecture suivante. */
   periode: () => number;
   /** Un geste de la personne : l'écran n'est pas oublié. */
@@ -460,12 +462,12 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     () => ({
       acces, actif, reseauInterdit, maison, coupees, injoignable, voie, cause: motif, distantPossible: !!distant, accesMaison: !!jeton,
       google, erreurGoogle, couleur, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
-      regler, laisserOuvert, lireResolues, lireMesures, lireScenarios, choisirEtat, periodeScenarios, relire, periode, geste, connecterGoogle, deconnecterGoogle,
+      regler, laisserOuvert, lireResolues, lireMesures, lireScenarios, choisirEtat, periodeScenarios, relire, requete, periode, geste, connecterGoogle, deconnecterGoogle,
     }),
     [
       acces, actif, reseauInterdit, maison, coupees, injoignable, voie, motif, distant, jeton,
       google, erreurGoogle, couleur, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
-      regler, laisserOuvert, lireResolues, lireMesures, lireScenarios, choisirEtat, periodeScenarios, relire, periode, geste, connecterGoogle, deconnecterGoogle,
+      regler, laisserOuvert, lireResolues, lireMesures, lireScenarios, choisirEtat, periodeScenarios, relire, requete, periode, geste, connecterGoogle, deconnecterGoogle,
     ],
   );
 

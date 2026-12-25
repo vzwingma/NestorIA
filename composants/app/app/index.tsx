@@ -15,6 +15,7 @@ import { ecranLarge } from '../src/ui/ecran';
 import * as stockage from '../src/donnees/stockage';
 import { accents, c, phases } from '../src/theme';
 import { Bouton, Feuille, Icone, s, type NomIcone } from '../src/ui/base';
+import { CarteNotifications } from '../src/ui/Notifications';
 import { PanneauInjoignable } from '../src/ui/Injoignable';
 import { Plan } from '../src/ui/Plan';
 import { Rappels } from '../src/ui/Rappels';
@@ -296,6 +297,7 @@ export default function EcranMaison() {
         <ScrollView refreshControl={<RefreshControl refreshing={false} onRefresh={m.relire} />}>
           {entete}
           <View style={s.ecran}>
+            <CarteNotifications />
             <Plan maison={maison} choisie={choisie} choisir={choisir} accent={accent} injoignable={m.injoignable} />
             {detail}
             {maisonEntiere}

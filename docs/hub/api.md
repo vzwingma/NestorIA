@@ -38,6 +38,9 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 | GET | `/api/v1/configuration/jours-feries` | Jours fériés de métropole ; `?annee=` 2000 à 2099, l'année en cours sans lui | 200, 401, 422 | 3.1 |
 | GET | `/api/v1/scenarios` | Phases du cycle et scénarios, avec leur état et leurs déclenchements | 200, 401 | 3.2 |
 | PUT | `/api/v1/scenarios/{id}/etat` | Activer ou désactiver un scénario (rôle `admin`) | 200, 400, 401, 403, 404, 413, 422, 503 | 3.2 |
+| GET | `/api/v1/notifications` | Envoi réglé ou non, et téléphones inscrits sans leur adresse (rôle `admin`) | 200, 401, 403 | 6.5 |
+| PUT | `/api/v1/notifications/appareils/{id}` | Inscrire un téléphone, renouveler son adresse ou le couper : `{ "adresse", "actives" }` (rôle `admin`, journalisé) | 200, 400, 401, 403, 413, 500, 503 | 6.5 |
+| POST | `/api/v1/notifications/appareils/{id}/essai` | Envoyer une notification d'essai (rôle `admin`) ; `notifications_non_reglees`, `introuvable`, `envoi_refuse` | 200, 401, 403, 404, 502, 503 | 6.5 |
 | GET | `/api/v1/supervision/zigbee` | Carte par pièce, et maillage s'il est connu | 200, 401 | 1.4 |
 | POST | `/api/v1/supervision/zigbee/maillage` | Demander un relevé du maillage, sans corps et sans attendre | 202, 401, 409, 503 | 1.4 |
 
@@ -220,7 +223,7 @@ Ouvert à distance (`x-distante: true` dans `openapi.yaml`, comparé par un test
 | Ouvert | Fermé |
 |---|---|
 | Lire `maison`, `hub`, `profil`, `pieces`, `equipements`, `groupes`, `statuts`, `scenarios`, `mesures-techniques`, `alertes`, jours fériés | `configuration`, `journal`, `equipements/hors-inventaire`, `supervision/zigbee` et son maillage, `openapi.yaml` |
-| Commander équipements et groupes, volets compris ; régler mode, Été, état d'un scénario ; « laisser ouvert » | |
+| Commander équipements et groupes, volets compris ; régler mode, Été, état d'un scénario ; les trois routes `notifications` ; « laisser ouvert » | |
 
 L'identité vient du message (`sujet` Cognito, rôle `admin`), jamais d'un en-tête ; le journal porte l'origine `distante` et le `commandeId` d'AWS. Le hub accepte encore les commandes de lumière de la version 1.
 

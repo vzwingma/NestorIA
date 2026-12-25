@@ -76,7 +76,7 @@ flowchart TB
     AGENT[Agent IA Go<br/>Claude, outils du hub]
     SCLI[signal-cli<br/>petite instance ARM]
     IOT[AWS IoT Core<br/>MQTT, certificat client]
-    HIST[Historique S3<br/>+ notifications push]
+    HIST[Historique S3]
     LINKY[Connecteur Linky Go<br/>Conso API, 3 appels/jour]
   end
   subgraph Maison["Maison, en local"]
@@ -105,11 +105,13 @@ flowchart TB
   HUB <--> TYDOM
   HUB --> FBX
   APP -.->|en local, sans internet| HUB
+  HUB -->|HTTPS sortant| FCM[Firebase, Google]
+  FCM -->|notifications| APP
 ```
 
 **Hub local** (Raspberry Pi 3) : un hub en Go intègre Zigbee2MQTT (par un broker MQTT local), Tydom et Freebox, porte le modèle d'équipements, les groupes et les règles. Il publie l'état vers AWS IoT Core (MQTT sur TLS, certificat client) et reçoit les commandes distantes par ce même canal sortant.
 
-**Plan de contrôle AWS** : API de l'application, authentification, notifications, historique long, agent IA, client Signal et connecteur Linky.
+**Plan de contrôle AWS** : API de l'application, authentification, historique long, agent IA, client Signal et connecteur Linky, et un courriel quand la maison se tait. Les notifications des téléphones partent du hub, par Firebase ([ADR-0019](adr/0019-notifications-envoyees-par-le-hub-firebase.md)).
 
 En local, l'application parle directement au hub ; depuis l'extérieur, l'application, le web et Signal passent par AWS, qui joint le hub par la connexion que celui-ci a ouverte.
 
