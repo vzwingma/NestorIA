@@ -3,7 +3,7 @@ title: 'Journal du hub à côté des alertes'
 type: feature
 ticket: '10'
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: '8453098'
 route: full
 route_source: auto
@@ -37,4 +37,4 @@ context: [_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epi
 - Go : `internal/api`, `internal/integration` (mode interne), `cmd`, `commandes`, `distant`, `journal` réussis.
 - Application : types et tests unitaires réussis.
 - Playwright, sur une maison simulée lancée sans Docker : `application-journal`, `-profils`, `-web`, `-distante`, `-laisser-ouvert` réussis. La pile Docker complète tourne dans la CI.
-- Reste : essai sur le site après la mise à jour du Pi.
+- Recette : essai fait par VinZ & Caro le 25/12/2026 sur le site, hub du Pi à jour : « Je vois le journal ».
