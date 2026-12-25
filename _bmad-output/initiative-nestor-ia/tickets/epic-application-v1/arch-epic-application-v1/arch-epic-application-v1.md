@@ -1271,7 +1271,7 @@ sequenceDiagram
 - **Prevents:** ouvrir cinq pièces pour trouver la lampe oubliée.
 - **Rule:** Première puce, « Toute la maison » : chaque pièce et ses équipements, dans l'ordre du hub. Les équipements viennent de `/maison`, jamais d'une liste dans l'application.
 - **Rule:** « Jour » seulement ; les autres périodes sont grisées. Un appui sur une pièce l'ouvre au même jour.
-- **Rule:** Trois ou quatre requêtes de 8 séries. Si l'une échoue, ses lignes disent « Pas lu », les autres restent.
+- **Rule:** Trois ou quatre requêtes de 8 séries, l'une après l'autre : le hub ne lit qu'un historique à la fois. Les lignes s'affichent au fur et à mesure. Si l'une échoue, ses lignes disent « Pas lu », les autres restent.
 - **À savoir :** cette page montre les heures de lever, de coucher et d'absence. Administrateur et utilisateur la voient, l'invité jamais ; elle n'est gardée sur aucun appareil.
 
 ![Toute la maison](../ux-epic-application-v1/mockups/historique-maison.png)
