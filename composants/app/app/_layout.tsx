@@ -16,6 +16,7 @@ const client = new QueryClient({
 const ONGLETS: [string, string, NomIcone][] = [
   ['index', 'Maison', 'home-outline'],
   ['alertes', 'Alertes', 'bell-outline'],
+  ['etat', 'État', 'pulse'],
   // Sur le web et la tablette seulement (E06 story 8).
   ...(Platform.OS === 'web' ? [['scenarios', 'Scénarios', 'calendar-clock'] as [string, string, NomIcone]] : []),
   ['reglages', 'Réglages', 'cog-outline'],

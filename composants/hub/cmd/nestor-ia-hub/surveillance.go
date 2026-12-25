@@ -25,6 +25,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/logs"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/machine"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/ouvertures"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/phases"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/pilotage"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/presence"
@@ -222,6 +223,14 @@ func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, f
 			f()
 		}()
 	}
+	// Les alertes conservées d'une ouverture plus déclarée se résolvent ici (E03 AD-44).
+	depart := time.Now()
+	oublis := ouvertures.Nouvelle(ouvertures.Options{
+		Ouvertures: cfg.Supervision.Ouvertures, Noms: nomsDe(cfg), Alertes: registre,
+		Etat: pilote.Etat, Horloge: time.Now, Synchronisee: horloge.Synchronisee,
+		Ecoule: func() time.Duration { return time.Since(depart) },
+	})
+	lancer(func() { oublis.Surveiller(ctx) })
 	lancer(func() { maison.Surveiller(ctx) })
 	lancer(func() { calendrier.Surveiller(ctx) })
 	lancer(func() { superviseur.Surveiller(ctx) })

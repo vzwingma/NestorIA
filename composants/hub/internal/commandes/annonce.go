@@ -22,11 +22,15 @@ var motifs = map[string]string{
 	ErreurInterne: "erreur interne", CoupeeAuMur: "coupée au mur", MembresEnEchec: "au moins un membre en échec",
 	"role_insuffisant": "rôle insuffisant", "expiree": "commande expirée", "hors_perimetre_distant": "hors du périmètre à distance",
 	"corps_trop_grand": "demande trop grande", "releve_en_cours": "relevé déjà en cours", "manque": "manqué",
-	"conditions_non_remplies": "conditions non remplies",
+	"conditions_non_remplies": "conditions non remplies", "alerte_resolue": "alerte déjà résolue",
+	"sans_rappel": "alerte sans rappel",
 }
 
 // actions : les demandes sans capacité, telles que les logs les nomment.
-var actions = map[string]string{"ete": "Été", "releve_maillage": "relevé du maillage", "etat_scenario": "état"}
+var actions = map[string]string{"ete": "Été", "releve_maillage": "relevé du maillage", "etat_scenario": "état", laisserOuvert: "laisser ouvert"}
+
+// laisserOuvert vise un équipement sans capacité : son nom est celui de l'action.
+const laisserOuvert = "laisser_ouvert"
 
 // Motif en clair d'un code de refus ou d'échec ; le code s'il est inconnu.
 func Motif(code string) string {
@@ -71,7 +75,7 @@ func sujet(noms modele.Noms, e journal.Entree) string {
 	quoi := e.Capacite
 	switch {
 	case quoi != "":
-	case cible != "":
+	case cible != "" && e.Action != laisserOuvert:
 		quoi = "état"
 	default:
 		quoi = e.Action

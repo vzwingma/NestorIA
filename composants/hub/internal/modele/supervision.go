@@ -8,6 +8,15 @@ type Reglages struct {
 	RaspberryPi SeuilsRaspberryPi
 	// HeureSauvegarde : heure UTC de la sauvegarde quotidienne, depuis minuit.
 	HeureSauvegarde time.Duration
+	// Ouvertures surveillées (E03 AD-40).
+	Ouvertures []Ouverture
+}
+
+// Ouverture surveillée : ses délais se comptent depuis l'ouverture (E03 AD-40).
+type Ouverture struct {
+	EquipementID string
+	Alerte       time.Duration
+	Rappels      []time.Duration // croissants, au-delà de Alerte
 }
 
 // SeuilsZigbee : seuils des alertes d'équipement (AD-33).

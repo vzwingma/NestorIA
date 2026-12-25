@@ -55,7 +55,8 @@ Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API lo
 | `internal/phases` | Jours fériés, coucher du soleil, calcul de la phase, mode et Été ; aucun lien vers le pilotage |
 | `internal/scenarios` | Moteur des scénarios : déclencheurs, conditions, actions par `commandes`, journal |
 | `internal/logs` | Une ligne de log lisible : heure de Paris, niveau, rubrique, phrase (les noms, pas les identifiants) |
-| `internal/alertes`, `internal/horloge` | Registre des alertes (une par condition) ; surveillance de l'horloge |
+| `internal/alertes`, `internal/horloge` | Registre des alertes (une par condition, rappels des ouvertures oubliées) ; surveillance de l'horloge |
+| `internal/ouvertures` | Ouvertures déclarées laissées ouvertes : alerte, rappels, reprise ; aucun équipement commandé |
 | `internal/etats`, `internal/secrets` | `etats.json` ; chiffrement des accès et écriture atomique |
 | `internal/jeton` | Clé Ed25519 du hub, émission et vérification JWT (`alg: EdDSA` seul, `kid`) |
 | `internal/journal` | Journal JSON Lines des commandes et refus d'identité ; contrôlé avant chaque commande (AD-14), textes bornés, ligne coupée réparée |
