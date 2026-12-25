@@ -71,17 +71,18 @@ func LireHote(s string) (netip.AddrPort, error) {
 // durees de l'adaptateur ; les tests les raccourcissent.
 type durees struct {
 	accuse, connexion, ping, pingMax       time.Duration
-	rafraichir                             time.Duration // Tydom_refresh_values : 12 min
-	mouvement, repos                       time.Duration // AD-6, AD-7
-	demande, relance                       time.Duration // AD-14
-	attenteMin, attenteMax, reprise, acces time.Duration // AD-8, AD-4
+	rafraichir                             time.Duration   // Tydom_refresh_values : 12 min
+	mouvement, repos                       time.Duration   // AD-6, AD-7
+	demande                                time.Duration   // AD-14
+	relances                               []time.Duration // depuis la demande, en ordre croissant (AD-14)
+	attenteMin, attenteMax, reprise, acces time.Duration   // AD-8, AD-4
 	entretien                              time.Duration
 }
 
 var dureesDefaut = durees{
 	accuse: DelaiAccuse, connexion: 45 * time.Second, ping: 30 * time.Second, pingMax: 5 * time.Second,
 	rafraichir: 12 * time.Minute, mouvement: 90 * time.Second, repos: 10 * time.Second,
-	demande: 5 * time.Minute, relance: time.Minute,
+	demande: 5 * time.Minute, relances: []time.Duration{3 * time.Second, 10 * time.Second, 20 * time.Second, 40 * time.Second, 90 * time.Second},
 	attenteMin: time.Second, attenteMax: 30 * time.Second, reprise: 5 * time.Minute, acces: 5 * time.Second,
 	entretien: time.Second,
 }

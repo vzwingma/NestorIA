@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -86,11 +88,11 @@ func TestConsigneTydomHeatSetPointLua(t *testing.T) {
 	}
 }
 
-// AD-14 : sans confirmation, la box est relancée une fois, puis la demande
+// AD-14 : sans confirmation, la box est relancée, puis la demande
 // s'efface.
 func TestConsigneNonConfirmee(t *testing.T) {
 	b := monter(t, func(o *Options, _ *Acces) {
-		o.durees.relance, o.durees.demande = 100*time.Millisecond, 400*time.Millisecond
+		o.durees.relances, o.durees.demande = []time.Duration{100 * time.Millisecond}, 400*time.Millisecond
 	}).pret(t)
 	b.thermostat(t, 19.5, 21, "normal")
 	relances := func() (n int) {
@@ -110,6 +112,28 @@ func TestConsigneNonConfirmee(t *testing.T) {
 	}
 	if !strings.Contains(b.logs.String(), "non confirmée") {
 		t.Error("ligne de log attendue")
+	}
+}
+
+// AD-14 : la box est relancée de plus en plus rarement, puis plus du tout ; une
+// nouvelle demande reprend au début.
+func TestRelancesDeLaDemande(t *testing.T) {
+	a := &Adaptateur{d: dureesDefaut, log: slog.New(slog.DiscardHandler)}
+	debut := time.Now()
+	th := &thermostat{demande: &modele.Demande{Valeur: 19.5, Depuis: debut}}
+	var dues []int
+	for s := range 300 {
+		if a.echoirDemande(th, debut.Add(time.Duration(s)*time.Second)) {
+			dues = append(dues, s)
+		}
+	}
+	if !slices.Equal(dues, []int{3, 10, 20, 40, 90}) {
+		t.Fatalf("relances à %v s", dues)
+	}
+	// Entretien en retard : une seule relance pour les échéances passées.
+	th.relances = 0
+	if !a.echoirDemande(th, debut.Add(25*time.Second)) || a.echoirDemande(th, debut.Add(26*time.Second)) {
+		t.Fatal("une seule relance attendue")
 	}
 }
 
