@@ -1350,6 +1350,7 @@ flowchart LR
 - **Rule:** L'application lit `role` avec la couleur, à l'ouverture et à chaque retour en ligne, et garde la dernière valeur. Rôle absent ou inconnu : écrans de l'invité, jusqu'à la réponse du hub.
 - **Rule:** Les vues Technique, Zigbee et Configuration demandent le rôle `administrateur`, en plus des conditions d'AD-26 (tablette ou ordinateur).
 - **Rule:** À la maison, l'application lit `GET /maison`, comme à distance. Elle ne lit la carte Zigbee que dans sa vue.
+- **Rule:** L'invité n'a ni l'onglet Alertes, ni l'onglet État. Dans Scénarios, il lit la phase en cours et la suivante, puis les scénarios sans heure (VinZ & Caro, 25/12/2026).
 - **Rule:** Si le rôle baisse pendant l'usage, l'application quitte l'écran devenu interdit.
 
 ### AD-65 — L'invité : les droits maintenant, le lien plus tard

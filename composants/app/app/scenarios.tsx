@@ -8,7 +8,7 @@ import { heure, nomPhase, pluriel, statut } from '../src/domaine/affichage';
 import { PHRASES_CAUSE } from '../src/domaine/refus';
 import { suffit } from '../src/domaine/role';
 import {
-  actionCourte, actionDetail, autres, conditions, delai, dernier, etatDe, heureDe, placeDe, PHASES, prochain, quand, quandCourt, titreSansHeure,
+  actionCourte, actionDetail, autres, conditions, delai, dernier, etatDe, heureDe, phasesProches, placeDe, PHASES, prochain, quand, quandCourt, titreSansHeure,
   type Etat, type Noms, type Phase, type Place, type Scenario,
 } from '../src/domaine/scenarios';
 import { useMaison } from '../src/donnees/maison';
@@ -153,7 +153,7 @@ export default function EcranScenarios() {
     await m.choisirEtat(id, valeur);
     setEnvoi(false);
   };
-  // L'invité lit seulement (E06 AD-64).
+  // L'invité lit seulement, la phase en cours et la suivante (E06 AD-64).
   const modifiable = suffit(m.role, 'utilisateur');
   const inactif = choisi?.etat === 'inactif';
   const sinon = places.filter((x) => !x.place.phase);
@@ -195,7 +195,7 @@ export default function EcranScenarios() {
           )}
           {cycle.length > 0 && (
             <View style={large ? st.colonnes : { gap: 8 }}>
-              {PHASES.map((valeur) => {
+              {(modifiable ? PHASES : phasesProches(actuelle, cycle)).map((valeur) => {
                 const ici = places.filter((x) => x.place.phase === valeur);
                 const debut = cycle.find((p) => p.valeur === valeur)?.debut;
                 const couleur = couleurs[valeur];
@@ -220,7 +220,7 @@ export default function EcranScenarios() {
           {cycle.length > 0 && sinon.length > 0 && (
             <View testID="changements" style={{ gap: 8 }}>
               <Text style={s.section}>Quand quelque chose change</Text>
-              <View style={s.ligne}>{sinon.map((x) => <View key={x.scenario.id} style={{ minWidth: 220 }}>{carte(x)}</View>)}</View>
+              <View style={large ? s.ligne : { gap: 8 }}>{sinon.map((x) => <View key={x.scenario.id} style={large && { minWidth: 220 }}>{carte(x)}</View>)}</View>
             </View>
           )}
         </View>

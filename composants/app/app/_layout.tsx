@@ -44,9 +44,9 @@ const abreges = onglets.map((o) =>
 function Ecrans() {
   const m = useMaison();
   const { width, fontScale } = useFenetre();
-  // L'invité n'a pas d'alertes (E06 AD-64).
-  const alertes = suffit(m.role, 'utilisateur');
-  const visibles = alertes ? onglets.length : onglets.length - 1;
+  // L'invité n'a ni alertes, ni état de la maison (E06 AD-64).
+  const caches = suffit(m.role, 'utilisateur') ? [] : ['alertes', 'etat'];
+  const visibles = onglets.length - caches.length;
   const serre = width / (visibles * fontScale) < LARGEUR_ONGLET;
   if (m.acces === 'chargement') return null;
   if (m.acces !== 'ok') return <Connexion />;
@@ -62,7 +62,7 @@ function Ecrans() {
         }}
       >
         {(serre ? abreges : onglets).map((o) => (
-          <Tabs.Screen key={o.nom} name={o.nom} options={o.nom === 'alertes' && !alertes ? { ...o.options, href: null } : o.options} />
+          <Tabs.Screen key={o.nom} name={o.nom} options={caches.includes(o.nom) ? { ...o.options, href: null } : o.options} />
         ))}
         <Tabs.Screen name="connexion" options={{ href: null }} />
         <Tabs.Screen name="invitation" options={{ href: null }} />

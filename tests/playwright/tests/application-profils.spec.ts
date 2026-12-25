@@ -49,17 +49,22 @@ async function commanderLaLumiere(page: Page) {
 async function verifierLInvite(page: Page) {
   await verifierLeProfil(page, 'Invité');
   await expect(onglet(page, 'Alertes')).toHaveCount(0);
+  await expect(onglet(page, 'État')).toHaveCount(0);
   await expect(page.getByTestId('modes')).toContainText(/Mode : (Normal|Vacances)/);
   await expect(page.getByTestId('modes')).toContainText(/Été : (Oui|Non)/);
   await expect(page.getByTestId('modes').getByRole('button')).toHaveCount(0);
   await expect(page.getByTestId('notifications')).toHaveCount(0);
   await onglet(page, 'Scénarios').click();
-  await page.getByRole('button', { name: /, Extinction de 1 h,/ }).click();
-  await expect(page.getByTestId('detail')).toContainText('Lampe de lecture éteinte');
+  // La phase en cours et la suivante, puis les changements sur toute la largeur.
+  await expect(page.getByTestId(/^phase-/)).toHaveCount(2);
+  await expect(page.getByTestId(/^phase-/).first()).toContainText('en cours');
+  const changements = page.getByTestId('changements');
+  const largeur = (await changements.boundingBox())?.width;
+  for (const carte of await changements.getByTestId('scenario').all()) expect((await carte.boundingBox())?.width).toBe(largeur);
+  await page.getByTestId('scenario').first().click();
+  await expect(page.getByTestId('detail')).toBeVisible();
   await expect(page.getByRole('button', { name: /^(Désactiver|Réactiver)$/ })).toHaveCount(0);
   await page.getByLabel('Fermer le panneau').click({ position: { x: 5, y: 5 } });
-  await onglet(page, 'État').click();
-  await expect(page.getByTestId('bilan')).toBeVisible();
   await commanderLaLumiere(page);
 }
 
@@ -68,8 +73,10 @@ test('un invité voit et commande la maison, sans alerte ni réglage', async ({ 
   await relier(page, 'Invité');
   await verifierLInvite(page);
   await expect(page.getByTestId('carte-notifications')).toHaveCount(0);
-  await page.goto('/alertes');
-  await expect(page.getByTestId('plan')).toBeVisible();
+  for (const interdit of ['/alertes', '/etat']) {
+    await page.goto(interdit);
+    await expect(page.getByTestId('plan')).toBeVisible();
+  }
   expect(refuses).toEqual([]);
 });
 

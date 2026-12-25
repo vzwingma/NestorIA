@@ -58,3 +58,4 @@ Verify: sur la vraie maison, un Android et un iPhone scannent chacun leur code e
 
 - Decision: 2026-12-25 (VinZ & Caro) — parcours du QR code, dans leur message du jour ; il remplace leurs deux messages précédents, limités au Wi-Fi.
 - Decision: 2026-12-25 (VinZ & Caro) — conception validée, durées et case « reste à la maison » comprises ; QR code seul, Google sur demande.
+- Decision: 2026-12-25 (VinZ & Caro), après livraison — l'invité n'a pas l'onglet État ; dans Scénarios, seulement la phase en cours et la suivante ; sur un écran étroit, les blocs « Quand quelque chose change » prennent toute la largeur, pour tous.
