@@ -41,3 +41,7 @@ export function alerteDe(...donnees: unknown[]): string | undefined {
   }
   return undefined;
 }
+
+/** Application à l'écran, une alerte ne s'affiche pas (E06 AD-47) : l'onglet
+ *  Alertes la montre. L'essai, sans alerte, est demandé pour être vu. */
+export const afficheeALEcran = (...donnees: unknown[]) => !alerteDe(...donnees);
