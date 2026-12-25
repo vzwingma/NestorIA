@@ -10,8 +10,12 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/supervision"
 )
 
-func (s *Serveur) lireCarte(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
-	ecrireJSON(w, http.StatusOK, s.Supervision.Carte())
+func (s *Serveur) lireCarte(w http.ResponseWriter, r *http.Request, _ *jeton.Revendications) {
+	carte := s.Supervision.Carte()
+	if distanteDe(r) != nil && carte.Maillage != nil {
+		carte.Maillage = masquerMaillage(carte.Maillage)
+	}
+	ecrireJSON(w, http.StatusOK, carte)
 }
 
 // demanderMaillage répond sans attendre le relevé (AD-34).

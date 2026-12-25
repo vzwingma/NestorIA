@@ -8,6 +8,8 @@ type Reglages struct {
 	RaspberryPi SeuilsRaspberryPi
 	// HeureSauvegarde : heure UTC de la sauvegarde quotidienne, depuis minuit.
 	HeureSauvegarde time.Duration
+	// Coordinateur Zigbee ; nil s'il n'est pas placé.
+	Coordinateur *Coordinateur
 	// Ouvertures surveillées (E03 AD-40).
 	Ouvertures []Ouverture
 }

@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { etatTechnique, vuesTechniques } from '../src/domaine/technique.ts';
+import type { Alerte, CarteZigbee, Equipement, MesureTechnique, Piece } from '../src/domaine/types.ts';
+import { controle, COORDINATEUR, inconnus, liens, liensTraces, meilleurLien, places, titreCarte } from '../src/domaine/zigbee.ts';
+
+const tablette = { width: 1200, height: 800 };
+const telephone = { width: 915, height: 412 };
+
+test('E06-REQ-50 : les vues techniques selon l’appareil et la voie', () => {
+  assert.equal(vuesTechniques(true, tablette, 'locale', undefined), true);
+  assert.equal(vuesTechniques(true, tablette, 'distante', true), true);
+  assert.equal(vuesTechniques(true, tablette, 'distante', false), false);
+  assert.equal(vuesTechniques(true, tablette, 'distante', undefined), false);
+  assert.equal(vuesTechniques(true, telephone, 'locale', true), false);
+  assert.equal(vuesTechniques(false, tablette, 'locale', true), false);
+});
+
+const mesure = (cle: MesureTechnique['cle'], etat: MesureTechnique['etat'] = 'normale', plus: Partial<MesureTechnique> = {}) =>
+  ({ cle, nom: cle, etat, ...plus }) as MesureTechnique;
+
+test('E06-REQ-20 : un NAS injoignable est en panne ; la clé sans place est à part', () => {
+  const e = etatTechnique([mesure('nas', 'injoignable'), mesure('mosquitto'), { cle: 'neuf', nom: 'Neuf' } as unknown as MesureTechnique], [], [], '0.1.0');
+  assert.equal(e.composants.get('nas')?.niveau, 'panne');
+  assert.equal(e.composants.get('hub')?.resume, '0.1.0');
+  assert.deepEqual(e.autres.map((c) => c.id), ['neuf']);
+  assert.equal(e.composants.has('tydom'), false);
+  assert.deepEqual(e.bilan, { pannes: 1, surveiller: 0 });
+});
+
+test('AD-23 : la Freebox en panne laisse le NAS sans nouvelles, comptée une fois', () => {
+  const e = etatTechnique([mesure('freebox', 'injoignable'), mesure('nas', 'injoignable')], [], [], undefined);
+  assert.equal(e.composants.get('nas')?.niveau, 'sans');
+  assert.equal(e.bilan.pannes, 1);
+});
+
+test('AD-22 : une alerte sans cible va au hub, une cible inconnue reste listée', () => {
+  const alertes = [
+    { message: 'Sauvegarde en échec', gravite: 'alerte', ouverteLe: '2026-12-25T00:00:00Z' },
+    { message: 'Autre', gravite: 'erreur', ouverteLe: '2026-12-25T00:00:00Z', cible: { genre: 'mesure', id: 'neuf' } },
+  ] as unknown as Alerte[];
+  const e = etatTechnique([], alertes, [] as Equipement[], '0.1.0');
+  assert.equal(e.composants.get('hub')?.niveau, 'surveiller');
+  assert.deepEqual(e.soucis.map((s) => s.id), ['neuf', 'hub']);
+});
+
+const pieces = [{ id: 'p', nom: 'Salon', plan: { x: 0, y: 0, largeur: 50, hauteur: 100 } }] as unknown as Piece[];
+const carte = {
+  coordinateur: { pieceId: 'p', plan: { x: 20, y: 20 } },
+  pieces: [{ pieceId: 'p', equipements: [
+    { equipementId: 'a', disponibilite: 'disponible', plan: { x: 50, y: 50 } },
+    { equipementId: 'b', disponibilite: 'injoignable' },
+  ] }],
+  maillage: {
+    noeuds: [
+      { id: 'n0', genre: 'coordinateur' },
+      { id: 'n1', genre: 'equipement', equipementId: 'a' },
+      { id: 'n2', genre: 'equipement', equipementId: 'b' },
+      { id: 'inconnu-1', genre: 'inconnu' },
+    ],
+    liens: [
+      { source: 'n1', cible: 'n0', lqi: 100 }, { source: 'n0', cible: 'n1', lqi: 200 },
+      { source: 'n1', cible: 'n2', lqi: 90 }, { source: 'inconnu-1', cible: 'n1', lqi: 255 },
+    ],
+  },
+} as unknown as CarteZigbee;
+
+test('E06-REQ-21 : places, meilleur lien et équipement sans place', () => {
+  const p = places(carte, pieces);
+  assert.deepEqual(p.get('a'), { x: 25, y: 50 });
+  assert.deepEqual(p.get(COORDINATEUR), { x: 10, y: 20 });
+  assert.notDeepEqual(p.get('b'), p.get('a'));
+  const tous = liens(carte);
+  assert.equal(tous.length, 2);
+  assert.equal(meilleurLien(tous, 'a'), 200);
+  assert.equal(meilleurLien(tous, 'c'), undefined);
+  assert.equal(liensTraces(tous, '').length, 2);
+  assert.equal(liensTraces(tous, 'b').length, 1);
+  assert.deepEqual(inconnus(carte), ['inconnu-1']);
+  assert.equal(titreCarte(carte), '1 équipement Zigbee sur 2 répond');
+  assert.deepEqual(liens({ pieces: [] }), []);
+});
+
+test('AD-25 : un trait qui passerait sur un équipement est courbé', () => {
+  const a = { x: 0, y: 0 };
+  const b = { x: 100, y: 0 };
+  assert.ok(controle(a, b, [{ x: 50, y: 2 }], 10));
+  assert.equal(controle(a, b, [{ x: 50, y: 40 }], 10), null);
+});

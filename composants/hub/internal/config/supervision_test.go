@@ -107,3 +107,34 @@ func TestOuvertures(t *testing.T) {
 		}
 	}
 }
+
+// E06 AD-25 : places facultatives sur la carte Zigbee.
+func TestPlacesSurLaCarte(t *testing.T) {
+	avec := func(coordinateur string) string {
+		return strings.Replace(supervisionOK, "  lienFaibleLqi: 100\n", "  lienFaibleLqi: 100\n  coordinateur: "+coordinateur+"\n", 1)
+	}
+	dir := ecrire(t, piecesOK, equipementSalon)
+	ecrireSupervision(t, dir, avec("{ pieceId: "+idSalon+", plan: { x: 15, y: 50 } }"))
+	cfg, err := Charger(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c := cfg.Supervision.Coordinateur; c == nil || c.PieceID != idSalon || c.Plan.X != 15 || c.Plan.Y != 50 {
+		t.Fatalf("coordinateur : %+v", c)
+	}
+	for nom, valeur := range map[string]string{
+		"pièce inconnue": "{ pieceId: 01a28e1d-0000-7000-8000-000000000000, plan: { x: 1, y: 1 } }",
+		"sans plan":      "{ pieceId: " + idSalon + " }",
+		"hors limites":   "{ pieceId: " + idSalon + ", plan: { x: 101, y: 1 } }",
+	} {
+		ecrireSupervision(t, dir, avec(valeur))
+		if _, err := Charger(dir); err == nil {
+			t.Errorf("%s : acceptée", nom)
+		}
+	}
+	for _, cas := range []struct{ x, y int }{{-1, 0}, {0, 101}} {
+		if _, err := lirePoint(&pointYAML{X: &cas.x, Y: &cas.y}); err == nil {
+			t.Errorf("plan %+v accepté", cas)
+		}
+	}
+}

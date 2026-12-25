@@ -62,7 +62,7 @@ func (s *Serveur) handlerDistant() http.Handler {
 	mux := http.NewServeMux()
 	fermee := func(w http.ResponseWriter, req *http.Request) { s.refuserDistante(w, *distanteDe(req)) }
 	for _, r := range s.Routes() {
-		if !r.Distante {
+		if r.Distante == Fermee || (r.Distante == SelonReglage && !s.TechniqueADistance) {
 			mux.HandleFunc(r.Methode+" "+r.Chemin, fermee)
 			continue
 		}

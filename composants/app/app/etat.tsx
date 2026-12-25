@@ -1,27 +1,29 @@
-// Onglet État, vue Maison : où est le problème et ce qui marche encore.
-// Aucune commande de la maison ici (E06 AD-21).
+// Onglet État : où est le problème et ce qui marche encore. Les vues
+// techniques sont pour la tablette et l'ordinateur (E06 AD-21, AD-26). Aucune
+// commande de la maison ici.
 import { useQuery } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Dimensions, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { heure, jourEtHeure } from '../src/domaine/affichage';
-import { detailPasserelle, etatMaison, etatPiece, etatPlayer, lignesDePiece, texteBilan, type Constat, type Niveau } from '../src/domaine/etat';
+import { heure, jourEtHeure, versionLisible } from '../src/domaine/affichage';
+import { detailPasserelle, etatMaison, etatPiece, etatPlayer, lignesDePiece, texteBilan } from '../src/domaine/etat';
+import { etatTechnique, vuesTechniques } from '../src/domaine/technique';
 import type { Equipement, Piece } from '../src/domaine/types';
 import { useMaison } from '../src/donnees/maison';
-import { c } from '../src/theme';
-import { Icone, s, type NomIcone } from '../src/ui/base';
+import { accents, c } from '../src/theme';
+import { Icone, relief, s, type NomIcone } from '../src/ui/base';
+import { Configuration } from '../src/ui/Configuration';
 import { ecranLarge } from '../src/ui/ecran';
+import { APPARENCE, Ligne, st as cadre } from '../src/ui/Etat';
 import { PanneauInjoignable, Voile } from '../src/ui/Injoignable';
 import { Disposition } from '../src/ui/Plan';
+import { Technique } from '../src/ui/Technique';
+import { Zigbee } from '../src/ui/Zigbee';
 
-const APPARENCE: Record<Niveau, { icone: NomIcone; marque: string; fond: string; encre: string; trait: string }> = {
-  panne: { icone: 'alert-octagon-outline', marque: c.panneIcone, fond: c.panne, encre: c.panneEncre, trait: c.panneTrait },
-  surveiller: { icone: 'alert-outline', marque: c.attention, fond: c.surface, encre: c.encre, trait: c.attention },
-  sans: { icone: 'help', marque: c.encreDouce, fond: c.fond, encre: c.encreDouce, trait: c.absents },
-  gris: { icone: 'minus', marque: c.absents, fond: c.surface, encre: c.encreDouce, trait: 'transparent' },
-  ok: { icone: 'check', marque: c.presents, fond: c.surface, encre: c.encre, trait: 'transparent' },
-};
+type Vue = 'maison' | 'technique' | 'zigbee' | 'configuration';
+/** Un relevé du maillage est attendu 3 minutes au plus (AD-25). */
+const ATTENTE_RELEVE = 180_000;
 
 const ICONES: Record<Equipement['type'], NomIcone> = {
   lumiere: 'lightbulb-outline',
@@ -34,25 +36,6 @@ const ICONES: Record<Equipement['type'], NomIcone> = {
   thermostat: 'radiator',
 };
 
-function Ligne({ constat, icone }: Readonly<{ constat: Constat; icone?: NomIcone }>) {
-  const a = APPARENCE[constat.niveau];
-  const panne = constat.niveau === 'panne';
-  const encre = panne ? c.panneEncre : c.encre;
-  let detail = c.encreDouce;
-  if (panne) detail = c.panneEncre;
-  else if (constat.niveau === 'surveiller') detail = c.attention;
-  return (
-    <View testID="constat" accessible style={[st.ligne, panne && { backgroundColor: c.panne }]}>
-      <Icone name={icone ?? a.icone} size={22} color={a.marque} />
-      <View style={{ flex: 1 }}>
-        <Text style={[s.texte, { fontWeight: '700', color: encre }]}>{constat.nom}</Text>
-        <Text style={[s.doux, { color: detail }]}>{constat.texte}</Text>
-        {!!constat.depuis && <Text style={[s.doux, { color: detail }]}>{`Depuis le ${jourEtHeure(constat.depuis)}`}</Text>}
-      </View>
-    </View>
-  );
-}
-
 export default function EcranEtat() {
   const m = useMaison();
   const marge = useSafeAreaInsets();
@@ -61,9 +44,55 @@ export default function EcranEtat() {
   // Les mesures ne sont demandées que quand l'onglet est à l'écran (AD-27). Une
   // seule clé pour les deux voies : maison injoignable, les dernières restent.
   const visible = useIsFocused();
+  const lisible = m.actif && !m.injoignable && visible && !!m.maison;
+  const [vueChoisie, setVue] = useState<Vue>('maison');
+  // Page cachée ou bascule vers AWS : tant que la voie ou le réglage ne sont pas
+  // lus, les vues restent comme elles étaient.
+  const offertes = vuesTechniques(Platform.OS === 'web', Dimensions.get('screen'), m.voie, m.maison?.techniqueADistance);
+  const connue = m.voie === 'locale' || (m.voie === 'distante' && m.maison?.techniqueADistance !== undefined);
+  const [technique, setTechnique] = useState(false);
+  if (connue && technique !== offertes) setTechnique(offertes);
+  // Une vue qui cesse d'être proposée ramène à la maison (AD-21).
+  const vue: Vue = technique ? vueChoisie : 'maison';
+  useEffect(() => {
+    if (!technique) setVue('maison');
+  }, [technique]);
   const mesures = useQuery({
-    queryKey: ['mesures'], queryFn: m.lireMesures, enabled: m.actif && !m.injoignable && visible && !!m.maison,
+    queryKey: ['mesures'], queryFn: m.lireMesures, enabled: lisible && (vue === 'maison' || vue === 'technique' || vue === 'zigbee'),
     refetchInterval: () => Math.max(30_000, m.periode()), retry: false,
+  });
+
+  // Relevé demandé : la carte est relue toutes les 5 s, jusqu'à une nouvelle heure.
+  const [releve, setReleve] = useState<{ avant: string; fin: number } | null>(null);
+  const [refus, setRefus] = useState('');
+  const carte = useQuery({
+    queryKey: ['zigbee'], queryFn: m.lireCarte, enabled: lisible && vue === 'zigbee',
+    refetchInterval: releve ? 5000 : 30_000, retry: false,
+  });
+  const releveLe = carte.data?.maillage?.releveLe ?? '';
+  useEffect(() => {
+    if (!releve) return;
+    if (releveLe !== releve.avant) {
+      setReleve(null);
+      setRefus('');
+      return;
+    }
+    const t = setTimeout(() => {
+      setReleve(null);
+      setRefus("Le relevé n'est pas arrivé.");
+    }, Math.max(0, releve.fin - Date.now()));
+    return () => clearTimeout(t);
+  }, [releve, releveLe]);
+  const relever = async () => {
+    setRefus('');
+    const statut = await m.demanderMaillage();
+    if (statut === 409) setRefus('Un relevé est déjà en cours.');
+    else if (statut !== 202) setRefus("Le relevé n'a pas pu être demandé.");
+    if (statut === 202 || statut === 409) setReleve({ avant: releveLe, fin: Date.now() + ATTENTE_RELEVE });
+  };
+  const configuration = useQuery({
+    queryKey: ['configuration'], queryFn: m.lireConfiguration, enabled: lisible && vue === 'configuration',
+    gcTime: 0, retry: false, // relue à chaque ouverture (AD-27)
   });
 
   const maison = m.maison;
@@ -109,7 +138,7 @@ export default function EcranEtat() {
   ));
   const autres = etat.soucis.filter((x) => !etat.passerelles.includes(x));
   const detail = piece ? (
-    <View testID="piece-etat" style={st.cadre}>
+    <View testID="piece-etat" style={cadre.cadre}>
       <Text style={[s.section, { paddingHorizontal: 8 }]}>{piece.nom}</Text>
       {lignesDePiece(piece.id, maison.equipements, etat).map(({ constat, type }) => (
         <Ligne key={`${constat.id}-${constat.texte}`} constat={constat} icone={ICONES[type]} />
@@ -121,7 +150,7 @@ export default function EcranEtat() {
       {autres.length === 0 ? (
         <Text style={s.doux}>{etat.passerelles.length ? 'Rien d’autre.' : 'Rien à signaler.'}</Text>
       ) : (
-        <View style={st.cadre}>
+        <View style={cadre.cadre}>
           {autres.map((x) => {
             const type = maison.equipements.find((e) => e.id === x.id)?.type;
             return <Ligne key={`${x.id}-${x.texte}`} constat={x} icone={type && ICONES[type]} />;
@@ -133,16 +162,35 @@ export default function EcranEtat() {
   const tele = player && (
     <View testID="television" style={{ gap: 10 }}>
       <Text style={s.section}>Télévision</Text>
-      <View style={st.cadre}><Ligne constat={player} icone="television" /></View>
+      <View style={cadre.cadre}><Ligne constat={player} icone="television" /></View>
+    </View>
+  );
+  const schema = etatTechnique(mesures.data ?? [], maison.alertes, maison.equipements, m.versionHub && versionLisible(m.versionHub).replace(/^Hub /, ''));
+  const bouton = (cle: Vue, nom: string, nombre: number) => {
+    const ici = cle === vue || (cle === 'technique' && vue === 'configuration');
+    const accent = accents[m.couleur];
+    return (
+      <Pressable key={cle} accessibilityRole="button" accessibilityState={{ selected: ici }}
+        accessibilityLabel={nombre ? `${nom}, ${nombre} à voir` : nom} onPress={() => setVue(cle)}
+        style={[st.vue, relief, ici && { backgroundColor: accent.fond }]}>
+        <Text style={[s.texte, { fontWeight: '700', color: ici ? accent.encre : c.encre }]}>{nom}</Text>
+        {nombre > 0 && <Text style={st.nombre}>{nombre}</Text>}
+      </Pressable>
+    );
+  };
+  const vues = technique && (
+    <View testID="vues" style={st.vues}>
+      {bouton('maison', 'Maison', etat.bilan.pannes + etat.bilan.surveiller)}
+      {bouton('technique', 'Technique', schema.bilan.pannes + schema.bilan.surveiller)}
+      {bouton('zigbee', 'Zigbee', 0)}
     </View>
   );
   const titre = <Text testID="bilan" accessibilityRole="header" style={s.titre}>{texteBilan(etat.bilan)}</Text>;
   const plan = <Disposition repere="plan-etat" pieces={maison.pieces} rendre={case_} contour={c.trait} hauteur={large ? Math.min(fenetre.height * 0.68, 600) : undefined} />;
 
-  return (
-    <View style={{ flex: 1, paddingTop: marge.top }}>
-      {large ? (
+  const vueMaison = large ? (
         <View style={[s.ecran, { flex: 1 }]}>
+          {vues}
           {titre}
           <View style={st.colonnes}>
             <ScrollView testID="gauche" style={{ flex: 2 }} contentContainerStyle={{ gap: 14 }}>
@@ -157,13 +205,30 @@ export default function EcranEtat() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={s.ecran} refreshControl={<RefreshControl refreshing={false} onRefresh={m.relire} />}>
+          {vues}
           {titre}
           {causes}
           {plan}
           {detail}
           {tele}
         </ScrollView>
-      )}
+      );
+  let contenu = vueMaison;
+  if (vue === 'technique') {
+    contenu = <Technique etat={schema} large={large} titre={vues} lu={!!mesures.data} configuration={() => setVue('configuration')} />;
+  } else if (vue === 'zigbee') {
+    contenu = (
+      <Zigbee carte={carte.data} pieces={maison.pieces} equipements={maison.equipements} etat={etat} large={large}
+        hauteur={large ? Math.max(420, Math.min(fenetre.height * 0.68, 620)) : 480} titre={vues} icones={ICONES}
+        relever={() => void relever()} attente={!!releve} refus={refus} />
+    );
+  } else if (vue === 'configuration') {
+    contenu = <Configuration lue={configuration.data} large={large} accent={accents[m.couleur]} retour={() => setVue('technique')} />;
+  }
+
+  return (
+    <View style={{ flex: 1, paddingTop: marge.top }}>
+      {contenu}
       {m.injoignable && (
         <>
           <Voile />
@@ -181,6 +246,7 @@ const st = StyleSheet.create({
   nom: { fontSize: 14, lineHeight: 18, minHeight: 36, fontWeight: '700' },
   etat: { flexDirection: 'row', gap: 4, alignItems: 'flex-start' },
   texte: { fontSize: 13, flexShrink: 1 },
-  cadre: { backgroundColor: c.bandeau, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', borderRadius: 20, paddingVertical: 12, paddingHorizontal: 6, gap: 6 },
-  ligne: { flexDirection: 'row', gap: 12, alignItems: 'center', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
+  vues: { flexDirection: 'row', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' },
+  vue: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, borderRadius: 14, paddingHorizontal: 18, backgroundColor: c.controle },
+  nombre: { minWidth: 22, textAlign: 'center', borderRadius: 11, backgroundColor: c.panne, color: c.panneEncre, fontSize: 13, fontWeight: '700' },
 });

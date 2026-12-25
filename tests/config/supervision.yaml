@@ -5,6 +5,9 @@ zigbee:
   silenceClimatHeures: 24
   silenceOuvertureHeures: 168
   lumiereHorsReseauHeures: 24
+  coordinateur:              # la ConBee du faux deCONZ, dans le salon (E06 AD-25)
+    pieceId: 01a28e1d-9f65-79de-990e-9a89139f2dbb
+    plan: { x: 15, y: 50 }
 raspberryPi:
   memoirePct: 90
   processeurPct: 90

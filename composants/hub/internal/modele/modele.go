@@ -118,6 +118,19 @@ type Piece struct {
 	Plan *Plan `json:"plan,omitempty"`
 }
 
+// Point sur la carte Zigbee, en % de la pièce depuis son coin haut gauche
+// (E06 AD-25).
+type Point struct {
+	X int `json:"x"`
+	Y int `json:"y"`
+}
+
+// Coordinateur : la place de la passerelle Zigbee sur la carte.
+type Coordinateur struct {
+	PieceID string `json:"pieceId"`
+	Plan    Point  `json:"plan"`
+}
+
 // Plan d'une pièce : coin haut gauche et taille, en % du plan.
 type Plan struct {
 	X       int `json:"x"`
@@ -155,6 +168,8 @@ type Equipement struct {
 	Adresse   string // valeur de la clé d'adresse du protocole (ex. friendly_name Zigbee2MQTT)
 	Murale    bool
 	Capacites []Capacite
+	// Plan : place sur la carte Zigbee ; nil si la configuration n'en donne pas.
+	Plan *Point
 }
 
 // A indique si l'équipement possède la capacité.

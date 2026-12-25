@@ -244,7 +244,9 @@ export interface paths {
          * Fichiers de configuration chargés, pour l'écran technique (lecture seule)
          * @description Les fichiers YAML du dépôt sont la source de vérité ; l'API ne les
          *     modifie jamais. L'empreinte (SHA-256 des fichiers, dans l'ordre de
-         *     lecture) identifie la configuration en service.
+         *     lecture) identifie la configuration en service. À distance, adresses
+         *     matérielles et sujets des profils sont remplacés par « masqué »
+         *     (E06 AD-30).
          */
         get: operations["lireConfiguration"];
         put?: never;
@@ -819,6 +821,11 @@ export interface components {
              * @description Dernier contrôle réussi ; absent avant le premier
              */
             releveLe?: string;
+            /** @description Place de la passerelle Zigbee ; absent si la configuration n'en donne pas */
+            coordinateur?: {
+                pieceId: components["schemas"]["Uuid"];
+                plan: components["schemas"]["Point"];
+            };
             pieces: {
                 pieceId: components["schemas"]["Uuid"];
                 equipements: components["schemas"]["CarteEquipement"][];
@@ -828,7 +835,7 @@ export interface components {
                 /** Format: date-time */
                 releveLe: string;
                 noeuds: {
-                    /** @description Adresse MAC */
+                    /** @description Adresse MAC ; à distance, equipementId, « coordinateur » ou « inconnu-N » (E06 AD-30) */
                     id: string;
                     /** @enum {string} */
                     genre: "coordinateur" | "equipement" | "inconnu";
@@ -841,6 +848,11 @@ export interface components {
                 }[];
             };
         };
+        /** @description Place sur la carte Zigbee, en % de la pièce depuis son coin haut gauche */
+        Point: {
+            x: number;
+            y: number;
+        };
         CarteEquipement: {
             equipementId: components["schemas"]["Uuid"];
             /** @enum {string} */
@@ -850,6 +862,7 @@ export interface components {
             /** Format: date-time */
             derniereEmission?: string;
             meilleurLien?: number;
+            plan?: components["schemas"]["Point"];
             anomalies: ("muet" | "injoignable" | "pile_faible" | "lien_faible")[];
         };
         /** @description État d'un appareil du réseau ; etat et misAJour absents s'il n'a jamais été lu */
@@ -1033,6 +1046,8 @@ export interface operations {
                         groupes: components["schemas"]["Groupe"][];
                         alertes: components["schemas"]["Alerte"][];
                         coupeesAuMur: components["schemas"]["Uuid"][];
+                        /** @description Carte Zigbee et configuration ouvertes à distance (E06 AD-29) */
+                        techniqueADistance: boolean;
                     };
                 };
             };

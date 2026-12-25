@@ -86,11 +86,13 @@ type Options struct {
 	Pieces      []modele.Piece
 	Equipements []modele.Equipement
 	Seuils      modele.SeuilsZigbee
-	Passerelles map[string]Passerelle // par protocole ; « mosquitto » pour le broker
-	Pilote      Pilote
-	Alertes     *alertes.Registre
-	Depot       *etats.Depot
-	Log         *slog.Logger
+	// Coordinateur : sa place sur la carte, nil s'il n'en a pas.
+	Coordinateur *modele.Coordinateur
+	Passerelles  map[string]Passerelle // par protocole ; « mosquitto » pour le broker
+	Pilote       Pilote
+	Alertes      *alertes.Registre
+	Depot        *etats.Depot
+	Log          *slog.Logger
 	// Logs : logger d'une passerelle, par protocole ; Log par défaut.
 	Logs    map[string]*slog.Logger
 	Periode time.Duration
@@ -508,9 +510,10 @@ func (s *Superviseur) appliquerLiens(m *modele.Maillage) {
 
 // Carte par pièce et maillage (E01-REQ-40 à 42).
 type Carte struct {
-	ReleveLe *time.Time       `json:"releveLe,omitempty"`
-	Pieces   []CartePiece     `json:"pieces"`
-	Maillage *modele.Maillage `json:"maillage,omitempty"`
+	ReleveLe     *time.Time           `json:"releveLe,omitempty"`
+	Pieces       []CartePiece         `json:"pieces"`
+	Maillage     *modele.Maillage     `json:"maillage,omitempty"`
+	Coordinateur *modele.Coordinateur `json:"coordinateur,omitempty"`
 }
 
 // CartePiece : les équipements d'une pièce.
@@ -529,6 +532,7 @@ type CarteEquipement struct {
 	DerniereEmission *time.Time           `json:"derniereEmission,omitempty"`
 	MeilleurLien     *int                 `json:"meilleurLien,omitempty"`
 	Anomalies        []string             `json:"anomalies"`
+	Plan             *modele.Point        `json:"plan,omitempty"`
 }
 
 // anomalies de la carte, par type d'alerte, dans un ordre fixe.
@@ -549,7 +553,7 @@ func (s *Superviseur) Carte() Carte {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	c := Carte{Pieces: []CartePiece{}}
+	c := Carte{Pieces: []CartePiece{}, Coordinateur: s.o.Coordinateur}
 	if !s.releveLe.IsZero() {
 		t := s.releveLe
 		c.ReleveLe = &t
@@ -570,7 +574,7 @@ func (s *Superviseur) Carte() Carte {
 			if e.PieceID != p.ID || !s.zigbee(e.Protocole) {
 				continue
 			}
-			v := CarteEquipement{EquipementID: e.ID, Disponibilite: s.o.Pilote.Etat(e.ID).Disponibilite, Anomalies: []string{}}
+			v := CarteEquipement{EquipementID: e.ID, Disponibilite: s.o.Pilote.Etat(e.ID).Disponibilite, Anomalies: []string{}, Plan: e.Plan}
 			v.CoupeAuMur = e.Murale && v.Disponibilite == modele.Injoignable
 			if st, ok := s.sante[e.ID]; ok {
 				v.Pile = st.Pile

@@ -97,3 +97,13 @@ func preparerDistant(args []string, sortie, erreurs io.Writer) error {
 	_, err = sortie.Write(demande)
 	return err
 }
+
+// techniqueADistance lit NESTOR_IA_DISTANT_TECHNIQUE (E06 AD-29) : « oui » seul
+// ouvre les vues techniques à distance.
+func techniqueADistance(log *slog.Logger) bool {
+	v := os.Getenv("NESTOR_IA_DISTANT_TECHNIQUE")
+	if v != "" && v != "oui" && v != "non" {
+		log.Warn("NESTOR_IA_DISTANT_TECHNIQUE illisible : vues techniques fermées à distance", "valeur", v)
+	}
+	return v == "oui"
+}

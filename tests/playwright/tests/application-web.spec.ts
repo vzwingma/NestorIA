@@ -206,6 +206,7 @@ test('État montre où est la panne, sans vue technique', async ({ page }) => {
   await expect(salon).toHaveAccessibleName(/1 panne/);
   await salon.click();
   await expect(page.getByTestId('piece-etat')).toContainText('Lumière du salon muette');
+  await expect(page.getByTestId('vues')).toHaveCount(0); // téléphone : la maison seule
   expect(interdites).toEqual([]);
 });
 
@@ -226,6 +227,46 @@ test('sur un écran large, État met le plan à gauche et le détail à droite',
   const plan = (await page.getByTestId('plan-etat').boundingBox())!;
   const television = (await page.getByTestId('television').boundingBox())!;
   expect(television.x).toBeGreaterThan(plan.x + plan.width);
+});
+
+// Lot 2 de la story 6.2 : vues techniques, sur tablette et ordinateur
+// seulement (E06-REQ-51, AD-29). Le téléphone est couvert plus haut.
+test('sur une tablette, les vues Technique, Zigbee et la configuration se lisent', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await relier(page, false);
+  await onglet(page, 'État').click();
+  const vues = page.getByTestId('vues');
+  await vues.getByRole('button', { name: /^Technique/ }).click();
+  await expect(page.getByTestId('composant-hub')).toContainText('Hub NestorIA');
+  await expect(page.getByTestId('composant-deconz')).toContainText('équipements Zigbee sur');
+
+  await page.getByRole('button', { name: 'Configuration du hub' }).click();
+  await page.getByRole('button', { name: /supervision\.yaml/ }).click();
+  const lu = await page.request.get('/api/v1/configuration', { headers: { Authorization: `Bearer ${jeton()}` } });
+  const { fichiers } = await lu.json();
+  const attendu = fichiers.find((f: { nom: string }) => f.nom === 'supervision.yaml').contenu;
+  expect(await page.getByTestId('contenu').textContent()).toBe(attendu);
+  await page.getByRole('button', { name: 'Technique' }).click();
+
+  await vues.getByRole('button', { name: /^Zigbee/ }).click();
+  await expect(page.getByTestId('bilan-zigbee')).toContainText('Zigbee');
+  await expect(page.getByTestId('carte-zigbee')).toContainText('ConBee');
+  const demande = page.waitForResponse((r) => r.url().endsWith('/supervision/zigbee/maillage'));
+  await page.getByRole('button', { name: 'Refaire le relevé' }).click();
+  expect((await demande).status()).toBe(202);
+  await expect(page.getByTestId('releve')).toContainText('Relevé des liens :', { timeout: 30_000 });
+  await expect(page.getByTestId('lien').first()).toBeAttached();
+});
+
+test('sur une tablette, un NAS éteint se voit en panne dans la vue Technique', async ({ page }) => { // E06-REQ-20
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await toutRepond(page, [{ cle: 'nas', nom: 'NAS', etat: 'injoignable' }]);
+  await page.route(ALERTES_OUVERTES, (route) => route.fulfill({ json: { alertes: [] } }));
+  await relier(page, false);
+  await onglet(page, 'État').click();
+  await page.getByTestId('vues').getByRole('button', { name: /^Technique/ }).click();
+  await expect(page.getByTestId('composant-nas')).toContainText('Injoignable');
+  await expect(page.getByTestId('soucis-techniques')).toContainText('NAS ne répond plus');
 });
 
 // Story 6.8 : l'écran des scénarios. « Extinction de 1 h » est désactivé puis
