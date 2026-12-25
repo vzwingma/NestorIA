@@ -144,6 +144,17 @@ Chauffage et historique :
 - **E06-REQ-86 — Mesure ancienne :** IF le capteur d'une pièce est injoignable, THEN l'application shall afficher l'heure de sa dernière mesure.
 - **E06-REQ-34 — Graphes :** WHEN un administrateur choisit une mesure et une période, l'application shall afficher son historique et signaler les périodes sans donnée.
 
+Profils :
+
+- **E06-REQ-87 — Rôle du profil :** WHEN une personne identifiée envoie une requête, le hub shall appliquer le rôle de son profil, à la maison comme à distance.
+- **E06-REQ-88 — Personne sans profil :** IF le sujet d'une requête n'a pas de profil, THEN le hub shall lui appliquer le rôle invité.
+- **E06-REQ-89 — Technique réservée :** IF une personne qui n'est pas administrateur demande la carte Zigbee, la configuration ou le journal, THEN le hub shall refuser la demande.
+- **E06-REQ-90 — Droits de l'utilisateur :** WHEN un utilisateur commande un équipement, change le mode, l'Été ou l'état d'un scénario, ou arrête les rappels d'une ouverture, le hub shall appliquer sa demande.
+- **E06-REQ-91 — Commandes de l'invité :** WHEN un invité commande un équipement ou un groupe, le hub shall exécuter la commande.
+- **E06-REQ-92 — Réglages fermés à l'invité :** IF un invité change le mode, l'Été, l'état d'un scénario ou les rappels d'une ouverture, THEN le hub shall refuser la demande.
+- **E06-REQ-93 — Pas d'alerte pour l'invité :** Le hub shall n'envoyer à un invité ni alerte ni notification.
+- **E06-REQ-94 — Écrans selon le profil :** L'application shall proposer seulement les écrans et les réglages permis par le rôle de la personne.
+
 ## Story Coverage Matrix
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
@@ -156,6 +167,7 @@ Chauffage et historique :
 | **S5** | Être prévenu d'une alerte sur son téléphone | E06-REQ-28 à 30, 67 à 75 | INV-1, INV-2, INV-3, INV-6 | OKR-5 |
 | **S6** | Régler le chauffage et faire taire une ouverture oubliée | E06-REQ-31, 33, 77 à 86 | INV-1, INV-6 | OKR-4 |
 | **S7** | Consulter l'historique des mesures en graphes | E06-REQ-34 | INV-3 | OKR-4 |
+| **S9** | Voir et faire selon son profil : administrateur, utilisateur, invité | E06-REQ-87 à 94 | INV-3, INV-6 | OKR-4 |
 
 ## Done when
 
@@ -206,6 +218,8 @@ Chauffage et historique :
 - Assumption: S2 à S8 restent des entrées courtes. Chacune reçoit sa fiche et sa conception avant d'être construite.
 - Decision: 2026-12-23 (VinZ & Caro) — S1 commence avec un QR code provisoire, sans attendre l'appairage (story 5.4). S4 le remplace : écart temporaire avec l'ADR-0005.
 - Parked: rôle `enfant`, reporté d'E01 : aucun écran dédié tant que l'enfant n'utilise pas l'application.
+- Decision: 2026-12-25 (VinZ & Caro) — trois profils : l'administrateur voit tout, vues techniques comprises ; l'utilisateur garde les écrans actuels, sans technique, configuration ni logs ; l'invité voit la maison et commande les équipements, sans alertes, avec les scénarios et les modes en lecture seule. Conception proposée, à valider : S9, E06 AD-61 à AD-66, ADR-0021.
+- Assumption: dans les exigences de cet epic écrites avant S9, « administrateur » désigne l'administrateur et l'utilisateur, sauf pour les vues techniques et la configuration (E06-REQ-20 à 22, 49, 50).
 - Decision: 2026-12-24 (VinZ & Caro) — S3 passe avant S2, car la famille est hors de la maison. Conception validée (E06 AD-15 à AD-20) ; E06-REQ-46 ajoutée.
 - Decision: 2026-12-25 (VinZ & Caro) — conception de S5 validée (E06 AD-41 à AD-50) ; E06-REQ-67 à 75 ajoutées. E06-REQ-30 réécrite : sans internet, un courriel d'AWS et un rattrapage remplacent la notification sur le Wi-Fi (AD-48).
 - Decision: 2026-12-25 (VinZ & Caro) — pour l'instant, sur téléphone, l'onglet « État » ne montre que la vue Maison ; Technique, Zigbee et Configuration seulement sur le web et la tablette, en Wi-Fi. Conception de S2 ajustée (E06 AD-21 à AD-28, E06-REQ-47 à 50) ; ces trois écrans attendent l'étape C de S3.

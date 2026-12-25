@@ -39,6 +39,7 @@ sources:
 - [Story 5 : être prévenu d'une alerte sur son téléphone](#story-5--être-prévenu-dune-alerte-sur-son-téléphone) : AD-41 à AD-50
 - [Story 6 : régler le chauffage et faire taire une ouverture oubliée](#story-6--régler-le-chauffage-et-faire-taire-une-ouverture-oubliée) : AD-51 à AD-57
 - [Story 8 : suivre et activer les scénarios](#story-8--suivre-et-activer-les-scénarios) : AD-31 à AD-35
+- [Story 9 : trois profils, trois niveaux de droits](#story-9--trois-profils-trois-niveaux-de-droits) : AD-61 à AD-66, à valider
 - [Spine impact and deferred](#spine-impact-and-deferred)
 - [Assumptions](#assumptions)
 - [Questions tranchées par la validation du 23/12/2026](#questions-tranchées-par-la-validation-du-23122026)
@@ -1214,6 +1215,151 @@ Ni variable, ni ressource AWS, ni droit de plus.
 ### Question tranchée de la story 8
 
 Où montrer l'écran ? **Web et tablette** (VinZ & Caro, 25/12/2026). L'ajouter plus tard au téléphone ne coûte presque rien à construire, car la version étroite sert déjà au navigateur, mais demande un nouvel APK sur chaque téléphone.
+
+## Story 9 : trois profils, trois niveaux de droits
+
+> **Conception proposée le 25/12/2026, à valider par VinZ & Caro.** Aucun code écrit. Décisions AD-61 à AD-66, [ADR-0021](../../../../../docs/architecture/adr/0021-role-porte-par-le-profil.md). Fiche : [Voir et faire selon son profil](../tickets/story-voir-et-faire-selon-son-profil.md), E06-REQ-87 à 94. Écrans : [EXPERIENCE.md](../ux-epic-application-v1/EXPERIENCE.md#ce-que-voit-chaque-profil-story-9-à-valider).
+
+**En bref.** `config/profils.yaml` donne un rôle à chaque personne : administrateur, utilisateur ou invité. Le hub l'applique à chaque requête, à la maison comme à distance. L'application ne montre que ce que le rôle permet. AWS ne change pas.
+
+### Constats de la story 9
+
+| Constat (commit `10fbc99`) | Conséquence |
+| --- | --- |
+| Le jeton local porte un rôle, `admin` ou `enfant` ; `admin` pour tous les accès créés jusqu'ici | Un rôle lu dans le jeton obligerait à recréer l'accès de chaque téléphone |
+| L'API distante écrit toujours `admin` dans ses messages | Elle dit que le compte est admis, pas ce qu'il peut faire |
+| Le hub retrouve déjà le profil d'une personne par son `sujet` (AD-10), le même à la maison et à distance | Le profil est le bon endroit pour le rôle |
+| Seuls le mode, l'Été, l'état d'un scénario et « Laisser ouvert » vérifient le rôle | Journal, configuration et carte Zigbee sont lisibles par tout accès à la maison |
+| `GET /api/v1/maison` contient les alertes ouvertes | Masquer l'onglet ne suffit pas : le hub doit les retirer pour un invité |
+| À la maison, l'application lit la carte Zigbee pour savoir quelles lampes sont coupées au mur | À lire dans `GET /maison`, qui le donne déjà, sinon l'utilisateur perdrait cette information |
+
+### Ce que chaque profil peut faire
+
+| | Administrateur | Utilisateur | Invité |
+| --- | --- | --- | --- |
+| Voir la maison, les températures et l'état des équipements | Oui | Oui | Oui |
+| Commander lumières, volets, chauffage et groupes | Oui | Oui | Oui |
+| Voir le mode, l'Été et les scénarios | Oui | Oui | Oui |
+| Changer le mode ou l'Été, activer ou désactiver un scénario | Oui | Oui | Non |
+| Voir les alertes, choisir « Laisser ouvert », recevoir les notifications | Oui | Oui | Non |
+| Vues Technique et Zigbee, configuration, journal | Oui | Non | Non |
+
+Le chauffage pour l'invité suit la demande (« pourra activer les devices ») ; à confirmer.
+
+### Modèle et API de la story 9
+
+`config/profils.yaml` : un champ de plus, obligatoire.
+
+```yaml
+profils:
+  - id: 01a2b5c0-0000-7000-8000-000000000001
+    alias: adulte-v
+    sujet: a1b920de-8001-7097-94fc-c2d065e0856c
+    couleur: jaune
+    role: administrateur
+```
+
+| `role` | Dans le jeton | Sens |
+| --- | --- | --- |
+| `administrateur` | `admin`, inchangé | Tout |
+| `utilisateur` | `utilisateur`, nouveau | La maison, sans la technique |
+| `invite` | `invite`, nouveau | Voir et commander, sans régler |
+
+`GET /api/v1/profil` ajoute `role`, le rôle appliqué à la requête. Il est toujours présent, même sans profil déclaré.
+
+| Rôle minimal | Routes |
+| --- | --- |
+| Invité | `GET` : `hub`, `profil`, `maison`, `pieces`, `equipements`, `equipements/{id}`, `groupes`, `groupes/{id}`, `statuts`, `scenarios`, `mesures-techniques`, `configuration/jours-feries` ; `POST` : commandes d'un équipement ou d'un groupe |
+| Utilisateur | `PUT` : `statuts/mode`, `statuts/ete`, `scenarios/{id}/etat`, `alertes/{id}/rappels` ; `GET alertes` ; les trois routes `notifications` de la story 5 |
+| Administrateur | `equipements/hors-inventaire`, `supervision/zigbee`, `supervision/zigbee/maillage`, `configuration`, `journal`, `openapi.yaml` |
+
+Refus : 403 `role_insuffisant`, motif existant. Pour un invité, `GET /maison` renvoie une liste `alertes` vide.
+
+```mermaid
+flowchart LR
+  J[Requête à la maison<br/>jeton du hub] --> R
+  D[Requête à distance<br/>compte admis par AWS] --> R
+  P[config/profils.yaml] --> R{Rôle appliqué :<br/>le plus bas du jeton<br/>et du profil}
+  R -->|assez élevé pour la route| O[Route exécutée]
+  R -->|trop bas| X[403 role_insuffisant]
+```
+
+### AD-61 — Le rôle appartient au profil, dans la configuration du hub
+- **Binds:** E06-REQ-87, INV-3, ADR-0021
+- **Prevents:** deux droits différents pour une même personne selon qu'elle est chez elle ou dehors.
+- **Rule:** Le hub retrouve le profil par le `sujet` et applique son `role`. Changer un rôle demande une PR de configuration, puis environ 10 minutes, sans toucher au téléphone.
+- **Rule:** `role` est obligatoire dans chaque profil, et au moins un profil est `administrateur`. `config verifier` le contrôle dans la CI, avant toute image.
+- **Remplace :** « un profil ne donne aucun droit » (AD-10).
+
+| Critère | **A. Profil dans la configuration (proposé)** | B. Rôle dans le jeton | C. Groupes Cognito |
+| --- | --- | --- | --- |
+| Même droit à la maison et dehors | Oui | Non, le jeton ne sort pas de la maison | Non, inconnu du hub sans internet |
+| Changer un rôle | Une PR | Recréer l'accès du téléphone | Console AWS |
+| Trace du changement | Git | Aucune | Journal d'AWS |
+| À modifier dans AWS | Rien | La fonction et les groupes | La fonction et les groupes |
+
+### AD-62 — Le rôle le plus bas l'emporte
+- **Binds:** E06-REQ-87, 88
+- **Prevents:** un accès d'invité qui gagnerait des droits, ou une personne oubliée dans la configuration avec tous les droits.
+- **Rule:** Le rôle appliqué est le plus bas de celui du jeton et de celui du profil. À distance, le message d'AWS compte comme un jeton `admin`.
+- **Rule:** Sans profil pour ce `sujet`, le rôle est `invite`. Les accès déjà installés continuent de marcher, avec le rôle de leur profil.
+- **Rule:** Le journal écrit le rôle appliqué.
+- **Rule:** Le rôle `enfant`, sans usage ni effet propre, quitte le code. S'il revient, il sera conçu avec ses droits.
+
+### AD-63 — Un rôle minimal par route, vérifié en un seul endroit
+- **Binds:** E06-REQ-89 à 93, INV-3, INV-6
+- **Prevents:** un écran masqué dont la route répond encore, ou une route ajoutée un jour sans décision.
+- **Rule:** La table des routes porte le rôle minimal, à côté de l'ouverture à distance (E05 AD-20). Une route sans rôle déclaré est réservée à l'administrateur.
+- **Rule:** `openapi.yaml` l'indique (`x-role-minimal`) et un test compare les deux. Les contrôles écrits dans chaque route disparaissent.
+- **Rule:** Le contrôle est le même pour une requête locale et distante. Une route fermée à distance le reste pour tous, administrateur compris.
+- **Rule:** Une écriture refusée va au journal. Une lecture refusée va dans les logs seulement : elle peut se répéter, et chaque ligne du journal s'écrit sur la carte SD.
+- **Limite :** `mesures-techniques` reste lisible par tous, car la vue Maison de l'onglet « État » en a besoin. L'application n'en montre que les passerelles et le Player.
+
+### AD-64 — L'application suit le rôle donné par le hub
+- **Binds:** E06-REQ-94
+- **Prevents:** des boutons qui échouent, ou des vues techniques affichées à tort.
+- **Rule:** L'application lit `role` avec la couleur, à l'ouverture et à chaque retour en ligne, et garde la dernière valeur. Rôle absent ou inconnu : écrans de l'invité, jusqu'à la réponse du hub.
+- **Rule:** Les vues Technique, Zigbee et Configuration demandent le rôle `administrateur`, en plus des conditions d'AD-26 (tablette ou ordinateur).
+- **Rule:** À la maison, l'application lit `GET /maison`, comme à distance. Elle ne lit la carte Zigbee que dans sa vue.
+- **Rule:** Si le rôle baisse pendant l'usage, l'application quitte l'écran devenu interdit.
+
+### AD-65 — L'invité : les droits maintenant, le lien plus tard
+- **Binds:** E06-REQ-91 à 93, E07
+- **Prevents:** d'attendre le pass invité pour fixer ses droits, ou de les décider deux fois.
+- **Rule:** Cette story livre les droits et les écrans de l'invité. Le lien ou QR code temporaire, sa durée et la présence de l'invité (INV-10) restent dans E07 ; il portera le rôle `invite`.
+- **Rule:** D'ici là, un accès d'invité se crée comme les autres, par `jeton emettre --role invite --qr`. Il demande l'APK et le Wi-Fi, et dure 90 jours sans pouvoir être retiré avant la story 5.5 : à réserver aux essais.
+- **Suite :** le périmètre par pièce ou équipement, prévu par le PRD, se décide à la conception d'E07.
+
+### AD-66 — Un écran partagé a le rôle du compte connecté
+- **Binds:** E06-REQ-87
+- **Prevents:** une règle spéciale pour la tablette.
+- **Rule:** La tablette suit le compte Google ouvert dessus. Avec celui de l'administrateur, elle montre les vues techniques à tous ceux qui l'utilisent.
+- **Suite :** un accès propre à la tablette, avec le rôle `utilisateur`, devient possible avec l'appairage (story 5.4).
+
+### Livraison de la story 9
+
+| Étape | Contenu | Met à jour le Pi |
+| --- | --- | --- |
+| 1 | Après la 6.5 (étape 2) et la 6.2 (lot 2), qui ajoutent des routes et des vues | — |
+| 2 | Une PR : hub, `config/profils.yaml`, application, tests | Oui, par Portainer |
+| 3 | Une personne lance le workflow Application et installe l'APK | Non |
+
+- Entre les étapes 2 et 3, sur le téléphone d'un utilisateur à la maison, une lampe coupée au mur s'affiche « injoignable ».
+- Retour arrière : annuler la PR. Aucune donnée enregistrée ne change.
+- Le second compte Google n'est pas encore rattaché (E05 AD-13) : jusque-là, le profil `adulte-c` ne sert qu'à la maison. À son rattachement, son `sujet` change aussi dans `profils.yaml`.
+
+### Tests et recette de la story 9
+
+- **Unitaires :** rôle appliqué pour chaque couple jeton et profil ; fichier sans rôle, rôle inconnu, aucun administrateur.
+- **Intégration :** chaque route avec les trois rôles, en local et par le canal distant, comparée à la table ; `alertes` vide pour l'invité.
+- **Playwright :** écrans des trois profils, en étroit et en large.
+- **Réel :** chacun ouvre l'application avec son accès habituel ; un accès d'invité d'essai allume une lampe et ne peut pas changer le mode.
+
+### Vérification de conception de la story 9
+
+- `docs/.archify/erd-modele/candidate.json` : le profil gagne `role`. Mis à jour au build, une fois cette conception validée.
+- Aucune arête nouvelle attendue dans `architecture-hub` ; aucun changement dans `architecture-globale`.
+- Au build : E03-REQ-15, 53 et 71 (« n'est pas administrateur » devient « est un invité »), utilisateurs du PRD, `docs/hub/api.md`, `docs/hub/modele-donnees.md`, `docs/exploitation/deploiement.md`, requêtes Bruno, wiki.
 
 ## Spine impact and deferred
 
