@@ -138,8 +138,8 @@
     "semantic_hash": ""
   },
   "composants/app/src/api/schema.d.ts": {
-    "mtime": 1798198952.534095,
-    "seen": 1798198968.0579383,
+    "mtime": 1798198985.722097,
+    "seen": 1798206235.8380604,
     "ast_hash": "d9102d129e5dc4dfca0a1d9218a348b4",
     "semantic_hash": ""
   },
@@ -276,9 +276,9 @@
     "semantic_hash": ""
   },
   "composants/app/src/donnees/telephone.ts": {
-    "mtime": 1798155801.303236,
-    "seen": 1798198968.0579882,
-    "ast_hash": "fe8a3fbab75f1bd8e4be18edf370091f",
+    "mtime": 1798206194.5554821,
+    "seen": 1798206235.83809,
+    "ast_hash": "39fc8a5b9f6b8e0daf31da937546f217",
     "semantic_hash": ""
   },
   "composants/app/src/donnees/telephone.web.ts": {
@@ -1338,9 +1338,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/notifications/notifications.go": {
-    "mtime": 1798192222.8745167,
-    "seen": 1798198968.0583205,
-    "ast_hash": "1a8aa796c1a3f04023244849c858b1df",
+    "mtime": 1798206194.5557437,
+    "seen": 1798206235.8383408,
+    "ast_hash": "740d28f2045c52b3d7bfd56cc24c438a",
     "semantic_hash": ""
   },
   "composants/hub/internal/notifications/notifications_test.go": {
@@ -1764,9 +1764,9 @@
     "semantic_hash": ""
   },
   "docs/.archify/architecture-hub/candidate.json": {
-    "mtime": 1798193831.548458,
-    "seen": 1798198968.058448,
-    "ast_hash": "57eb3066c9eb66684a325563e8d2b685",
+    "mtime": 1798199030.64429,
+    "seen": 1798206235.8384297,
+    "ast_hash": "5757698da562cc57fd67fc1d36b5b0c3",
     "semantic_hash": ""
   },
   "docs/.archify/erd-modele/candidate.json": {
@@ -1962,9 +1962,9 @@
     "semantic_hash": ""
   },
   "tests/playwright/tests/suivre-la-maison.spec.ts": {
-    "mtime": 1798152808.3264456,
-    "seen": 1798198968.058508,
-    "ast_hash": "c12ca2bb619cb07dd32c9ba5dc0df6b8",
+    "mtime": 1798205466.3422153,
+    "seen": 1798206235.8384693,
+    "ast_hash": "d2f3b3493112875651168a9e0449b6e3",
     "semantic_hash": ""
   },
   "tests/playwright/tests/suivre-les-phases.spec.ts": {
@@ -2106,21 +2106,21 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md": {
-    "mtime": 1798198952.530095,
-    "seen": 1798198968.0585806,
-    "ast_hash": "ee645ae1a0c9b7863f952aeaf23b0423",
+    "mtime": 1798206189.179996,
+    "seen": 1798206235.8385,
+    "ast_hash": "e0c81ef2f735ce6f8708112d366b958b",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md": {
-    "mtime": 1798198952.530095,
-    "seen": 1798198968.0585823,
-    "ast_hash": "ea014c997820483118893634b03c9c2c",
+    "mtime": 1798206189.179996,
+    "seen": 1798206235.8385012,
+    "ast_hash": "36884cc67b7581ed1dceb1ae405d99a1",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/tickets/story-etre-prevenu-d-une-alerte-sur-son-telephone-plan.md": {
-    "mtime": 1798198952.530095,
-    "seen": 1798198968.058584,
-    "ast_hash": "131e4a0d8bbe9e3d614d1720f1fb6b8b",
+    "mtime": 1798199090.734587,
+    "seen": 1798206235.8385024,
+    "ast_hash": "20d11c81376190c913616b4e0a476e77",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/tickets/story-etre-prevenu-d-une-alerte-sur-son-telephone.md": {
@@ -2196,9 +2196,9 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/EXPERIENCE.md": {
-    "mtime": 1798198952.530095,
-    "seen": 1798198968.0586076,
-    "ast_hash": "69a79d9ea7ed9b74e0bf92c744d156f8",
+    "mtime": 1798206189.179996,
+    "seen": 1798206235.8385208,
+    "ast_hash": "94899173323ba975062265147e9f73dd",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/ux-epic-application-v1.md": {
@@ -2556,9 +2556,9 @@
     "semantic_hash": ""
   },
   "docs/architecture/adr/README.md": {
-    "mtime": 1798152808.2718713,
-    "seen": 1798198968.0587153,
-    "ast_hash": "c028e96bcd36360f6d9e7e12f9424b4e",
+    "mtime": 1798206189.179996,
+    "seen": 1798206235.8386035,
+    "ast_hash": "c8876894c665efff08072da89f7a7bb1",
     "semantic_hash": ""
   },
   "docs/architecture/architecture.md": {
@@ -2805,6 +2805,18 @@
     "mtime": 1798152808.260154,
     "seen": 1798198968.0587869,
     "ast_hash": "2967dbfd5f315201698a2f047f5b435d",
+    "semantic_hash": ""
+  },
+  "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/tickets/story-voir-et-faire-selon-son-profil.md": {
+    "mtime": 1798206189.179996,
+    "seen": 1798206235.838515,
+    "ast_hash": "6f8c9223d8a1c8ab6ce4f7eb837abed8",
+    "semantic_hash": ""
+  },
+  "docs/architecture/adr/0021-role-porte-par-le-profil.md": {
+    "mtime": 1798206189.179996,
+    "seen": 1798206235.838602,
+    "ast_hash": "f115eaf2d7969dc0527f6150f2efb15e",
     "semantic_hash": ""
   },
   "composants/app/package-lock.json": {

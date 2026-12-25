@@ -19,6 +19,8 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 )
 
+const echecEcriture = "écriture des téléphones impossible"
+
 // CleMesure est la mesure technique du canal (AD-50).
 const CleMesure = "notifications"
 
@@ -227,7 +229,7 @@ func (s *Service) retirer(id, raison string) {
 	s.c.Telephones = slices.DeleteFunc(s.c.Telephones, func(t *telephone) bool { return t.ID == id })
 	s.o.Log.Info("téléphone oublié : " + raison)
 	if err := ecrireContenu(s.o.Chemin, s.c); err != nil {
-		s.o.Log.Error("écriture des téléphones impossible", "erreur", err)
+		s.o.Log.Error(echecEcriture, "erreur", err)
 	}
 }
 
@@ -336,7 +338,7 @@ func (s *Service) servir(ctx context.Context, id string, liste []alertes.Alerte,
 	lots, change := s.preparer(t, liste, maintenant)
 	if change {
 		if err := ecrireContenu(s.o.Chemin, s.c); err != nil {
-			s.o.Log.Error("écriture des téléphones impossible", "erreur", err)
+			s.o.Log.Error(echecEcriture, "erreur", err)
 		}
 	}
 	s.mu.Unlock()
@@ -388,7 +390,7 @@ func (s *Service) retenir(id string, l lot, maintenant time.Time) {
 	}
 	s.o.Log.Info("notification « " + l.m.Canal + " » envoyée : " + strconv.Itoa(len(l.alertes)) + " alerte(s)")
 	if err := ecrireContenu(s.o.Chemin, s.c); err != nil {
-		s.o.Log.Error("écriture des téléphones impossible", "erreur", err)
+		s.o.Log.Error(echecEcriture, "erreur", err)
 	}
 }
 

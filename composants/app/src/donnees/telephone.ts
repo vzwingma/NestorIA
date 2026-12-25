@@ -19,7 +19,7 @@ export const identifiant = () => randomUUID();
 if (disponible) {
   // Application à l'écran : la pastille de l'onglet Alertes suffit.
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({ shouldShowBanner: false, shouldShowList: false, shouldPlaySound: false, shouldSetBadge: false }),
+    handleNotification: () => Promise.resolve({ shouldShowBanner: false, shouldShowList: false, shouldPlaySound: false, shouldSetBadge: false }),
   });
 }
 
