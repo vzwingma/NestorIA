@@ -145,3 +145,32 @@ func TestCleFichier(t *testing.T) {
 		t.Fatal("clé lisible par tous acceptée")
 	}
 }
+
+// E07 AD-2 : un code, un pass et un jeton d'appareil ne se remplacent jamais.
+func TestTypesJamaisInterchangeables(t *testing.T) {
+	e := emetteur(t)
+	fin := time.Now().Add(time.Hour)
+	code, err := e.EmettreInvite(TypeInvitation, "i-1", "c-1", fin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pass, err := e.EmettreInvite(TypePass, "i-1", "", fin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	appareil, err := e.Emettre(demande)
+	if err != nil {
+		t.Fatal(err)
+	}
+	jetons := map[string]string{TypeInvitation: code, TypePass: pass, TypeAppareil: appareil}
+	for typ, j := range jetons {
+		for attendu := range jetons {
+			if _, err := e.VerifierType(j, attendu); (err == nil) != (typ == attendu) {
+				t.Errorf("%s présenté comme %s : %v", typ, attendu, err)
+			}
+		}
+		if _, err := e.Verifier(j); (err == nil) != (typ == TypeAppareil) {
+			t.Errorf("%s accepté comme jeton d'appareil : %v", typ, err)
+		}
+	}
+}

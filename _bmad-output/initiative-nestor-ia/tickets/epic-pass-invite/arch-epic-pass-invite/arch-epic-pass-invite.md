@@ -1,7 +1,7 @@
 ---
 title: "Conception technique de l'epic E07 : accès invité par QR code"
 template: arch-epic
-status: proposed
+status: accepted
 created: "2026-12-25"
 updated: "2026-12-25"
 sources:
@@ -15,7 +15,7 @@ sources:
 
 # Conception technique de l'epic E07 : accès invité par QR code
 
-> **À valider par VinZ & Caro.** Aucun code écrit. Décisions AD-1 à AD-9, [ADR-0022](../../../../../docs/architecture/adr/0022-pass-invite-verifie-par-le-cloud-et-le-hub.md).
+> **Conception validée par VinZ & Caro le 25/12/2026 : QR code seul.** La story 2 (Google) se construira à leur demande. Décisions AD-1 à AD-9, [ADR-0022](../../../../../docs/architecture/adr/0022-pass-invite-verifie-par-le-cloud-et-le-hub.md).
 
 **En bref.** L'administrateur crée un invité sur le web ; le hub fabrique un code de 5 minutes, affiché en QR code. Le téléphone de l'invité ouvre le site NestorIA et échange ce code contre un pass signé par le hub. Le pass passe par AWS, comme les accès de la famille, mais sans compte. Le hub garde la liste des invités et peut en retirer un à tout moment.
 
@@ -207,9 +207,9 @@ Le hub garde les invités dans `/donnees/invites.json` :
 - `architecture-globale` : l'invité passe par le site et l'API distante, déjà dessiné ; à relire.
 - Au build : `docs/architecture/architecture.md` §7, PRD (UJ-8, INV-10, « Pass invité »), `openapi.yaml`, `docs/hub/api.md`, `docs/hub/modele-donnees.md`, wiki.
 
-## Questions tranchées par la validation
+## Questions tranchées par la validation du 25/12/2026
 
-| Question | Proposé |
+| Question | Décidé |
 | --- | --- |
 | L'invité a-t-il accès hors de la maison ? | Oui, jusqu'à la fin de son accès (AD-1) |
 | Quelles durées ? | 1 jour, 3 jours, 1 semaine, 1 mois (AD-5) |

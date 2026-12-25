@@ -1,14 +1,17 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Dimensions, Image, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Dimensions, Image, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { heure, statut, versionLisible } from '../src/domaine/affichage';
+import { dateDeFin } from '../src/domaine/invites';
 import { NOMS_ROLES, suffit } from '../src/domaine/role';
 import { vuesTechniques } from '../src/domaine/technique';
 import { useMaison } from '../src/donnees/maison';
 import { accents, c } from '../src/theme';
 import { Bouton, s } from '../src/ui/base';
 import { ecranLarge } from '../src/ui/ecran';
+import { useFenetre } from '../src/ui/fenetre';
+import { Invites } from '../src/ui/Invites';
 import { LigneNotifications } from '../src/ui/Notifications';
 import { portraits } from '../src/ui/portraits';
 
@@ -18,7 +21,7 @@ const lue = (v: unknown, noms: Record<string, string>) => noms[String(v)] ?? 'in
 export default function EcranReglages() {
   const m = useMaison();
   const marge = useSafeAreaInsets();
-  const large = ecranLarge(useWindowDimensions());
+  const large = ecranLarge(useFenetre());
   // Mêmes droits que la vue Technique : administrateur, tablette ou ordinateur.
   const configuration = vuesTechniques(m.role, Platform.OS === 'web', Dimensions.get('screen'), m.voie, m.maison?.techniqueADistance);
   const accent = accents[m.couleur];
@@ -95,7 +98,13 @@ export default function EcranReglages() {
             {(Platform.OS !== 'web' || m.accesMaison) && (
               <Text style={s.texte}>{`À la maison : ${m.accesMaison ? 'enregistré' : 'non enregistré'}`}</Text>
             )}
-            {m.distantPossible && (
+            {!!m.finInvite && (
+              <>
+                <Text style={s.texte}>{`Accès invité jusqu'au ${dateDeFin(m.finInvite)}`}</Text>
+                <Bouton danger titre="Oublier mon accès" onPress={() => void m.quitterInvite()} />
+              </>
+            )}
+            {m.distantPossible && !m.finInvite && (
               <>
                 <Text style={s.texte}>
                   Compte Google : <Text style={[r.etatCompte, { color: m.google ? c.presents : c.attention }]}>{m.google ? 'connecté' : 'non connecté'}</Text>
@@ -108,6 +117,7 @@ export default function EcranReglages() {
               </>
             )}
           </View>
+          {Platform.OS === 'web' && m.distantPossible && suffit(m.role, 'admin') && <Invites />}
           {configuration && (
             <Bouton titre="Configuration du hub" onPress={() => router.navigate({ pathname: '/etat', params: { vue: 'configuration' } })} />
           )}

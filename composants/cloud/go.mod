@@ -10,6 +10,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/iotdataplane v1.44.2
 	github.com/eclipse/paho.mqtt.golang v1.5.2
 	github.com/getkin/kin-openapi v0.154.0
+	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/google/uuid v1.6.0
 	github.com/mochi-mqtt/server/v2 v2.7.9
 )

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: NestorIA, API locale du hub
-  version: 0.11.0
+  version: 0.12.0
   description: |
     API REST locale du hub NestorIA, servie sur le réseau de la maison et
     utilisable sans internet (INV-1). Toute route exige un jeton d'appareil
@@ -27,6 +27,9 @@ info:
     x-distante: true : opération ouverte aussi à distance, par AWS (E05 AD-20).
     Les autres y reçoivent 403 (motif hors_perimetre_distant).
 
+    Un invité relié par un QR code n'a qu'un pass, accepté à distance seulement
+    (E07 AD-3) ; terminé ou retiré, il reçoit 401 (motif pass_termine).
+
     x-role-minimal : rôle le plus bas admis sur l'opération (E06 AD-63), dans
     l'ordre invite, utilisateur, admin (administrateur). Le rôle appliqué est le
     plus bas entre celui du jeton et celui du profil ; sans profil, c'est invite
@@ -43,6 +46,7 @@ tags:
   - name: journal
   - name: surveillance
   - name: scenarios
+  - name: invites
   - name: contrat
 paths:
   /api/v1/hub:
@@ -672,6 +676,252 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/invites:
+    get:
+      tags: [invites]
+      operationId: listerInvites
+      x-role-minimal: admin
+      x-distante: true
+      summary: Invités de la maison (E07-REQ-02)
+      description: |
+        Du plus récent au plus ancien ; un invité terminé ou retiré quitte la
+        liste après 30 jours. Aucun code ni pass.
+      responses:
+        "200":
+          description: Liste
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [invites]
+                additionalProperties: false
+                properties:
+                  invites:
+                    type: array
+                    items: { $ref: "#/components/schemas/Invite" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+    post:
+      tags: [invites]
+      operationId: creerInvite
+      x-role-minimal: admin
+      x-distante: true
+      summary: Crée un invité et le code de son QR code (E07-REQ-01)
+      description: |
+        Le code vaut 5 minutes et ne sert qu'une fois. L'accès commence à la
+        création. « present » : la maison ne passe pas en Absents tant que
+        l'invité a accès (INV-10, E07 AD-6). Journalisé, refus compris.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [jours, present]
+              additionalProperties: false
+              properties:
+                jours: { type: integer, enum: [1, 3, 7, 30], description: "Durée de l'accès" }
+                present: { type: boolean }
+                repere: { type: string, maxLength: 30, description: "Facultatif, sans nom de personne" }
+      responses:
+        "201":
+          description: Invité créé
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InviteEtCode" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+        "409":
+          description: 20 invités en cours au plus (motif trop_d_invites)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "500":
+          description: Demande non enregistrée (motif erreur_interne)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Rien ne change (motifs journal_indisponible, horloge_non_synchronisee)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/invites/{id}/code:
+    post:
+      tags: [invites]
+      operationId: renouvelerCodeInvite
+      x-role-minimal: admin
+      x-distante: true
+      summary: Nouveau code pour un invité (E07 AD-2)
+      description: |
+        Annule le code précédent, pas les téléphones déjà reliés. Corps : {}.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Uuid" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        "200":
+          description: Nouveau code
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InviteEtCode" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+        "404": { $ref: "#/components/responses/Probleme" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "500":
+          description: Demande non enregistrée (motif erreur_interne)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Rien ne change (motifs journal_indisponible, horloge_non_synchronisee)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/invites/{id}/etat:
+    put:
+      tags: [invites]
+      operationId: retirerInvite
+      x-role-minimal: admin
+      x-distante: true
+      summary: Retire un invité (E07-REQ-07)
+      description: |
+        Sa requête suivante est refusée. Un accès retiré ne se rend pas : on crée
+        un nouvel invité.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Uuid" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [etat]
+              additionalProperties: false
+              properties:
+                etat: { type: string, enum: [retire] }
+      responses:
+        "200":
+          description: L'invité
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Invite" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+        "404": { $ref: "#/components/responses/Probleme" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "500":
+          description: Demande non enregistrée (motif erreur_interne)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Rien ne change (motifs journal_indisponible, horloge_non_synchronisee)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/invites/echange:
+    post:
+      tags: [invites]
+      operationId: echangerCodeInvite
+      x-role-minimal: invite
+      x-distante: true
+      summary: Échange un code contre un pass (E07-REQ-03)
+      description: |
+        Le code fait foi. À distance, aucun compte n'est demandé (E07 AD-3) ; sur
+        le Wi-Fi, un jeton d'appareil reste exigé. Un code faux, déjà utilisé ou
+        périmé reçoit 401 (motif code_invalide), sans dire lequel.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              additionalProperties: false
+              properties:
+                code: { type: string, minLength: 1, maxLength: 2048 }
+      responses:
+        "200":
+          description: Pass de l'invité, accepté à distance seulement
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pass, finLe]
+                additionalProperties: false
+                properties:
+                  pass: { type: string }
+                  finLe: { type: string, format: date-time }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "500":
+          description: Demande non enregistrée (motif erreur_interne)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Rien ne change (motifs journal_indisponible, horloge_non_synchronisee)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/invites/cle:
+    get:
+      tags: [invites]
+      operationId: lireCleInvites
+      x-role-minimal: invite
+      x-distante: true
+      summary: Clé publique des codes et des pass (E07 AD-3)
+      description: |
+        Lue par l'API distante, qui écarte les faux codes et les faux pass sans
+        déranger la maison.
+      responses:
+        "200":
+          description: Clé Ed25519
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [kid, cle, emetteur]
+                additionalProperties: false
+                properties:
+                  kid: { type: string }
+                  cle: { type: string, format: byte, description: "Clé publique de 32 octets, en base64" }
+                  emetteur: { type: string }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
   /api/v1/mesures-techniques:
     get:
       tags: [surveillance]
@@ -1026,6 +1276,26 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Probleme" }
   schemas:
+    Invite:
+      type: object
+      required: [id, creeLe, finLe, present, etat]
+      additionalProperties: false
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        repere: { type: string }
+        creeLe: { type: string, format: date-time }
+        finLe: { type: string, format: date-time }
+        present: { type: boolean, description: Compte comme présent à la maison }
+        etat: { type: string, enum: [attendu, actif, termine, retire] }
+        codeFinLe: { type: string, format: date-time, description: Fin du code pas encore utilisé }
+    InviteEtCode:
+      type: object
+      required: [invite, code, codeFinLe]
+      additionalProperties: false
+      properties:
+        invite: { $ref: "#/components/schemas/Invite" }
+        code: { type: string, description: "À mettre dans le QR code, jamais journalisé" }
+        codeFinLe: { type: string, format: date-time }
     Uuid:
       type: string
       description: UUID canonique en minuscules (v7 conseillé, « nestor-ia-hub id »)
@@ -1369,7 +1639,7 @@ components:
         status: { type: integer }
         motif:
           type: string
-          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible, releve_en_cours, role_insuffisant, hors_perimetre_distant, expiree, reponse_trop_grande, alerte_resolue, sans_rappel, erreur_interne, notifications_non_reglees, envoi_refuse]
+          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible, releve_en_cours, role_insuffisant, hors_perimetre_distant, expiree, reponse_trop_grande, alerte_resolue, sans_rappel, erreur_interne, notifications_non_reglees, envoi_refuse, code_invalide, pass_termine, trop_d_invites, horloge_non_synchronisee]
           description: hors_perimetre_distant, expiree et reponse_trop_grande n'existent qu'à distance
         detail: { type: string }
     Statut:

@@ -96,13 +96,14 @@ func (l *Liaison) relayer(ctx context.Context, brut []byte, recu time.Time) *Rep
 		return rep.finir(statut, probleme(statut, motif, detail), recu)
 	}
 	switch {
-	case erreur != nil || q.Nature != journal.NatureHumain || q.Auteur.Sujet == "" ||
+	case erreur != nil || q.Nature != journal.NatureHumain || (q.Auteur.Sujet == "") != (q.Auteur.Role == jeton.RoleInvite) ||
 		(q.Methode != http.MethodGet && q.Methode != http.MethodPost && q.Methode != http.MethodPut):
 		return refuser(http.StatusBadRequest, commandes.RequeteInvalide, "Requête distante illisible.")
 	case horsEcheance(q.ExpireLe, recu):
 		return refuser(http.StatusGatewayTimeout, Expiree, "Demande arrivée hors de son échéance.")
-	// Rôle donné par AWS à tout compte admis ; l'API locale applique le profil.
-	case q.Auteur.Role != jeton.RoleAdmin:
+	// Rôle donné par AWS à tout compte admis ; l'API locale applique le profil,
+	// ou contrôle le pass d'un invité (E07 AD-3).
+	case q.Auteur.Role != jeton.RoleAdmin && q.Auteur.Role != jeton.RoleInvite:
 		return refuser(http.StatusForbidden, RoleInsuffisant, "Ce compte n'est pas admis à distance.")
 	}
 	statut, corps := l.executer(ctx, q, recu)

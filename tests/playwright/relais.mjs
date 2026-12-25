@@ -92,8 +92,9 @@ async function cognito(req, res, url) {
   return json(res, 200, { ...nouveau, id_token: identite, token_type: 'Bearer', expires_in: 3600 });
 }
 
-/** Ce que fait composants/cloud : une requête, un message de version 2. */
-async function parAws(req, res) {
+/** Ce que fait composants/cloud : une requête, un message de version 2. Un
+ *  invité n'a que son pass, contrôlé par le hub (E07 AD-3). */
+async function parAws(req, res, qui) {
   let texte = '';
   for await (const morceau of req) texte += morceau;
   const maintenant = Date.now();
@@ -102,7 +103,7 @@ async function parAws(req, res) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       version: 2, commandeId: randomUUID(), emiseLe: new Date(maintenant), expireLe: new Date(maintenant + 4000),
-      auteur: auteurDe(req), nature: 'humain', methode: req.method, chemin: req.url, ...(texte && { corps: JSON.parse(texte) }),
+      ...qui, nature: 'humain', methode: req.method, chemin: req.url.replace(/^\/invite(?=\/)/, ''), ...(texte && { corps: JSON.parse(texte) }),
     }),
   });
   const { statut, corps } = await r.json();
@@ -114,7 +115,11 @@ createServer((req, res) => {
   if (url.pathname.startsWith('/cognito/')) return cognito(req, res, url);
   if (url.pathname.startsWith('/api/')) {
     if (!acces.has((req.headers.authorization ?? '').replace('Bearer ', ''))) return json(res, 401, { message: 'Unauthorized' });
-    return parAws(req, res).catch(() => json(res, 503, { motif: 'hub_injoignable' }));
+    return parAws(req, res, { auteur: auteurDe(req) }).catch(() => json(res, 503, { motif: 'hub_injoignable' }));
+  }
+  if (url.pathname.startsWith('/invite/api/')) {
+    const pass = (req.headers.authorization ?? '').replace(/^Bearer\s*/, '');
+    return parAws(req, res, { auteur: { sujet: '', role: 'invite' }, ...(pass && { pass }) }).catch(() => json(res, 503, { motif: 'hub_injoignable' }));
   }
   if (url.pathname === '/acces.json') return json(res, 200, distant);
   const f = fichier(req);

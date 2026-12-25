@@ -102,7 +102,11 @@ func conforme(t *testing.T, req events.APIGatewayV2HTTPRequest, res events.APIGa
 	if err != nil {
 		t.Fatal(err)
 	}
-	chemin := doc.Paths.Value("/api/v1/{chemin}")
+	entree := "/api/v1/{chemin}"
+	if strings.HasPrefix(req.RawPath, "/invite/") {
+		entree = "/invite" + entree
+	}
+	chemin := doc.Paths.Value(entree)
 	operation := chemin.GetOperation(req.RequestContext.HTTP.Method)
 	if operation == nil {
 		return // méthode que la passerelle n'envoie jamais

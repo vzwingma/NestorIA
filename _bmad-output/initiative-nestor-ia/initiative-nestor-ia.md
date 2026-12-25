@@ -63,7 +63,7 @@ Contre-mesures : coût AWS + IA ≤ 5 €/mois ; ≤ 3 notifications non sollici
 - **INV-7 — Déploiement industrialisé :** Le hub shall exécuter uniquement des versions construites, testées et signées par la CI.
 - **INV-8 — Retour arrière :** IF une nouvelle version échoue à son contrôle de démarrage, THEN le hub shall revenir à la version précédente.
 - **INV-9 — Gestion de l'obsolescence :** IF un composant a une vulnérabilité connue ou n'est plus maintenu, THEN NestorIA shall le signaler aux administrateurs sous 7 jours.
-- **INV-10 — Invité présent :** WHILE un pass invité est actif, le hub shall refuser le passage en mode Absent.
+- **INV-10 — Invité présent :** WHILE un pass invité déclaré « reste à la maison » est actif, le hub shall refuser le passage en mode Absent.
 - **INV-11 — Règles critiques déterministes :** Le hub shall exécuter les règles et scénarios sans dépendre d'une décision de l'agent IA.
 
 ## Done when

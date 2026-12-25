@@ -31,8 +31,15 @@ const Validite = 90 * 24 * time.Hour
 // sur l'émission d'un jeton ; l'expiration reste stricte (E01-REQ-62, AD-16).
 const toleranceHorloge = 5 * time.Minute
 
-// TypeAppareil est le type de jeton d'un téléphone appairé.
-const TypeAppareil = "appareil"
+// Types de jeton : un type n'est jamais accepté à la place d'un autre.
+const (
+	// TypeAppareil : téléphone appairé.
+	TypeAppareil = "appareil"
+	// TypeInvitation : code du QR code d'un invité, à usage unique (E07 AD-2).
+	TypeInvitation = "invitation"
+	// TypePass : accès d'un invité, par AWS seulement (E07 AD-2).
+	TypePass = "invite"
+)
 
 // Rôles reconnus.
 const (
@@ -49,8 +56,8 @@ func roleConnu(r string) bool {
 type Revendications struct {
 	Type       string `json:"typ"`
 	Role       string `json:"role"`
-	Appareil   string `json:"app"`
-	Generation int    `json:"gen"`
+	Appareil   string `json:"app,omitempty"`
+	Generation int    `json:"gen,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -185,6 +192,22 @@ func (e *Emetteur) Emettre(d Demande) (string, error) {
 			ExpiresAt: jwt.NewNumericDate(now.Add(d.Validite)),
 		},
 	}
+	return e.signer(rev)
+}
+
+// EmettreInvite signe le code ou le pass d'un invité (E07 AD-2) ; id est
+// l'identifiant du code, vide pour un pass.
+func (e *Emetteur) EmettreInvite(typ, sujet, id string, fin time.Time) (string, error) {
+	return e.signer(Revendications{
+		Type: typ, Role: RoleInvite,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Issuer: e.HubID, Subject: sujet, ID: id,
+			IssuedAt: jwt.NewNumericDate(e.maintenant()), ExpiresAt: jwt.NewNumericDate(fin),
+		},
+	})
+}
+
+func (e *Emetteur) signer(rev Revendications) (string, error) {
 	t := jwt.NewWithClaims(jwt.SigningMethodEdDSA, rev)
 	t.Header["kid"] = e.Cle.KID
 	return t.SignedString(e.Cle.Privee)
@@ -194,9 +217,18 @@ func (e *Emetteur) Emettre(d Demande) (string, error) {
 // jamais renvoyé au client.
 var ErrJeton = errors.New("jeton invalide")
 
-// Verifier contrôle un jeton : algorithme EdDSA seul, kid courant, signature,
-// émetteur, type, expiration.
+// Verifier contrôle un jeton d'appareil.
 func (e *Emetteur) Verifier(brut string) (*Revendications, error) {
+	rev, err := e.VerifierType(brut, TypeAppareil)
+	if err == nil && rev.Appareil == "" {
+		return nil, fmt.Errorf("%w : appareil manquant", ErrJeton)
+	}
+	return rev, err
+}
+
+// VerifierType contrôle un jeton : algorithme EdDSA seul, kid courant,
+// signature, émetteur, type, expiration.
+func (e *Emetteur) VerifierType(brut, typ string) (*Revendications, error) {
 	rev := &Revendications{}
 	_, err := jwt.ParseWithClaims(brut, rev, func(t *jwt.Token) (any, error) {
 		if t.Method.Alg() != jwt.SigningMethodEdDSA.Alg() {
@@ -220,11 +252,11 @@ func (e *Emetteur) Verifier(brut string) (*Revendications, error) {
 	if rev.IssuedAt != nil && rev.IssuedAt.After(e.maintenant().Add(toleranceHorloge)) {
 		return nil, fmt.Errorf("%w : émis dans le futur", ErrJeton)
 	}
-	if rev.Type != TypeAppareil {
+	if rev.Type != typ {
 		return nil, fmt.Errorf("%w : type %q refusé", ErrJeton, rev.Type)
 	}
-	if rev.Subject == "" || rev.Appareil == "" {
-		return nil, fmt.Errorf("%w : sujet ou appareil manquant", ErrJeton)
+	if rev.Subject == "" {
+		return nil, fmt.Errorf("%w : sujet manquant", ErrJeton)
 	}
 	if !roleConnu(rev.Role) {
 		return nil, fmt.Errorf("%w : rôle %q refusé", ErrJeton, rev.Role)
