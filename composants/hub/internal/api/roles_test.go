@@ -79,7 +79,7 @@ func TestChaqueRouteRefuseLesRolesPlusBas(t *testing.T) {
 			if r.Methode != http.MethodGet {
 				lignes = 1
 			}
-			verifier := func(canal string, statut int, avant int) {
+			verifier := func(canal string, statut, avant int) {
 				t.Helper()
 				if statut != http.StatusForbidden || len(s.Journal.Dernieres(100)) != avant+lignes {
 					t.Errorf("%s %s, %s, %s : %d, %d lignes de journal", r.Methode, chemin, sujet, canal, statut, len(s.Journal.Dernieres(100))-avant)

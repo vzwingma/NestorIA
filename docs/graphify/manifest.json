@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "composants/app/src/donnees/maison.tsx": {
-    "mtime": 1798210269.7699628,
-    "seen": 1798210564.0925913,
-    "ast_hash": "dadec6b19d9a639464cb7268cd2e3794",
+    "mtime": 1798211718.6964223,
+    "seen": 1798211746.6937256,
+    "ast_hash": "2898705512d58dcf785c71f6afe164d9",
     "semantic_hash": ""
   },
   "composants/app/src/donnees/navigateur.ts": {
@@ -2904,9 +2904,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/api/roles_test.go": {
-    "mtime": 1798210126.6293018,
-    "seen": 1798210564.092793,
-    "ast_hash": "570df221b4b8c45fc99300865434b54e",
+    "mtime": 1798211718.702683,
+    "seen": 1798211746.6939285,
+    "ast_hash": "5a8b03571ac9eb9d9ceb4329cdaa9efc",
     "semantic_hash": ""
   },
   "tests/playwright/tests/application-profils.spec.ts": {

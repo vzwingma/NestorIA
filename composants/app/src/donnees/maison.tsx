@@ -11,7 +11,7 @@ import { attendUnGeste, causeDe, choisirVoie, INACTIVITE, rythme, type Cause, ty
 import type { ListeScenarios } from '../domaine/scenarios';
 import { lireRole, type Role } from '../domaine/role';
 import { PHRASE_PERDUE, phraseDeRefus, PHRASES_CAUSE } from '../domaine/refus';
-import type { Alerte, Capacite, CarteZigbee, Couleur, Equipement, Groupe, Maison, MaisonRecue, MesureTechnique, ResultatGroupe, Statut, Configuration } from '../domaine/types';
+import type { Alerte, Capacite, CarteZigbee, Couleur, Equipement, Groupe, Maison, MaisonRecue, MesureTechnique, ResultatGroupe, Configuration } from '../domaine/types';
 import * as connexion from './connexion';
 import { chargerDistant } from './distant';
 import { suivreLaCouleur } from './icone';
