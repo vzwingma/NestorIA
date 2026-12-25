@@ -40,6 +40,7 @@ sources:
 - [Story 6 : régler le chauffage et faire taire une ouverture oubliée](#story-6--régler-le-chauffage-et-faire-taire-une-ouverture-oubliée) : AD-51 à AD-57
 - [Story 8 : suivre et activer les scénarios](#story-8--suivre-et-activer-les-scénarios) : AD-31 à AD-35
 - [Story 9 : trois profils, trois niveaux de droits](#story-9--trois-profils-trois-niveaux-de-droits) : AD-61 à AD-66
+- [Story 10 : le journal à côté des alertes](#story-10--le-journal-à-côté-des-alertes) : AD-71 à AD-74, à valider
 - [Spine impact and deferred](#spine-impact-and-deferred)
 - [Assumptions](#assumptions)
 - [Questions tranchées par la validation du 23/12/2026](#questions-tranchées-par-la-validation-du-23122026)
@@ -1388,6 +1389,65 @@ flowchart LR
 - `docs/.archify/erd-modele/candidate.json` : le profil gagne `role`. Mis à jour au build.
 - Aucune arête nouvelle attendue dans `architecture-hub` ; aucun changement dans `architecture-globale`.
 - Au build : E03-REQ-15, 53 et 71 (« n'est pas administrateur » devient « est un invité »), utilisateurs du PRD, `docs/hub/api.md`, `docs/hub/modele-donnees.md`, `docs/exploitation/deploiement.md`, requêtes Bruno, wiki.
+
+## Story 10 : le journal à côté des alertes
+
+> **Proposée le 25/12/2026, à valider par VinZ & Caro.** Aucun code écrit. Décisions AD-71 à AD-74, E06-REQ-97 à 100. Fiche : [Lire le journal à côté des alertes](../tickets/story-lire-le-journal-a-cote-des-alertes.md).
+
+**En bref.** Sur grand écran, l'administrateur voit les alertes à gauche et le journal du hub à droite. Le hub tient déjà ce journal ; il faut l'ouvrir à distance, car le site web passe toujours par AWS.
+
+### Constats de la story 10
+
+| Constat (commit `3163246`) | Conséquence |
+| --- | --- |
+| `GET /journal` existe, réservé à l'administrateur ; aucun écran ne le montre | L'affichage est à créer |
+| Cette route est fermée à distance (E05 AD-20, E06 AD-26) : ses lignes portent l'adresse IP, l'appareil et le `sub` Cognito | L'ouvrir demande un masquage |
+| L'API distante relaie déjà les paramètres d'une lecture | Rien à changer dans AWS |
+| Le hub garde les 1 000 dernières lignes en mémoire | Aucune lecture de la carte SD |
+| Une commande de groupe écrit une ligne par membre, avec le même `commandeId` | Elles se regroupent à l'écran |
+| Le journal note commandes, scénarios et refus. Il ne note ni la présence, ni la phase, ni un appui sur un interrupteur mural | Le panneau ne les montre pas |
+
+### AD-71 — Deux panneaux, pour l'administrateur, sur grand écran
+- **Binds:** E06-REQ-97, 100, AD-64
+- **Rule:** Écran large et en paysage, rôle `administrateur` et journal disponible sur cette voie : alertes à gauche, journal à droite, chacun défile seul. Sinon, l'écran Alertes ne change pas : téléphone, écran étroit, utilisateur, interrupteur coupé.
+- **Rule:** Les filtres et l'ouverture depuis une notification restent dans le panneau de gauche.
+
+### AD-72 — Le journal suit l'interrupteur des écrans techniques
+- **Binds:** E06-REQ-97, AD-26, AD-29, E05 AD-20
+- **Rule:** `GET /journal` passe de « fermée » à « selon le réglage » (`x-distante: reglage`). `NESTOR_IA_DISTANT_TECHNIQUE` la ferme avec les autres.
+- **Remplace :** « `journal` reste fermé » (AD-26), pour cette route seulement.
+
+| Critère | **A. Journal du hub, sous l'interrupteur (proposé)** | B. Alertes terminées à droite | C. Journal seulement sur le Wi-Fi |
+| --- | --- | --- | --- |
+| Voir qui a commandé quoi, et ce qu'ont fait les scénarios | Oui | Non | Oui |
+| Marche sur le site web aujourd'hui | Oui | Oui | Non, le site passe par AWS |
+| Mise à jour du Pi | Oui | Non | Non |
+| Nouvelles données par AWS | Actions de la maison, masquées | Aucune | Aucune |
+
+### AD-73 — Ni adresse ni compte par AWS
+- **Binds:** E06-REQ-99, E05-REQ-12, AD-30
+- **Rule:** Pour une requête venue d'AWS, le hub retire `origine.adresse`, `origine.appareil` et `auteur.sujet`. Le fichier du journal et la réponse sur le Wi-Fi gardent ces champs.
+- **Rule:** Sur les deux voies, le hub ajoute `auteur.alias`, l'alias du profil dans `config/profils.yaml`. Il est absent si aucun profil ne correspond.
+- **À savoir :** les habitudes de la maison (heures des commandes) passent alors par AWS à la lecture. L'API distante ne les écrit pas dans ses logs.
+
+### AD-74 — Des phrases, pas des identifiants
+- **Binds:** E06-REQ-98
+- **Rule:** L'application lit 100 lignes (`?limite=100`) quand l'onglet est à l'écran, au rythme de la page, 30 s au moins entre deux lectures.
+- **Rule:** Les lignes d'un même `commandeId` ne font qu'une ligne, avec le nombre d'équipements ; un membre en échec garde la sienne.
+- **Rule:** L'auteur est « Vous » si l'alias est celui du profil connecté, sinon l'alias, le nom du scénario, ou « Inconnu ».
+- **Rule:** Trois filtres à cocher ensemble : « Commandes », « Scénarios », « Refus ». Au départ, les deux premiers. Un échec est toujours en rouge sombre, avec le motif en clair.
+- **Rule:** Une action ou un équipement inconnu de l'application s'affiche tel quel, jamais caché.
+
+### Livraison et tests de la story 10
+
+- Une PR : hub (route, masquage), `openapi.yaml`, Bruno, application, `docs/hub/api.md`. Elle met à jour le Pi. L'APK du téléphone n'est pas concerné.
+- **Unitaires :** phrase de chaque `action`, regroupement, motif inconnu ; masquage.
+- **Intégration :** journal lu à distance sans adresse ni `sujet` ; interrupteur coupé et rôle `utilisateur` : 403.
+- **Playwright :** deux panneaux en large pour l'administrateur ; écran inchangé en étroit et pour l'utilisateur ; journal en échec, alertes toujours là.
+
+### Vérification de conception de la story 10
+
+Aucune arête nouvelle attendue dans `architecture-hub` ; `erd-modele` : `auteur.alias` est calculé à la lecture, pas enregistré.
 
 ## Spine impact and deferred
 
