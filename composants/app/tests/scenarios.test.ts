@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  actionCourte, actionDetail, autres, conditions, delai, etatDe, placeDe, prochain, quand, titreSansHeure, type Scenario,
+  actionCourte, actionDetail, autres, conditions, delai, etatDe, phasesProches, PHASES, placeDe, prochain, quand, titreSansHeure, type Scenario,
 } from '../src/domaine/scenarios.ts';
 
 process.env.TZ = 'Europe/Paris';
@@ -20,6 +20,14 @@ const scenario = (quandIl: object[], plus: object = {}) =>
 const fait = (declencheur: string, prevueLe: string, resultat = 'succes', motif?: string) =>
   ({ derniere: { declencheur, prevueLe, heure: prevueLe, resultat, motif } });
 const noms = new Map([['g', 'Toutes lumières'], ['e', 'Lumière TV G.'], ['v', 'Tous Volets']]);
+
+test('un invité voit la phase en cours et la suivante', () => {
+  const jour = PHASES.map((valeur) => ({ valeur, debut: '' }));
+  assert.deepEqual(phasesProches('journee', jour), ['journee', 'soiree']);
+  assert.deepEqual(phasesProches('nuit', jour), ['nuit', 'petit_matin']);
+  assert.deepEqual(phasesProches('petit_matin', jour.filter((p) => p.valeur !== 'reveil')), ['petit_matin', 'journee']);
+  assert.deepEqual(phasesProches('inconnue', jour), PHASES);
+});
 
 test('une place : la phase, l’heure dans le cycle ou le lever (AD-32)', () => {
   assert.equal(placeDe(scenario([{ phase: 'soiree' }, { presence: 'presents' }]), phases).phase, 'soiree');

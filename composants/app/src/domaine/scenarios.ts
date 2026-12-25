@@ -22,6 +22,16 @@ type Declencheur = Scenario['quand'][number];
 export type Noms = ReadonlyMap<string, string>;
 
 export const PHASES = ['petit_matin', 'reveil', 'journee', 'soiree', 'nuit'];
+
+/** Phase en cours, puis la suivante de ce jour ; toutes si elle est inconnue. */
+export function phasesProches(actuelle: string, cycle: Phase[]): string[] {
+  const i = PHASES.indexOf(actuelle);
+  if (i < 0) return PHASES;
+  const suivantes = [...PHASES.slice(i + 1), ...PHASES.slice(0, i)];
+  const suivante = suivantes.find((v) => cycle.some((p) => p.valeur === v));
+  return suivante ? [actuelle, suivante] : [actuelle];
+}
+
 const DE_LA: Record<string, string> = {
   petit_matin: 'du Petit matin', reveil: 'du Réveil', journee: 'de la Journée', soiree: 'de la Soirée', nuit: 'de la Nuit',
 };

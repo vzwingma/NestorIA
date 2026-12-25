@@ -2,7 +2,7 @@
 // techniques sont pour la tablette et l'ordinateur (E06 AD-21, AD-26). Aucune
 // commande de la maison ici.
 import { useQuery } from '@tanstack/react-query';
-import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,7 +39,14 @@ const ICONES: Record<Equipement['type'], NomIcone> = {
   thermostat: 'radiator',
 };
 
+/** Un invité n'a pas l'état de la maison : l'écran ramène à la maison (E06 AD-64). */
 export default function EcranEtat() {
+  const { role } = useMaison();
+  if (role === 'invite') return <Redirect href="/" />;
+  return suffit(role, 'utilisateur') ? <VuesDeLEtat /> : null;
+}
+
+function VuesDeLEtat() {
   const m = useMaison();
   const marge = useSafeAreaInsets();
   const fenetre = useFenetre();
