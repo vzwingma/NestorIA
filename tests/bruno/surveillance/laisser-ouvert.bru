@@ -1,0 +1,23 @@
+meta {
+  name: Laisser une ouverture ouverte
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{baseUrl}}/api/v1/alertes/{{alerteId}}/rappels
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  { "valeur": "arretes" }
+}
+
+assert {
+  res.status: in [200, 404]
+}
