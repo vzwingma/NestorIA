@@ -46,6 +46,8 @@ colors:
   online-ink: '#D6FFE4'
   offline: '#7A2432'
   offline-ink: '#FFE1E1'
+  chart-other: '#66738F'
+  chart-shutter: '#8595B5'
   dial-track: '#1F3157'
   dial-face: '#2A3350'
   dial-face-edge: '#1A2240'
@@ -125,6 +127,7 @@ Images de référence : [gilet jaune](identite/nestor-ia-jaune.png) et [gilet bl
 - `{colors.accent-yellow}` ou `{colors.accent-blue}`, selon la personne, veut dire « lumière allumée ». Il sert aussi à l'action principale et à l'onglet actif.
 - Les couleurs `phase-…` ne servent qu'au bandeau. Ses boutons inversent le fond et le texte ; de nuit, ils restent sombres.
 - `{colors.shutter-open}` veut dire « volet ouvert, même en partie », pour les deux personnes.
+- `{colors.chart-other}`, autres pièces d'un graphe, et `{colors.chart-shutter}`, volet ouvert dans l'historique, ne servent qu'à l'historique (story 7).
 - `{colors.presence-home}`, trait continu, et `{colors.presence-away}`, trait pointillé, ne servent qu'au contour du plan. Le mot « Absents » double la couleur.
 - `{colors.fault}` est réservé aux pannes et à la maison injoignable. `{colors.attention}` signale une alerte à surveiller et reste jaune pour les deux profils. Une lumière coupée au mur garde `{colors.surface}`.
 

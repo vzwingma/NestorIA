@@ -3,28 +3,28 @@ id: 7
 type: story
 title: "Consulter l'historique des mesures en graphes"
 parent: epic-application-v1
-covers: [E06-REQ-34, E06-REQ-101, E06-REQ-102, E06-REQ-103, E06-REQ-104, E06-REQ-105, E06-REQ-106, E06-REQ-107, E06-REQ-108]
+covers: [E06-REQ-34, E06-REQ-101, E06-REQ-102, E06-REQ-103, E06-REQ-104, E06-REQ-105, E06-REQ-106, E06-REQ-107, E06-REQ-108, E06-REQ-109, E06-REQ-110]
 okrs: [OKR-4]
 invariants: [INV-3]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/EXPERIENCE.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/DESIGN.md, docs/hub/api.md]
 after: [3, 6, 9, "5.6"]
 refined: true
 hitl: false
-risk: low
+risk: medium
 ---
 
 # Consulter l'historique des mesures en graphes
 
-> **Conception proposée le 25/12/2026, à valider par VinZ & Caro.** Aucun code avant leur accord. Elle suppose le contrat de lecture de la story 5.6, à valider aussi.
+> **Conception validée par VinZ & Caro le 25/12/2026, avec toutes les mesures.** Le build attend leur demande, et la story 5.6 en service.
 
 ## Description
 
-Sur le web et la tablette, dans l'onglet « Températures », un appui sur une pièce ouvre ses graphes de température et d'humidité, sur un jour, une semaine, un mois ou une année. Le chauffage montre la consigne et la température mesurée. L'administrateur a aussi les graphes du Raspberry Pi.
+Sur le web et la tablette, dans l'onglet « Températures », un appui sur une pièce ouvre son historique : température, humidité, lumières, volets et ouvertures, sur un jour, une semaine, un mois ou une année. Le chauffage montre la consigne et la température mesurée. L'administrateur a aussi les graphes du Raspberry Pi.
 
 ## Requirements
 
 - **E06-REQ-34 — Graphes :** WHEN un administrateur choisit une mesure et une période, l'application shall afficher son historique et signaler les périodes sans donnée.
-- **E06-REQ-101 — Ouvrir l'historique :** WHERE l'écran est large et en paysage, WHEN un administrateur ou un utilisateur appuie sur une pièce mesurée de l'onglet « Températures », l'application shall ouvrir ses graphes du jour.
+- **E06-REQ-101 — Ouvrir l'historique :** WHERE l'écran est large et en paysage, WHEN un administrateur ou un utilisateur appuie sur une pièce de l'onglet « Températures », l'application shall ouvrir ses graphes du jour.
 - **E06-REQ-102 — Remonter le temps :** WHEN une personne choisit « précédent », l'application shall afficher la période d'avant, jusqu'à la première mesure conservée.
 - **E06-REQ-103 — Lire une valeur :** WHEN une personne touche un graphe, l'application shall écrire l'heure et la valeur de ce point.
 - **E06-REQ-104 — Résumé :** L'application shall écrire sous chaque graphe le minimum, la moyenne et le maximum de la période.
@@ -32,12 +32,14 @@ Sur le web et la tablette, dans l'onglet « Températures », un appui sur une p
 - **E06-REQ-106 — Chauffage :** WHEN une personne choisit le chauffage, l'application shall afficher la consigne et la température mesurée sur le même graphe.
 - **E06-REQ-107 — Raspberry Pi :** WHERE les écrans techniques sont proposés, l'application shall donner à l'administrateur les graphes de température, processeur, mémoire et disque du Raspberry Pi.
 - **E06-REQ-108 — Historique injoignable :** IF l'historique ne peut pas être lu, THEN l'application shall le dire à la place du graphe et garder le reste de l'écran utilisable.
+- **E06-REQ-109 — Allumé, ouvert :** WHEN une personne choisit une pièce et une période, l'application shall montrer quand ses lumières, volets et ouvertures ont été allumés ou ouverts, et combien de temps.
+- **E06-REQ-110 — Toute la maison :** WHEN une personne choisit « Toute la maison », l'application shall montrer sur une page les lumières, volets et ouvertures d'un jour, pièce par pièce.
 
 ## Invariants & Boundaries
 
 - Binding invariants : `INV-3` (identité obligatoire)
 - Must not change : l'onglet « Températures » du téléphone et de l'invité, le cadran, le hub, AWS, `openapi.yaml`.
-- Non-goal : historique sur le téléphone ; graphes des lumières, volets et ouvertures ; Linky (E08) ; anciennes mesures de Domoticz ; export ; zoom libre.
+- Non-goal : historique sur le téléphone ; présence, NAS, télévision et Freebox, que la story 5.6 ne garde pas ; Linky (E08) ; anciennes mesures de Domoticz ; export ; zoom libre.
 - Touch point : route `GET /historique`, mesures gardées et durée ; owner: story 6 d'E05.
 
 ## Verification
@@ -55,18 +57,22 @@ Sur le web et la tablette, dans l'onglet « Températures », un appui sur une p
 | E06-REQ-106 | Consigne passée de 19° à 21° | Marche sur la consigne, courbe de la mesure | Playwright |
 | E06-REQ-107 | Administrateur, écran large ; utilisateur | Quatre graphes ; aucun accès pour l'utilisateur | Playwright |
 | E06-REQ-108 | Le hub répond 503 `historique_injoignable` | Phrase et « Réessayer », cadran utilisable | Playwright |
+| E06-REQ-109 | Lampe allumée de 17:12 à 22:50 | Bande au bon endroit, « Allumée 5 h 40 » | Test unitaire, Playwright |
+| E06-REQ-109 | Porte ouverte 30 secondes | Trait visible, « Ouverte 1 fois, moins de 10 min » | Test unitaire |
+| E06-REQ-109 | Semaine, puis mois | Une ligne par jour, puis des heures par jour ; trou hachuré | Playwright |
+| E06-REQ-110 | « Toute la maison » | Chaque équipement sous sa pièce ; seul « Jour » est proposé | Playwright |
 
 Verify: la température du salon sur une semaine s'affiche, et une période sans donnée se voit comme un trou.
 
 ## References
 
 - parent — _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md, section Requirements
-- conception — _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md, section Story 7 (AD-81 à AD-87)
-- maquettes — _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/mockups/historique-jour-et-mois.png
+- conception — _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md, section Story 7 (AD-81 à AD-89)
+- maquettes — _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/mockups/historique-piece.png, historique-semaine-et-mois.png, historique-maison.png
 - besoin — _bmad-output/initiative-nestor-ia/prd-nestor-ia/prd-nestor-ia.md, CAP-8 et OQ-7
 
 ## Notes
 
 - Decision: 2026-12-25 (VinZ & Caro) — historique lu sur le web et la tablette seulement, pas sur le téléphone, rien pour l'invité ; toutes les mesures gardées, dans MongoDB Atlas (story 5.6) ; pas de reprise de Domoticz.
-- Question: mesures affichées. Proposé : températures, humidité, chauffage et Raspberry Pi. L'inventaire de parité (OQ-7) cite les 56 métriques de Domoticz, lumières, volets et ouvertures compris ; ils sont gardés par la story 5.6 et pourraient suivre dans une autre story.
+- Decision: 2026-12-25 (VinZ & Caro, sur carte) — conception validée, avec toutes les mesures : lumières, volets et ouvertures s'ajoutent au climat, au chauffage et au Raspberry Pi. Build non demandé.
 - Assumption: contrat de lecture tel que proposé par la story 5.6 le 25/12/2026 ; s'il change, cette fiche suit.
