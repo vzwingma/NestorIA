@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { lattesPleines, type SensVolet } from '../domaine/volet';
 
+const LATTES = ['haute', 'milieu', 'basse'];
+
 export function IconeVolet({
   couleur, position, mixte = false, sens,
 }: Readonly<{ couleur: string; position?: number; mixte?: boolean; sens?: SensVolet }>) {
@@ -17,9 +19,8 @@ export function IconeVolet({
   const pleines = lattesPleines(position, mixte, sens && { sens, pas });
   return (
     <View testID={sens ? 'volet-en-mouvement' : `volet-lattes-${pleines.filter(Boolean).length}`} style={[s.cadre, { borderColor: couleur }]}>
-      {pleines.map((pleine, i) => (
-        // Trois lattes fixes : leur rang les identifie.
-        <View key={`latte-${i}`} style={[s.latte, { backgroundColor: couleur, opacity: pleine ? 1 : 0.2 }]} />
+      {LATTES.map((latte, i) => (
+        <View key={latte} style={[s.latte, { backgroundColor: couleur, opacity: pleines[i] ? 1 : 0.2 }]} />
       ))}
     </View>
   );
