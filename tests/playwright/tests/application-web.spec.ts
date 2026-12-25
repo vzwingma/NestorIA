@@ -72,12 +72,15 @@ test('tout éteindre et fermer les volets commandent les groupes', async ({ page
   await page.getByRole('button', { name: 'Tout éteindre' }).click();
   await expect(tuile(page, 'Lumière du salon')).toHaveAccessibleName(/Éteinte/);
 
-  await commander(page, '01a29b0c-9000-7000-8000-000000000001', 'ouvert', true);
-  await expect(tuile(page, 'Volet du salon')).toHaveAccessibleName(/Ouvert/, { timeout: 15000 });
+  // « ouvert » rendrait la position mémorisée par un parcours précédent (E02).
+  await commander(page, '01a29b0c-9000-7000-8000-000000000001', 'position', 100);
+  await expect(tuile(page, 'Volet du salon')).toHaveAccessibleName('Volet du salon, Ouvert', { timeout: 25000 });
+  await expect(tuile(page, 'Volet du salon').getByTestId('volet-lattes-0')).toBeVisible();
   await page.getByRole('button', { name: 'Fermer les volets' }).click();
   await expect(page.getByText('Fermer tous les volets ?')).toBeVisible();
   await page.getByRole('button', { name: 'Fermer', exact: true }).click();
   await expect(tuile(page, 'Volet du salon')).toHaveAccessibleName(/Fermé/, { timeout: 15000 });
+  await expect(tuile(page, 'Volet du salon').getByTestId('volet-lattes-3')).toBeVisible();
 });
 
 test('une commande refusée laisse l’ancien état et dit la cause', async ({ page }) => {

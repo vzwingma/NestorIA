@@ -9,6 +9,7 @@ import {
 } from '../src/domaine/affichage';
 import { etatChauffage } from '../src/domaine/chauffage';
 import type { Equipement, Groupe } from '../src/domaine/types';
+import { sensDe } from '../src/domaine/volet';
 import { useMaison } from '../src/donnees/maison';
 import { ecranLarge } from '../src/ui/ecran';
 import * as stockage from '../src/donnees/stockage';
@@ -121,7 +122,7 @@ export default function EcranMaison() {
         attente={m.attente.has(e.id)}
         bloquee={m.injoignable || coupee || panne}
         coupee={coupee}
-        enMouvement={!!e.mouvement}
+        volet={volet && !coupee ? { position: e.etat.position, sens: e.mouvement && sensDe(e.mouvement.cible, e.etat.position) } : undefined}
         onPress={() => {
           if (!volet) void m.commander(e, 'marche', !e.etat.marche);
           else if (e.mouvement) regler(e.id);
@@ -139,12 +140,19 @@ export default function EcranMaison() {
     let encre = c.encre;
     if (actif && volets) fond = c.voletOuvert;
     else if (actif) [fond, encre] = [accent.fond, accent.encre];
+    const membres = maison.equipements.filter((e) => g.equipementIds.includes(e.id));
+    const enCours = membres.find((e) => e.mouvement);
     return (
       <Tuile
         key={g.id}
         nom={g.nom}
         etat={etatGroupe(g, maison.equipements)}
         icone={volets ? 'window-shutter' : 'lightbulb-group-outline'}
+        volet={volets ? {
+          position: g.etat.ouvert ? membres[0]?.etat.position : undefined,
+          mixte: g.etat.ouvert?.mixte,
+          sens: enCours?.mouvement && sensDe(enCours.mouvement.cible, enCours.etat.position),
+        } : undefined}
         fond={fond}
         encre={encre}
         attente={m.attente.has(g.id)}
