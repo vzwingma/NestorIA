@@ -853,7 +853,7 @@ Retour arrière : une version antérieure du hub ignore ce fichier et cette vari
 - **Rule:** Après la première connexion réussie, une carte propose « Être prévenu des alertes », avec « Activer » et « Plus tard ». La permission Android n'est demandée qu'après « Activer ».
 - **Rule:** Réglages, catégorie « Ce téléphone », gagne une ligne « Notifications » : activées, coupées ou refusées par Android ; un interrupteur ; « Envoyer un essai » ; un lien vers les réglages Android des trois familles.
 - **Rule:** Un appui ouvre l'onglet Alertes sur l'alerte, mise en évidence. Si elle est terminée ou absente, l'écran le dit ; si la maison ne répond pas, le texte de la notification reste affiché.
-- **Rule:** Application à l'écran, aucune notification ne s'affiche : la pastille de l'onglet Alertes suffit.
+- **Rule:** Application à l'écran, aucune notification d'alerte ne s'affiche : la pastille de l'onglet Alertes suffit. La notification d'essai, demandée par la personne, s'affiche.
 - **Rule:** L'icône est une silhouette blanche de NestorIA, à dessiner et à valider au build (DESIGN.md).
 - **Hors périmètre:** le web et la tablette. Leurs notifications passent par un autre mécanisme.
 
