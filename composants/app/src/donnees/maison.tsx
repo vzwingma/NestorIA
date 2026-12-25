@@ -280,9 +280,9 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     gcTime: 0,
     enabled: lisible,
     retry: false,
-    // Plus souvent pendant un mouvement de volet.
+    // Plus souvent pendant un mouvement de volet ou une consigne à confirmer.
     refetchInterval: (q) =>
-      rythme(voie, !!q.state.data?.equipements.some((e) => e.mouvement), Date.now() - dernierGeste.current),
+      rythme(voie, !!q.state.data?.equipements.some((e) => e.mouvement || e.demande), Date.now() - dernierGeste.current),
   });
   const maison = cache;
   const lu = !!lecture.data;
