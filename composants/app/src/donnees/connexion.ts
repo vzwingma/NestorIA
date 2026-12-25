@@ -32,16 +32,30 @@ const requete = (d: Distant, state?: string) =>
   new AuthRequest({
     clientId: d.client,
     redirectUri: RETOUR,
-    scopes: ['openid', 'nestor-ia/commander'],
+    scopes: ['openid', 'email', 'nestor-ia/commander'],
     usePKCE: true,
     state,
     // Droit vers Google, sans la page intermédiaire de Cognito.
     extraParams: { identity_provider: 'Google' },
   });
 
+/** Adresse portée par le jeton d'identité ; rien n'en est déduit côté droits. */
+export function lireCourriel(jetonIdentite: string | undefined): string | null {
+  const corps = jetonIdentite?.split('.')[1];
+  if (!corps) return null;
+  try {
+    const { email } = JSON.parse(atob(corps.replaceAll('-', '+').replaceAll('_', '/'))) as { email?: unknown };
+    return typeof email === 'string' ? email : null;
+  } catch {
+    return null;
+  }
+}
+
 async function garder(reponse: TokenResponse): Promise<void> {
   acces = reponse;
   if (reponse.refreshToken) await stockage.garderSecret('google', reponse.refreshToken);
+  const courriel = lireCourriel(reponse.idToken);
+  if (courriel) await stockage.garderSecret('courriel', courriel);
 }
 
 async function terminer(d: Distant, url: string, demande: Demande): Promise<Resultat> {
@@ -109,9 +123,14 @@ async function renouveler(d: Distant): Promise<Acces> {
     if (!(error_ instanceof TokenError)) return { motif: error_ instanceof SyntaxError ? 'connexion_indisponible' : 'sans_reseau' };
     if (error_.code !== 'invalid_grant') return { motif: 'connexion_indisponible' };
     acces = null;
-    await stockage.effacerSecret('google');
+    await oublierCompte();
     return { motif: 'google_requis' };
   }
+}
+
+async function oublierCompte(): Promise<void> {
+  await stockage.effacerSecret('google');
+  await stockage.effacerSecret('courriel');
 }
 
 /** Après un refus de la passerelle, le prochain appel renouvelle le jeton. */
@@ -129,7 +148,7 @@ export async function deconnecter(d: Distant): Promise<void> {
   session++;
   acces = null;
   const token = await stockage.lireSecret('google');
-  await stockage.effacerSecret('google');
+  await oublierCompte();
   await revoquer(d, token);
   const suite = new URLSearchParams({ client_id: d.client, logout_uri: RETOUR });
   await ouvrir(`${d.connexion}/logout?${suite}`);

@@ -35,6 +35,7 @@ test('la connexion Google ouvre la maison, sans code dans l’adresse', async ({
   await expect(page.getByTestId('synthese')).toContainText('En ligne, à distance');
   await expect(page.getByTestId('synthese')).toContainText('Hub ');
   await expect(page.getByTestId('acces')).toContainText('Compte Google : connecté');
+  await expect(page.getByTestId('acces')).toContainText('essai@example.org');
 });
 
 test('une lumière se commande à distance', async ({ page }) => { // E06-REQ-25

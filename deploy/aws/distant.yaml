@@ -158,7 +158,8 @@ Resources:
       GenerateSecret: false
       AllowedOAuthFlowsUserPoolClient: true
       AllowedOAuthFlows: [code]
-      AllowedOAuthScopes: [openid, nestor-ia/commander]
+      # « email » : l'application montre le compte connecté.
+      AllowedOAuthScopes: [openid, email, nestor-ia/commander]
       # Google seul une fois réglé (AD-15). Le Ref fait aussi attendre le
       # fournisseur avant le client.
       SupportedIdentityProviders: !If [GoogleActif, [!Ref Google], [COGNITO]]

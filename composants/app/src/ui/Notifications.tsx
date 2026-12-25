@@ -33,7 +33,7 @@ export function LigneNotifications() {
     <View testID="notifications" style={{ gap: 8 }}>
       <Text style={s.texte}>{`Notifications : ${etatDesNotifications(n.inscription, n.permission)}`}</Text>
       {refusees && <Bouton titre="Ouvrir les réglages Android" onPress={() => void Linking.openSettings()} />}
-      <Bouton titre={actives ? 'Couper les notifications' : 'Activer les notifications'} desactive={injoignable}
+      <Bouton titre={actives ? 'Couper les notifications' : 'Activer les notifications'} danger={actives} desactive={injoignable}
         onPress={() => void (actives ? n.couper() : n.activer())} />
       {actives && !refusees && (
         <>

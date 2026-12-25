@@ -88,7 +88,8 @@ async function cognito(req, res, url) {
   const nouveau = { access_token: randomUUID(), refresh_token: randomUUID() };
   acces.add(nouveau.access_token);
   renouvellements.add(nouveau.refresh_token);
-  return json(res, 200, { ...nouveau, token_type: 'Bearer', expires_in: 3600 });
+  const identite = `x.${Buffer.from(JSON.stringify({ email: 'essai@example.org' })).toString('base64url')}.x`;
+  return json(res, 200, { ...nouveau, id_token: identite, token_type: 'Bearer', expires_in: 3600 });
 }
 
 /** Ce que fait composants/cloud : une requête, un message de version 2. */

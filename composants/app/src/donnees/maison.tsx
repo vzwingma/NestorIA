@@ -34,6 +34,8 @@ export interface Valeur {
   distantPossible: boolean;
   accesMaison: boolean;
   google: boolean;
+  /** Adresse du compte Google connecté, si elle est connue. */
+  courriel: string | null;
   erreurGoogle: string | null;
   couleur: Couleur;
   /** Rôle appliqué par le hub ; null tant qu'il n'est pas lu (E06 AD-65). */
@@ -96,6 +98,10 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
   const [refuse, setRefuse] = useState(false);
   const [distant, setDistant] = useState<Distant | null>(null);
   const [google, setGoogle] = useState(false);
+  const [courriel, setCourriel] = useState<string | null>(null);
+  useEffect(() => {
+    void stockage.lireSecret('courriel').then((v) => setCourriel(google ? v : null));
+  }, [google]);
   const [erreurGoogle, setErreurGoogle] = useState<string | null>(null);
   const [voie, setVoie] = useState<Voie | null>(null);
   const [cause, setCause] = useState<Cause | null>(null);
@@ -460,12 +466,12 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
   const valeur = useMemo<Valeur>(
     () => ({
       acces, actif, reseauInterdit, maison, coupees, injoignable, voie, cause: motif, distantPossible: !!distant, accesMaison: !!jeton,
-      google, erreurGoogle, couleur, role, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
+      google, courriel, erreurGoogle, couleur, role, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
       regler, laisserOuvert, lireResolues, lireMesures, lireCarte, lireConfiguration, demanderMaillage, lireScenarios, choisirEtat, periodeScenarios, relire, requete, periode, geste, connecterGoogle, deconnecterGoogle,
     }),
     [
       acces, actif, reseauInterdit, maison, coupees, injoignable, voie, motif, distant, jeton,
-      google, erreurGoogle, couleur, role, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
+      google, courriel, erreurGoogle, couleur, role, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
       regler, laisserOuvert, lireResolues, lireMesures, lireCarte, lireConfiguration, demanderMaillage, lireScenarios, choisirEtat, periodeScenarios, relire, requete, periode, geste, connecterGoogle, deconnecterGoogle,
     ],
   );

@@ -245,6 +245,7 @@ export default function EcranScenarios() {
             {modifiable && (
               <Bouton
                 titre={inactif ? 'Réactiver' : 'Désactiver'}
+                danger={!inactif}
                 desactive={attente || m.injoignable}
                 onPress={() => void choisir(choisi.id, inactif ? 'actif' : 'inactif')}
               />

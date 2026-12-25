@@ -23,7 +23,7 @@ export function PanneauInjoignable({ depuis }: Readonly<{ depuis?: string }>) {
       </Text>
       {m.reseauInterdit && <Bouton titre="Ouvrir les réglages Android" onPress={() => void Linking.openSettings()} />}
       {m.cause === 'google_requis' && <Bouton titre="Se connecter avec Google" onPress={() => void m.connecterGoogle()} />}
-      {m.cause === 'compte_inconnu' && <Bouton titre="Se déconnecter de Google" onPress={() => void m.deconnecterGoogle()} />}
+      {m.cause === 'compte_inconnu' && <Bouton danger titre="Se déconnecter de Google" onPress={() => void m.deconnecterGoogle()} />}
       {!!m.erreurGoogle && <Text style={[s.texte, { color: c.panneEncre }]}>{m.erreurGoogle}</Text>}
       <Bouton titre="Réessayer maintenant" onPress={m.relire} />
     </View>

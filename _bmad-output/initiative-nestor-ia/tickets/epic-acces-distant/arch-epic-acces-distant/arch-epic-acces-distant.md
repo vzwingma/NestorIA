@@ -478,7 +478,7 @@ sequenceDiagram
 ### AD-18 — Contrat de connexion pour l'application (E06)
 - **Binds:** E05-REQ-20, 21, epic-application-v1
 - **Prevents:** une application qui réinvente la connexion ou affiche une page Google interdite.
-- **Rule:** L'application ouvre `/oauth2/authorize` dans le navigateur du téléphone, jamais dans une vue web intégrée, que Google refuse. Paramètres : `response_type=code`, PKCE `S256`, `state`, `scope=openid nestor-ia/commander`, et `identity_provider=Google` pour aller droit à Google.
+- **Rule:** L'application ouvre `/oauth2/authorize` dans le navigateur du téléphone, jamais dans une vue web intégrée, que Google refuse. Paramètres : `response_type=code`, PKCE `S256`, `state`, `scope=openid email nestor-ia/commander` (« email » depuis le 25/12 : Réglages montre le compte connecté), et `identity_provider=Google` pour aller droit à Google.
 - **Rule:** Retour sans jeton : l'adresse de retour reçoit `error` et `error_description`. L'application affiche « Ce compte Google n'a pas accès à NestorIA », sans recopier la description.
 - **Rule:** Les adresses de retour deviennent une liste dans le modèle. E06 y ajoute les siennes. Un seul client public, sans secret.
 - **Rule:** Jeton d'accès 1 h, jeton de renouvellement 30 jours, comme en story 1. Ensuite, un nouveau passage par Google suffit.

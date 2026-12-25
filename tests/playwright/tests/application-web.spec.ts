@@ -257,6 +257,15 @@ test('sur une tablette, un NAS éteint se voit en panne dans la vue Technique', 
   await expect(page.getByTestId('soucis-techniques')).toContainText('NAS ne répond plus');
 });
 
+test('sur une tablette, Réglages mène à la configuration du hub', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await relier(page, false);
+  await onglet(page, 'Réglages').click();
+  await page.getByRole('button', { name: 'Configuration du hub' }).click();
+  await page.getByRole('button', { name: /supervision\.yaml/ }).click();
+  await expect(page.getByTestId('contenu')).toContainText('coordinateur');
+});
+
 // Story 6.8 : l'écran des scénarios. « Extinction de 1 h » est désactivé puis
 // réactivé, pour laisser la maison simulée comme on l'a trouvée.
 const scenario = (page: Page, nom: string) => page.getByRole('button', { name: new RegExp(`, ${nom},`) });

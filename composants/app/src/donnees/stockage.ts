@@ -3,8 +3,9 @@
 import { File, Paths } from 'expo-file-system';
 import * as SecureStore from 'expo-secure-store';
 
-/** « jeton » : accès à la maison ; « google » : renouvellement de l'accès distant. */
-export type Secret = 'jeton' | 'google';
+/** « jeton » : accès à la maison ; « google » : renouvellement de l'accès distant ;
+ *  « courriel » : adresse du compte connecté, montrée dans Réglages. */
+export type Secret = 'jeton' | 'google' | 'courriel';
 
 export const lireSecret = (cle: Secret) => SecureStore.getItemAsync(cle);
 export const garderSecret = (cle: Secret, v: string) => SecureStore.setItemAsync(cle, v);
