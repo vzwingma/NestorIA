@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 // Story 6.6 : « Laisser ouvert » dans l'application, sur une ouverture oubliée
 // (E06-REQ-33, 83). La porte-fenêtre du faux deCONZ est laissée ouverte ;
-// tests/config/supervision.yaml la surveille (alerte à 3 s, rappels à 6 et 9 s).
+// tests/config/supervision.yaml la surveille (alerte à 3 s, rappels à 6 et 30 s).
 test.use({ baseURL: 'http://localhost:4173', extraHTTPHeaders: {}, viewport: { width: 390, height: 844 }, locale: 'fr-FR' });
 
 test('une ouverture oubliée se laisse ouverte, depuis les alertes et depuis sa pièce', async ({ page, playwright }) => {

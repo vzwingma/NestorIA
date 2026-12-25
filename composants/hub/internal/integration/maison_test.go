@@ -25,7 +25,7 @@ func TestMaison(t *testing.T) {
 			t.Errorf("%s : %v, attendu %v", cle, a, b)
 		}
 	}
-	if n := len(maison["equipements"].([]any)); n == 0 {
+	if len(maison["equipements"].([]any)) == 0 {
 		t.Error("aucun équipement")
 	}
 	if _, ok := maison["coupeesAuMur"].([]any); !ok {
