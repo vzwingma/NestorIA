@@ -66,7 +66,11 @@ type Options struct {
 	Fuseau  *time.Location
 	// Admis dit si cette personne reçoit les alertes (E06-REQ-93) ; nil : toutes.
 	Admis func(sujet string) bool
-	Log   *slog.Logger
+	// Noms des équipements et présence, pour les passages (E03 AD-49) ; Vide nil :
+	// jamais.
+	Noms modele.Noms
+	Vide func() bool
+	Log  *slog.Logger
 
 	// Réglages des tests ; zéro : valeurs de la conception.
 	Periode       time.Duration
@@ -413,13 +417,12 @@ func nombreRappels(a alertes.Alerte) int {
 	return a.Rappels.Nombre
 }
 
-// famille d'une alerte ; vide : jamais notifiée. La story 3.5 pourra y ajouter
-// les ouvertures et fermetures.
+// famille d'une alerte ; vide : jamais notifiée.
 func famille(a alertes.Alerte) string {
 	switch {
 	case a.Type == alertes.NotificationsEnEchec:
 		return ""
-	case a.Type == alertes.OuvertureOubliee:
+	case a.Type == alertes.OuvertureOubliee, a.Type == alertes.OuvertureMaisonVide:
 		return CanalOuvertures
 	case alertes.Gravite(a.Type) == alertes.Alarme:
 		return CanalASurveiller
@@ -455,9 +458,12 @@ func (s *Service) preparer(t *telephone, liste []alertes.Alerte, maintenant time
 	if !t.Actives {
 		return nil, change
 	}
-	lots = terminees(t, liste)
+	lots = append(terminees(t, liste), s.passages(t, liste, maintenant)...)
 	attendues := map[string][]alertes.Alerte{}
 	for _, a := range liste {
+		if a.Type == alertes.OuvertureMaisonVide {
+			continue // voir passages
+		}
 		f := famille(a)
 		e, envoyee := t.Envois[a.ID]
 		// Chaque rappel remplace la notification et sonne de nouveau (AD-44).
@@ -500,7 +506,7 @@ func terminees(t *telephone, liste []alertes.Alerte) []lot {
 	ouvertes := map[string]bool{}
 	for _, a := range liste {
 		e, ok := t.Envois[a.ID]
-		if !ok || e.Termine {
+		if !ok || e.Termine || a.Type == alertes.OuvertureMaisonVide {
 			continue
 		}
 		if _, vu := groupes[e.Etiquette]; !vu {

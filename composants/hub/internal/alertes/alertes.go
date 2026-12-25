@@ -40,11 +40,13 @@ const (
 	NotificationsEnEchec = "notifications_en_echec"
 	// E03 (AD-42) : une ouverture surveillée laissée ouverte.
 	OuvertureOubliee = "ouverture_oubliee"
-	GenreEquipement  = "equipement"
-	GenreMesure      = "mesure"
-	Ouverte          = "ouverte"
-	Resolue          = "resolue"
-	resoluesGardees  = 200
+	// E03 (AD-47) : une ouverture surveillée a bougé, maison vide.
+	OuvertureMaisonVide = "ouverture_maison_vide"
+	GenreEquipement     = "equipement"
+	GenreMesure         = "mesure"
+	Ouverte             = "ouverte"
+	Resolue             = "resolue"
+	resoluesGardees     = 200
 )
 
 // Gravités d'une alerte (E06 AD-12).
@@ -56,7 +58,7 @@ const (
 // Gravite déduit la gravité du type ; un type inconnu est une erreur.
 func Gravite(typ string) string {
 	switch typ {
-	case PileFaible, LienFaible, HorlogeNonSynchronisee, PiMemoire, PiProcesseur, PiTemperature, PiDisque, OuvertureOubliee:
+	case PileFaible, LienFaible, HorlogeNonSynchronisee, PiMemoire, PiProcesseur, PiTemperature, PiDisque, OuvertureOubliee, OuvertureMaisonVide:
 		return Alarme
 	}
 	return Erreur
@@ -77,10 +79,12 @@ type Alerte struct {
 	Message   string     `json:"message"`
 	OuverteLe time.Time  `json:"ouverteLe"`
 	ResolueLe *time.Time `json:"resolueLe,omitempty"`
-	// Depuis et Rappels : ouverture_oubliee seulement (E03 AD-42). Depuis est
-	// l'heure de l'ouverture, OuverteLe celle de l'alerte.
-	Depuis  *time.Time `json:"depuis,omitempty"`
-	Rappels *Rappels   `json:"rappels,omitempty"`
+	// Depuis, l'heure de l'ouverture (OuverteLe est celle de l'alerte) :
+	// ouverture_oubliee et ouverture_maison_vide. Rappels : la première seulement
+	// (E03 AD-42) ; RefermeeLe, l'heure de la fermeture : la seconde seulement.
+	Depuis     *time.Time `json:"depuis,omitempty"`
+	Rappels    *Rappels   `json:"rappels,omitempty"`
+	RefermeeLe *time.Time `json:"refermeeLe,omitempty"`
 }
 
 // Registre des alertes. changement est appelé après chaque ouverture ou
@@ -170,7 +174,12 @@ func (r *Registre) ajouter(a Alerte) {
 		id = uuid.New()
 	}
 	a.ID, a.Etat, a.OuverteLe = id.String(), Ouverte, r.maintenant().UTC()
+	if a.RefermeeLe != nil { // passage déjà terminé
+		le := a.OuverteLe
+		a.Etat, a.ResolueLe = Resolue, &le
+	}
 	r.alertes = append(r.alertes, a)
+	r.elaguer()
 	r.mu.Unlock()
 	r.publier(FaitOuverte, a)
 }

@@ -27,6 +27,7 @@ type maison struct {
 	date         time.Time
 	ecoule       time.Duration
 	synchronisee bool
+	vide         bool
 	registre     *alertes.Registre
 	faits        []string
 	s            *Surveillance
@@ -47,6 +48,7 @@ func nouvelle(t *testing.T, conservees []alertes.Alerte, liste []modele.Ouvertur
 		},
 		Horloge: func() time.Time { return m.date }, Ecoule: func() time.Duration { return m.ecoule },
 		Synchronisee: func() (bool, error) { return m.synchronisee, nil },
+		Vide:         func() bool { return m.vide },
 	})
 	return m
 }

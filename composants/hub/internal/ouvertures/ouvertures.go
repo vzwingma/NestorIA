@@ -1,6 +1,6 @@
-// Package ouvertures surveille les ouvertures déclarées (E03 AD-40 à AD-45) :
-// une ouverture qui dure ouvre une alerte, rappelée puis laissée en place. Il ne
-// commande aucun équipement et n'importe que modele et alertes.
+// Package ouvertures surveille les ouvertures déclarées (E03 AD-40 à AD-48) :
+// une ouverture qui dure ouvre une alerte, rappelée puis laissée en place ;
+// maison vide, chaque passage est signalé (passages.go). Il ne commande aucun équipement et n'importe que modele et alertes.
 package ouvertures
 
 import (
@@ -26,7 +26,9 @@ type Options struct {
 	Ecoule  func() time.Duration
 	// Synchronisee dit si l'heure est sûre (AD-44).
 	Synchronisee func() (bool, error)
-	Periode      time.Duration // 1 s si nulle
+	// Vide dit si la présence est Absents (AD-47) ; nil : jamais.
+	Vide    func() bool
+	Periode time.Duration // 1 s si nulle
 }
 
 // suivi d'un capteur vu ouvert.
@@ -43,6 +45,9 @@ type suivi struct {
 type Surveillance struct {
 	o      Options
 	suivis map[string]*suivi
+	// Dernier état lu de chaque capteur, et passages en attente d'un retour.
+	connus   map[string]bool
+	attentes map[string]*passage
 }
 
 // Nouvelle prépare la surveillance et résout les alertes conservées dont
@@ -56,11 +61,11 @@ func Nouvelle(o Options) *Surveillance {
 		declarees[d.EquipementID] = true
 	}
 	for _, a := range o.Alertes.Lister(alertes.Ouverte, 1<<20) {
-		if a.Type == alertes.OuvertureOubliee && a.Cible != nil && !declarees[a.Cible.ID] {
+		if (a.Type == alertes.OuvertureOubliee || a.Type == alertes.OuvertureMaisonVide) && a.Cible != nil && !declarees[a.Cible.ID] {
 			o.Alertes.Resoudre(a.Type, a.Cible)
 		}
 	}
-	return &Surveillance{o: o, suivis: map[string]*suivi{}}
+	return &Surveillance{o: o, suivis: map[string]*suivi{}, connus: map[string]bool{}, attentes: map[string]*passage{}}
 }
 
 // Surveiller relit les capteurs à chaque période, jusqu'à la fin du contexte.
@@ -81,6 +86,7 @@ func (s *Surveillance) Surveiller(ctx context.Context) {
 func (s *Surveillance) Relever() {
 	for _, d := range s.o.Ouvertures {
 		s.relever(d)
+		s.signaler(d)
 	}
 }
 
@@ -91,7 +97,8 @@ func (s *Surveillance) relever(d modele.Ouverture) {
 	if inst.Disponibilite != modele.Disponible || !connu {
 		return
 	}
-	cible := &alertes.Cible{Genre: alertes.GenreEquipement, ID: d.EquipementID}
+	cible := cibleDe(d)
+	s.noterPassage(d, ouvert)
 	if !ouvert {
 		delete(s.suivis, d.EquipementID)
 		s.o.Alertes.Resoudre(alertes.OuvertureOubliee, cible)

@@ -267,6 +267,7 @@ func demarrer() (func(), error) {
 			Ouvertures: cfg.Supervision.Ouvertures, Noms: modele.Noms{}, Alertes: registre, Etat: pilote.Etat,
 			Horloge: time.Now, Ecoule: func() time.Duration { return time.Since(depart) },
 			Synchronisee: func() (bool, error) { return true, nil }, Periode: 100 * time.Millisecond,
+			Vide: func() bool { return maison.Statuts()[0].Valeur == presence.Absents },
 		})
 		ctxOublis, arretOublis := context.WithCancel(context.Background())
 		finiOublis := make(chan struct{})
