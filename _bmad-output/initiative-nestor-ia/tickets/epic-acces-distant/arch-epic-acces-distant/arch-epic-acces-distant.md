@@ -26,7 +26,7 @@ sources:
 
 # Conception technique de l'epic E05 : accès distant
 
-> **Story 1 : conception validée par VinZ & Caro le 22/12/2026, en service.** Story 2 (compte Google) : [conception validée le 23/12/2026](#story-2--se-connecter-avec-son-compte-google). **Story 3 (toute la maison) : [conception validée le 24/12/2026](#story-3--consulter-et-piloter-toute-la-maison-à-distance).** Story 6 (historique) : [conception proposée le 25/12/2026](#story-6--conserver-lhistorique-des-mesures).
+> **Story 1 : conception validée par VinZ & Caro le 22/12/2026, en service.** Story 2 (compte Google) : [conception validée le 23/12/2026](#story-2--se-connecter-avec-son-compte-google). **Story 3 (toute la maison) : [conception validée le 24/12/2026](#story-3--consulter-et-piloter-toute-la-maison-à-distance).** Story 6 (historique) : [conception validée le 25/12/2026](#story-6--conserver-lhistorique-des-mesures).
 
 ## Table of Contents
 
@@ -723,7 +723,7 @@ Sources lues le 24/12/2026 : [messages directs](https://docs.aws.amazon.com/iot/
 
 ## Story 6 : conserver l'historique des mesures
 
-> **Conception proposée le 25/12/2026, à valider par VinZ & Caro.** Aucun code écrit. Déjà décidé par eux le 25/12 : MongoDB Atlas, tout garder (pour l'IA notamment), lecture sur le web et la tablette seulement, rien pour les invités, pas de reprise de Domoticz. Décisions AD-70 à AD-78, [ADR-0025](../../../../../docs/architecture/adr/0025-historique-mongodb-atlas-tenu-par-le-hub.md). Fiche : [Conserver l'historique des mesures dans le cloud](../tickets/story-conserver-l-historique-des-mesures-dans-le-cloud.md), E05-REQ-36 à 38 et 70 à 77. Les graphes sont dans la story 7 d'E06.
+> **Conception validée par VinZ & Caro le 25/12/2026.** Aucun code écrit. Leurs choix : MongoDB Atlas, écrit et lu par le hub, tout garder (pour l'IA notamment), lecture sur le web et la tablette seulement, rien pour les invités, pas de reprise de Domoticz. Décisions AD-70 à AD-78, [ADR-0025](../../../../../docs/architecture/adr/0025-historique-mongodb-atlas-tenu-par-le-hub.md). Fiche : [Conserver l'historique des mesures dans le cloud](../tickets/story-conserver-l-historique-des-mesures-dans-le-cloud.md), E05-REQ-36 à 38 et 70 à 77. Les graphes sont dans la story 7 d'E06.
 
 ### Ce que l'existant impose
 

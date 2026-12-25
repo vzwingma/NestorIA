@@ -7,14 +7,14 @@ covers: [E05-REQ-36, E05-REQ-37, E05-REQ-38, E05-REQ-70, E05-REQ-71, E05-REQ-72,
 invariants: [INV-1, INV-3]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/epic-acces-distant.md, _bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/arch-epic-acces-distant/arch-epic-acces-distant.md, docs/architecture/adr/0025-historique-mongodb-atlas-tenu-par-le-hub.md, docs/hub/api.md, docs/hub/modele-donnees.md, deploy/pi/docker-compose.yml]
 after: [3]
-refined: false
+refined: true
 hitl: true
 risk: medium
 ---
 
 # Conserver l'historique des mesures dans le cloud
 
-> **Conception proposée le 25/12/2026, à valider par VinZ & Caro.** Aucun code avant leur accord.
+> **Conception validée par VinZ & Caro le 25/12/2026.**
 
 ## Description
 
@@ -68,5 +68,5 @@ Verify: une semaine de température du salon se relit sur le web et la tablette,
 ## Notes
 
 - Decision: 2026-12-25 (VinZ & Caro) — base MongoDB Atlas, sur leur compte existant ; tout garder, notamment pour les suggestions de l'IA ; lecture sur le web et la tablette seulement, rien pour les invités ; pas de reprise de Domoticz.
-- Assumption: le hub parle à Atlas sans passer par AWS (AD-70) ; projet Atlas et cluster gratuit réservés à NestorIA (AD-71) ; conservation de 5 ans. À confirmer par VinZ & Caro.
+- Decision: 2026-12-25 (VinZ & Caro) — conception validée : le hub parle à Atlas sans passer par AWS (AD-70), projet Atlas et cluster gratuit réservés à NestorIA (AD-71), conservation de 5 ans (AD-76).
 - Assumption: E05-REQ-37 vise désormais tout habitant, pas seulement l'administrateur, pour suivre les profils de la story 9 d'E06.

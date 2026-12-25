@@ -178,4 +178,4 @@ Historique :
 - Decision: 2026-12-22 (VinZ & Caro) — les services AWS au-delà de la liaison sont suivis en S3 (E05-REQ-39, 40) ; S1 ne change pas. Ils rejoignent la supervision technique commune et son synoptique (E01 AD-42).
 - Decision: 2026-12-24 (VinZ & Caro) — travail à distance, Pi inaccessible de l'extérieur ; priorité aux applications mobile et web, donc à S3.
 - Decision: 2026-12-24 (VinZ & Caro) — conception de S3 validée : l'API locale est relayée à distance (AD-19, ADR-0015), en trois étapes dont une seule met à jour le hub pendant l'absence (AD-24). E05-REQ-43 ajoutée.
-- Assumption: conception de S6 proposée le 25/12/2026 (AD-70 à AD-78, ADR-0025), à valider par VinZ & Caro : historique écrit et lu par le hub, gardé 5 ans dans MongoDB Atlas (choix de VinZ & Caro du 25/12/2026). E05-REQ-70 à 77 ajoutées, E05-REQ-37 élargie à tout habitant.
+- Decision: 2026-12-25 (VinZ & Caro) — conception de S6 validée (AD-70 à AD-78, ADR-0025) : historique écrit et lu par le hub, gardé 5 ans dans MongoDB Atlas (choix de VinZ & Caro du 25/12/2026). E05-REQ-70 à 77 ajoutées, E05-REQ-37 élargie à tout habitant.

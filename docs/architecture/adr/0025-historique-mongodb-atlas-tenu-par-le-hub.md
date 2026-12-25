@@ -1,6 +1,6 @@
 # ADR-0025 : Historique des mesures dans MongoDB Atlas, écrit et lu par le hub
 
-- Statut : Proposé (choix de MongoDB Atlas par VinZ & Caro le 2026-12-25)
+- Statut : Accepté (validé par VinZ & Caro le 2026-12-25)
 - Date : 2026-12-25
 
 ## Contexte
