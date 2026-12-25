@@ -76,6 +76,8 @@ test('tout éteindre et fermer les volets commandent les groupes', async ({ page
   await commander(page, '01a29b0c-9000-7000-8000-000000000001', 'position', 100);
   await expect(tuile(page, 'Volet du salon')).toHaveAccessibleName('Volet du salon, Ouvert', { timeout: 25000 });
   await expect(tuile(page, 'Volet du salon').getByTestId('volet-lattes-0')).toBeVisible();
+  // Le plan montre la même icône.
+  await expect(page.getByRole('button', { name: /^Salon,/ }).getByTestId('volet-lattes-0').first()).toBeVisible();
   await page.getByRole('button', { name: 'Fermer les volets' }).click();
   await expect(page.getByText('Fermer tous les volets ?')).toBeVisible();
   await page.getByRole('button', { name: 'Fermer', exact: true }).click();

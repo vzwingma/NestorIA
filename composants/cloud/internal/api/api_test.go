@@ -170,6 +170,19 @@ func TestCorpsEnBase64(t *testing.T) {
 	}
 }
 
+// Une commande sans contenu part telle quelle : l'application n'envoie ni corps
+// ni type pour l'essai de notification et le relevé du maillage.
+func TestCommandeSansCorps(t *testing.T) {
+	c := &canal{reponse: relayer(200, `{"envoye":true}`)}
+	res, corps, _ := traiter(t, c, requete(admin, http.MethodPost, "/api/v1/notifications/appareils/"+lampe+"/essai", ""))
+	if res.StatusCode != 200 || c.recu == nil {
+		t.Fatalf("%d %v, envoyé=%v", res.StatusCode, corps, c.recu != nil)
+	}
+	if c.recu.Methode != http.MethodPost || c.recu.Corps != nil {
+		t.Fatalf("message : %+v", c.recu)
+	}
+}
+
 func TestRefusSansEnvoi(t *testing.T) { // E05-REQ-05, 06
 	illisible := ordre(admin, "%")
 	illisible.IsBase64Encoded = true
@@ -178,17 +191,17 @@ func TestRefusSansEnvoi(t *testing.T) { // E05-REQ-05, 06
 		statut int
 		motif  string
 	}{
-		"hors groupe":      {ordre("[enfants]", allumer), 403, "role_insuffisant"},
-		"sans groupe":      {ordre("", allumer), 403, "role_insuffisant"},
-		"sans jeton":       {events.APIGatewayV2HTTPRequest{}, 403, "role_insuffisant"},
-		"corps vide":       {ordre(admin, ""), 400, "requete_invalide"},
-		"corps nul":        {ordre(admin, "null"), 400, "requete_invalide"},
-		"deux objets":      {ordre(admin, allumer+allumer), 400, "requete_invalide"},
-		"base64 illisible": {illisible, 400, "requete_invalide"},
-		"trop grand":       {ordre(admin, strings.Repeat(" ", 5000)), 413, "corps_trop_grand"},
-		"autre chemin":     {requete(admin, "GET", "/metrics", ""), 400, "requete_invalide"},
-		"chemin trop long": {requete(admin, "GET", "/api/v1/"+strings.Repeat("a", 600), ""), 400, "requete_invalide"},
-		"autre méthode":    {requete(admin, "DELETE", "/api/v1/statuts", ""), 400, "requete_invalide"},
+		"hors groupe":        {ordre("[enfants]", allumer), 403, "role_insuffisant"},
+		"sans groupe":        {ordre("", allumer), 403, "role_insuffisant"},
+		"sans jeton":         {events.APIGatewayV2HTTPRequest{}, 403, "role_insuffisant"},
+		"réglage sans corps": {requete(admin, "PUT", "/api/v1/mode", ""), 400, "requete_invalide"},
+		"corps nul":          {ordre(admin, "null"), 400, "requete_invalide"},
+		"deux objets":        {ordre(admin, allumer+allumer), 400, "requete_invalide"},
+		"base64 illisible":   {illisible, 400, "requete_invalide"},
+		"trop grand":         {ordre(admin, strings.Repeat(" ", 5000)), 413, "corps_trop_grand"},
+		"autre chemin":       {requete(admin, "GET", "/metrics", ""), 400, "requete_invalide"},
+		"chemin trop long":   {requete(admin, "GET", "/api/v1/"+strings.Repeat("a", 600), ""), 400, "requete_invalide"},
+		"autre méthode":      {requete(admin, "DELETE", "/api/v1/statuts", ""), 400, "requete_invalide"},
 	} {
 		c := &canal{reponse: relayer(200, "{}")}
 		res, corps, _ := traiter(t, c, cas.req)

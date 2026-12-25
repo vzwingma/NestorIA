@@ -36,8 +36,8 @@ paths:
       operationId: commanderADistance
       summary: Commander un équipement ou un groupe
       requestBody: &corps
-        required: true
-        description: Le corps attendu par l'API locale, 4096 octets au plus.
+        required: false
+        description: Le corps attendu par l'API locale, 4096 octets au plus ; absent pour une commande sans contenu.
         content:
           application/json:
             schema: { type: object }
@@ -48,7 +48,12 @@ paths:
     put:
       operationId: reglerADistance
       summary: Changer un réglage de la maison
-      requestBody: *corps
+      requestBody:
+        required: true
+        description: Le corps attendu par l'API locale, 4096 octets au plus.
+        content:
+          application/json:
+            schema: { type: object }
       responses:
         <<: *reponses
         "413": { $ref: "#/components/responses/Probleme" }

@@ -3,19 +3,26 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { resumePiece, statut, type Fait } from '../domaine/affichage';
 import { releve } from '../domaine/chauffage';
-import type { Maison, Piece } from '../domaine/types';
+import type { Equipement, Maison, Piece } from '../domaine/types';
+import { sensDe } from '../domaine/volet';
 import { c } from '../theme';
 import { Icone } from './base';
 import { useFenetre } from './fenetre';
+import { IconeVolet } from './IconeVolet';
 import { Mesure } from './Mesure';
 
-const ICONES = { lumieres: 'lightbulb-on-outline', volets: 'window-shutter' } as const;
-
-function Ligne({ fait, encre }: Readonly<{ fait: Fait; encre: string }>) {
+function Ligne({ fait, encre, volets }: Readonly<{ fait: Fait; encre: string; volets: Equipement[] }>) {
   if (fait.genre === 'temperature') return <Text style={[s.temperature, { color: encre }]}>{fait.court}</Text>;
   return (
     <View style={s.fait}>
-      <Icone name={ICONES[fait.genre]} size={13} color={encre} />
+      {/* Un volet, une icône : la même que sur sa tuile. */}
+      {fait.genre === 'volets' ? (
+        volets.map((v) => (
+          <IconeVolet key={v.id} petit couleur={encre} position={v.etat.position} sens={v.mouvement && sensDe(v.mouvement.cible, v.etat.position)} />
+        ))
+      ) : (
+        <Icone name="lightbulb-on-outline" size={13} color={encre} />
+      )}
       <Text numberOfLines={1} style={[s.detail, { color: encre }]}>{fait.court}</Text>
     </View>
   );
@@ -105,18 +112,9 @@ export function Plan({
         style={[s.case, place]}
       >
         <View style={[s.piece, { backgroundColor: allumee ? accent!.fond : c.surface }, ici && s.choisie]}>
-          {volets.length > 0 && (
-            <View style={s.barres}>
-              {volets.map((v) => (
-                <View key={v.id} style={s.barre}>
-                  <View style={{ width: `${v.etat.position ?? 0}%`, backgroundColor: c.barreOuverte }} />
-                </View>
-              ))}
-            </View>
-          )}
           <Text numberOfLines={2} style={[s.nom, { color: encre }]}>{p.nom}</Text>
           {lignes.map((l) => (
-            <Ligne key={l.genre} fait={l} encre={encre} />
+            <Ligne key={l.genre} fait={l} encre={encre} volets={volets} />
           ))}
         </View>
       </Pressable>
@@ -134,8 +132,6 @@ const s = StyleSheet.create({
   case: { padding: 2 },
   piece: { flex: 1, borderRadius: 4, padding: 6, gap: 1, borderWidth: 2, borderColor: 'transparent', overflow: 'hidden' },
   choisie: { borderColor: c.blanc },
-  barres: { flexDirection: 'row', gap: 4, marginBottom: 2 },
-  barre: { flex: 1, height: 5, backgroundColor: c.barreFermee, flexDirection: 'row', borderWidth: 1, borderColor: c.fond },
   // Deux lignes réservées : les températures restent alignées d'une pièce à l'autre.
   nom: { fontSize: 14, lineHeight: 18, minHeight: 36, fontWeight: '700' },
   temperature: { fontSize: 21, fontWeight: '300', marginBottom: 2 },
