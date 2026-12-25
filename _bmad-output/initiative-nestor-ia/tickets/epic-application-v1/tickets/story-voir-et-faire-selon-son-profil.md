@@ -26,7 +26,7 @@ Chaque personne a un profil dans la configuration du hub : administrateur, utili
 - **E06-REQ-87 — Rôle du profil :** WHEN une personne identifiée envoie une requête, le hub shall appliquer le rôle de son profil, à la maison comme à distance.
 - **E06-REQ-88 — Personne sans profil :** IF le sujet d'une requête n'a pas de profil, THEN le hub shall lui appliquer le rôle invité.
 - **E06-REQ-89 — Technique réservée :** IF une personne qui n'est pas administrateur demande la carte Zigbee, la configuration ou le journal, THEN le hub shall refuser la demande.
-- **E06-REQ-90 — Droits de l'utilisateur :** WHEN un utilisateur commande un équipement, change le mode, l'Été ou l'état d'un scénario, ou arrête les rappels d'une ouverture, le hub shall appliquer sa demande.
+- **E06-REQ-90 — Droits de l'utilisateur :** WHEN un utilisateur commande un équipement, change le mode, l'Été ou un scénario, ou arrête les rappels d'une ouverture, le hub shall appliquer sa demande.
 - **E06-REQ-91 — Commandes de l'invité :** WHEN un invité commande un équipement ou un groupe, le hub shall exécuter la commande.
 - **E06-REQ-92 — Réglages fermés à l'invité :** IF un invité change le mode, l'Été, l'état d'un scénario ou les rappels d'une ouverture, THEN le hub shall refuser la demande.
 - **E06-REQ-93 — Pas d'alerte pour l'invité :** Le hub shall n'envoyer à un invité ni alerte ni notification.
