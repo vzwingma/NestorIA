@@ -112,6 +112,13 @@ export function filtrer(alertes: Alerte[], filtres: readonly Filtre[]): Alerte[]
   return ordre.filter((f) => filtres.includes(f)).flatMap((f) => alertes.filter((a) => filtreDe(a) === f));
 }
 
+/** Sous une ouverture oubliée : le bouton « Laisser ouvert », ou pourquoi il n'y est plus (E06 AD-56). */
+export function suiteRappels(a: Alerte): { bouton: true } | { texte: string } | null {
+  if (a.type !== 'ouverture_oubliee' || a.etat !== 'ouverte' || !a.rappels) return null;
+  if (a.rappels.arretesLe) return { texte: "Rappels arrêtés jusqu'à la fermeture" };
+  return a.rappels.prochainLe ? { bouton: true } : { texte: 'Dernier rappel envoyé' };
+}
+
 /** « Hub 0.1.0 du 23/12/2026 » ; une version d'une autre forme telle quelle. */
 export function versionLisible(v: string): string {
   const m = /^(\d+\.\d+\.\d+)-(\d{4})(\d{2})(\d{2})-/.exec(v);
