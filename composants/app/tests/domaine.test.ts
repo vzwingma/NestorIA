@@ -44,6 +44,7 @@ test('champs et types inconnus acceptés', () => {
 
 test('version du hub', () => {
   assert.equal(versionLisible('0.1.0-20261223-a0f63a65'), 'Hub 0.1.0 du 23/12/2026');
+  assert.equal(versionLisible('0.1.0-20261223-a0f63a65', true), 'Hub 0.1.0 du 23/12/2026 (a0f63a65)');
   assert.equal(versionLisible('dev'), 'Hub dev');
 });
 
