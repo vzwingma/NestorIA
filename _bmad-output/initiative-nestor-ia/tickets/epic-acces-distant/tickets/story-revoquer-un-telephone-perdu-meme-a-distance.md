@@ -7,14 +7,14 @@ covers: [E05-REQ-32, E05-REQ-33, E05-REQ-34, E05-REQ-35, E05-REQ-60, E05-REQ-61,
 invariants: [INV-3, INV-6]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/epic-acces-distant.md, _bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/arch-epic-acces-distant/arch-epic-acces-distant.md, docs/architecture/adr/0024-le-hub-refuse-les-sessions-distantes.md, docs/architecture/adr/0005-jetons-identite-emis-par-le-hub.md, docs/hub/api.md, docs/hub/modele-donnees.md]
 after: [1, 4]
-refined: false
+refined: true
 hitl: false
 risk: high
 ---
 
 # Révoquer un téléphone perdu, même à distance
 
-> **Conception proposée le 25/12/2026, à valider par VinZ & Caro avant tout code.**
+> **Conception validée par VinZ & Caro le 25/12/2026.** À construire après la story 4.
 
 ## Description
 
@@ -58,5 +58,4 @@ Verify: un téléphone en 4G est révoqué depuis un ordinateur ; sa commande su
 
 ## Notes
 
-- Decision: 2026-12-25 (VinZ & Caro) — conception demandée, sans code avant leur accord.
-- Open question: E05-REQ-33 change si AD-66 est validé : la demande n'est pas gardée quand la maison est hors ligne.
+- Decision: 2026-12-25 (VinZ & Caro) — conception validée ; maison hors ligne, la révocation est refusée et à refaire (AD-66), ce qui change E05-REQ-33.

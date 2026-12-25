@@ -26,7 +26,7 @@ sources:
 
 # Conception technique de l'epic E05 : accès distant
 
-> **Story 1 : conception validée par VinZ & Caro le 22/12/2026, en service.** Story 2 (compte Google) : [conception validée le 23/12/2026](#story-2--se-connecter-avec-son-compte-google). **Story 3 (toute la maison) : [conception validée le 24/12/2026](#story-3--consulter-et-piloter-toute-la-maison-à-distance).** Story 5 (révoquer un téléphone) : [conception à valider](#story-5--révoquer-un-téléphone-perdu-même-à-distance).
+> **Story 1 : conception validée par VinZ & Caro le 22/12/2026, en service.** Story 2 (compte Google) : [conception validée le 23/12/2026](#story-2--se-connecter-avec-son-compte-google). **Story 3 (toute la maison) : [conception validée le 24/12/2026](#story-3--consulter-et-piloter-toute-la-maison-à-distance).** Story 5 (révoquer un téléphone) : [conception validée le 25/12/2026](#story-5--révoquer-un-téléphone-perdu-même-à-distance).
 
 ## Table of Contents
 
@@ -44,7 +44,7 @@ sources:
 - [Vérification de conception](#vérification-de-conception) : modules et diagrammes à venir
 - [Story 2 : se connecter avec son compte Google](#story-2--se-connecter-avec-son-compte-google) : AD-12 à AD-18, étapes humaines, choix
 - [Story 3 : consulter et piloter toute la maison à distance](#story-3--consulter-et-piloter-toute-la-maison-à-distance) : AD-19 à AD-24, étapes de livraison
-- [Story 5 : révoquer un téléphone perdu, même à distance](#story-5--révoquer-un-téléphone-perdu-même-à-distance) : AD-60 à AD-67, **à valider**
+- [Story 5 : révoquer un téléphone perdu, même à distance](#story-5--révoquer-un-téléphone-perdu-même-à-distance) : AD-60 à AD-67
 - [Spine impact and deferred](#spine-impact-and-deferred) : documents touchés, suite de l'epic
 - [Assumptions](#assumptions)
 - [Open questions](#open-questions)
@@ -723,7 +723,7 @@ Sources lues le 24/12/2026 : [messages directs](https://docs.aws.amazon.com/iot/
 
 ## Story 5 : révoquer un téléphone perdu, même à distance
 
-> **Conception proposée le 25/12/2026, à valider par VinZ & Caro.** Rien n'est construit. Décisions AD-60 à AD-67, [ADR-0024](../../../../../docs/architecture/adr/0024-le-hub-refuse-les-sessions-distantes.md). Fiche : [Révoquer un téléphone perdu, même à distance](../tickets/story-revoquer-un-telephone-perdu-meme-a-distance.md).
+> **Conception validée par VinZ & Caro le 25/12/2026.** Rien n'est construit. Décisions AD-60 à AD-67, [ADR-0024](../../../../../docs/architecture/adr/0024-le-hub-refuse-les-sessions-distantes.md). Fiche : [Révoquer un téléphone perdu, même à distance](../tickets/story-revoquer-un-telephone-perdu-meme-a-distance.md).
 
 **En bref.** Un téléphone perdu a trois liens avec la maison : son jeton du hub, sa session Google et ses notifications. L'administrateur touche « Révoquer » une fois, à la maison ou depuis n'importe quel navigateur, et le hub coupe les trois. Le hub apprend donc à reconnaître chaque session distante, ce qu'il ne sait pas faire aujourd'hui.
 
@@ -850,9 +850,9 @@ Message d'AWS au hub, version 2 : deux champs de plus, `session` (`origin_jti`) 
 - **Prevents:** un écran qui annonce « révoqué » alors que rien n'est fait.
 - **Rule:** Hub non connecté : l'API distante répond `hub_injoignable`, comme pour toute demande. L'application affiche « Pas encore révoqué », et l'administrateur recommence au retour de la maison.
 - **Why:** tant que la maison est hors ligne, le téléphone perdu ne peut rien commander à distance. Il ne resterait que votre Wi-Fi, donc un téléphone présent chez vous.
-- **Change E05-REQ-33**, qui demandait de garder la révocation jusqu'à la reconnexion. C'est le choix à valider.
+- **Change E05-REQ-33**, qui demandait de garder la révocation jusqu'à la reconnexion. Choix de VinZ & Caro, 25/12/2026.
 
-| Critère | **A. Refuser et recommencer (proposé)** | B. Garder la demande dans AWS |
+| Critère | **A. Refuser et recommencer (retenu)** | B. Garder la demande dans AWS |
 | --- | --- | --- |
 | Risque pendant la coupure | Téléphone perdu sur votre Wi-Fi seulement | Le même |
 | Après la coupure | Un geste à refaire | Rien à faire |
@@ -899,15 +899,15 @@ Sources lues le 25/12/2026 : [fin de session et révocation](https://docs.aws.am
 
 ### Vérification de conception
 
-- `architecture-hub` : un module `acces` (sessions et suspensions), appelé par `api` ; la révocation d'un téléphone reste dans le module de la story 4. À déclarer au build, après validation.
+- `architecture-hub` : un module `acces` (sessions et suspensions), appelé par `api` ; la révocation d'un téléphone reste dans le module de la story 4. À déclarer au build.
 - `erd-modele` : les entités « session distante » et « suspension ».
 - `architecture-globale` : rien de nouveau.
 - Contrôle d'écart non lancé : aucun code n'est modifié.
 - Au build : `openapi.yaml`, `contrat-distant.yaml`, `docs/hub/api.md`, `docs/hub/modele-donnees.md`, `docs/architecture/architecture.md` §7, wiki (« Téléphone perdu »).
 
-### Questions à trancher
+### Questions tranchées par la validation du 25/12/2026
 
-| Question | Proposé |
+| Question | Décidé |
 | --- | --- |
 | Révoquer coupe-t-il aussi la session Google et les notifications ? | Oui, en un geste (AD-60) |
 | Maison hors ligne : garder la demande dans AWS, ou recommencer ? | Recommencer (AD-66) |

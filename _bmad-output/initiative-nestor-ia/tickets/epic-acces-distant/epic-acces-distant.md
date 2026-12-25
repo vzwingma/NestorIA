@@ -169,7 +169,7 @@ Historique :
   - Comment l'écran sait-il que le code a servi, a expiré ou a été refusé ?
   - L'association doit pouvoir être passée, puis faite plus tard : la maison marche sans Google.
   - À qui appartient l'accès d'une tablette partagée, et quel auteur apparaît au journal ?
-- Open question: 2026-12-25 — proposé avec la conception de S5, à valider : E05-REQ-33 ne garde plus la révocation demandée quand la maison est hors ligne (E05-REQ-64, AD-66), et E05-REQ-60 à 66 s'ajoutent.
+- Decision: 2026-12-25 (VinZ & Caro) — conception de S5 validée : E05-REQ-33 ne garde plus la révocation demandée quand la maison est hors ligne (E05-REQ-64, AD-66), et E05-REQ-60 à 66 s'ajoutent.
 - Assumption: S2 à S6 restent des entrées courtes. Chacune reçoit sa fiche et sa conception avant d'être construite.
 - Assumption: S1 à S3 n'attendent aucune autre story d'E01 à l'état planifié. S6 profite des mesures de la supervision (1.4) si elles existent.
 - Parked: reports d'E01 vers E05 (décision du 20/12/2026). Repris ici : jetons sans révocation (S5), API locale en HTTP (S4). Proposés ailleurs : authentification de Mosquitto, retiré du Pi jusqu'à la bascule Zigbee (E04) ; rotation du journal, avec son déplacement (E12) ; images publiées identiques aux images testées, fusion automatique Dependabot et sonde de santé (E12) ; rôle `enfant` sans effet, avec les écrans (E06). À valider.

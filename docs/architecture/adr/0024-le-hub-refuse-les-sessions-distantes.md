@@ -1,6 +1,6 @@
 # ADR-0024 : Le hub refuse les sessions distantes révoquées
 
-- Statut : Proposé
+- Statut : Accepté (validé par VinZ & Caro le 2026-12-25)
 - Date : 2026-12-25
 
 ## Contexte
