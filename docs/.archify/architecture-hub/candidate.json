@@ -18,7 +18,7 @@
     { "id": "pilotage", "type": "backend", "label": "Pilotage multi-protocole", "sublabel": "route la commande", "sources": [{ "path": "composants/hub/internal/pilotage/multi.go" }] },
     { "id": "z2m", "type": "backend", "label": "Adaptateur Zigbee2MQTT", "sublabel": "client MQTT", "sources": [{ "path": "composants/hub/internal/z2m/z2m.go" }] },
     { "id": "horloge", "type": "backend", "label": "Horloge", "sublabel": "synchronisation", "sources": [{ "path": "composants/hub/internal/horloge/horloge.go" }] },
-    { "id": "distant", "type": "backend", "label": "Accès distant", "sublabel": "liaison sortante, périmètre", "sources": [{ "path": "composants/hub/internal/distant/liaison.go" }] },
+    { "id": "distant", "type": "backend", "label": "Accès distant", "sublabel": "liaison sortante, notifications", "sources": [{ "path": "composants/hub/internal/distant/liaison.go" }, { "path": "composants/hub/internal/notifications/notifications.go" }] },
     { "id": "iot", "type": "external", "label": "AWS IoT Core", "sublabel": "commandes à distance" },
     { "id": "api", "type": "backend", "label": "API HTTP", "sublabel": "internal/api", "sources": [{ "path": "composants/hub/internal/api/api.go" }] },
     { "id": "modele", "type": "backend", "label": "Modèle", "sublabel": "types, capacités, instantané", "sources": [{ "path": "composants/hub/internal/modele/modele.go" }] },
@@ -53,8 +53,7 @@
     { "id": "box", "type": "external", "label": "Freebox", "sublabel": "Wi-Fi, connexion, Player" },
     { "id": "tydom", "type": "backend", "label": "Adaptateur Tydom", "sublabel": "volets, position mémorisée", "sources": [{ "path": "composants/hub/internal/tydom/tydom.go" }] },
     { "id": "relaistls", "type": "security", "label": "nestor-ia-tydom-tls", "sublabel": "processus à part, même conteneur", "sources": [{ "path": "composants/hub/cmd/nestor-ia-tydom-tls/main.go" }], "drilldowns": [{ "label": "Processus et conteneur", "href": "liaison-tydom.html" }] },
-    { "id": "boxtydom", "type": "external", "label": "Box Tydom", "sublabel": "volets" },
-    {"id": "notifications", "type": "backend", "label": "Notifications", "sublabel": "envoi par Firebase", "sources": [{"path": "composants/hub/internal/notifications/notifications.go"}]}
+    { "id": "boxtydom", "type": "external", "label": "Box Tydom", "sublabel": "volets" }
   ],
   "connections": [
     { "id": "requete", "from": "app", "to": "api", "label": "Requêtes + jeton", "variant": "emphasis" },
@@ -140,9 +139,7 @@
     { "id": "relbox", "from": "relaistls", "to": "boxtydom", "label": "TLS 1.2, clé de 512 bits", "variant": "security" },
     { "id": "simtydom", "from": "sim", "to": "boxtydom", "label": "Fausse box en test", "variant": "dashed" },
     { "id": "simtydproto", "from": "sim", "to": "tydom", "label": "Protocole déclaré", "variant": "dashed" },
-    {"id": "apinot", "from": "api", "to": "notifications", "label": "Essai"},
-    {"id": "notal", "from": "notifications", "to": "alertes", "label": "Alertes"},
-    {"id": "notsec", "from": "notifications", "to": "secrets", "label": "Fichier"}
+    { "id": "apinot", "from": "api", "to": "distant", "label": "Essai" }
   ],
   "cards": [
     { "dot": "cyan", "title": "Hors internet", "items": ["Le hub pilote la maison en local ; MQTT, deCONZ, la box Tydom et la Freebox sont joignables sans internet."] },
