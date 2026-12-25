@@ -22,7 +22,7 @@ Quand la famille est absente, l'ouverture d'un balcon ou de la fenêtre de la ch
 ## Requirements
 
 - **E03-REQ-30 (OKR-1) — Parité tracée :** WHEN le hub reproduit un script dzVents, la suite de tests shall contenir un test qui cite ce script.
-- **E03-REQ-79 — Passage maison vide :** WHILE la présence est Absents, WHEN une ouverture surveillée s'ouvre ou se ferme, le hub shall prévenir les téléphones, après l'attente de retour déclarée pour cette ouverture.
+- **E03-REQ-79 — Passage maison vide :** WHILE la présence est Absents, WHEN une ouverture surveillée s'ouvre ou se ferme, le hub shall prévenir les téléphones, après l'attente de retour déclarée.
 - **E03-REQ-80 — Retour à la maison :** IF la présence passe à Présents pendant l'attente de retour, THEN le hub shall ne rien signaler.
 - **E03-REQ-81 — Passage consultable :** WHEN le hub signale une ouverture maison vide, le hub shall ouvrir une alerte et la résoudre à la fermeture.
 - **E03-REQ-82 — Passage bref ou coupure :** IF l'ouverture se referme avant l'envoi, THEN le hub shall envoyer une seule notification avec les deux heures.

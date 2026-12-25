@@ -106,7 +106,7 @@ Ouvertures oubliées :
 - **E03-REQ-76 — Alerte sans rappel :** IF « laisser ouvert » vise une alerte résolue ou d'un autre type, THEN le hub shall refuser la demande avec son motif.
 - **E03-REQ-77 — Délais invalides :** IF une ouverture déclarée est invalide, THEN le hub shall refuser de démarrer en nommant le fichier, la ligne et l'erreur.
 - **E03-REQ-78 — Nouvelle ouverture :** WHEN une ouverture se rouvre après une fermeture, le hub shall la surveiller à nouveau depuis le début.
-- **E03-REQ-79 — Passage maison vide :** WHILE la présence est Absents, WHEN une ouverture surveillée s'ouvre ou se ferme, le hub shall prévenir les téléphones, après l'attente de retour déclarée pour cette ouverture.
+- **E03-REQ-79 — Passage maison vide :** WHILE la présence est Absents, WHEN une ouverture surveillée s'ouvre ou se ferme, le hub shall prévenir les téléphones, après l'attente de retour déclarée.
 - **E03-REQ-80 — Retour à la maison :** IF la présence passe à Présents pendant l'attente de retour, THEN le hub shall ne rien signaler.
 - **E03-REQ-81 — Passage consultable :** WHEN le hub signale une ouverture maison vide, le hub shall ouvrir une alerte et la résoudre à la fermeture.
 - **E03-REQ-82 — Passage bref ou coupure :** IF l'ouverture se referme avant l'envoi, THEN le hub shall envoyer une seule notification avec les deux heures.
