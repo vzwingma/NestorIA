@@ -19,4 +19,4 @@ sauvegarde:
 ouvertures:
   - equipementId: 01a29939-765e-7abe-8cb3-ada53d70f694  # Porte-fenêtre deCONZ du salon
     alerteSecondes: 3
-    rappelsSecondes: [6, 9]
+    rappelsSecondes: [6, 30]  # 30 : « Laisser ouvert » reste offert jusqu’à la relecture de l’application (5 s)

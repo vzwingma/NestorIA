@@ -1,0 +1,19 @@
+meta {
+  name: Envoyer une notification d'essai à un téléphone inscrit
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/v1/notifications/appareils/01a2bb10-0000-7000-8000-000000000001/essai
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: in [200, 404, 503]
+}

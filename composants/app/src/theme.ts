@@ -16,6 +16,8 @@ export const c = {
   presents: '#7FD6A4',
   absents: '#7D879A',
   attention: '#F5C727',
+  aVenir: '#8FD0F4',
+  neutre: '#C3CAD6',
   panne: '#34101A',
   panneEncre: '#FFD7D7',
   panneIcone: '#FFB4B4',

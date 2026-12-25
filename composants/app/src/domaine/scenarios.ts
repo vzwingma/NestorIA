@@ -28,7 +28,7 @@ const DE_LA: Record<string, string> = {
 const LA: Record<string, string> = {
   petit_matin: 'le Petit matin', reveil: 'le Réveil', journee: 'la Journée', soiree: 'la Soirée', nuit: 'la Nuit',
 };
-const JOUR = 24 * 3600_000;
+const JOUR = 24 * 3_600_000;
 
 const DECLENCHEURS = new Set(['bouton', 'appui', 'phase', 'heure', 'presence', 'lever']);
 const CONDITIONS = new Set(['presence', 'mode', 'ete', 'phases', 'avant']);
@@ -86,7 +86,7 @@ export function placeDe(s: Scenario, phases: Phase[]): Place {
   if (!t) return { rang: 0 };
   const rang = depuis(t);
   // Dernière phase commencée à cette heure du cycle.
-  const phase = d.phase ?? phases.filter((p) => depuis(hhmm(new Date(p.debut))) <= rang).at(-1)?.valeur;
+  const phase = d.phase ?? phases.findLast((p) => depuis(hhmm(new Date(p.debut))) <= rang)?.valeur;
   return { phase, heure: horloge(t), rang };
 }
 
@@ -138,6 +138,21 @@ export function etatDe(s: Scenario, phases: Phase[], maintenant: Date): Etat {
   if (!d) return { genre: 'aucun', texte: 'Pas encore lancé' };
   const r = resultat(d);
   return { genre: r.genre, texte: `Dernière fois ${minuscule(dernier(d, maintenant))}` };
+}
+
+/** « dans 6 h 38 » pour un scénario prévu, « il y a 3 h 10 » pour un passé ; vide sinon. */
+export function delai(s: Scenario, etat: Etat, maintenant: Date): string {
+  if (etat.genre === 'desactive' || etat.genre === 'aucun') return '';
+  const aVenir = etat.genre === 'prevu';
+  const instant = aVenir ? s.prochaine?.prevueLe : s.derniere?.heure ?? s.derniere?.prevueLe;
+  if (!instant) return '';
+  const ecart = Date.parse(instant) - maintenant.getTime();
+  const min = Math.floor((aVenir ? ecart : -ecart) / 60_000);
+  if (min < 1) return aVenir ? 'dans moins d’une minute' : 'à l’instant';
+  let duree = `${min} min`;
+  if (min >= 1440) duree = `${Math.floor(min / 1440)} j`;
+  else if (min >= 60) duree = `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
+  return aVenir ? `dans ${duree}` : `il y a ${duree}`;
 }
 
 // --- Textes ------------------------------------------------------------------

@@ -111,3 +111,17 @@ after = [3, "5.6"]
 hitl = false
 risk = "low"
 refine = true
+
+[[entry]]
+id = 9
+type = "story"
+title = "Voir et faire selon son profil"
+description = "L'administrateur voit tout, vues techniques comprises ; l'utilisateur garde les écrans de la maison ; l'invité voit et commande la maison sans alertes ni réglages. Une personne installe le nouvel APK."
+verify = "Trois accès, un par profil : seul l'administrateur ouvre la configuration, l'invité allume une lampe mais ne peut pas changer le mode."
+covers = ["E06-REQ-87", "E06-REQ-88", "E06-REQ-89", "E06-REQ-90", "E06-REQ-91", "E06-REQ-92", "E06-REQ-93", "E06-REQ-94"]
+okrs = ["OKR-4"]
+invariants = ["INV-3", "INV-6"]
+after = [2, 5]
+hitl = true
+risk = "medium"
+refine = true

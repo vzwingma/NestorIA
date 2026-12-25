@@ -17,7 +17,7 @@ Application Android en portrait, utilisée debout, d'une main, souvent le soir. 
 
 Décision de VinZ & Caro, 24/12/2026. À partir de 900 px de large, en paysage : le bandeau reste en haut, le plan occupe les deux tiers à gauche, et un panneau à droite porte la pièce choisie (détails, commandes, groupes). Sans pièce choisie, le panneau invite à en toucher une et montre les groupes de la maison. Le panneau défile seul. La mire de connexion et le panneau de réglage restent étroits et centrés. Le téléphone ne change pas.
 
-Retours du 25/12/2026, sur tous les écrans : le bandeau est le panneau de statut (phase, lumières, volets, présence) ; le statut d'une pièce (température, humidité, ouvertures) est regroupé ; « Groupes de la pièce » a la même taille que « Autres groupes de la maison » ; un volet en mouvement affiche seulement « Vers N % », son icône animée. Sur écran large seulement : « Tout éteindre » et « Fermer les volets » rejoignent les groupes de la maison dans le panneau, qui a le même haut et le même bas que le plan. Sur téléphone, ces deux boutons restent dans le bandeau.
+Retours du 25/12/2026, sur tous les écrans : le bandeau est le panneau de statut (phase, lumières, volets, présence) ; le statut d'une pièce (température, humidité, ouvertures) est regroupé ; « Groupes de la pièce » a la même taille que « Autres groupes de la maison » ; un volet en mouvement affiche seulement « Vers N % ». L'icône d'un volet a trois lattes, comme dans Domoticz Mobile : pleines quand il est fermé, vides quand il est ouvert, et elles descendent ou remontent une à une pendant le mouvement. Sur écran large seulement : « Tout éteindre » et « Fermer les volets » rejoignent les groupes de la maison dans le panneau, qui a le même haut et le même bas que le plan. Sur téléphone, ces deux boutons restent dans le bandeau.
 
 ## Information Architecture
 
@@ -137,9 +137,25 @@ Onglet « Scénarios », juste avant Réglages, dans la version web. Ordre des o
 | Maison injoignable | Dernière lecture grisée et bouton bloqué, ou panneau seul si rien n'a été lu |
 
 - Les phases autres que l'actuelle sont estompées, en-tête et cartes, à 40 % d'opacité (VinZ & Caro, 25/12/2026). Une carte en échec ou manquée garde sa pleine couleur. Le texte secondaire y prend la couleur `ink`, pour rester déchiffrable ; le contraste y passe sous 4,5:1, le détail au toucher reste en pleine couleur. Phase inconnue : rien n'est estompé.
+- Retours après essai (VinZ & Caro, 25/12/2026) : sur une carte, le délai accompagne l'heure (« dans 6 h 38 », « il y a 3 h 02 ») ; un trait sépare l'heure du nom ; les actions sont en liste à puces ; les autres déclencheurs (« Aussi au retour ») sont à part, en italique avec une icône ; l'état est une pastille de couleur (bleu Prévu, vert Fait, jaune Désactivé, rouge en échec, gris sinon). Le voile du panneau de détail couvre tout l'écran.
 - Moins de 900 px de large ou en portrait : les colonnes s'empilent dans l'ordre du jour.
 - Les phases reprennent les couleurs `phase-…` de [DESIGN.md](DESIGN.md), réservées jusqu'ici au bandeau : ici aussi, elles désignent une phase.
 - Une carte se lit d'un bloc par un lecteur d'écran : « 1 h 00, Extinction de 1 h, désactivé, bouton ».
+
+## Ce que voit chaque profil (story 9)
+
+Le rôle vient du hub (E06 AD-61). Un écran interdit n'apparaît pas : ni onglet grisé, ni message.
+
+| Écran | Administrateur | Utilisateur | Invité |
+| --- | --- | --- | --- |
+| Maison | Complet | Complet | Complet, sans « Laisser ouvert » ni rappel d'ouverture oubliée ; une ouverture ouverte reste visible |
+| Températures | Mesures et cadran | Mesures et cadran | Mesures et cadran |
+| Alertes | Oui | Oui | Pas d'onglet |
+| État | Maison ; Technique, Zigbee et Configuration sur tablette et ordinateur | Maison | Maison : « Répond », « Ne répond pas », « Coupée au mur » ; ni pile faible, ni message d'alerte |
+| Scénarios (tablette et ordinateur) | Suivre, activer, désactiver | Suivre, activer, désactiver | Suivre ; l'état est écrit, sans bouton |
+| Réglages | Mode et Été réglables ; notifications | Mode et Été réglables ; notifications | Mode et Été écrits, sans bouton ; pas de notifications |
+
+Réglages affiche aussi le profil de la personne, sous l'état de NestorIA : « Administrateur », « Utilisateur » ou « Invité ».
 
 ## Voice and Tone
 

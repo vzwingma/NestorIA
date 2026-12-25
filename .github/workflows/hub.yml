@@ -176,33 +176,55 @@ jobs:
   # Analyse SonarQube Cloud (organisation vzwingma-github), couverture Go
   # comprise. Le secret SONAR_TOKEN n'est pas transmis aux PR de forks : on
   # n'y lance pas l'analyse. Non bloquant pour la publication.
+  # Seul check exigé pour fusionner dans main (ruleset « main ») : il attend
+  # donc tous les tests et échoue avec eux. always() : un job sauté compterait
+  # comme réussi. Sur une PR, il échoue aussi si la barrière qualité est rouge.
   qualite:
     name: Analyse SonarQube Cloud
     runs-on: ubuntu-latest
-    needs: [tests, cloud, application]
-    # Ni forks ni Dependabot : ils ne reçoivent pas SONAR_TOKEN. L'analyse
-    # tourne de toute façon sur main après la fusion.
-    if: >-
-      github.actor != 'dependabot[bot]'
-      && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    needs: [tests, cloud, application, e2e]
+    if: always()
+    env:
+      # Ni forks ni Dependabot : ils ne reçoivent pas SONAR_TOKEN. L'analyse
+      # tourne de toute façon sur main après la fusion.
+      ANALYSER: >-
+        ${{ github.actor != 'dependabot[bot]'
+        && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     steps:
+      # Sur main, les parcours sont sautés quand il n'y a rien à publier.
+      - name: Tous les tests ont réussi
+        env:
+          RESULTATS: ${{ toJSON(needs) }}
+          SAUT_ADMIS: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          jq -r 'to_entries[] | "\(.key) : \(.value.result)"' <<< "$RESULTATS"
+          jq -e --argjson saut "$SAUT_ADMIS" 'to_entries | all(.value.result == "success"
+            or ($saut and .key == "e2e" and .value.result == "skipped"))' <<< "$RESULTATS"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.ANALYSER == 'true'
         with:
           fetch-depth: 0 # historique complet : nouveau code et blame
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.ANALYSER == 'true'
         with:
           name: couverture-go
           path: composants/hub
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.ANALYSER == 'true'
         with:
           name: couverture-cloud
           path: composants/cloud
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.ANALYSER == 'true'
         with:
           name: couverture-app
           path: composants/app
       - name: Analyse
+        if: env.ANALYSER == 'true'
         uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9
+        with:
+          # Pas sur main : la version web n'y est publiée que si Hub réussit.
+          args: -Dsonar.qualitygate.wait=${{ github.event_name == 'pull_request' }}
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
@@ -261,7 +283,9 @@ jobs:
           NESTOR_IA_CHIFFREMENT_CLE: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
         run: |
           go run ./cmd/nestor-ia-sim aws preparer --sortie "$RUNNER_TEMP/aws"
+          firebase=$(go run ./cmd/nestor-ia-sim firebase cle)
           {
+            echo "NESTOR_IA_E2E_FIREBASE_CLE=$firebase"
             echo "NESTOR_IA_E2E_AWS=$RUNNER_TEMP/aws"
             echo "NESTOR_IA_E2E_CERTIFICAT=$(cat "$RUNNER_TEMP/aws/certificat.b64")"
             echo "NESTOR_IA_E2E_AUTORITE=$(cat "$RUNNER_TEMP/aws/autorite.b64")"
@@ -303,7 +327,7 @@ jobs:
         if: failure()
         env:
           NESTOR_IA_BIN_TESTS: ${{ runner.temp }}/bin
-        run: docker compose -f deploy/pi/docker-compose.yml -f deploy/pi/docker-compose.e2e.yml logs hub sim deconz freebox mosquitto aws nas tydom
+        run: docker compose -f deploy/pi/docker-compose.yml -f deploy/pi/docker-compose.e2e.yml logs hub sim deconz freebox mosquitto aws nas tydom firebase
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

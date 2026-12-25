@@ -26,6 +26,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/notifications"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/phases"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/presence"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/scenarios"
@@ -72,6 +73,15 @@ type Sauvegarde interface {
 	Derniere() time.Time
 }
 
+// Notifications des téléphones (notifications.Service).
+type Notifications interface {
+	Reglees() bool
+	Appareils() []notifications.Appareil
+	Inscrire(id, adresse string, actives bool, sujet string) (notifications.Appareil, error)
+	Essayer(ctx context.Context, id string) error
+	Mesures() []modele.Mesure
+}
+
 // Serveur de l'API locale.
 type Serveur struct {
 	Config      *config.Config
@@ -92,9 +102,11 @@ type Serveur struct {
 	Scenarios    *scenarios.Moteur
 	Supervision  Supervision
 	// Distant : mesure de la liaison avec AWS ; nil si elle n'est pas réglée.
-	Distant    interface{ Mesures() []modele.Mesure }
-	Machine    Machine
-	Sauvegarde Sauvegarde
+	Distant interface{ Mesures() []modele.Mesure }
+	// Notifications : nil si le hub n'en envoie pas (tests).
+	Notifications Notifications
+	Machine       Machine
+	Sauvegarde    Sauvegarde
 
 	// TechniqueADistance ouvre à distance les routes « selon le réglage » :
 	// carte Zigbee, maillage et configuration (E06 AD-29).
@@ -147,6 +159,9 @@ func (s *Serveur) Routes() []Route {
 		{"PUT", "/api/v1/scenarios/{id}/etat", Ouverte, s.choisirEtatScenario},
 		{"GET", "/api/v1/mesures-techniques", Ouverte, s.listerMesuresTechniques},
 		{"GET", "/api/v1/alertes", Ouverte, s.listerAlertes},
+		{"GET", "/api/v1/notifications", Ouverte, s.lireNotifications},
+		{"PUT", "/api/v1/notifications/appareils/{id}", Ouverte, s.inscrireAppareil},
+		{"POST", "/api/v1/notifications/appareils/{id}/essai", Ouverte, s.essayerNotification},
 		{"PUT", "/api/v1/alertes/{id}/rappels", Ouverte, s.arreterRappels},
 		{"GET", "/api/v1/supervision/zigbee", SelonReglage, s.lireCarte},
 		{"POST", "/api/v1/supervision/zigbee/maillage", SelonReglage, s.demanderMaillage},

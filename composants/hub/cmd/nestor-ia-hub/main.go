@@ -290,6 +290,10 @@ func servir(o *options) error {
 	if err != nil {
 		return err
 	}
+	compte, err := configurerNotifications()
+	if err != nil {
+		return err
+	}
 	o.position, err = lirePosition(log)
 	if err != nil {
 		return err
@@ -321,6 +325,9 @@ func servir(o *options) error {
 		TechniqueADistance: techniqueADistance(log),
 		Maison:             maison, Phases: calendrier, Alertes: registre, Supervision: superviseur, Machine: releveur, Sauvegarde: quotidienne,
 	}
+	envois, arreterNotifications := demarrerNotifications(o, compte, registre, cfg.Calendrier.Fuseau, log)
+	defer arreterNotifications()
+	srv.Notifications = envois
 	moteur, arreterScenarios := demarrerScenarios(ctx, cfg, maison, calendrier, depot, logs.Pour(log, logs.Scenario),
 		&commandes.Service{Pilote: pilote, Journal: jl, Log: logs.Pour(log, logs.Commande), Noms: noms})
 	// Avant la fermeture des passerelles : la commande en cours se termine.
@@ -330,7 +337,7 @@ func servir(o *options) error {
 		a.SurAppui(moteur.Appui)
 	}
 	// Fermée après la dernière commande et avant les passerelles (AD-4).
-	if l := demarrerDistant(o, cfg, dist, pilote, jl, registre, srv, log); l != nil {
+	if l := dist.demarrer(o, cfg, pilote, jl, registre, srv, log); l != nil {
 		defer l.Arreter()
 	} else {
 		// Accès coupé : une alerte conservée ne resterait pas ouverte.

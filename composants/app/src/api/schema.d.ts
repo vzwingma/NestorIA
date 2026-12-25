@@ -429,6 +429,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Téléphones inscrits aux notifications (E06-REQ-68)
+         * @description Rôle admin seulement. « reglees » dit si la clé Firebase est présente
+         *     sur le hub. L'adresse d'envoi n'est jamais relue.
+         */
+        get: operations["lireNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/appareils/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Inscrit un téléphone, renouvelle son adresse ou le coupe (E06-REQ-74)
+         * @description Rôle admin seulement. Chaque demande est journalisée, sans l'adresse
+         *     d'envoi. Un téléphone est oublié quand Firebase ne le connaît plus, ou
+         *     après 90 jours sans réinscription.
+         */
+        put: operations["inscrireAppareil"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/appareils/{id}/essai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoie une notification d'essai à un téléphone inscrit
+         * @description Rôle admin seulement.
+         */
+        post: operations["essayerNotification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/supervision/zigbee": {
         parameters: {
             query?: never;
@@ -767,7 +830,7 @@ export interface components {
              * @description hors_perimetre_distant, expiree et reponse_trop_grande n'existent qu'à distance
              * @enum {string}
              */
-            motif: "non_authentifie" | "requete_invalide" | "introuvable" | "capacite_absente" | "valeur_invalide" | "injoignable" | "sans_accuse" | "annulee" | "remplacee" | "methode_non_prevue" | "corps_trop_grand" | "journal_indisponible" | "releve_en_cours" | "role_insuffisant" | "hors_perimetre_distant" | "expiree" | "reponse_trop_grande" | "alerte_resolue" | "sans_rappel" | "erreur_interne";
+            motif: "non_authentifie" | "requete_invalide" | "introuvable" | "capacite_absente" | "valeur_invalide" | "injoignable" | "sans_accuse" | "annulee" | "remplacee" | "methode_non_prevue" | "corps_trop_grand" | "journal_indisponible" | "releve_en_cours" | "role_insuffisant" | "hors_perimetre_distant" | "expiree" | "reponse_trop_grande" | "alerte_resolue" | "sans_rappel" | "erreur_interne" | "notifications_non_reglees" | "envoi_refuse";
             detail: string;
         };
         /**
@@ -814,6 +877,16 @@ export interface components {
                 connectes: number;
                 coupesAuMur: number;
             };
+        };
+        Telephone: {
+            /** Format: uuid */
+            id: string;
+            actives: boolean;
+            /**
+             * Format: date-time
+             * @description Dernière inscription ou dernier renouvellement
+             */
+            vuLe: string;
         };
         CarteZigbee: {
             /**
@@ -868,7 +941,7 @@ export interface components {
         /** @description État d'un appareil du réseau ; etat et misAJour absents s'il n'a jamais été lu */
         MesureTechnique: {
             /** @enum {string} */
-            cle: "freebox" | "player" | "nas" | "deconz" | "tydom" | "mosquitto" | "zigbee2mqtt" | "raspberry_pi" | "acces_distant";
+            cle: "freebox" | "player" | "nas" | "deconz" | "tydom" | "mosquitto" | "zigbee2mqtt" | "raspberry_pi" | "acces_distant" | "notifications";
             nom: string;
             /** @enum {string} */
             etat?: "normale" | "degradee" | "injoignable";
@@ -899,7 +972,7 @@ export interface components {
         Alerte: {
             id: components["schemas"]["Uuid"];
             /** @enum {string} */
-            type: "internet_coupe" | "freebox_muette" | "freebox_non_autorisee" | "horloge_non_synchronisee" | "equipement_muet" | "equipement_injoignable" | "pile_faible" | "lien_faible" | "passerelle_muette" | "pi_memoire" | "pi_processeur" | "pi_temperature" | "pi_disque" | "nas_injoignable" | "acces_distant_coupe" | "sauvegarde_en_echec" | "tydom_non_autorisee" | "ouverture_oubliee";
+            type: "internet_coupe" | "freebox_muette" | "freebox_non_autorisee" | "horloge_non_synchronisee" | "equipement_muet" | "equipement_injoignable" | "pile_faible" | "lien_faible" | "passerelle_muette" | "pi_memoire" | "pi_processeur" | "pi_temperature" | "pi_disque" | "nas_injoignable" | "acces_distant_coupe" | "sauvegarde_en_echec" | "tydom_non_autorisee" | "ouverture_oubliee" | "notifications_en_echec";
             /** @description Objet concerné ; absent si l'alerte concerne le hub */
             cible?: {
                 /** @enum {string} */
@@ -1807,6 +1880,170 @@ export interface operations {
                 };
             };
             /** @description Journal impossible à écrire, les rappels continuent (motif journal_indisponible) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    lireNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description État et téléphones inscrits */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        reglees: boolean;
+                        appareils: components["schemas"]["Telephone"][];
+                    };
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            /** @description Rôle autre que admin (motif role_insuffisant) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    inscrireAppareil: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant tiré par l'application à la première inscription */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Adresse d'envoi donnée par Firebase */
+                    adresse: string;
+                    actives: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Téléphone inscrit */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Telephone"];
+                };
+            };
+            400: components["responses"]["Probleme"];
+            401: components["responses"]["NonAuthentifie"];
+            /** @description Rôle autre que admin (motif role_insuffisant) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Inscription non enregistrée (motif erreur_interne) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Clé Firebase absente (motif notifications_non_reglees) ou journal impossible à écrire (motif journal_indisponible) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    essayerNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant tiré par l'application à la première inscription */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Firebase a accepté l'envoi */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        envoye: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            /** @description Rôle autre que admin (motif role_insuffisant) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Téléphone non inscrit (motif introuvable) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Firebase a refusé l'envoi (motif envoi_refuse) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Clé Firebase absente (motif notifications_non_reglees) */
             503: {
                 headers: {
                     [name: string]: unknown;

@@ -68,3 +68,4 @@ Verify: à distance, « Extinction de 1 h » désactivée ne part pas à 1 h, so
 - Decision: 2026-12-23 (VinZ & Caro) — « un synoptique clair dans l'IHM web, des scénarios, des phases et des actions correspondantes afin de pouvoir suivre et/ou activer/désactiver un scénario ».
 - Decision: 2026-12-25 (VinZ & Caro) — conception validée ; écran sur le web et la tablette seulement, pas dans l'application du téléphone.
 - Assumption: risque ramené de moyen à faible, car le hub ne change pas.
+- Decision: 2026-12-25 (VinZ & Caro), après essai — délai à côté de l'heure, à venir comme passé ; cartes aérées, actions en liste ; « Aussi au retour » à part ; état en pastille de couleur ; voile du détail sur tout l'écran.
