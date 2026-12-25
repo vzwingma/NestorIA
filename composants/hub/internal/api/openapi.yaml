@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: NestorIA, API locale du hub
-  version: 0.10.0
+  version: 0.11.0
   description: |
     API REST locale du hub NestorIA, servie sur le réseau de la maison et
     utilisable sans internet (INV-1). Toute route exige un jeton d'appareil
@@ -26,6 +26,11 @@ info:
 
     x-distante: true : opération ouverte aussi à distance, par AWS (E05 AD-20).
     Les autres y reçoivent 403 (motif hors_perimetre_distant).
+
+    x-role-minimal : rôle le plus bas admis sur l'opération (E06 AD-63), dans
+    l'ordre invite, utilisateur, admin (administrateur). Le rôle appliqué est le
+    plus bas entre celui du jeton et celui du profil ; sans profil, c'est invite
+    (AD-62). En dessous, la réponse est 403 (motif role_insuffisant).
 servers:
   - url: http://localhost:8080
     description: Hub local
@@ -44,6 +49,7 @@ paths:
     get:
       tags: [equipements]
       operationId: lireHub
+      x-role-minimal: invite
       x-distante: true
       summary: Version du hub en service (E06 AD-13)
       responses:
@@ -62,35 +68,40 @@ paths:
     get:
       tags: [equipements]
       operationId: lireProfil
+      x-role-minimal: invite
       x-distante: true
       summary: Profil de l'appelant (E06 AD-10)
       description: |
-        Profil retrouvé par le sujet du jeton, jamais celui d'un autre. Sans
-        profil pour ce sujet, la réponse est un objet vide. Un profil ne donne
-        aucun droit.
+        Profil retrouvé par le sujet du jeton, jamais celui d'un autre. « role »
+        est le rôle appliqué, toujours présent ; sans profil pour ce sujet, il
+        est seul et vaut invite (E06 AD-62).
       responses:
         "200":
-          description: Profil, ou objet vide
+          description: Profil et rôle appliqué
           content:
             application/json:
               schema:
                 type: object
+                required: [role]
                 additionalProperties: false
                 properties:
                   id: { $ref: "#/components/schemas/Uuid" }
                   alias: { $ref: "#/components/schemas/Alias" }
                   couleur: { type: string, enum: [jaune, bleu] }
+                  role: { type: string, enum: [invite, utilisateur, admin] }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
   /api/v1/maison:
     get:
       tags: [equipements]
       operationId: lireMaison
+      x-role-minimal: invite
       x-distante: true
       summary: Tout l'accueil en une lecture (E05-REQ-23, 24)
       description: |
         Réunit la version, les statuts, les pièces, les équipements, les
         groupes et les 50 dernières alertes ouvertes, dans la forme des routes
         séparées. « coupeesAuMur » liste les lumières coupées au mur.
+        Pour un invité, « alertes » est vide (E06 AD-64).
       responses:
         "200":
           description: Maison
@@ -128,6 +139,7 @@ paths:
     get:
       tags: [equipements]
       operationId: listerPieces
+      x-role-minimal: invite
       x-distante: true
       summary: Liste les pièces déclarées, avec la mesure de leur capteur climat
       description: |
@@ -152,6 +164,7 @@ paths:
     get:
       tags: [equipements]
       operationId: listerEquipements
+      x-role-minimal: invite
       x-distante: true
       summary: Liste les équipements, leur état et leur disponibilité
       parameters:
@@ -179,6 +192,7 @@ paths:
     get:
       tags: [equipements]
       operationId: listerHorsInventaire
+      x-role-minimal: admin
       summary: Équipements vus par une passerelle mais absents de la configuration
       description: |
         Chaque équipement présenté par une passerelle (deCONZ, Zigbee2MQTT) sans entrée
@@ -199,12 +213,14 @@ paths:
                     type: array
                     items: { $ref: "#/components/schemas/Inconnu" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
   /api/v1/equipements/{id}:
     parameters:
       - $ref: "#/components/parameters/IdEquipement"
     get:
       tags: [equipements]
       operationId: lireEquipement
+      x-role-minimal: invite
       x-distante: true
       summary: Lit un équipement
       responses:
@@ -221,6 +237,7 @@ paths:
     post:
       tags: [equipements]
       operationId: commanderEquipement
+      x-role-minimal: invite
       x-distante: true
       summary: Commande une capacité et renvoie l'état confirmé, ou le mouvement accepté d'un volet
       description: |
@@ -300,6 +317,7 @@ paths:
     get:
       tags: [groupes]
       operationId: listerGroupes
+      x-role-minimal: invite
       x-distante: true
       summary: Liste les groupes, leurs membres et leur état
       responses:
@@ -322,6 +340,7 @@ paths:
     get:
       tags: [groupes]
       operationId: lireGroupe
+      x-role-minimal: invite
       x-distante: true
       summary: Lit un groupe
       responses:
@@ -338,6 +357,7 @@ paths:
     post:
       tags: [groupes]
       operationId: commanderGroupe
+      x-role-minimal: invite
       x-distante: true
       summary: Commande chaque équipement d'un groupe, groupes imbriqués compris
       description: |
@@ -390,6 +410,7 @@ paths:
     get:
       tags: [configuration]
       operationId: lireConfiguration
+      x-role-minimal: admin
       x-distante: reglage
       summary: Fichiers de configuration chargés, pour l'écran technique (lecture seule)
       description: |
@@ -419,10 +440,12 @@ paths:
                         nom: { type: string, enum: [pieces.yaml, equipements.yaml, groupes.yaml, mesures.yaml, supervision.yaml, phases.yaml, scenarios.yaml, profils.yaml] }
                         contenu: { type: string, description: "Contenu YAML brut" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
   /api/v1/configuration/jours-feries:
     get:
       tags: [configuration]
       operationId: listerJoursFeries
+      x-role-minimal: invite
       x-distante: true
       summary: Jours fériés de métropole calculés par le hub (E03-REQ-47)
       parameters:
@@ -461,6 +484,7 @@ paths:
     get:
       tags: [surveillance]
       operationId: listerStatuts
+      x-role-minimal: invite
       x-distante: true
       summary: "Statuts de la maison : présence, mode, Été et phase (E01-REQ-49, E03-REQ-01)"
       responses:
@@ -481,10 +505,11 @@ paths:
     put:
       tags: [surveillance]
       operationId: choisirMode
+      x-role-minimal: utilisateur
       x-distante: true
       summary: Choisit le mode du domicile (E03-REQ-14)
       description: |
-        Rôle admin seulement. Chaque demande est journalisée, refus compris.
+        Chaque demande est journalisée, refus compris.
         Aucun équipement n'est commandé. Redemander la valeur en cours répond
         200 sans changer « depuis ».
       requestBody:
@@ -505,11 +530,7 @@ paths:
               schema: { $ref: "#/components/schemas/Statut" }
         "400": { $ref: "#/components/responses/Probleme" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
-        "403":
-          description: Rôle autre que admin (motif role_insuffisant)
-          content:
-            application/problem+json:
-              schema: { $ref: "#/components/schemas/Probleme" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
         "413":
           description: Corps de plus de 4096 octets (motif corps_trop_grand)
           content:
@@ -529,10 +550,11 @@ paths:
     put:
       tags: [surveillance]
       operationId: choisirEte
+      x-role-minimal: utilisateur
       x-distante: true
       summary: Active ou désactive le réglage Été (E03-REQ-49)
       description: |
-        Rôle admin seulement. Chaque demande est journalisée, refus compris.
+        Chaque demande est journalisée, refus compris.
         Aucun équipement n'est commandé. Redemander la valeur en cours répond
         200 sans changer « depuis ».
       requestBody:
@@ -553,11 +575,7 @@ paths:
               schema: { $ref: "#/components/schemas/Statut" }
         "400": { $ref: "#/components/responses/Probleme" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
-        "403":
-          description: Rôle autre que admin (motif role_insuffisant)
-          content:
-            application/problem+json:
-              schema: { $ref: "#/components/schemas/Probleme" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
         "413":
           description: Corps de plus de 4096 octets (motif corps_trop_grand)
           content:
@@ -577,6 +595,7 @@ paths:
     get:
       tags: [scenarios]
       operationId: listerScenarios
+      x-role-minimal: invite
       x-distante: true
       summary: Phases du cycle et scénarios, avec leur état et leurs déclenchements (E03-REQ-50, 57)
       responses:
@@ -607,10 +626,11 @@ paths:
     put:
       tags: [scenarios]
       operationId: choisirEtatScenario
+      x-role-minimal: utilisateur
       x-distante: true
       summary: Active ou désactive un scénario (E03-REQ-51)
       description: |
-        Rôle admin seulement. Chaque demande est journalisée, refus compris.
+        Chaque demande est journalisée, refus compris.
         Réactiver un scénario ne rejoue rien.
       parameters:
         - name: id
@@ -635,11 +655,7 @@ paths:
               schema: { $ref: "#/components/schemas/Scenario" }
         "400": { $ref: "#/components/responses/Probleme" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
-        "403":
-          description: Rôle autre que admin (motif role_insuffisant)
-          content:
-            application/problem+json:
-              schema: { $ref: "#/components/schemas/Probleme" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
         "404": { $ref: "#/components/responses/Probleme" }
         "413":
           description: Corps de plus de 4096 octets (motif corps_trop_grand)
@@ -660,6 +676,7 @@ paths:
     get:
       tags: [surveillance]
       operationId: listerMesuresTechniques
+      x-role-minimal: invite
       x-distante: true
       summary: Mesures techniques, la Freebox puis les appareils de mesures.yaml (E01-REQ-49)
       responses:
@@ -680,6 +697,7 @@ paths:
     get:
       tags: [surveillance]
       operationId: listerAlertes
+      x-role-minimal: utilisateur
       x-distante: true
       summary: Alertes, la plus récente en premier (E01-REQ-24)
       parameters:
@@ -704,14 +722,16 @@ paths:
                     items: { $ref: "#/components/schemas/Alerte" }
         "400": { $ref: "#/components/responses/Probleme" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
   /api/v1/alertes/{id}/rappels:
     put:
       tags: [surveillance]
       operationId: arreterRappels
+      x-role-minimal: utilisateur
       x-distante: true
       summary: "« Laisser ouvert » : arrête les rappels d'une ouverture oubliée (E03-REQ-33)"
       description: |
-        Rôle admin seulement. Chaque demande est journalisée, refus compris. Aucun
+        Chaque demande est journalisée, refus compris. Aucun
         équipement n'est commandé ; l'alerte reste ouverte jusqu'à la fermeture.
         Un second appel répond 200 sans changer « arretesLe ».
       parameters:
@@ -737,11 +757,7 @@ paths:
               schema: { $ref: "#/components/schemas/Alerte" }
         "400": { $ref: "#/components/responses/Probleme" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
-        "403":
-          description: Rôle autre que admin (motif role_insuffisant)
-          content:
-            application/problem+json:
-              schema: { $ref: "#/components/schemas/Probleme" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
         "404":
           description: Alerte inconnue (motif introuvable)
           content:
@@ -771,10 +787,11 @@ paths:
     get:
       tags: [surveillance]
       operationId: lireNotifications
+      x-role-minimal: utilisateur
       x-distante: true
       summary: Téléphones inscrits aux notifications (E06-REQ-68)
       description: |
-        Rôle admin seulement. « reglees » dit si la clé Firebase est présente
+        « reglees » dit si la clé Firebase est présente
         sur le hub. L'adresse d'envoi n'est jamais relue.
       responses:
         "200":
@@ -791,19 +808,16 @@ paths:
                     type: array
                     items: { $ref: "#/components/schemas/Telephone" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
-        "403":
-          description: Rôle autre que admin (motif role_insuffisant)
-          content:
-            application/problem+json:
-              schema: { $ref: "#/components/schemas/Probleme" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
   /api/v1/notifications/appareils/{id}:
     put:
       tags: [surveillance]
       operationId: inscrireAppareil
+      x-role-minimal: utilisateur
       x-distante: true
       summary: Inscrit un téléphone, renouvelle son adresse ou le coupe (E06-REQ-74)
       description: |
-        Rôle admin seulement. Chaque demande est journalisée, sans l'adresse
+        Chaque demande est journalisée, sans l'adresse
         d'envoi. Un téléphone est oublié quand Firebase ne le connaît plus, ou
         après 90 jours sans réinscription.
       parameters:
@@ -831,11 +845,7 @@ paths:
               schema: { $ref: "#/components/schemas/Telephone" }
         "400": { $ref: "#/components/responses/Probleme" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
-        "403":
-          description: Rôle autre que admin (motif role_insuffisant)
-          content:
-            application/problem+json:
-              schema: { $ref: "#/components/schemas/Probleme" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
         "413":
           description: Corps de plus de 4096 octets (motif corps_trop_grand)
           content:
@@ -855,6 +865,7 @@ paths:
     post:
       tags: [surveillance]
       operationId: essayerNotification
+      x-role-minimal: utilisateur
       x-distante: true
       summary: Envoie une notification d'essai à un téléphone inscrit
       description: Rôle admin seulement.
@@ -876,11 +887,7 @@ paths:
                 properties:
                   envoye: { type: boolean }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
-        "403":
-          description: Rôle autre que admin (motif role_insuffisant)
-          content:
-            application/problem+json:
-              schema: { $ref: "#/components/schemas/Probleme" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
         "404":
           description: Téléphone non inscrit (motif introuvable)
           content:
@@ -900,6 +907,7 @@ paths:
     get:
       tags: [surveillance]
       operationId: lireCarteZigbee
+      x-role-minimal: admin
       x-distante: reglage
       summary: Carte par pièce, et maillage s'il est connu (E01-REQ-40 à 42)
       responses:
@@ -909,16 +917,19 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/CarteZigbee" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
   /api/v1/supervision/zigbee/maillage:
     post:
       tags: [surveillance]
       operationId: demanderMaillage
+      x-role-minimal: admin
       x-distante: reglage
       summary: Demander un relevé du maillage ; sans corps, sans attendre le résultat
       responses:
         "202":
           description: Relevé demandé ; son résultat se lit dans maillage.releveLe de la carte
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
         "409":
           description: Un relevé est déjà en cours (motif releve_en_cours)
           content:
@@ -933,6 +944,7 @@ paths:
     get:
       tags: [journal]
       operationId: lireJournal
+      x-role-minimal: admin
       summary: Dernières entrées du journal, la plus récente en premier
       parameters:
         - name: limite
@@ -959,10 +971,12 @@ paths:
                     items: { $ref: "#/components/schemas/EntreeJournal" }
         "400": { $ref: "#/components/responses/Probleme" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
   /api/v1/openapi.yaml:
     get:
       tags: [contrat]
       operationId: lireOpenAPI
+      x-role-minimal: admin
       summary: Ce document OpenAPI, publié avec chaque version (E01-REQ-44)
       responses:
         "200":
@@ -974,6 +988,7 @@ paths:
                 description: Document OpenAPI 3 (YAML)
                 required: [openapi, info, paths]
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
 components:
   securitySchemes:
     jeton:
@@ -992,6 +1007,11 @@ components:
       required: true
       schema: { $ref: "#/components/schemas/Uuid" }
   responses:
+    RoleInsuffisant:
+      description: Rôle inférieur à x-role-minimal (motif role_insuffisant) ; rien n'est exécuté
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Probleme" }
     NonAuthentifie:
       description: Jeton absent ou invalide (motif non_authentifie) ; aucune action exécutée
       headers:

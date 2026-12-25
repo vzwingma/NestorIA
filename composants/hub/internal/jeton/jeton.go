@@ -36,9 +36,14 @@ const TypeAppareil = "appareil"
 
 // Rôles reconnus.
 const (
-	RoleAdmin  = "admin"
-	RoleEnfant = "enfant"
+	RoleAdmin       = "admin"
+	RoleUtilisateur = "utilisateur"
+	RoleInvite      = "invite"
 )
+
+func roleConnu(r string) bool {
+	return r == RoleAdmin || r == RoleUtilisateur || r == RoleInvite
+}
 
 // Revendications d'un jeton d'appareil. Ni nom, ni numéro, ni adresse MAC.
 type Revendications struct {
@@ -161,8 +166,8 @@ func (e *Emetteur) Emettre(d Demande) (string, error) {
 	if d.Sujet == "" || d.Appareil == "" {
 		return "", errors.New("sujet et appareil obligatoires")
 	}
-	if d.Role != RoleAdmin && d.Role != RoleEnfant {
-		return "", fmt.Errorf("rôle %q inconnu (admin ou enfant)", d.Role)
+	if !roleConnu(d.Role) {
+		return "", fmt.Errorf("rôle %q inconnu (admin, utilisateur ou invite)", d.Role)
 	}
 	if d.Validite < 0 {
 		return "", fmt.Errorf("validité %v négative", d.Validite)
@@ -221,7 +226,7 @@ func (e *Emetteur) Verifier(brut string) (*Revendications, error) {
 	if rev.Subject == "" || rev.Appareil == "" {
 		return nil, fmt.Errorf("%w : sujet ou appareil manquant", ErrJeton)
 	}
-	if rev.Role != RoleAdmin && rev.Role != RoleEnfant {
+	if !roleConnu(rev.Role) {
 		return nil, fmt.Errorf("%w : rôle %q refusé", ErrJeton, rev.Role)
 	}
 	return rev, nil

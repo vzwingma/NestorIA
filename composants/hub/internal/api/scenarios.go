@@ -29,10 +29,6 @@ func (s *Serveur) choisirEtatScenario(w http.ResponseWriter, r *http.Request, re
 		CommandeID: commandeDe(r),
 	}
 	refuser := s.refus(w, &entree)
-	if rev.Role != jeton.RoleAdmin {
-		refuser(http.StatusForbidden, "role_insuffisant", "Seul un administrateur active ou désactive un scénario.")
-		return
-	}
 	if !s.Scenarios.Existe(id) {
 		refuser(http.StatusNotFound, "introuvable", "Scénario inconnu.")
 		return

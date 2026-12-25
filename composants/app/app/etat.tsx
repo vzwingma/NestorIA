@@ -8,6 +8,7 @@ import { Dimensions, Platform, Pressable, RefreshControl, ScrollView, StyleSheet
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { heure, jourEtHeure, versionLisible } from '../src/domaine/affichage';
 import { detailPasserelle, etatMaison, etatPiece, etatPlayer, lignesDePiece, texteBilan } from '../src/domaine/etat';
+import { suffit } from '../src/domaine/role';
 import { etatTechnique, vuesTechniques } from '../src/domaine/technique';
 import type { Equipement, Piece } from '../src/domaine/types';
 import { useMaison } from '../src/donnees/maison';
@@ -46,10 +47,10 @@ export default function EcranEtat() {
   const visible = useIsFocused();
   const lisible = m.actif && !m.injoignable && visible && !!m.maison;
   const [vueChoisie, setVueChoisie] = useState<Vue>('maison');
-  // Page cachée ou bascule vers AWS : tant que la voie ou le réglage ne sont pas
+  // Page cachée ou bascule vers AWS : tant que le rôle, la voie ou le réglage ne sont pas
   // lus, les vues restent comme elles étaient.
-  const offertes = vuesTechniques(Platform.OS === 'web', Dimensions.get('screen'), m.voie, m.maison?.techniqueADistance);
-  const connue = m.voie === 'locale' || (m.voie === 'distante' && m.maison?.techniqueADistance !== undefined);
+  const offertes = vuesTechniques(m.role, Platform.OS === 'web', Dimensions.get('screen'), m.voie, m.maison?.techniqueADistance);
+  const connue = !!m.role && (m.voie === 'locale' || (m.voie === 'distante' && m.maison?.techniqueADistance !== undefined));
   const [technique, setTechnique] = useState(false);
   if (connue && technique !== offertes) setTechnique(offertes);
   // Une vue qui cesse d'être proposée ramène à la maison (AD-21).
@@ -104,7 +105,7 @@ export default function EcranEtat() {
     );
   }
 
-  const etat = etatMaison(maison.equipements, maison.alertes, mesures.data ?? [], m.coupees);
+  const etat = etatMaison(maison.equipements, maison.alertes, mesures.data ?? [], m.coupees, !suffit(m.role, 'utilisateur'));
   const player = etatPlayer(mesures.data);
   const piece = maison.pieces.find((p) => p.id === choisie);
   const large = ecranLarge(fenetre);

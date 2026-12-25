@@ -101,7 +101,7 @@ type Config struct {
 	Calendrier  modele.Calendrier
 	Scenarios   []modele.Scenario
 	Supervision modele.Reglages
-	Profils     []modele.Profil
+	Profils     modele.Profils
 	Fichiers    []Fichier
 	Empreinte   string // SHA-256 des fichiers, dans l'ordre de lecture
 }

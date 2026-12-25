@@ -1,17 +1,19 @@
 // Vue « Technique » de l'onglet État (E06 AD-21 à AD-24) : ce que le hub
 // surveille de l'installation, à des places fixes.
 import { bilanDe, type Bilan, type Constat, type Niveau } from './etat.ts';
+import type { Role } from './role';
 import type { Alerte, Equipement, MesureTechnique } from './types';
 
-/** Les trois vues et la configuration : tablette ou ordinateur, version web,
- *  à la maison ou à distance si le hub l'ouvre (AD-21, AD-29). */
+/** Les trois vues et la configuration, pour l'administrateur : tablette ou ordinateur, version web,
+ *  à la maison ou à distance si le hub l'ouvre (AD-21, AD-29, AD-64). */
 export function vuesTechniques(
+  role: Role | null,
   web: boolean,
   ecran: { width: number; height: number },
   voie: string | null,
   techniqueADistance: boolean | undefined,
 ): boolean {
-  if (!web || Math.min(ecran.width, ecran.height) < 600) return false;
+  if (role !== 'admin' || !web || Math.min(ecran.width, ecran.height) < 600) return false;
   return voie === 'locale' || !!techniqueADistance;
 }
 

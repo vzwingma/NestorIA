@@ -8,12 +8,13 @@ const tablette = { width: 1200, height: 800 };
 const telephone = { width: 915, height: 412 };
 
 test('E06-REQ-50 : les vues techniques selon l’appareil et la voie', () => {
-  assert.equal(vuesTechniques(true, tablette, 'locale', undefined), true);
-  assert.equal(vuesTechniques(true, tablette, 'distante', true), true);
-  assert.equal(vuesTechniques(true, tablette, 'distante', false), false);
-  assert.equal(vuesTechniques(true, tablette, 'distante', undefined), false);
-  assert.equal(vuesTechniques(true, telephone, 'locale', true), false);
-  assert.equal(vuesTechniques(false, tablette, 'locale', true), false);
+  assert.equal(vuesTechniques('admin', true, tablette, 'locale', undefined), true);
+  assert.equal(vuesTechniques('admin', true, tablette, 'distante', true), true);
+  assert.equal(vuesTechniques('admin', true, tablette, 'distante', false), false);
+  assert.equal(vuesTechniques('admin', true, tablette, 'distante', undefined), false);
+  assert.equal(vuesTechniques('admin', true, telephone, 'locale', true), false);
+  assert.equal(vuesTechniques('admin', false, tablette, 'locale', true), false);
+  for (const role of ['utilisateur', 'invite', null] as const) assert.equal(vuesTechniques(role, true, tablette, 'locale', true), false); // E06-REQ-89
 });
 
 const mesure = (cle: MesureTechnique['cle'], etat: MesureTechnique['etat'] = 'normale', plus: Partial<MesureTechnique> = {}) =>

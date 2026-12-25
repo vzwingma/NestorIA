@@ -5,17 +5,23 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 )
 
-// E06 AD-10 : profils facultatifs, refusés s'ils sont faux.
+// E06 AD-10 : et AD-61 : profils obligatoires, refusés s'ils sont faux.
 func TestProfils(t *testing.T) {
-	const bon = "profils:\n  - {id: 01a2b5c0-0000-7000-8000-000000000001, sujet: a, couleur: bleu}\n"
+	const bon = "profils:\n  - {id: 01a2b5c0-0000-7000-8000-000000000001, sujet: a, couleur: bleu, role: administrateur}\n"
 	cas := map[string]string{
-		"couleur inconnue": "profils:\n  - {id: 01a2b5c0-0000-7000-8000-000000000001, sujet: a, couleur: vert}\n",
-		"sans sujet":       "profils:\n  - {id: 01a2b5c0-0000-7000-8000-000000000001, couleur: bleu}\n",
-		"sujet en double":  bon + "  - {id: 01a2b5c0-0000-7000-8000-000000000002, sujet: a, couleur: jaune}\n",
-		"id invalide":      "profils:\n  - {id: a, sujet: a, couleur: bleu}\n",
-		"champ inconnu":    "profils:\n  - {id: 01a2b5c0-0000-7000-8000-000000000001, sujet: a, couleur: bleu, nom: x}\n",
+		"couleur inconnue":    "profils:\n  - {id: 01a2b5c0-0000-7000-8000-000000000001, sujet: a, couleur: vert, role: administrateur}\n",
+		"sans sujet":          "profils:\n  - {id: 01a2b5c0-0000-7000-8000-000000000001, couleur: bleu, role: administrateur}\n",
+		"sujet en double":     bon + "  - {id: 01a2b5c0-0000-7000-8000-000000000002, sujet: a, couleur: jaune, role: invite}\n",
+		"id invalide":         "profils:\n  - {id: a, sujet: a, couleur: bleu, role: administrateur}\n",
+		"champ inconnu":       "profils:\n  - {id: 01a2b5c0-0000-7000-8000-000000000001, sujet: a, couleur: bleu, role: administrateur, nom: x}\n",
+		"sans rôle":           bon + "  - {id: 01a2b5c0-0000-7000-8000-000000000002, sujet: b, couleur: jaune}\n",
+		"rôle inconnu":        bon + "  - {id: 01a2b5c0-0000-7000-8000-000000000002, sujet: b, couleur: jaune, role: enfant}\n",
+		"sans administrateur": "profils:\n  - {id: 01a2b5c0-0000-7000-8000-000000000001, sujet: a, couleur: bleu, role: utilisateur}\n",
+		"aucun profil":        "profils: []\n",
 	}
 	charger := func(contenu string) (*Config, error) {
 		dir := t.TempDir()
@@ -27,10 +33,10 @@ func TestProfils(t *testing.T) {
 		cfg := &Config{}
 		return cfg, chargerProfils(dir, cfg, sha256.New(), map[string]bool{}, map[string]bool{})
 	}
-	if cfg, err := charger(""); err != nil || len(cfg.Profils) != 0 {
-		t.Fatalf("sans fichier : %v %v", cfg.Profils, err)
+	if _, err := charger(""); err == nil {
+		t.Fatal("sans fichier : accepté")
 	}
-	if cfg, err := charger(bon); err != nil || len(cfg.Profils) != 1 {
+	if cfg, err := charger(bon); err != nil || cfg.Profils.De("a").Role != modele.Administrateur || cfg.Profils.De("b").Role != modele.Invite {
 		t.Fatalf("fichier valide : %v %v", cfg.Profils, err)
 	}
 	for nom, contenu := range cas {

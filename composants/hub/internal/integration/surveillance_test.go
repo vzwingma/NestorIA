@@ -238,12 +238,12 @@ func TestOuvertureOubliee(t *testing.T) {
 			t.Errorf("%s %v : %d %s, %d %s attendu", chemin, corps, r.statut, r.corps, statut, motif)
 		}
 	}
-	enfant, err := emetteur.Emettre(jeton.Demande{Sujet: "enfant-test", Role: jeton.RoleEnfant, Appareil: "tests-integration"})
+	invite, err := emetteur.Emettre(jeton.Demande{Sujet: "invite-test", Role: jeton.RoleAdmin, Appareil: "tests-integration"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	refus(chemin, arret, "", http.StatusUnauthorized, "")
-	refus(chemin, arret, enfant, http.StatusForbidden, "role_insuffisant")
+	refus(chemin, arret, invite, http.StatusForbidden, "role_insuffisant")
 	refus(chemin, map[string]any{"valeur": "actifs"}, jetonOK, http.StatusUnprocessableEntity, "valeur_invalide")
 	refus(chemin, "arretes", jetonOK, http.StatusBadRequest, "requete_invalide")
 	refus(chemin, map[string]any{"valeur": strings.Repeat("a", 5000)}, jetonOK, http.StatusRequestEntityTooLarge, "corps_trop_grand")

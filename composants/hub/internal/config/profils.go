@@ -1,19 +1,17 @@
 package config
 
-// profils.yaml : couleur d'accent de chaque personne (E06 AD-10).
+// profils.yaml : couleur d'accent et rôle de chaque personne (E06 AD-10, AD-61).
 
 import (
 	"errors"
 	"fmt"
 	"hash"
-	"io/fs"
-	"os"
 	"path/filepath"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 )
 
-// FichierProfils est facultatif : sans lui, aucun profil.
+// FichierProfils est obligatoire : sans lui, personne ne serait administrateur.
 const FichierProfils = "profils.yaml"
 
 type fichierProfils struct {
@@ -22,20 +20,23 @@ type fichierProfils struct {
 		Alias   string `yaml:"alias"`
 		Sujet   string `yaml:"sujet"`
 		Couleur string `yaml:"couleur"`
+		Role    string `yaml:"role"`
 	} `yaml:"profils"`
+}
+
+// roles admis dans le fichier.
+var roles = map[string]modele.Role{
+	"administrateur": modele.Administrateur, "utilisateur": modele.Utilisateur, "invite": modele.Invite,
 }
 
 func chargerProfils(dir string, cfg *Config, h hash.Hash, ids, alias map[string]bool) error {
 	chemin := filepath.Join(dir, FichierProfils)
-	if _, err := os.Stat(chemin); errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
 	var fp fichierProfils
 	lignes, err := lire(chemin, "profils", &fp, cfg, h)
 	if err != nil {
 		return err
 	}
-	sujets := map[string]bool{}
+	sujets, administre := map[string]bool{}, false
 	for i, p := range fp.Profils {
 		ko := func(format string, a ...any) error {
 			return &Erreur{chemin, ligne(lignes, i), fmt.Errorf("profil n°%d : "+format, append([]any{i + 1}, a...)...)}
@@ -58,7 +59,15 @@ func chargerProfils(dir string, cfg *Config, h hash.Hash, ids, alias map[string]
 		if couleur != modele.Jaune && couleur != modele.Bleu {
 			return ko("couleur %q inconnue (jaune ou bleu)", p.Couleur)
 		}
-		cfg.Profils = append(cfg.Profils, modele.Profil{ID: p.ID, Alias: p.Alias, Sujet: p.Sujet, Couleur: couleur})
+		role, connu := roles[p.Role]
+		if !connu {
+			return ko("role %q inconnu (administrateur, utilisateur ou invite)", p.Role)
+		}
+		administre = administre || role == modele.Administrateur
+		cfg.Profils = append(cfg.Profils, modele.Profil{ID: p.ID, Alias: p.Alias, Sujet: p.Sujet, Couleur: couleur, Role: role})
+	}
+	if !administre {
+		return &Erreur{chemin, 0, errors.New("aucun profil administrateur")}
 	}
 	return nil
 }

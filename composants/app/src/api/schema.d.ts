@@ -30,9 +30,9 @@ export interface paths {
         };
         /**
          * Profil de l'appelant (E06 AD-10)
-         * @description Profil retrouvé par le sujet du jeton, jamais celui d'un autre. Sans
-         *     profil pour ce sujet, la réponse est un objet vide. Un profil ne donne
-         *     aucun droit.
+         * @description Profil retrouvé par le sujet du jeton, jamais celui d'un autre. « role »
+         *     est le rôle appliqué, toujours présent ; sans profil pour ce sujet, il
+         *     est seul et vaut invite (E06 AD-62).
          */
         get: operations["lireProfil"];
         put?: never;
@@ -55,6 +55,7 @@ export interface paths {
          * @description Réunit la version, les statuts, les pièces, les équipements, les
          *     groupes et les 50 dernières alertes ouvertes, dans la forme des routes
          *     séparées. « coupeesAuMur » liste les lumières coupées au mur.
+         *     Pour un invité, « alertes » est vide (E06 AD-64).
          */
         get: operations["lireMaison"];
         put?: never;
@@ -301,7 +302,7 @@ export interface paths {
         get?: never;
         /**
          * Choisit le mode du domicile (E03-REQ-14)
-         * @description Rôle admin seulement. Chaque demande est journalisée, refus compris.
+         * @description Chaque demande est journalisée, refus compris.
          *     Aucun équipement n'est commandé. Redemander la valeur en cours répond
          *     200 sans changer « depuis ».
          */
@@ -323,7 +324,7 @@ export interface paths {
         get?: never;
         /**
          * Active ou désactive le réglage Été (E03-REQ-49)
-         * @description Rôle admin seulement. Chaque demande est journalisée, refus compris.
+         * @description Chaque demande est journalisée, refus compris.
          *     Aucun équipement n'est commandé. Redemander la valeur en cours répond
          *     200 sans changer « depuis ».
          */
@@ -362,7 +363,7 @@ export interface paths {
         get?: never;
         /**
          * Active ou désactive un scénario (E03-REQ-51)
-         * @description Rôle admin seulement. Chaque demande est journalisée, refus compris.
+         * @description Chaque demande est journalisée, refus compris.
          *     Réactiver un scénario ne rejoue rien.
          */
         put: operations["choisirEtatScenario"];
@@ -417,7 +418,7 @@ export interface paths {
         get?: never;
         /**
          * « Laisser ouvert » : arrête les rappels d'une ouverture oubliée (E03-REQ-33)
-         * @description Rôle admin seulement. Chaque demande est journalisée, refus compris. Aucun
+         * @description Chaque demande est journalisée, refus compris. Aucun
          *     équipement n'est commandé ; l'alerte reste ouverte jusqu'à la fermeture.
          *     Un second appel répond 200 sans changer « arretesLe ».
          */
@@ -438,7 +439,7 @@ export interface paths {
         };
         /**
          * Téléphones inscrits aux notifications (E06-REQ-68)
-         * @description Rôle admin seulement. « reglees » dit si la clé Firebase est présente
+         * @description « reglees » dit si la clé Firebase est présente
          *     sur le hub. L'adresse d'envoi n'est jamais relue.
          */
         get: operations["lireNotifications"];
@@ -460,7 +461,7 @@ export interface paths {
         get?: never;
         /**
          * Inscrit un téléphone, renouvelle son adresse ou le coupe (E06-REQ-74)
-         * @description Rôle admin seulement. Chaque demande est journalisée, sans l'adresse
+         * @description Chaque demande est journalisée, sans l'adresse
          *     d'envoi. Un téléphone est oublié quand Firebase ne le connaît plus, ou
          *     après 90 jours sans réinscription.
          */
@@ -1017,6 +1018,15 @@ export interface components {
         };
     };
     responses: {
+        /** @description Rôle inférieur à x-role-minimal (motif role_insuffisant) ; rien n'est exécuté */
+        RoleInsuffisant: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Probleme"];
+            };
+        };
         /** @description Jeton absent ou invalide (motif non_authentifie) ; aucune action exécutée */
         NonAuthentifie: {
             headers: {
@@ -1079,7 +1089,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Profil, ou objet vide */
+            /** @description Profil et rôle appliqué */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1090,6 +1100,8 @@ export interface operations {
                         alias?: components["schemas"]["Alias"];
                         /** @enum {string} */
                         couleur?: "jaune" | "bleu";
+                        /** @enum {string} */
+                        role: "invite" | "utilisateur" | "admin";
                     };
                 };
             };
@@ -1198,6 +1210,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
         };
     };
     lireEquipement: {
@@ -1463,6 +1476,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
         };
     };
     listerJoursFeries: {
@@ -1555,15 +1569,7 @@ export interface operations {
             };
             400: components["responses"]["Probleme"];
             401: components["responses"]["NonAuthentifie"];
-            /** @description Rôle autre que admin (motif role_insuffisant) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Probleme"];
-                };
-            };
+            403: components["responses"]["RoleInsuffisant"];
             /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
             413: {
                 headers: {
@@ -1620,15 +1626,7 @@ export interface operations {
             };
             400: components["responses"]["Probleme"];
             401: components["responses"]["NonAuthentifie"];
-            /** @description Rôle autre que admin (motif role_insuffisant) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Probleme"];
-                };
-            };
+            403: components["responses"]["RoleInsuffisant"];
             /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
             413: {
                 headers: {
@@ -1716,15 +1714,7 @@ export interface operations {
             };
             400: components["responses"]["Probleme"];
             401: components["responses"]["NonAuthentifie"];
-            /** @description Rôle autre que admin (motif role_insuffisant) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Probleme"];
-                };
-            };
+            403: components["responses"]["RoleInsuffisant"];
             404: components["responses"]["Probleme"];
             /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
             413: {
@@ -1803,6 +1793,7 @@ export interface operations {
             };
             400: components["responses"]["Probleme"];
             401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
         };
     };
     arreterRappels: {
@@ -1834,15 +1825,7 @@ export interface operations {
             };
             400: components["responses"]["Probleme"];
             401: components["responses"]["NonAuthentifie"];
-            /** @description Rôle autre que admin (motif role_insuffisant) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Probleme"];
-                };
-            };
+            403: components["responses"]["RoleInsuffisant"];
             /** @description Alerte inconnue (motif introuvable) */
             404: {
                 headers: {
@@ -1912,15 +1895,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["NonAuthentifie"];
-            /** @description Rôle autre que admin (motif role_insuffisant) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Probleme"];
-                };
-            };
+            403: components["responses"]["RoleInsuffisant"];
         };
     };
     inscrireAppareil: {
@@ -1954,15 +1929,7 @@ export interface operations {
             };
             400: components["responses"]["Probleme"];
             401: components["responses"]["NonAuthentifie"];
-            /** @description Rôle autre que admin (motif role_insuffisant) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Probleme"];
-                };
-            };
+            403: components["responses"]["RoleInsuffisant"];
             /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
             413: {
                 headers: {
@@ -2016,15 +1983,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["NonAuthentifie"];
-            /** @description Rôle autre que admin (motif role_insuffisant) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Probleme"];
-                };
-            };
+            403: components["responses"]["RoleInsuffisant"];
             /** @description Téléphone non inscrit (motif introuvable) */
             404: {
                 headers: {
@@ -2073,6 +2032,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
         };
     };
     demanderMaillage: {
@@ -2092,6 +2052,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
             /** @description Un relevé est déjà en cours (motif releve_en_cours) */
             409: {
                 headers: {
@@ -2138,6 +2099,7 @@ export interface operations {
             };
             400: components["responses"]["Probleme"];
             401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
         };
     };
     lireOpenAPI: {
@@ -2159,6 +2121,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
         };
     };
 }

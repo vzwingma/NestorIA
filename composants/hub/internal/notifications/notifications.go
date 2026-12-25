@@ -64,7 +64,9 @@ type Options struct {
 	Chemin  string
 	Alertes *alertes.Registre
 	Fuseau  *time.Location
-	Log     *slog.Logger
+	// Admis dit si cette personne reçoit les alertes (E06-REQ-93) ; nil : toutes.
+	Admis func(sujet string) bool
+	Log   *slog.Logger
 
 	// Réglages des tests ; zéro : valeurs de la conception.
 	Periode       time.Duration
@@ -270,6 +272,9 @@ func (s *Service) tour(ctx context.Context) {
 	s.c.Telephones = slices.DeleteFunc(s.c.Telephones, func(t *telephone) bool { return maintenant.Sub(t.VuLe) > oubli })
 	var ids []string
 	for _, t := range s.c.Telephones {
+		if s.o.Admis != nil && !s.o.Admis(t.Sujet) {
+			continue
+		}
 		if maintenant.After(s.reprise[t.ID]) || maintenant.Equal(s.reprise[t.ID]) {
 			ids = append(ids, t.ID)
 		}

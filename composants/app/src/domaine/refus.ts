@@ -20,7 +20,7 @@ export const PHRASES_CAUSE: Record<Cause, string> = {
 export function phraseDeRefus(statut: number, motif?: string): string | null {
   if (statut === 0) return "La maison n'est pas joignable pour l'instant : rien n'a été envoyé.";
   if (statut === 409 && motif === 'remplacee') return null;
-  if (statut === 403 && motif === 'role_insuffisant') return 'Ce compte ne peut pas changer ce réglage.';
+  if (statut === 403 && motif === 'role_insuffisant') return 'Votre profil ne permet pas ce réglage.';
   switch (motif) {
     case 'notifications_non_reglees':
       return 'Les notifications ne sont pas réglées sur le hub.';

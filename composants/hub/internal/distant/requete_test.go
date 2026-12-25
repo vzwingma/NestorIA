@@ -97,7 +97,7 @@ func TestRequeteRefusee(t *testing.T) {
 		}},
 		{"lecture en retard", "expiree", 504, false, func(m map[string]any) { m["expireLe"] = time.Now().Add(-time.Second) }},
 		{"autre rôle", "role_insuffisant", 403, true, func(m map[string]any) {
-			m["auteur"] = map[string]any{"sujet": "s", "role": "enfant"}
+			m["auteur"] = map[string]any{"sujet": "s", "role": "invite"}
 		}},
 		{"sans sujet", "requete_invalide", 400, true, func(m map[string]any) {
 			m["auteur"] = map[string]any{"sujet": "", "role": "admin"}

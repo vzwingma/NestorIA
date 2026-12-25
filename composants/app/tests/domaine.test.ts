@@ -12,7 +12,7 @@ test('refus traduits', () => {
   assert.equal(phraseDeRefus(409, 'remplacee'), null);
   assert.match(phraseDeRefus(504, 'sans_accuse')!, /pas répondu/);
   assert.match(phraseDeRefus(503, 'injoignable')!, /injoignable/);
-  assert.match(phraseDeRefus(403, 'role_insuffisant')!, /compte/);
+  assert.match(phraseDeRefus(403, 'role_insuffisant')!, /profil/);
   assert.ok(phraseDeRefus(500, 'motif_futur'));
 });
 

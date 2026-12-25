@@ -101,8 +101,9 @@ func (l *Liaison) relayer(ctx context.Context, brut []byte, recu time.Time) *Rep
 		return refuser(http.StatusBadRequest, commandes.RequeteInvalide, "Requête distante illisible.")
 	case horsEcheance(q.ExpireLe, recu):
 		return refuser(http.StatusGatewayTimeout, Expiree, "Demande arrivée hors de son échéance.")
+	// Rôle donné par AWS à tout compte admis ; l'API locale applique le profil.
 	case q.Auteur.Role != jeton.RoleAdmin:
-		return refuser(http.StatusForbidden, RoleInsuffisant, "Réservé aux administrateurs.")
+		return refuser(http.StatusForbidden, RoleInsuffisant, "Ce compte n'est pas admis à distance.")
 	}
 	statut, corps := l.executer(ctx, q, recu)
 	if len(corps) > tailleMaxReponse {
@@ -140,7 +141,7 @@ func (l *Liaison) refuserRequete(q Requete, recu time.Time, motif, detail string
 	}
 	_ = json.Unmarshal(q.Corps, &demande)
 	l.o.Commandes.Refuser(&journal.Entree{
-		Heure: recu, Type: "commande", Auteur: &journal.Auteur{Sujet: q.Auteur.Sujet, Role: q.Auteur.Role},
+		Heure: recu, Type: "commande", Auteur: l.auteur(q.Auteur),
 		Origine: journal.Origine{Canal: canalDistant}, Nature: journal.NatureHumain,
 		Action: "requete_refusee " + q.Methode + " " + chemin, CommandeID: q.CommandeID,
 		Capacite: demande.Capacite, Valeur: demande.Valeur,
@@ -171,7 +172,7 @@ func (l *Liaison) commander(ctx context.Context, brut []byte, recu time.Time) *R
 		return nil
 	}
 	entree := journal.Entree{
-		Heure: recu, Type: "commande", Auteur: &journal.Auteur{Sujet: c.Auteur.Sujet, Role: c.Auteur.Role},
+		Heure: recu, Type: "commande", Auteur: l.auteur(c.Auteur),
 		Origine: journal.Origine{Canal: canalDistant}, Nature: journal.NatureHumain,
 		Action: "commande", EquipementID: c.EquipementID, CommandeID: c.CommandeID,
 		Capacite: string(c.Capacite), Valeur: c.Valeur,
@@ -187,7 +188,7 @@ func (l *Liaison) commander(ctx context.Context, brut []byte, recu time.Time) *R
 	case horsEcheance(c.ExpireLe, recu):
 		return refuser(Expiree, "Commande arrivée hors de son échéance.")
 	case c.Auteur.Role != jeton.RoleAdmin:
-		return refuser(RoleInsuffisant, "Réservé aux administrateurs.")
+		return refuser(RoleInsuffisant, "Ce compte n'est pas admis à distance.")
 	}
 	e, ok := l.equipement(c.EquipementID)
 	if !ok {
@@ -223,6 +224,10 @@ func (rep *Reponse) refus(r *commandes.Refus, recu time.Time) *Reponse {
 	}
 	rep.DelaiHubMs = commandes.Millisecondes(time.Since(recu))
 	return rep
+}
+
+func (l *Liaison) auteur(a Auteur) *journal.Auteur {
+	return &journal.Auteur{Sujet: a.Sujet, Role: l.o.Role(a.Sujet, a.Role)}
 }
 
 func (l *Liaison) equipement(id string) (modele.Equipement, bool) {

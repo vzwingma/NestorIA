@@ -8,8 +8,8 @@ import {
   appeler, DELAI_COMMANDE, DELAI_COMMANDE_DISTANTE, DELAI_LECTURE_DISTANTE, type Options, type Reponse,
 } from '../api/client';
 import { attendUnGeste, causeDe, choisirVoie, INACTIVITE, rythme, type Cause, type Distant, type Voie } from '../domaine/acces';
-import { coupeesAuMur } from '../domaine/affichage';
 import type { ListeScenarios } from '../domaine/scenarios';
+import { lireRole, type Role } from '../domaine/role';
 import { PHRASE_PERDUE, phraseDeRefus, PHRASES_CAUSE } from '../domaine/refus';
 import type { Alerte, Capacite, CarteZigbee, Couleur, Equipement, Groupe, Maison, MaisonRecue, MesureTechnique, ResultatGroupe, Statut, Configuration } from '../domaine/types';
 import * as connexion from './connexion';
@@ -36,6 +36,8 @@ export interface Valeur {
   google: boolean;
   erreurGoogle: string | null;
   couleur: Couleur;
+  /** Rôle appliqué par le hub ; null tant qu'il n'est pas lu (E06 AD-65). */
+  role: Role | null;
   versionHub?: string;
   dureeMs?: number;
   attente: ReadonlySet<string>;
@@ -101,6 +103,7 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
   const [reseauInterdit, setReseauInterdit] = useState(false);
   const [cache, setCache] = useState<Maison | null>(null);
   const [couleur, setCouleur] = useState<Couleur>('jaune');
+  const [role, setRole] = useState<Role | null>(null);
   const [versionHub, setVersionHub] = useState<string>();
   const [dureeMs, setDureeMs] = useState<number>();
   const [echecs, setEchecs] = useState(0);
@@ -120,6 +123,7 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     void (async () => {
       setCache(await stockage.lire<Maison>('maison'));
       setCouleur((await stockage.lire<Couleur>('couleur')) ?? 'jaune');
+      setRole(lireRole(await stockage.lire('role')));
       setDelais((await stockage.lire<number[]>('delais')) ?? []);
       setReseauInterdit(!(await accesReseauLocal()));
       setJeton((await stockage.lireSecret('jeton')) ?? '');
@@ -142,14 +146,20 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     return () => clearTimeout(t);
   }, [message]);
 
+  const oublierRole = useCallback(() => {
+    setRole(null);
+    stockage.effacer('role');
+  }, []);
+
   /** Après un 401 : plus aucune requête avant un nouveau code (E06-REQ-14). */
   const perdreAcces = useCallback(async () => {
     setRefuse(true);
     setJeton('');
+    oublierRole();
     await client.cancelQueries();
     client.clear();
     await stockage.effacerSecret('jeton');
-  }, [client]);
+  }, [client, oublierRole]);
 
   /** Choisit le chemin : la maison si elle répond, sinon AWS (AD-15). */
   const sonder = useCallback(async () => {
@@ -221,26 +231,14 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     if (actif && voie === 'locale' && echecs >= 2) void sonder();
   }, [actif, voie, echecs, sonder]);
 
-  const lireEnLocal = useCallback(async (): Promise<Omit<Maison, 'luLe'>> => {
-    // Une première lecture seule : après un 401, une seule requête est
-    // refusée au journal du hub (E06-REQ-14).
-    const s = await lireRoute<{ statuts: Statut[] }>('/statuts');
-    const [p, e, g, a] = await Promise.all([
-      lireRoute<{ pieces: Maison['pieces'] }>('/pieces'),
-      lireRoute<{ equipements: Equipement[] }>('/equipements'),
-      lireRoute<{ groupes: Groupe[] }>('/groupes'),
-      lireRoute<{ alertes: Alerte[] }>('/alertes?etat=ouverte'),
-    ]);
-    return { pieces: p.pieces, equipements: e.equipements, groupes: g.groupes, statuts: s.statuts, alertes: a.alertes };
-  }, [lireRoute]);
-
-  /** À distance, une seule requête (E05 story 3), et la cause d'un échec. */
-  const lireADistance = useCallback(async (signal: AbortSignal): Promise<Omit<Maison, 'luLe'>> => {
+  /** Une seule requête sur les deux voies : après un 401, une seule ligne au
+   *  journal du hub (E06-REQ-14). À distance, la cause d'un échec est gardée. */
+  const lireMaison = useCallback(async (signal: AbortSignal): Promise<Omit<Maison, 'luLe'>> => {
     let delaiDepasse = false;
     const r = await requete<MaisonRecue>('/maison', { surEchec: (d) => { delaiDepasse = d; } });
     signal.throwIfAborted();
     if (r?.statut !== 200) {
-      setCause(causeDe(r, delaiDepasse));
+      if (voie === 'distante') setCause(causeDe(r, delaiDepasse));
       throw new Error('/maison');
     }
     setCause(null);
@@ -248,14 +246,14 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     const { pieces, equipements, groupes, statuts, alertes } = r.corps;
     return { pieces, equipements, groupes, statuts, alertes, coupeesAuMur: r.corps.coupeesAuMur ?? [],
       techniqueADistance: r.corps.techniqueADistance === true };
-  }, [requete]);
+  }, [requete, voie]);
 
   /** « signal » : lecture écartée par une commande, un changement de chemin ou
    *  une déconnexion ; elle ne change alors plus rien. */
   const lireTout = useCallback(async (signal: AbortSignal): Promise<Maison> => {
     const debut = Date.now();
     try {
-      const maison: Maison = { ...(await (voie === 'distante' ? lireADistance(signal) : lireEnLocal())), luLe: new Date().toISOString() };
+      const maison: Maison = { ...(await lireMaison(signal)), luLe: new Date().toISOString() };
       signal.throwIfAborted();
       setEchecs(0);
       setDureeMs(Date.now() - debut);
@@ -266,7 +264,7 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
       if (!signal.aborted) setEchecs((n) => n + 1);
       throw error_;
     }
-  }, [voie, lireADistance, lireEnLocal]);
+  }, [lireMaison]);
 
   const lisible = actif && (voie === 'locale' || voie === 'distante') && !attendUnGeste(cause);
   const lecture = useQuery({
@@ -285,31 +283,20 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
   const injoignable =
     acces === 'ok' && (voie === 'aucune' || attendUnGeste(cause) || echecs >= 2 || (echecs === 1 && !lu));
 
-  const zigbee = useQuery({
-    queryKey: ['zigbee'],
-    queryFn: lireCarte,
-    // Seulement quand le hub a accepté l'accès ; fermée à distance.
-    enabled: lisible && voie === 'locale' && lu,
-    retry: false,
-    refetchInterval: 30000,
-  });
-
-  // Profil et version : à l'ouverture et à chaque retour en ligne.
+  // Profil : à l'ouverture et à chaque retour en ligne.
   useEffect(() => {
     if (!lisible || injoignable || !lu) return;
     void (async () => {
-      const [profil, hub] = await Promise.all([
-        requete<{ couleur?: Couleur }>('/profil'),
-        // À distance, la version vient avec la maison.
-        voie === 'locale' ? requete<{ version?: string }>('/hub') : null,
-      ]);
+      const profil = await requete<{ couleur?: Couleur; role?: string }>('/profil');
       if (profil?.statut === 200) {
+        const lue = lireRole(profil.corps.role);
+        setRole(lue);
+        stockage.garder('role', lue);
         const recue = profil.corps.couleur === 'bleu' ? 'bleu' : 'jaune';
         setCouleur(recue);
         stockage.garder('couleur', recue);
         await suivreLaCouleur(recue);
       }
-      if (hub?.statut === 200) setVersionHub(hub.corps.version);
     })();
   }, [lisible, injoignable, lu, voie, requete]);
 
@@ -323,10 +310,11 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
       await stockage.garderSecret('jeton', nouveau);
       setEchecs(0);
       setRefuse(false);
+      oublierRole();
       setJeton(nouveau);
       return true;
     },
-    [distant],
+    [distant, oublierRole],
   );
 
   const relire = useCallback(() => {
@@ -359,11 +347,12 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     setGoogle(false);
     if (!jeton) {
       setCache(null);
+      oublierRole();
       client.clear();
       stockage.effacer('maison');
     }
     await connexion.deconnecter(distant);
-  }, [client, distant, jeton]);
+  }, [client, distant, jeton, oublierRole]);
 
   /** Une écriture : attente affichée, lectures en cours écartées, puis relecture. */
   const ecrire = useCallback(
@@ -466,21 +455,17 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     [voie],
   );
 
-  const carte = zigbee.data;
-  const coupees = useMemo(
-    () => new Set(voie === 'distante' ? maison?.coupeesAuMur : coupeesAuMur(carte)),
-    [voie, maison, carte],
-  );
+  const coupees = useMemo(() => new Set(maison?.coupeesAuMur), [maison]);
   const motif = voie === 'aucune' && distant && !google ? 'google_requis' : cause;
   const valeur = useMemo<Valeur>(
     () => ({
       acces, actif, reseauInterdit, maison, coupees, injoignable, voie, cause: motif, distantPossible: !!distant, accesMaison: !!jeton,
-      google, erreurGoogle, couleur, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
+      google, erreurGoogle, couleur, role, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
       regler, laisserOuvert, lireResolues, lireMesures, lireCarte, lireConfiguration, demanderMaillage, lireScenarios, choisirEtat, periodeScenarios, relire, requete, periode, geste, connecterGoogle, deconnecterGoogle,
     }),
     [
       acces, actif, reseauInterdit, maison, coupees, injoignable, voie, motif, distant, jeton,
-      google, erreurGoogle, couleur, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
+      google, erreurGoogle, couleur, role, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
       regler, laisserOuvert, lireResolues, lireMesures, lireCarte, lireConfiguration, demanderMaillage, lireScenarios, choisirEtat, periodeScenarios, relire, requete, periode, geste, connecterGoogle, deconnecterGoogle,
     ],
   );

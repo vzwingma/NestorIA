@@ -235,7 +235,7 @@ func emettreJeton(args []string, sortie, erreurs io.Writer) error {
 	fs, o := drapeaux("jeton emettre", erreurs)
 	var d jeton.Demande
 	fs.StringVar(&d.Sujet, "sujet", "", "identifiant de la personne")
-	fs.StringVar(&d.Role, "role", jeton.RoleAdmin, "rôle : admin ou enfant")
+	fs.StringVar(&d.Role, "role", jeton.RoleAdmin, "plafond du rôle : admin, utilisateur ou invite ; le profil de la personne peut le baisser")
 	fs.StringVar(&d.Appareil, "appareil", "", "identifiant de l'appareil")
 	fs.DurationVar(&d.Validite, "validite", jeton.Validite, "durée de validité")
 	qrCode := fs.Bool("qr", false, "affiche le QR code d'accès de l'application, à la place du jeton")
@@ -325,7 +325,7 @@ func servir(o *options) error {
 		TechniqueADistance: techniqueADistance(log),
 		Maison:             maison, Phases: calendrier, Alertes: registre, Supervision: superviseur, Machine: releveur, Sauvegarde: quotidienne,
 	}
-	envois, arreterNotifications := demarrerNotifications(o, compte, registre, cfg.Calendrier.Fuseau, log)
+	envois, arreterNotifications := demarrerNotifications(o, compte, registre, cfg, log)
 	defer arreterNotifications()
 	srv.Notifications = envois
 	moteur, arreterScenarios := demarrerScenarios(ctx, cfg, maison, calendrier, depot, logs.Pour(log, logs.Scenario),

@@ -115,7 +115,7 @@ func TestJetonsRefuses(t *testing.T) {
 
 func TestEmettreRefuse(t *testing.T) {
 	e := emetteur(t)
-	for _, d := range []Demande{{Role: RoleAdmin, Appareil: "a"}, {Sujet: "s", Role: RoleAdmin}, {Sujet: "s", Role: "invite", Appareil: "a"}} {
+	for _, d := range []Demande{{Role: RoleAdmin, Appareil: "a"}, {Sujet: "s", Role: RoleAdmin}, {Sujet: "s", Role: "enfant", Appareil: "a"}} {
 		if _, err := e.Emettre(d); err == nil {
 			t.Errorf("demande %+v acceptée", d)
 		}

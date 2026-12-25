@@ -1,7 +1,7 @@
 package api
 
-// Notifications des téléphones (E06 AD-41 à AD-46) : réservées aux
-// administrateurs. L'adresse d'envoi n'est jamais relue ni journalisée.
+// Notifications des téléphones (E06 AD-41 à AD-46) : fermées aux
+// invités. L'adresse d'envoi n'est jamais relue ni journalisée.
 
 import (
 	"errors"
@@ -24,23 +24,11 @@ const (
 	detailNonReglees = "La clé Firebase n'est pas réglée sur le hub."
 )
 
-// reserve refuse tout autre rôle qu'administrateur.
-func reserve(w http.ResponseWriter, rev *jeton.Revendications) bool {
-	if rev.Role != jeton.RoleAdmin {
-		probleme(w, http.StatusForbidden, "role_insuffisant", "Les notifications sont réservées aux administrateurs.")
-		return false
-	}
-	return true
-}
-
 func (s *Serveur) notificationsReglees() bool {
 	return s.Notifications != nil && s.Notifications.Reglees()
 }
 
-func (s *Serveur) lireNotifications(w http.ResponseWriter, _ *http.Request, rev *jeton.Revendications) {
-	if !reserve(w, rev) {
-		return
-	}
+func (s *Serveur) lireNotifications(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
 	appareils := []notifications.Appareil{}
 	if s.Notifications != nil {
 		appareils = s.Notifications.Appareils()
@@ -57,10 +45,6 @@ func (s *Serveur) inscrireAppareil(w http.ResponseWriter, r *http.Request, rev *
 		Origine: origine(r, rev), Nature: journal.NatureHumain, Action: "notifications", CommandeID: commandeDe(r),
 	}
 	refuser := s.refus(w, &entree)
-	if rev.Role != jeton.RoleAdmin {
-		refuser(http.StatusForbidden, "role_insuffisant", "Les notifications sont réservées aux administrateurs.")
-		return
-	}
 	id, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {
 		refuser(http.StatusBadRequest, "requete_invalide", "L'identifiant du téléphone est un UUID.")
@@ -102,10 +86,7 @@ func (s *Serveur) inscrireAppareil(w http.ResponseWriter, r *http.Request, rev *
 	ecrireJSON(w, http.StatusOK, a)
 }
 
-func (s *Serveur) essayerNotification(w http.ResponseWriter, r *http.Request, rev *jeton.Revendications) {
-	if !reserve(w, rev) {
-		return
-	}
+func (s *Serveur) essayerNotification(w http.ResponseWriter, r *http.Request, _ *jeton.Revendications) {
 	if !s.notificationsReglees() {
 		probleme(w, http.StatusServiceUnavailable, motifNonReglees, detailNonReglees)
 		return

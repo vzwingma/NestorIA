@@ -42,7 +42,7 @@ sources:
 
 | Qui | Ce qu'il fait avec NestorIA |
 |---|---|
-| 2 adultes, administrateurs (Android chacun) | Piloter, être alertés, régler scénarios et règles, parler à l'IA, inviter |
+| 2 adultes, un administrateur et un utilisateur (Android chacun) | Piloter, être alertés, régler scénarios et règles, parler à l'IA, inviter ; vues techniques, configuration et journal pour l'administrateur seul |
 | Invité (pass temporaire, lien ou QR code) | Piloter un périmètre choisi, sans compte ni installation ; compte comme présent |
 | Enfant | Aucune interaction pour l'instant ; rôle prévu, inactif |
 

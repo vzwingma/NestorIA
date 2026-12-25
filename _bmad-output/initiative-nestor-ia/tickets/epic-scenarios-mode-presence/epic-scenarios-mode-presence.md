@@ -63,7 +63,7 @@ Mode du domicile :
 - **E03-REQ-48 — Été publié :** Le hub shall publier le réglage Été, actif ou inactif, indépendant du mode.
 - **E03-REQ-14 — Choix du mode :** WHEN un administrateur choisit un mode, le hub shall l'appliquer et le publier.
 - **E03-REQ-49 — Choix de l'Été :** WHEN un administrateur active ou désactive l'Été, le hub shall appliquer et publier ce réglage.
-- **E03-REQ-15 — Rôle insuffisant :** IF une personne qui n'est pas administrateur change le mode ou l'Été, THEN le hub shall refuser la demande.
+- **E03-REQ-15 — Rôle insuffisant :** IF un invité change le mode ou l'Été, THEN le hub shall refuser la demande.
 - **E03-REQ-16 — Valeur inconnue :** IF la valeur demandée pour le mode ou l'Été n'existe pas, THEN le hub shall refuser la demande avec son motif.
 - **E03-REQ-17 — Journal du mode :** WHEN le hub traite une demande de mode ou d'Été, le hub shall journaliser l'heure, l'auteur, l'origine et le résultat.
 - **E03-REQ-18 — Mode conservé :** WHEN le hub redémarre, le hub shall restaurer le dernier mode choisi et le réglage Été.
@@ -86,7 +86,7 @@ Mode du domicile :
 - **E03-REQ-50 — Scénarios consultables :** Le hub shall publier chaque scénario avec ses déclencheurs, ses conditions, ses actions, son état, sa prochaine heure prévue et son dernier résultat.
 - **E03-REQ-51 — Choix de l'état :** WHEN un administrateur active ou désactive un scénario, le hub shall appliquer, conserver et journaliser ce choix.
 - **E03-REQ-52 — Scénario inactif :** WHILE un scénario est inactif, le hub shall ne pas l'exécuter.
-- **E03-REQ-53 — Droit de choisir :** IF une personne qui n'est pas administrateur active ou désactive un scénario, THEN le hub shall refuser la demande.
+- **E03-REQ-53 — Droit de choisir :** IF un invité active ou désactive un scénario, THEN le hub shall refuser la demande.
 - **E03-REQ-54 — Déclenchement manqué :** IF le hub est arrêté à l'heure prévue d'un scénario, THEN le hub shall journaliser le déclenchement manqué sans l'exécuter.
 - **E03-REQ-55 — Scénario invalide :** IF un scénario déclaré est invalide, THEN le hub shall refuser de démarrer en nommant le fichier, la ligne et l'erreur.
 - **E03-REQ-57 — Phases du cycle :** Le hub shall publier les cinq phases du cycle en cours avec leur heure prévue.
@@ -98,7 +98,7 @@ Ouvertures oubliées :
 - **E03-REQ-33 — Laisser ouvert :** WHEN un administrateur demande « laisser ouvert », le hub shall arrêter les rappels de cette ouverture.
 - **E03-REQ-34 — Fermeture :** WHEN l'ouverture se ferme, le hub shall passer l'alerte à résolue.
 - **E03-REQ-70 — Ouvertures déclarées :** Le hub shall charger les ouvertures surveillées et leurs délais depuis un fichier de configuration versionné.
-- **E03-REQ-71 — Droit de laisser ouvert :** IF une personne qui n'est pas administrateur demande « laisser ouvert », THEN le hub shall refuser la demande.
+- **E03-REQ-71 — Droit de laisser ouvert :** IF un invité demande « laisser ouvert », THEN le hub shall refuser la demande.
 - **E03-REQ-72 — Journal de « laisser ouvert » :** WHEN le hub traite une demande « laisser ouvert », le hub shall journaliser l'heure, l'auteur, l'origine et le résultat.
 - **E03-REQ-73 — Reprise au redémarrage :** WHEN le hub redémarre, le hub shall reprendre l'alerte et l'arrêt des rappels, sans émettre plus d'un rappel échu.
 - **E03-REQ-74 — Capteur indisponible :** WHILE un capteur d'ouverture n'est pas disponible, le hub shall n'ouvrir, ne rappeler et ne résoudre aucune alerte d'ouverture oubliée pour lui.

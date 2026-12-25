@@ -50,7 +50,9 @@ func monter(t *testing.T) (*api.Serveur, *pilote) {
 	t.Cleanup(func() { _ = jl.Fermer() })
 	p := &pilote{}
 	return &api.Serveur{
-		Config: &config.Config{}, Pilote: p, Journal: jl, Log: slog.New(slog.DiscardHandler), Version: "essai",
+		Config: &config.Config{Profils: modele.Profils{
+			{Sujet: "sujet-cognito", Role: modele.Administrateur}, {Sujet: "sujet-utilisateur", Role: modele.Utilisateur},
+			{Sujet: "sujet-invite", Role: modele.Invite}}}, Pilote: p, Journal: jl, Log: slog.New(slog.DiscardHandler), Version: "essai",
 		Alertes: alertes.Nouveau(nil), Jetons: &jeton.Emetteur{},
 		Equipements: []modele.Equipement{
 			{ID: lampe, Type: modele.Lumiere, Capacites: []modele.Capacite{modele.Marche}},

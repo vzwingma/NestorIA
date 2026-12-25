@@ -15,6 +15,7 @@ import (
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/notifications"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/notifications/faux"
 )
@@ -24,7 +25,7 @@ var urlFirebase string
 
 // demarrerNotifications branche le hub du processus de test sur un faux
 // Firebase.
-func demarrerNotifications(registre *alertes.Registre, dir string, log *slog.Logger) (*notifications.Service, func(), error) {
+func demarrerNotifications(profils modele.Profils, registre *alertes.Registre, dir string, log *slog.Logger) (*notifications.Service, func(), error) {
 	srv := httptest.NewServer(&faux.Faux{})
 	urlFirebase = srv.URL
 	cle, err := faux.Cle(srv.URL + "/jeton")
@@ -38,6 +39,7 @@ func demarrerNotifications(registre *alertes.Registre, dir string, log *slog.Log
 	s := notifications.Nouveau(notifications.Options{
 		Compte: compte, URL: srv.URL, Chemin: filepath.Join(dir, notifications.Fichier),
 		Alertes: registre, Log: log, Periode: 100 * time.Millisecond,
+		Admis: func(sujet string) bool { return profils.De(sujet).Role.Suffit(modele.Utilisateur) },
 	})
 	ctx, annuler := context.WithCancel(context.Background())
 	fini := make(chan struct{})
@@ -72,13 +74,13 @@ func TestNotifications(t *testing.T) {
 		tel     = "/api/v1/notifications/appareils/01a2bb10-0000-7000-8000-00000000a001"
 		adresse = "adresse-integration"
 	)
-	enfant, err := emetteur.Emettre(jeton.Demande{Sujet: "enfant-test", Role: jeton.RoleEnfant, Appareil: "tests-integration"})
+	invite, err := emetteur.Emettre(jeton.Demande{Sujet: "invite-test", Role: jeton.RoleAdmin, Appareil: "tests-integration"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range []struct{ methode, chemin string }{{"GET", liste}, {"PUT", tel}, {"POST", tel + "/essai"}} {
-		if r := appeler(t, c.methode, c.chemin, nil, enfant); r.statut != http.StatusForbidden {
-			t.Errorf("%s %s par un enfant : %d, 403 attendu", c.methode, c.chemin, r.statut)
+		if r := appeler(t, c.methode, c.chemin, nil, invite); r.statut != http.StatusForbidden {
+			t.Errorf("%s %s par un invité : %d, 403 attendu", c.methode, c.chemin, r.statut)
 		}
 	}
 	for _, corps := range []any{map[string]any{"adresse": adresse}, map[string]any{"adresse": "", "actives": true}} {
