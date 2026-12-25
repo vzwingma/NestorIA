@@ -68,7 +68,7 @@ function Carte({ scenario, place, etat, noms, maintenant, estompee, ouvrir }: Re
     <Pressable
       testID="scenario"
       accessibilityRole="button"
-      accessibilityLabel={`${titre || 'Sans heure'}, ${scenario.nom}, ${etat.texte}${attente ? `, ${attente}` : ''}`}
+      accessibilityLabel={[titre || 'Sans heure', scenario.nom, etat.texte, attente].filter(Boolean).join(', ')}
       onPress={ouvrir}
       style={[st.carte, relief, echec && { backgroundColor: c.panne, borderColor: c.panneTrait },
         etat.genre === 'desactive' && st.desactivee, eteinte && ESTOMPE]}
@@ -79,8 +79,8 @@ function Carte({ scenario, place, etat, noms, maintenant, estompee, ouvrir }: Re
       </View>
       <Text style={[s.texte, st.nom, { color: encre }]}>{scenario.nom}</Text>
       <View style={st.actions}>
-        {scenario.actions.map((a, i) => (
-          <View key={i} style={st.puceListe}>
+        {scenario.actions.map((a) => (
+          <View key={JSON.stringify(a)} style={st.puceListe}>
             <Text style={[s.doux, { color: douce }]}>•</Text>
             <Text style={[s.doux, { color: douce, flex: 1 }]}>{actionCourte(a, noms, passe)}</Text>
           </View>

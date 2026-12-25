@@ -1,7 +1,7 @@
 # Graph Report - nestoria  (2026-12-25)
 
 ## Corpus Check
-- 414 files · ~372,395 words
+- 414 files · ~372,391 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 87 file(s) not represented in the graph (top: .bru 69, (none) 8, .toml 7)
 
@@ -11,7 +11,7 @@
 - Token cost: 415,041 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e5261604`
+- Built from commit: `bc40d3e9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -315,8 +315,6 @@
 10. `Etat` - 39 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Tasks & Acceptance` --references--> `choisirEtat()`  [INFERRED]
-  _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/tickets/story-suivre-les-scenarios-et-les-activer-ou-desactiver-plan.md → composants/hub/internal/integration/scenarios_test.go
 - `Codebase grounding` --references--> `Instantane`  [INFERRED]
   _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/arch-epic-socle-du-hub/arch-epic-socle-du-hub.md → composants/hub/internal/modele/modele.go
 - `Design Notes` --references--> `Valeur`  [INFERRED]
@@ -325,6 +323,8 @@
   docs/architecture/adr/0005-jetons-identite-emis-par-le-hub.md → composants/hub/internal/simulateur/simulateur.go
 - `Entrée du journal` --references--> `appareil`  [INFERRED]
   docs/hub/api.md → composants/hub/internal/simulateur/simulateur.go
+- `Tasks & Acceptance` --references--> `Inconnu`  [INFERRED]
+  _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-piloter-les-vrais-equipements-zigbee-par-deconz-plan.md → composants/hub/internal/modele/pilotage.go
 
 ## Import Cycles
 - 2-file cycle: `composants/hub/internal/distant/distant_test.go -> composants/hub/internal/distant/messages_test.go -> composants/hub/internal/distant/distant_test.go`
@@ -1437,16 +1437,16 @@ Nodes (8): Tasks & Acceptance, Tasks & Acceptance, Arborescence, Hub NestorIA, L
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Code Map` connect `attendreDispo` to `Autorite`, `Adaptateur`, `story-fiabiliser-la-confirmation-des-commandes-deconz-plan.md`, `Equipement`?**
-  _High betweenness centrality (0.127) - this node is a cross-community bridge._
+  _High betweenness centrality (0.110) - this node is a cross-community bridge._
 - **What connects `github.com/vzwingma/NestorIA/composants/cloud`, `github.com/vzwingma/NestorIA/composants/hub`, `expo/tsconfig.base` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `nestor-ia-hub/main.go` be split into smaller, more focused modules?**
   _Cohesion score 0.07984296405349037 - nodes in this community are weakly interconnected._
 - **Why does `Niveau` connect `Autorite` to `Maillage`, `attendreDispo`?**
-  _High betweenness centrality (0.117) - this node is a cross-community bridge._
+  _High betweenness centrality (0.100) - this node is a cross-community bridge._
 - **Should `scenarios.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.1111111111111111 - nodes in this community are weakly interconnected._
-- **Why does `Conception technique de l'epic E06 : application v1` connect `Conception technique de l'epic E06 : application v1` to `attendreDispo`, `Story 5 : être prévenu d'une alerte sur son téléphone`, `Adaptateur`, `Invariants and decisions`, `Statement`, `Story 3 : l'application hors de la maison et sur le web`, `RetoursConnexion`, `arch-epic-application-v1.md`?**
-  _High betweenness centrality (0.041) - this node is a cross-community bridge._
+- **Why does `AD-45 — Onze rubriques, fixées dans le code` connect `Décisions` to `maison.tsx`, `net/http.ResponseWriter`?**
+  _High betweenness centrality (0.046) - this node is a cross-community bridge._
 - **Should `testing.T` be split into smaller, more focused modules?**
   _Cohesion score 0.05045045045045045 - nodes in this community are weakly interconnected._
