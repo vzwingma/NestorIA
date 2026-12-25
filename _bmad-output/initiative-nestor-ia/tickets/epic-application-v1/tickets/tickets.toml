@@ -102,13 +102,13 @@ refine = true
 id = 7
 type = "story"
 title = "Consulter l'historique des mesures en graphes"
-description = "Un administrateur lit l'évolution d'une mesure de la maison sur la période de son choix, comme dans Domoticz."
+description = "Un administrateur lit l'évolution d'une mesure de la maison sur la période de son choix, comme dans Domoticz. Une personne installe le nouvel APK."
 verify = "La température du salon sur une semaine s'affiche, et une période sans donnée se voit comme un trou."
-covers = ["E06-REQ-34"]
+covers = ["E06-REQ-34", "E06-REQ-101", "E06-REQ-102", "E06-REQ-103", "E06-REQ-104", "E06-REQ-105", "E06-REQ-106", "E06-REQ-107", "E06-REQ-108"]
 okrs = ["OKR-4"]
 invariants = ["INV-3"]
-after = [3, "5.6"]
-hitl = false
+after = [3, 6, 9, "5.6"]
+hitl = true
 risk = "low"
 refine = true
 

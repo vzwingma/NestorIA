@@ -115,6 +115,27 @@ Validé par VinZ & Caro le 25/12/2026. Images : [onglet Températures](mockups/o
 
 TalkBack lit « Consigne, 21 degrés, réglable » ; les gestes de volume changent d'un pas.
 
+## Historique en graphes (story 7)
+
+> Proposé le 25/12/2026, à valider par VinZ & Caro. Images : [téléphone](mockups/historique-telephone.png), [écran large](mockups/historique-large.png), valeurs inventées.
+
+| Élément | Règle |
+| --- | --- |
+| Accès | Onglet « Températures » : appui sur une pièce mesurée, marquée d'une petite courbe ; « Voir l'historique » sous le cadran. Raspberry Pi : détail du composant, vue Technique |
+| Haut de l'écran | Flèche de retour ; une puce par pièce mesurée, puis « Chauffage » ; Jour, Semaine, Mois, Année ; « précédent », la période en toutes lettres, « suivant » |
+| Graphes | Température, puis humidité. Mois et Année : moyenne de chaque jour et bande claire du minimum au maximum |
+| Toucher un graphe | Un trait vertical ; l'heure et la valeur s'écrivent en haut à droite, sur les deux graphes |
+| Résumé | « Min 18,8° à 0:30 », « Moy. 20,6° », « Max 21,7° à 16:40 » |
+| Sans donnée | Courbe coupée, zone hachurée, « Pas de donnée » ; avant la première mesure, « Pas encore de mesure » |
+| Comparer | « Comparer aux autres pièces » : les autres en gris, la pièce choisie à la couleur d'accent |
+| Chauffage | Consigne en marches pointillées, mesure en trait plein, avec leur légende |
+| Chargement | Ancien graphe estompé ; au premier, cadre vide |
+| Historique injoignable | « L'historique est gardé en ligne et ne répond pas. », « Réessayer » ; le reste de l'écran marche |
+| Écran large | Graphes à la place du plan ; cadran toujours à droite |
+| Invité | Tuiles sans appui, pas d'historique |
+
+TalkBack lit « Température du Salon, jeudi 24 décembre, minimum 18,8, moyenne 20,6, maximum 21,7 degrés, réglable » ; les gestes de volume avancent d'un point.
+
 ## Écran des scénarios (story 8)
 
 > Validé par VinZ & Caro le 25/12/2026. Exigences E06-REQ-32, 38, 39 et 57 à 59.

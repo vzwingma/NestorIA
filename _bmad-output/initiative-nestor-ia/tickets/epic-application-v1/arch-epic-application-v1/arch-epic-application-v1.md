@@ -38,6 +38,7 @@ sources:
 - [Story 3 : l'application hors de la maison et sur le web](#story-3--lapplication-hors-de-la-maison-et-sur-le-web) : AD-15 à AD-20
 - [Story 5 : être prévenu d'une alerte sur son téléphone](#story-5--être-prévenu-dune-alerte-sur-son-téléphone) : AD-41 à AD-50
 - [Story 6 : régler le chauffage et faire taire une ouverture oubliée](#story-6--régler-le-chauffage-et-faire-taire-une-ouverture-oubliée) : AD-51 à AD-57
+- [Story 7 : l'historique des mesures en graphes](#story-7--lhistorique-des-mesures-en-graphes) : AD-81 à AD-87, à valider
 - [Story 8 : suivre et activer les scénarios](#story-8--suivre-et-activer-les-scénarios) : AD-31 à AD-35
 - [Story 9 : trois profils, trois niveaux de droits](#story-9--trois-profils-trois-niveaux-de-droits) : AD-61 à AD-66
 - [Story 10 : le journal à côté des alertes](#story-10--le-journal-à-côté-des-alertes) : AD-71 à AD-74
@@ -1104,6 +1105,167 @@ La story 3.3 doit être livrée avant. Si elle prend du retard, le chauffage peu
 - Pas d'ADR : ces choix se défont sans migration.
 - Contrôle d'écart non lancé : aucun code n'est modifié.
 
+## Story 7 : l'historique des mesures en graphes
+
+> **Conception proposée le 25/12/2026, à valider par VinZ & Caro.** Aucun code avant leur accord. Décisions AD-81 à AD-87. Fiche : [Consulter l'historique des mesures en graphes](../tickets/story-consulter-l-historique-des-mesures-en-graphes.md), E06-REQ-34 et 101 à 108.
+
+**En bref.** Un appui sur une pièce de l'onglet « Températures » ouvre ses graphes : jour, semaine, mois, année. La story ne touche que l'application. Les mesures et la route de lecture viennent de la story 5.6 (E05). Ni bibliothèque, ni ressource AWS de plus.
+
+![Historique sur téléphone](../ux-epic-application-v1/mockups/historique-telephone.png)
+
+![Historique sur grand écran](../ux-epic-application-v1/mockups/historique-large.png)
+
+Valeurs inventées pour les images.
+
+### Constats de la story 7
+
+| Constat (commit `fe6aa13`) | Conséquence |
+| --- | --- |
+| Six onglets, déjà serrés sur téléphone : « Températures » y devient « Temp. » | Pas de septième onglet (AD-81) |
+| Dans l'onglet « Températures », un appui sur une pièce ne fait rien (AD-51) | Ce geste est libre |
+| `react-native-svg` dessine déjà le cadran, sur Android et le web | Il suffit pour les graphes (AD-85) |
+| La story 5.6 fait servir l'historique par le hub, qui le demande à AWS | Même appel sur le Wi-Fi et dehors, sans compte Google sur le Wi-Fi ; rien sans internet (AD-86) |
+| Domoticz a 56 mesures avec graphes ; cinq pièces ont un capteur climat | Le choix des mesures est à valider (AD-82) |
+
+### Contrat lu par l'application
+
+Proposé par la story 5.6, qui en décide. L'application n'ajoute rien au hub.
+
+```http
+GET /api/v1/historique?series=<uuid>.temperature,<uuid>.temperature&periode=semaine&date=2026-12-20
+```
+
+```json
+{ "periode": "semaine", "de": "2026-12-13T23:00:00Z", "a": "2026-12-20T23:00:00Z", "pas": "…",
+  "debuts": ["2026-12-13T23:00:00Z", "…"],
+  "series": [{ "serie": "<uuid>.temperature", "unite": "°C", "premiere": "2026-11-02T10:00:00Z",
+    "moy": [19.4, null], "min": [19.1, null], "max": [19.8, null] }] }
+```
+
+| Point | Règle du contrat |
+| --- | --- |
+| Trou | `null` : pas de donnée. Une valeur inchangée est répétée |
+| Finesse | Jour : 10 min. Semaine : 1 h. Mois : 3 h. Année : 1 jour |
+| Découpage | Jours et mois à l'heure de Paris, changements d'heure compris |
+| Première mesure | `premiere` borne « précédent » |
+| Limite | 8 séries par requête |
+| Droits | `utilisateur` ; séries `raspberry_pi` : `admin` ; l'invité est refusé |
+| Panne | 503 `historique_injoignable` |
+
+### Déroulé d'une lecture
+
+```mermaid
+sequenceDiagram
+  participant P as Personne
+  participant A as Application
+  participant H as Hub
+  participant C as Historique AWS
+  P->>A: Appui sur le Salon
+  A->>H: GET /historique, températures du jour
+  A->>H: GET /historique, humidités du jour
+  H->>C: Lire la période
+  alt Historique lu
+    C-->>H: Moyenne, min, max, trous
+    H-->>A: 200
+    A-->>P: Deux graphes, trous hachurés
+  else Internet coupé
+    H-->>A: 503 historique_injoignable
+    A-->>P: « Historique injoignable », Réessayer
+  end
+```
+
+### AD-81 — Ouvert depuis la pièce, sans nouvel onglet
+- **Binds:** E06-REQ-101, 108, AD-51, AD-57, AD-64
+- **Prevents:** un septième onglet qui coupe les noms des autres.
+- **Rule:** Téléphone : la tuile d'une pièce mesurée ouvre l'écran « Historique ». La flèche et le retour Android ramènent à l'onglet. Une ligne « Voir l'historique » sous le cadran ouvre celui du chauffage.
+- **Rule:** Écran large : les graphes prennent la place du plan, aux deux tiers. Le cadran reste à droite et utilisable.
+- **Rule:** L'invité garde des tuiles sans appui, et l'application n'envoie aucune requête en son nom.
+- **Remplace :** « un appui ne fait rien » (AD-51), pour l'administrateur et l'utilisateur.
+
+| Critère | **A. Depuis la pièce (proposé)** | B. Onglet « Historique » | C. Dans Réglages |
+| --- | --- | --- | --- |
+| Appuis pour voir le Salon | 2 | 2 | 3 |
+| Place sur téléphone | Inchangée | 7 onglets, noms coupés | Inchangée |
+| Facile à trouver | Moyen : une icône de courbe sur la tuile l'indique | Oui | Non |
+
+### AD-82 — Les mesures affichées
+- **Binds:** E06-REQ-34, 106, 107, CAP-8, OQ-7
+- **Rule:** Pièces : température, puis humidité, deux graphes l'un sous l'autre. Jamais deux échelles sur un même graphe.
+- **Rule:** Chauffage : consigne en marches pointillées, température du thermostat en trait plein.
+- **Rule:** Raspberry Pi : température, processeur, mémoire, disque. Ouverts par « Voir l'historique » dans le détail du composant, vue Technique. Mêmes conditions que cette vue (AD-26, AD-29).
+
+| Critère | **A. Climat, chauffage, Raspberry Pi (proposé)** | B. A, plus lumières, volets, ouvertures |
+| --- | --- | --- |
+| Couvre OQ-7 (graphes des 56 métriques) | En partie | Oui, hors Linky |
+| Forme | Courbes | Un second type de dessin : des bandes allumé ou éteint |
+| Travail | Un composant | Environ le double, à concevoir et à tester |
+| Mesures perdues en attendant | Aucune : la story 5.6 garde aussi les autres | Aucune |
+
+### AD-83 — Quatre périodes, à l'heure de la maison
+- **Binds:** E06-REQ-102
+- **Prevents:** un jour décalé quand on consulte depuis un autre fuseau, ou une heure en double au changement d'heure.
+- **Rule:** Jour, Semaine (du lundi au dimanche), Mois, Année ; « Jour » et la date d'aujourd'hui à l'ouverture. « Précédent » s'arrête à `premiere`, « suivant » à la période en cours. Changer de pièce garde la période.
+- **Rule:** Les heures s'écrivent à l'heure de Paris, même si le téléphone est ailleurs. Une période en cours garde un axe complet ; la partie à venir reste vide, sans hachures.
+- **Rule:** Mois : l'application réunit les pas de 3 h par jour, sinon la courbe devient une suite de dents. Mois et Année montrent la moyenne de chaque jour et une bande claire du minimum au maximum.
+
+### AD-84 — Un trou se voit, une valeur stable aussi
+- **Binds:** E06-REQ-34, 103, 104
+- **Prevents:** une droite tracée entre deux valeurs que personne n'a mesurées.
+- **Rule:** `null` coupe la courbe et hachure la zone, avec « Pas de donnée » quand la place suffit. Une valeur isolée entre deux trous est un point.
+- **Rule:** Sur un mois, un trou plus court qu'un jour est hachuré à sa place exacte.
+- **Rule:** Avant `premiere` : « Pas encore de mesure ». Aucune valeur du tout : la phrase remplace le graphe.
+- **Rule:** Un doigt posé ou glissé sur le côté montre l'heure et la valeur, sur les deux graphes à la fois. Glisser vers le haut fait défiler l'écran. Sur le web, la souris suffit.
+- **Rule:** Le résumé vient de `min`, `moy` et `max`, trous exclus. Son heure a la finesse de la période.
+- **Rule:** L'échelle s'ajuste aux valeurs, avec 4° ou 20 % d'humidité au moins : un écart de 0,2° ne ressemble pas à une chute. Processeur, mémoire et disque vont de 0 à 100 %.
+- **Rule:** TalkBack lit le résumé et la durée sans donnée ; les gestes de volume avancent le curseur d'un point.
+
+### AD-85 — Dessiner avec ce que l'application a déjà
+- **Binds:** E06-REQ-34, AD-1
+- **Rule:** Un composant `Graphe` sur `react-native-svg`. Les calculs (échelle, trous, regroupement, résumé, dates) sont dans `src/domaine/historique.ts`, sans écran, testés seuls.
+
+| Critère | **A. `react-native-svg`, déjà là (proposé)** | B. Bibliothèque de graphes, comme Victory Native |
+| --- | --- | --- |
+| Dépendance à suivre | Aucune | Une, avec Skia, son moteur de dessin |
+| Version web | Comme le cadran | Moteur de dessin à charger en plus |
+| Trous hachurés, bande min et max | Dessinés comme voulu | À adapter |
+| Travail | Axes et curseur à écrire | Moins |
+| Zoom et animations | Non | Oui |
+
+### AD-86 — Lire à la demande, garder ce qui ne change plus
+- **Binds:** E06-REQ-108, AD-16, coût d'E05
+- **Prevents:** une facture qui monte avec un écran oublié.
+- **Rule:** Une requête par graphe, à l'ouverture et à chaque choix. Aucune relecture automatique ; tirer vers le bas relit.
+- **Rule:** Une période terminée reste en mémoire tant que l'application est ouverte ; une période en cours, 5 min. Rien n'est écrit sur l'appareil.
+- **Rule:** Pendant un chargement, l'ancien graphe reste estompé. Une réponse arrivée trop tard, pour un autre choix, est ignorée.
+- **Rule:** 503 `historique_injoignable` : « L'historique est gardé en ligne et ne répond pas. », avec « Réessayer ». Une période déjà lue reste visible. Le reste de l'onglet marche sans internet (INV-1).
+- **Rule:** Hub plus ancien, sans la route (404) : « Mettez à jour le hub pour voir l'historique. »
+
+### AD-87 — Comparer sans arc-en-ciel
+- **Binds:** E06-REQ-105
+- **Prevents:** cinq couleurs proches, dont certaines se confondent pour un daltonien.
+- **Rule:** La pièce choisie garde l'accent de la personne ; les autres sont en gris. Pour savoir laquelle est grise, on la choisit : elle prend l'accent. Aucune couleur nouvelle dans `DESIGN.md`, sauf ce gris (`chart-other`, `#66738F`).
+- **Rule:** « Comparer » est éteint à l'ouverture et absent pour le chauffage et le Raspberry Pi.
+- **Vérifié :** cinq teintes ont été essayées sur ce fond ; deux sont trop proches pour un daltonien.
+
+### Livraison de la story 7
+
+1. Après la 5.6 : la route doit être en service sur le Pi.
+2. Une PR, l'application seule. La fusion publie le web. Le Pi et AWS ne changent pas.
+3. Étape humaine : construire et installer l'APK (AD-9).
+
+L'historique commence à la mise en service de la 5.6 : les vues Mois et Année se remplissent ensuite. Retour arrière : revert de la PR.
+
+### Tests et recette de la story 7
+
+- **Unitaires :** échelle, trous, point isolé, regroupement par jour, résumé, bornes des flèches, jours de 23 et 25 h, téléphone dans un autre fuseau.
+- **Playwright, maison simulée :** les cas de la [fiche](../tickets/story-consulter-l-historique-des-mesures-en-graphes.md#verification), avec des réponses d'historique fixes.
+- **Recette :** le même jour comparé à Domoticz, tant qu'il lit encore les capteurs ; geste de lecture et défilement essayés sur les deux Samsung.
+
+### Vérification de conception de la story 7
+
+- Hub, `architecture-hub`, `erd-modele` : aucun changement par cette story. Pas d'ADR : ces choix se défont sans migration. L'ADR-0026 réservé reste libre.
+- Contrôle d'écart non lancé : aucun code n'est modifié.
+
 ## Story 8 : suivre et activer les scénarios
 
 > **Conception validée par VinZ & Caro le 25/12/2026.** Le build attend leur demande. Décisions AD-31 à AD-35. Fiche : [Suivre les scénarios et les activer ou désactiver](../tickets/story-suivre-les-scenarios-et-les-activer-ou-desactiver.md), E06-REQ-32, 38, 39 et 57 à 59. Écran : [EXPERIENCE.md](../ux-epic-application-v1/EXPERIENCE.md#écran-des-scénarios-story-8).
@@ -1460,7 +1622,7 @@ Mis à jour au build, pas dans cette PR : `docs/architecture/architecture.md`, l
 | 4 | QR code demandé au hub par le web ou la tablette, échangé sur le Wi-Fi ; compte Google facultatif (routes conçues en story 5.4) ; certificat de l'autorité privée NestorIA dans l'application (ADR-0005) |
 | 6 | Conception validée ci-dessus (AD-51 à AD-57) |
 | 8 | Frise des phases, scénarios et actions, sur grand écran d'abord ; routes `scenarios` d'E03, livrées par la story 3.2 ; leur passage par l'accès distant (E05, story 5.3) pour le web |
-| 7 | Bibliothèque de graphes ; périodes et résumés de l'historique |
+| 7 | Conception proposée ci-dessus (AD-81 à AD-87) |
 
 ## Assumptions
 
