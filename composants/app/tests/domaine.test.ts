@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { lireCode } from '../src/domaine/acces.ts';
 import { etatEquipement, filtrer, groupesDe, resumePiece, versionLisible } from '../src/domaine/affichage.ts';
 import { phraseDeRefus } from '../src/domaine/refus.ts';
-import { placeDe, positionDe } from '../src/domaine/volet.ts';
+import { lattesPleines, placeDe, positionDe, sensDe } from '../src/domaine/volet.ts';
 
 const lumiere = (etat: object, plus: object = {}) =>
   ({ id: 'l', pieceId: 'p', type: 'lumiere', capacites: ['marche', 'niveau'], disponibilite: 'disponible', etat, ...plus }) as never;
@@ -63,4 +63,15 @@ test('groupes de la pièce et autres groupes, sans les deux globaux', () => {
 test('case du plan : les pannes ne sont pas écrites', () => {
   const equipements = [{ pieceId: 'p', type: 'volet', disponibilite: 'injoignable', etat: { ouvert: false } }] as never;
   assert.deepEqual(resumePiece({ id: 'p', nom: 'P', ordre: 1 }, equipements).map((f) => f.texte), ['Volets fermés']);
+});
+
+test('icône de volet : lattes selon la position et le mouvement', () => {
+  const pleines = (p?: number, mixte = false) => lattesPleines(p, mixte).filter(Boolean).length;
+  assert.deepEqual([pleines(0), pleines(30), pleines(70), pleines(100), pleines(undefined)], [3, 2, 1, 0, 3]);
+  assert.deepEqual(lattesPleines(100, true), [true, false, true]);
+  // En descendant, les lattes se remplissent ; en montant, elles se vident.
+  assert.deepEqual(lattesPleines(100, false, { sens: 'ferme', pas: 1 }), [true, false, false]);
+  assert.deepEqual(lattesPleines(0, false, { sens: 'ouvre', pas: 1 }), [true, true, false]);
+  assert.equal(sensDe(100, 0), 'ouvre');
+  assert.equal(sensDe(0, undefined), 'ferme');
 });

@@ -39,6 +39,7 @@ sources:
 - [Story 5 : être prévenu d'une alerte sur son téléphone](#story-5--être-prévenu-dune-alerte-sur-son-téléphone) : AD-41 à AD-50
 - [Story 6 : régler le chauffage et faire taire une ouverture oubliée](#story-6--régler-le-chauffage-et-faire-taire-une-ouverture-oubliée) : AD-51 à AD-57
 - [Story 8 : suivre et activer les scénarios](#story-8--suivre-et-activer-les-scénarios) : AD-31 à AD-35
+- [Story 9 : trois profils, trois niveaux de droits](#story-9--trois-profils-trois-niveaux-de-droits) : AD-61 à AD-66
 - [Spine impact and deferred](#spine-impact-and-deferred)
 - [Assumptions](#assumptions)
 - [Questions tranchées par la validation du 23/12/2026](#questions-tranchées-par-la-validation-du-23122026)
@@ -365,7 +366,7 @@ Versions React Native et modules : celles qu'Expo SDK 58 impose, à vérifier au
 
 ## Story 2 : voir ce qui ne va pas
 
-> **Conception proposée le 24/12/2026, ajustée le 25/12/2026 à la demande de VinZ & Caro ; la fusion de sa PR vaut validation.** Pour l'instant, le téléphone ne montre que la vue Maison ; Technique, Zigbee et Configuration sont réservées au web et à la tablette, sur le Wi-Fi. Décisions AD-21 à AD-28. Fiche : [Voir ce qui ne va pas dans la maison](../tickets/story-voir-ce-qui-ne-va-pas-dans-la-maison.md), E06-REQ-19 à 22 et 47 à 50. Écrans : [EXPERIENCE.md](../ux-epic-application-v1/EXPERIENCE.md#onglet-état-story-2-proposé-le-24122026-à-valider) et [maquettes](https://claude.ai/artifact/4qqDTq7y9zHxzMGSSf7LtU).
+> **Conception proposée le 24/12/2026, ajustée le 25/12/2026 à la demande de VinZ & Caro.** Lot 1 (vue Maison) validé et livré. **Ajustement du lot 2 proposé le 25/12/2026, à valider** (la fusion de sa PR vaut validation) : Technique, Zigbee et Configuration deviennent visibles à distance sur la tablette et l'ordinateur, avec un interrupteur (AD-26, AD-28 à AD-30). Décisions AD-21 à AD-30. Fiche : [Voir ce qui ne va pas dans la maison](../tickets/story-voir-ce-qui-ne-va-pas-dans-la-maison.md), E06-REQ-19 à 22 et 47 à 52. Écrans : [EXPERIENCE.md](../ux-epic-application-v1/EXPERIENCE.md#onglet-état-story-2-proposé-le-24122026-à-valider) et [maquettes](https://claude.ai/artifact/4qqDTq7y9zHxzMGSSf7LtU).
 
 ### Ce que le hub donne déjà
 
@@ -374,11 +375,11 @@ Versions React Native et modules : celles qu'Expo SDK 58 impose, à vérifier au
 | `GET /maison` porte équipements, disponibilité, lumières coupées au mur et alertes ouvertes, avec leur gravité et leur cible | Le synoptique « maison » n'ajoute que la mesure `player` |
 | `GET /mesures-techniques` donne Freebox, Player, NAS, passerelles, Pi, liaison AWS, et l'heure de la dernière sauvegarde ; il est ouvert à distance | Le synoptique « technique » n'attend rien du hub |
 | Le `protocole` d'un équipement est la clé de la mesure de sa passerelle (`deconz`, `tydom`, `zigbee2mqtt`) | L'application peut rattacher une panne à sa cause (AD-23) |
-| `GET /supervision/zigbee` et `GET /configuration` existent, mais sont fermés à distance (E05 AD-20) | Rien à ouvrir : ces écrans ne servent que sur le Wi-Fi (AD-26) |
-| La version web passe toujours par AWS, même à la maison, jusqu'à l'étape C de la story 3 (AD-19) | Les écrans techniques attendent cette étape (AD-28) |
+| `GET /supervision/zigbee` et `GET /configuration` existent, mais sont fermés à distance (E05 AD-20) | Ils s'ouvrent sur interrupteur (AD-29), sans adresse matérielle ni identifiant de compte (AD-30) |
+| La version web passe toujours par AWS, même à la maison, jusqu'à l'étape C de la story 3 (AD-19) | Sans ouverture à distance, personne ne verrait les écrans techniques avant cette étape |
 | Relevé réel du 22/12/2026 : 57 liens entre 12 équipements et la ConBee ; 5 capteurs à pile sans aucun lien | Tout tracer est illisible ; l'absence de lien n'est pas une panne (AD-25) |
 
-Aucune route et aucune donnée enregistrée ne s'ajoutent. Seule la place des équipements sur la carte Zigbee ajoute un champ facultatif (AD-25).
+Aucune route et aucune donnée enregistrée ne s'ajoutent. S'ajoutent la place des équipements sur la carte Zigbee (AD-25), un réglage du hub et un champ de `GET /maison` (AD-29).
 
 ```mermaid
 flowchart LR
@@ -386,7 +387,7 @@ flowchart LR
   T["GET /mesures-techniques"] --> VM
   T --> VT[Vue Technique]
   M --> VT
-  L{Web ou tablette,<br/>accès local ?} -->|oui| VT & VZ & VC
+  L{Tablette ou ordinateur, et accès local<br/>ou interrupteur activé ?} -->|oui| VT & VZ & VC
   Z["GET /supervision/zigbee"] --> VZ[Vue Zigbee]
   C["GET /configuration"] --> VC[Configuration du hub]
 ```
@@ -397,13 +398,13 @@ flowchart LR
 - **Rule:** L'onglet « État » a trois vues : Maison, Technique, Zigbee. La configuration du hub s'ouvre depuis Technique.
 - **Rule:** Le tableau suivant dit qui voit quoi (VinZ & Caro, 25/12/2026). Avec la seule vue Maison, aucun bouton de vue n'est affiché.
 
-| Appareil | Sur le Wi-Fi, accès local | À distance, par AWS |
-| --- | --- | --- |
-| Téléphone : APK, ou navigateur | Maison | Maison |
-| Tablette et ordinateur : version web | Maison, Technique, Zigbee, Configuration | Maison |
+| Appareil | Sur le Wi-Fi, accès local | À distance, interrupteur activé | À distance, interrupteur coupé |
+| --- | --- | --- | --- |
+| Téléphone : APK, ou navigateur | Maison | Maison | Maison |
+| Tablette et ordinateur : version web | Maison, Technique, Zigbee, Configuration | Maison, Technique, Zigbee, Configuration | Maison |
 
 - **Rule:** « Tablette ou ordinateur » veut dire : version web, sur un écran dont le plus petit côté fait au moins 600 px. C'est l'écran de l'appareil qui compte, pas la fenêtre. « Sur le Wi-Fi » veut dire : accès local en service (AD-15), pas la présence d'un Wi-Fi quelconque.
-- **Rule:** Si l'accès local se perd pendant qu'une vue technique est ouverte, l'application revient à la vue Maison.
+- **Rule:** Si une vue technique cesse d'être proposée pendant qu'elle est ouverte (accès local perdu ou interrupteur coupé), l'application revient à la vue Maison.
 - **Rule:** L'onglet ne commande rien dans la maison. Sa seule action est le relevé du maillage.
 - **Rule:** Sa place parmi les onglets est celle d'AD-57. Les maquettes montrent une barre plus ancienne, sans « Températures » ni « Scénarios ».
 
@@ -456,12 +457,38 @@ flowchart LR
 | Voir quelle pièce capte mal | Oui | Deux écrans à comparer | Difficile |
 | Voir tous les liens | Un équipement à la fois | Oui | Oui |
 
-### AD-26 — Les écrans techniques restent à la maison
+### AD-26 — Les écrans techniques à distance, sur interrupteur
 - **Binds:** E06-REQ-50, INV-3, E05 AD-20
-- **Prevents:** des adresses matérielles et une configuration lisibles de dehors sans besoin.
-- **Rule:** `GET /supervision/zigbee`, `POST /supervision/zigbee/maillage` et `GET /configuration` restent fermés à distance. Le tableau d'E05 AD-20 ne change pas.
-- **Rule:** `GET /mesures-techniques` reste ouverte à distance, comme aujourd'hui : la vue Maison y lit l'état du Player et des passerelles. L'application n'affiche pas le reste hors du Wi-Fi.
-- **Écarté :** ouvrir la carte Zigbee et la configuration à distance (proposé le 24/12/2026, non retenu par VinZ & Caro le 25/12/2026).
+- **Prevents:** des écrans que personne ne peut ouvrir avant l'étape C de la story 3, ou un accès à distance qu'on ne saurait pas refermer.
+- **Rule:** `GET /supervision/zigbee`, `POST /supervision/zigbee/maillage` et `GET /configuration` sont ouverts à distance quand l'interrupteur est activé, fermés sinon (AD-29). `journal` et `equipements/hors-inventaire` restent fermés.
+- **Rule:** `GET /mesures-techniques` reste ouverte à distance, comme aujourd'hui.
+- **Rule:** Technique, Zigbee et Configuration sont réservées à l'administrateur, à la maison comme à distance (VinZ & Caro, 25/12/2026). C'est le hub qui le contrôle, pas seulement l'application. Les profils (administrateur, utilisateur, invité) et leur contrôle font l'objet d'une conception à part ; le lot 2 s'appuie dessus.
+- **Rule:** Les mêmes écrans et les mêmes routes servent à la maison et à distance. Interrupteur coupé, rien n'est à retirer du code.
+- **Remplace :** la règle « écrans techniques seulement sur le Wi-Fi » (VinZ & Caro, 25/12/2026, matin), à leur demande le même jour.
+
+### AD-29 — Un seul interrupteur, tenu par le hub
+- **Binds:** E06-REQ-51, E05 AD-20, AD-22
+- **Prevents:** des vues seulement masquées par l'application, alors que les routes répondraient encore.
+- **Rule:** Variable `NESTOR_IA_DISTANT_TECHNIQUE` du hub. `oui` ouvre les trois routes ; absente ou autre valeur, elles sont fermées, et le hub refuse par `hors_perimetre_distant`.
+- **Rule:** `deploy/pi/docker-compose.yml` écrit `${NESTOR_IA_DISTANT_TECHNIQUE:-oui}` : ouvert sans rien faire. Pour couper, mettre `non` dans les variables de la pile Portainer, puis redéployer.
+- **Rule:** `GET /maison` porte `techniqueADistance` (booléen). L'application ne propose les vues à distance que s'il vaut vrai ; absent (hub ancien), il vaut faux.
+- **Rule:** Dans la table des routes et dans `openapi.yaml`, ces trois routes sont marquées « selon le réglage » (`x-distante: reglage`). Le test qui compare les deux reste.
+
+| Critère | **A. Variable Portainer (proposé)** | B. Fichier de `config/` | C. Bouton dans Réglages |
+| --- | --- | --- | --- |
+| Basculer | 1 minute, dans Portainer (VPN si dehors) | Une PR, environ 10 minutes | 1 appui |
+| Trace du changement | Journal de Portainer | Git | Journal du hub |
+| Changeable à distance par qui contrôle un compte Google | Non | Non | Oui, à éviter |
+| Code | Faible | Faible | Route, écran, donnée enregistrée |
+
+### AD-30 — Ni adresse matérielle ni identifiant de compte par AWS
+- **Binds:** E05-REQ-12, E06-REQ-52
+- **Prevents:** les adresses Zigbee et les identifiants Cognito envoyés à AWS avec la carte ou la configuration.
+- **Rule:** Pour une requête venue d'AWS, `GET /supervision/zigbee` remplace l'identifiant de chaque nœud (son adresse) par l'`equipementId`, ou par `inconnu-1`, `inconnu-2`… ; les liens suivent.
+- **Rule:** Pour une requête venue d'AWS, `GET /configuration` remplace par « masqué » chaque adresse matérielle du texte et chaque valeur `sujet` des profils.
+- **Rule:** Sur le Wi-Fi, les réponses ne changent pas.
+- **Limite:** la tablette ne montre ces valeurs qu'après l'étape C. Les fichiers restent lisibles dans le dépôt.
+- **Taille:** configuration 14 ko et relevé du maillage 8 ko aujourd'hui, pour une limite de 100 ko par réponse.
 
 ### AD-27 — Lire seulement ce qui est à l'écran
 - **Binds:** E06 AD-3, AD-16
@@ -470,38 +497,40 @@ flowchart LR
 | Lecture | Quand | Rythme |
 | --- | --- | --- |
 | `GET /mesures-techniques` | Vues Maison et Technique à l'écran | 30 s ; 60 s après 10 minutes sans geste à distance |
-| `GET /supervision/zigbee` | Vue Zigbee à l'écran, accès local seulement | Comme aujourd'hui pour les lumières coupées au mur |
-| `GET /configuration` | Ouverture de l'écran, accès local seulement | Une fois |
+| `GET /supervision/zigbee` | Vue Zigbee à l'écran, quand elle est proposée | Comme aujourd'hui pour les lumières coupées au mur |
+| `GET /configuration` | Ouverture de l'écran, quand il est proposé | Une fois |
 
 - **Rule:** L'application n'appelle jamais à distance une route fermée : chaque refus s'écrirait sur la carte SD du Pi.
 - **Rule:** Ces lectures ne sont pas gardées sur l'appareil. Maison injoignable avant toute lecture : « Pas encore lu ».
 
-### AD-28 — Deux livraisons, la seconde après l'accès local du web
+### AD-28 — Deux livraisons
 - **Binds:** AD-19, INV-1
-- **Prevents:** des écrans techniques livrés mais que personne ne peut ouvrir.
+- **Prevents:** les écrans techniques liés à un accès local qui n'existe pas encore.
 
 | Lot | Contenu | Quand | Le Pi est-il mis à jour ? |
 | --- | --- | --- | --- |
-| **1. Maison** | Onglet « État » et vue Maison, sur téléphone, web et tablette | Dès maintenant ; vérifiable à distance | Non |
-| **2. Technique** | Vues Technique et Zigbee, configuration, sur web et tablette ; places de la carte dans le hub | Après l'étape C de la story 3, au retour | Oui, une fois, pour les places (AD-25) ; peut partir avec l'étape C |
+| **1. Maison** | Onglet « État » et vue Maison, sur téléphone, web et tablette | Livré (PR 133) | Non |
+| **2. Technique** | Vues Technique et Zigbee, configuration, sur web et tablette ; places de la carte, interrupteur et masquage dans le hub | Après les PR de code des stories 6 et 5 | Oui, par Portainer |
 
-- **Dépendance :** l'étape C (AD-19) donne à la tablette un accès local et fait accepter l'origine du site par le hub. Elle doit couvrir aussi l'ordinateur et les trois routes d'AD-26. Si elle échoue, le lot 2 attend le HTTPS du hub (story 5.4).
-- **Rule:** Après le lot 1, une personne lance le workflow Application et installe l'APK. Le lot 2 ne change rien sur le téléphone.
+- **Rule:** Le lot 2 n'attend plus l'étape C de la story 3. Celle-ci reste nécessaire pour voir ces écrans en local, interrupteur coupé ; elle doit couvrir aussi l'ordinateur et les trois routes d'AD-26.
+- **Rule:** Le lot 2 ne change rien sur le téléphone.
 
 ### Tests et recette
 
 - **Unitaires :** ordre des états (AD-22), regroupement par cause (AD-23), clé et cible inconnues, meilleur lien, équipement sans lien, équipement sans place.
 - **Hub :** places lues, renvoyées, absentes, hors limites ; contrat, Bruno et test d'intégration de `GET /supervision/zigbee`.
-- **Vues proposées :** les quatre cas du tableau d'AD-21, et le retour à Maison quand l'accès local se perd.
+- **Vues proposées :** chaque cas du tableau d'AD-21, et le retour à Maison quand une vue cesse d'être proposée.
+- **Interrupteur et masquage :** routes ouvertes, puis refusées ; aucune adresse ni `sujet` dans une réponse à distance ; réponses locales inchangées.
 - **Playwright :** les cas de la [fiche](../tickets/story-voir-ce-qui-ne-va-pas-dans-la-maison.md#verification), en local et par le canal distant, aux tailles d'un téléphone, d'une tablette et d'un ordinateur.
 - **À distance :** la vue Maison comparée à Domoticz Ext et à l'onglet Alertes.
-- **Au retour, sur la vraie tablette :** vues Technique et Zigbee, configuration ; relevé à la demande ; NAS éteint 5 minutes ; deCONZ arrêté 6 minutes.
+- **À distance, sur la vraie tablette :** vues Technique et Zigbee, configuration ; relevé à la demande ; interrupteur coupé puis réactivé.
+- **Au retour :** NAS éteint 5 minutes ; deCONZ arrêté 6 minutes ; mêmes vues en local après l'étape C.
 
 ### Vérification de conception
 
 - Archify : aucun composant ni dépendance de plus. `erd-modele` et `docs/hub/modele-donnees.md` : ajouter au build `plan` de l'équipement et `zigbee.coordinateur`.
 - Contrôle d'écart non lancé : aucun code n'est modifié.
-- Aucun ADR : aucune décision d'architecture n'est modifiée. ADR-0016 reste libre.
+- Aucun ADR : le relais d'ADR-0015 ne change pas, seul le périmètre ouvert évolue (AD-26, AD-29, AD-30). ADR-0016 reste libre.
 
 ## Story 3 : l'application hors de la maison et sur le web
 
@@ -1214,6 +1243,151 @@ Ni variable, ni ressource AWS, ni droit de plus.
 ### Question tranchée de la story 8
 
 Où montrer l'écran ? **Web et tablette** (VinZ & Caro, 25/12/2026). L'ajouter plus tard au téléphone ne coûte presque rien à construire, car la version étroite sert déjà au navigateur, mais demande un nouvel APK sur chaque téléphone.
+
+## Story 9 : trois profils, trois niveaux de droits
+
+> **Conception validée par VinZ & Caro le 25/12/2026.** Aucun code écrit. Décisions AD-61 à AD-66, [ADR-0021](../../../../../docs/architecture/adr/0021-role-porte-par-le-profil.md). Fiche : [Voir et faire selon son profil](../tickets/story-voir-et-faire-selon-son-profil.md), E06-REQ-87 à 94. Écrans : [EXPERIENCE.md](../ux-epic-application-v1/EXPERIENCE.md#ce-que-voit-chaque-profil-story-9).
+
+**En bref.** `config/profils.yaml` donne un rôle à chaque personne : administrateur, utilisateur ou invité. Le hub l'applique à chaque requête, à la maison comme à distance. L'application ne montre que ce que le rôle permet. AWS ne change pas.
+
+### Constats de la story 9
+
+| Constat (commit `10fbc99`) | Conséquence |
+| --- | --- |
+| Le jeton local porte un rôle, `admin` ou `enfant` ; `admin` pour tous les accès créés jusqu'ici | Un rôle lu dans le jeton obligerait à recréer l'accès de chaque téléphone |
+| L'API distante écrit toujours `admin` dans ses messages | Elle dit que le compte est admis, pas ce qu'il peut faire |
+| Le hub retrouve déjà le profil d'une personne par son `sujet` (AD-10), le même à la maison et à distance | Le profil est le bon endroit pour le rôle |
+| Seuls le mode, l'Été, l'état d'un scénario et « Laisser ouvert » vérifient le rôle | Journal, configuration et carte Zigbee sont lisibles par tout accès à la maison |
+| `GET /api/v1/maison` contient les alertes ouvertes | Masquer l'onglet ne suffit pas : le hub doit les retirer pour un invité |
+| À la maison, l'application lit la carte Zigbee pour savoir quelles lampes sont coupées au mur | À lire dans `GET /maison`, qui le donne déjà, sinon l'utilisateur perdrait cette information |
+
+### Ce que chaque profil peut faire
+
+| | Administrateur | Utilisateur | Invité |
+| --- | --- | --- | --- |
+| Voir la maison, les températures et l'état des équipements | Oui | Oui | Oui |
+| Commander lumières, volets, chauffage et groupes | Oui | Oui | Oui |
+| Voir le mode, l'Été et les scénarios | Oui | Oui | Oui |
+| Changer le mode ou l'Été, activer ou désactiver un scénario | Oui | Oui | Non |
+| Voir les alertes, choisir « Laisser ouvert », recevoir les notifications | Oui | Oui | Non |
+| Vues Technique et Zigbee, configuration, journal | Oui | Non | Non |
+
+Chauffage compris pour l'invité : décision de VinZ & Caro, 25/12/2026.
+
+### Modèle et API de la story 9
+
+`config/profils.yaml` : un champ de plus, obligatoire.
+
+```yaml
+profils:
+  - id: 01a2b5c0-0000-7000-8000-000000000001
+    alias: adulte-v
+    sujet: a1b920de-8001-7097-94fc-c2d065e0856c
+    couleur: jaune
+    role: administrateur
+```
+
+| `role` | Dans le jeton | Sens |
+| --- | --- | --- |
+| `administrateur` | `admin`, inchangé | Tout |
+| `utilisateur` | `utilisateur`, nouveau | La maison, sans la technique |
+| `invite` | `invite`, nouveau | Voir et commander, sans régler |
+
+`GET /api/v1/profil` ajoute `role`, le rôle appliqué à la requête. Il est toujours présent, même sans profil déclaré.
+
+| Rôle minimal | Routes |
+| --- | --- |
+| Invité | `GET` : `hub`, `profil`, `maison`, `pieces`, `equipements`, `equipements/{id}`, `groupes`, `groupes/{id}`, `statuts`, `scenarios`, `mesures-techniques`, `configuration/jours-feries` ; `POST` : commandes d'un équipement ou d'un groupe |
+| Utilisateur | `PUT` : `statuts/mode`, `statuts/ete`, `scenarios/{id}/etat`, `alertes/{id}/rappels` ; `GET alertes` ; les trois routes `notifications` de la story 5 |
+| Administrateur | `equipements/hors-inventaire`, `supervision/zigbee`, `supervision/zigbee/maillage`, `configuration`, `journal`, `openapi.yaml` |
+
+Refus : 403 `role_insuffisant`, motif existant. Pour un invité, `GET /maison` renvoie une liste `alertes` vide.
+
+```mermaid
+flowchart LR
+  J[Requête à la maison<br/>jeton du hub] --> R
+  D[Requête à distance<br/>compte admis par AWS] --> R
+  P[config/profils.yaml] --> R{Rôle appliqué :<br/>le plus bas du jeton<br/>et du profil}
+  R -->|assez élevé pour la route| O[Route exécutée]
+  R -->|trop bas| X[403 role_insuffisant]
+```
+
+### AD-61 — Le rôle appartient au profil, dans la configuration du hub
+- **Binds:** E06-REQ-87, INV-3, ADR-0021
+- **Prevents:** deux droits différents pour une même personne selon qu'elle est chez elle ou dehors.
+- **Rule:** Le hub retrouve le profil par le `sujet` et applique son `role`. Changer un rôle demande une PR de configuration, puis environ 10 minutes, sans toucher au téléphone.
+- **Rule:** `role` est obligatoire dans chaque profil, et au moins un profil est `administrateur`. `config verifier` le contrôle dans la CI, avant toute image.
+- **Remplace :** « un profil ne donne aucun droit » (AD-10).
+
+| Critère | **A. Profil dans la configuration (retenu)** | B. Rôle dans le jeton | C. Groupes Cognito |
+| --- | --- | --- | --- |
+| Même droit à la maison et dehors | Oui | Non, le jeton ne sort pas de la maison | Non, inconnu du hub sans internet |
+| Changer un rôle | Une PR | Recréer l'accès du téléphone | Console AWS |
+| Trace du changement | Git | Aucune | Journal d'AWS |
+| À modifier dans AWS | Rien | La fonction et les groupes | La fonction et les groupes |
+
+### AD-62 — Le rôle le plus bas l'emporte
+- **Binds:** E06-REQ-87, 88
+- **Prevents:** un accès d'invité qui gagnerait des droits, ou une personne oubliée dans la configuration avec tous les droits.
+- **Rule:** Le rôle appliqué est le plus bas de celui du jeton et de celui du profil. À distance, le message d'AWS compte comme un jeton `admin`.
+- **Rule:** Sans profil pour ce `sujet`, le rôle est `invite`. Les accès déjà installés continuent de marcher, avec le rôle de leur profil.
+- **Rule:** Le journal écrit le rôle appliqué.
+- **Rule:** Le rôle `enfant`, sans usage ni effet propre, quitte le code. S'il revient, il sera conçu avec ses droits.
+
+### AD-63 — Un rôle minimal par route, vérifié en un seul endroit
+- **Binds:** E06-REQ-89 à 93, INV-3, INV-6
+- **Prevents:** un écran masqué dont la route répond encore, ou une route ajoutée un jour sans décision.
+- **Rule:** La table des routes porte le rôle minimal, à côté de l'ouverture à distance (E05 AD-20). Une route sans rôle déclaré est réservée à l'administrateur.
+- **Rule:** `openapi.yaml` l'indique (`x-role-minimal`) et un test compare les deux. Les contrôles écrits dans chaque route disparaissent.
+- **Rule:** Le contrôle est le même pour une requête locale et distante. Une route fermée à distance le reste pour tous, administrateur compris.
+- **Rule:** Une écriture refusée va au journal. Une lecture refusée va dans les logs seulement : elle peut se répéter, et chaque ligne du journal s'écrit sur la carte SD.
+- **Limite :** `mesures-techniques` reste lisible par tous, car la vue Maison de l'onglet « État » en a besoin. L'application n'en montre que les passerelles et le Player.
+
+### AD-64 — L'application suit le rôle donné par le hub
+- **Binds:** E06-REQ-94
+- **Prevents:** des boutons qui échouent, ou des vues techniques affichées à tort.
+- **Rule:** L'application lit `role` avec la couleur, à l'ouverture et à chaque retour en ligne, et garde la dernière valeur. Rôle absent ou inconnu : écrans de l'invité, jusqu'à la réponse du hub.
+- **Rule:** Les vues Technique, Zigbee et Configuration demandent le rôle `administrateur`, en plus des conditions d'AD-26 (tablette ou ordinateur).
+- **Rule:** À la maison, l'application lit `GET /maison`, comme à distance. Elle ne lit la carte Zigbee que dans sa vue.
+- **Rule:** Si le rôle baisse pendant l'usage, l'application quitte l'écran devenu interdit.
+
+### AD-65 — L'invité : les droits maintenant, le lien plus tard
+- **Binds:** E06-REQ-91 à 93, E07
+- **Prevents:** d'attendre le pass invité pour fixer ses droits, ou de les décider deux fois.
+- **Rule:** Cette story livre les droits et les écrans de l'invité. Le lien ou QR code temporaire, sa durée et la présence de l'invité (INV-10) restent dans E07 ; il portera le rôle `invite`.
+- **Rule:** D'ici là, un accès d'invité se crée comme les autres, par `jeton emettre --role invite --qr`. Il demande l'APK et le Wi-Fi, et dure 90 jours sans pouvoir être retiré avant la story 5.5 : à réserver aux essais.
+- **Suite :** le périmètre par pièce ou équipement, prévu par le PRD, se décide à la conception d'E07.
+
+### AD-66 — Un écran partagé a le rôle du compte connecté
+- **Binds:** E06-REQ-87
+- **Prevents:** une règle spéciale pour la tablette.
+- **Rule:** La tablette suit le compte Google ouvert dessus. Avec celui de l'administrateur, elle montre les vues techniques à tous ceux qui l'utilisent.
+- **Suite :** un accès propre à la tablette, avec le rôle `utilisateur`, devient possible avec l'appairage (story 5.4).
+
+### Livraison de la story 9
+
+| Étape | Contenu | Met à jour le Pi |
+| --- | --- | --- |
+| 1 | Après la 6.5 (étape 2) et la 6.2 (lot 2), qui ajoutent des routes et des vues | — |
+| 2 | Une PR : hub, `config/profils.yaml`, application, tests | Oui, par Portainer |
+| 3 | Une personne lance le workflow Application et installe l'APK | Non |
+
+- Entre les étapes 2 et 3, sur le téléphone d'un utilisateur à la maison, une lampe coupée au mur s'affiche « injoignable ».
+- Retour arrière : annuler la PR. Aucune donnée enregistrée ne change.
+- Le second compte Google n'est pas encore rattaché (E05 AD-13) : jusque-là, le profil `adulte-c` ne sert qu'à la maison. À son rattachement, son `sujet` change aussi dans `profils.yaml`.
+
+### Tests et recette de la story 9
+
+- **Unitaires :** rôle appliqué pour chaque couple jeton et profil ; fichier sans rôle, rôle inconnu, aucun administrateur.
+- **Intégration :** chaque route avec les trois rôles, en local et par le canal distant, comparée à la table ; `alertes` vide pour l'invité.
+- **Playwright :** écrans des trois profils, en étroit et en large.
+- **Réel :** chacun ouvre l'application avec son accès habituel ; un accès d'invité d'essai allume une lampe et ne peut pas changer le mode.
+
+### Vérification de conception de la story 9
+
+- `docs/.archify/erd-modele/candidate.json` : le profil gagne `role`. Mis à jour au build.
+- Aucune arête nouvelle attendue dans `architecture-hub` ; aucun changement dans `architecture-globale`.
+- Au build : E03-REQ-15, 53 et 71 (« n'est pas administrateur » devient « est un invité »), utilisateurs du PRD, `docs/hub/api.md`, `docs/hub/modele-donnees.md`, `docs/exploitation/deploiement.md`, requêtes Bruno, wiki.
 
 ## Spine impact and deferred
 

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { useIsFocused } from 'expo-router';
-import { useState } from 'react';
+import { useIsFocused, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { filtrer, jourEtHeure, pluriel, type Filtre } from '../src/domaine/affichage';
@@ -31,7 +31,18 @@ export default function EcranAlertes() {
   const alertes = [...(m.maison?.alertes ?? []), ...(resolues.data ?? [])];
   const enCours = m.maison?.alertes.length ?? 0;
   const accent = accents[m.couleur];
-  const visibles = filtrer(alertes, coches);
+  // Ouvert depuis une notification : l'alerte en tête, mise en évidence.
+  const { alerte: appelee, texte } = useLocalSearchParams<{ alerte?: string; texte?: string }>();
+  const trouvee = alertes.find((a) => a.id === appelee);
+  useEffect(() => {
+    if (appelee) setCoches(['erreurs', 'alertes']);
+  }, [appelee]);
+  const autres = filtrer(alertes, coches).filter((a) => a !== trouvee);
+  const visibles = trouvee ? [trouvee, ...autres] : autres;
+  let annonce = '';
+  if (appelee && m.injoignable && !trouvee) annonce = texte ? `Notification reçue : ${texte}` : '';
+  else if (trouvee?.etat === 'resolue') annonce = 'Cette alerte est terminée.';
+  else if (appelee && !trouvee && resolues.isSuccess && m.maison) annonce = 'Cette alerte n’est plus dans la liste.';
 
   return (
     <View style={{ flex: 1 }}>
@@ -52,11 +63,14 @@ export default function EcranAlertes() {
           );
         })}
       </View>
+      {!!annonce && <Text testID="annonce" style={[s.carte, s.texte]}>{annonce}</Text>}
       {visibles.length === 0 && <Text style={s.doux}>Rien à signaler.</Text>}
       {visibles.map((a) => {
         const v = apparence(a);
         return (
-          <View key={a.id} testID="alerte" style={[s.carte, { backgroundColor: v.fond, opacity: a.etat === 'resolue' ? 0.55 : 1 }]}>
+          <View key={a.id} testID={a === trouvee ? 'alerte-appelee' : 'alerte'}
+            style={[s.carte, { backgroundColor: v.fond, opacity: a.etat === 'resolue' ? 0.55 : 1 },
+              a === trouvee && { borderWidth: 2, borderColor: accent.fond }]}>
             <View style={[s.ligne, { flexWrap: 'nowrap' }]}>
               <Icone name={v.icone} size={22} color={v.couleur} />
               <Text style={[s.texte, { flex: 1, color: v.encre }]}>{a.message}</Text>

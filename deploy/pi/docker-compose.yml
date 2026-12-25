@@ -58,6 +58,10 @@ services:
       # base64 (il n'est pas secret). Adresse vide : accès distant coupé.
       NESTOR_IA_DISTANT_URL: ${NESTOR_IA_DISTANT_URL:-}
       NESTOR_IA_DISTANT_CERTIFICAT: ${NESTOR_IA_DISTANT_CERTIFICAT:-}
+      # Notifications des téléphones (E06) : clé du compte de service Firebase
+      # (fichier JSON en base64). Secret : Portainer seulement. Vide : aucune
+      # notification.
+      NESTOR_IA_NOTIFICATIONS_CLE: ${NESTOR_IA_NOTIFICATIONS_CLE:-}
     ports:
       - "8080:8080" # API locale, réseau de la maison seulement
     # config/ du dépôt est dans l'image : aucun montage depuis le dépôt,

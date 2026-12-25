@@ -16,5 +16,6 @@ Chaque décision structurante de NestorIA est consignée ici (format : contexte,
 | [0013](0013-connexion-google-comptes-rattaches.md) | Connexion Google par Cognito, comptes rattachés à l'avance | Accepté | 2026-12-23 |
 | [0014](0014-application-expo-react-native.md) | Application Android et web avec Expo et React Native | Accepté | 2026-12-23 |
 | [0015](0015-api-locale-relayee-a-distance.md) | L'API locale du hub, relayée à distance | Accepté | 2026-12-24 |
+| [0021](0021-role-porte-par-le-profil.md) | Rôle de chaque personne porté par son profil, dans la configuration du hub | Accepté | 2026-12-25 |
 
 Référence : [architecture cible](../architecture.md).

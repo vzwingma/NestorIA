@@ -31,6 +31,10 @@ services:
       NESTOR_IA_CHIFFREMENT_CLE: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       NESTOR_IA_TELEPHONES: aa:bb:cc:00:00:01
       NESTOR_IA_POS_LONG_LAT: "2.3,48.9"
+      # Faux Firebase ; clé de test créée à chaque lancement par
+      # « nestor-ia-sim firebase cle ».
+      NESTOR_IA_NOTIFICATIONS_CLE: ${NESTOR_IA_E2E_FIREBASE_CLE:?voir docs/exploitation/deploiement.md}
+      NESTOR_IA_NOTIFICATIONS_URL: http://firebase:9106
       # Faux AWS ; certificat et autorité de test, créés à chaque lancement par
       # « nestor-ia-sim aws preparer ».
       NESTOR_IA_DISTANT_URL: ssl://aws:8883
@@ -75,6 +79,11 @@ services:
     networks: [nestor-ia]
 
   # Faux NAS : dossier WebDAV en HTTPS, pour la sauvegarde.
+  firebase:
+    image: ${NESTOR_IA_IMAGE_SIM:-nestor-ia-sim:e2e}
+    command: ["firebase", "--ecoute", ":9106"]
+    networks: [nestor-ia]
+
   nas:
     image: ${NESTOR_IA_IMAGE_SIM:-nestor-ia-sim:e2e}
     command: ["nas", "--ecoute", ":9104"]
@@ -108,7 +117,7 @@ services:
 
   tests:
     image: mcr.microsoft.com/playwright:v1.66.1-noble
-    depends_on: [hub, sim, deconz, freebox, nas, aws, tydom]
+    depends_on: [hub, sim, deconz, freebox, nas, aws, tydom, firebase]
     working_dir: /depot
     environment:
       CI: "true"
@@ -125,6 +134,7 @@ services:
       NESTOR_IA_SAUVEGARDE_UTILISATEUR: nestor-ia
       NESTOR_IA_SAUVEGARDE_MOT_DE_PASSE: essai
       NESTOR_IA_SIM_AWS_URL: http://aws:9104
+      NESTOR_IA_SIM_FIREBASE_URL: http://firebase:9106
       NESTOR_IA_TYDOM_HOTE: 172.30.77.10:9443
       NESTOR_IA_SIM_TYDOM_URL: http://tydom:9105
       NESTOR_IA_CHIFFREMENT_CLE: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=

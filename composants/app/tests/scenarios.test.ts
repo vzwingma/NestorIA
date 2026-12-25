@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  actionCourte, actionDetail, autres, conditions, etatDe, placeDe, prochain, quand, titreSansHeure, type Scenario,
+  actionCourte, actionDetail, autres, conditions, delai, etatDe, placeDe, prochain, quand, titreSansHeure, type Scenario,
 } from '../src/domaine/scenarios.ts';
 
 process.env.TZ = 'Europe/Paris';
@@ -93,4 +93,15 @@ test('le bandeau annonce le prochain', () => {
   const s = scenario([], { nom: 'Extinction du soir', prochaine: { declencheur: 'phase:nuit', prevueLe: le(27, '23:00') } });
   assert.equal(prochain([s], maintenant), 'Prochain : Extinction du soir, à 23 h 00');
   assert.equal(prochain([], maintenant), '');
+});
+
+test('le délai accompagne l’heure : à venir ou passé', () => {
+  const prevu = scenario([{ phase: 'nuit' }], { prochaine: { declencheur: 'phase:nuit', prevueLe: le(27, '23:00') } });
+  assert.equal(delai(prevu, etatDe(prevu, phases, maintenant), maintenant), 'dans 3 h 00');
+  const passe = scenario([{ phase: 'soiree' }], fait('phase:soiree', le(27, '16:58')));
+  assert.equal(delai(passe, etatDe(passe, phases, maintenant), maintenant), 'il y a 3 h 02');
+  const ancien = scenario([{ presence: 'absents' }], fait('presence:absents', le(25, '12:00')));
+  assert.equal(delai(ancien, etatDe(ancien, phases, maintenant), maintenant), 'il y a 2 j');
+  const inactif = scenario([{ phase: 'nuit' }], { etat: 'inactif' });
+  assert.equal(delai(inactif, etatDe(inactif, phases, maintenant), maintenant), '');
 });

@@ -1,0 +1,19 @@
+meta {
+  name: Lire les téléphones inscrits aux notifications (administrateur)
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/v1/notifications
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 200
+}

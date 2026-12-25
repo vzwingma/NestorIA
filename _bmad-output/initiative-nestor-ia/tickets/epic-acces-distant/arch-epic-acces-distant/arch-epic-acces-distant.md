@@ -626,6 +626,7 @@ Ils s'ajoutent à ceux de la [story 1](#refus-et-échecs).
 - **Binds:** E05-REQ-12, 23 à 25, INV-3
 - **Prevents:** une route ajoutée un jour pour la maison et ouverte au monde sans que personne ne l'ait décidé.
 - **Rule:** Chaque route de la table du hub dit si elle est ouverte à distance. Par défaut, non. Un test compare cette liste à celle de `openapi.yaml` (`x-distante: true`).
+- **Ajustement proposé le 25/12/2026** ([E06 AD-26, AD-29, AD-30](../../epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md#ad-26--les-écrans-techniques-à-distance-sur-interrupteur)) : `configuration`, `supervision/zigbee` et le relevé du maillage s'ouvrent sur interrupteur du hub, adresses et identifiants masqués.
 - **Remplace :** le périmètre d'AD-5, limité aux lumières. Le reste d'AD-5 tient : c'est le hub qui décide, pas AWS.
 
 | Ouvert à distance | Fermé à distance |

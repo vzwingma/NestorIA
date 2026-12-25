@@ -36,6 +36,8 @@ const (
 	SauvegardeEnEchec = "sauvegarde_en_echec" // story 4, lot 3 (AD-37)
 	// E02 (AD-10) : remplace passerelle_muette pour la box Tydom.
 	TydomNonAutorisee = "tydom_non_autorisee"
+	// E06 (AD-50) : lue dans l'application, puisqu'elle ne peut pas être notifiée.
+	NotificationsEnEchec = "notifications_en_echec"
 	// E03 (AD-42) : une ouverture surveillée laissée ouverte.
 	OuvertureOubliee = "ouverture_oubliee"
 	GenreEquipement  = "equipement"
