@@ -22,4 +22,8 @@ assert {
   res.body.etat.temperature: isNumber
   res.body.etat.consigne: isNumber
   res.body.etat.regime: eq normal
+  res.body.limites.consigne.min: eq 10
+  res.body.limites.consigne.max: eq 30
+  res.body.limites.consigne.pas: eq 0.5
+  res.body.limites.consigne.horsGel: eq 10
 }
