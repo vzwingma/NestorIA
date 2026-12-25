@@ -140,6 +140,21 @@ export function etatDe(s: Scenario, phases: Phase[], maintenant: Date): Etat {
   return { genre: r.genre, texte: `Dernière fois ${minuscule(dernier(d, maintenant))}` };
 }
 
+/** « dans 6 h 38 » pour un scénario prévu, « il y a 3 h 10 » pour un passé ; vide sinon. */
+export function delai(s: Scenario, etat: Etat, maintenant: Date): string {
+  if (etat.genre === 'desactive' || etat.genre === 'aucun') return '';
+  const aVenir = etat.genre === 'prevu';
+  const instant = aVenir ? s.prochaine?.prevueLe : s.derniere?.heure ?? s.derniere?.prevueLe;
+  if (!instant) return '';
+  const ecart = Date.parse(instant) - maintenant.getTime();
+  const min = Math.floor((aVenir ? ecart : -ecart) / 60_000);
+  if (min < 1) return aVenir ? 'dans moins d’une minute' : 'à l’instant';
+  let duree = `${min} min`;
+  if (min >= 1440) duree = `${Math.floor(min / 1440)} j`;
+  else if (min >= 60) duree = `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
+  return aVenir ? `dans ${duree}` : `il y a ${duree}`;
+}
+
 // --- Textes ------------------------------------------------------------------
 
 const inconnu = (objet: object, connus: Set<string>) => Object.keys(objet).some((k) => !connus.has(k));
