@@ -1109,11 +1109,9 @@ La story 3.3 doit être livrée avant. Si elle prend du retard, le chauffage peu
 
 > **Conception proposée le 25/12/2026, à valider par VinZ & Caro.** Aucun code avant leur accord. Décisions AD-81 à AD-87. Fiche : [Consulter l'historique des mesures en graphes](../tickets/story-consulter-l-historique-des-mesures-en-graphes.md), E06-REQ-34 et 101 à 108.
 
-**En bref.** Un appui sur une pièce de l'onglet « Températures » ouvre ses graphes : jour, semaine, mois, année. La story ne touche que l'application. Les mesures et la route de lecture viennent de la story 5.6 (E05). Ni bibliothèque, ni ressource AWS de plus.
+**En bref.** Sur le web et la tablette, un appui sur une pièce de l'onglet « Températures » ouvre ses graphes : jour, semaine, mois, année. Rien sur le téléphone ni pour l'invité (VinZ & Caro, 25/12/2026). La story ne touche que l'application. Les mesures et la route de lecture viennent de la story 5.6 (E05). Ni bibliothèque, ni ressource AWS de plus.
 
-![Historique sur téléphone](../ux-epic-application-v1/mockups/historique-telephone.png)
-
-![Historique sur grand écran](../ux-epic-application-v1/mockups/historique-large.png)
+![Un jour comparé aux autres pièces, et un mois avec un trou](../ux-epic-application-v1/mockups/historique-jour-et-mois.png)
 
 Valeurs inventées pour les images.
 
@@ -1121,10 +1119,10 @@ Valeurs inventées pour les images.
 
 | Constat (commit `fe6aa13`) | Conséquence |
 | --- | --- |
-| Six onglets, déjà serrés sur téléphone : « Températures » y devient « Temp. » | Pas de septième onglet (AD-81) |
+| Six onglets, les mêmes sur téléphone et sur grand écran | Pas de septième onglet (AD-81) |
 | Dans l'onglet « Températures », un appui sur une pièce ne fait rien (AD-51) | Ce geste est libre |
-| `react-native-svg` dessine déjà le cadran, sur Android et le web | Il suffit pour les graphes (AD-85) |
-| La story 5.6 fait servir l'historique par le hub, qui le demande à AWS | Même appel sur le Wi-Fi et dehors, sans compte Google sur le Wi-Fi ; rien sans internet (AD-86) |
+| `react-native-svg` dessine déjà le cadran sur le web | Il suffit pour les graphes (AD-85) |
+| La story 5.6 fait servir l'historique par le hub, qui le demande au stockage en ligne, MongoDB Atlas | Même appel sur le Wi-Fi et dehors, sans compte Google sur le Wi-Fi ; rien sans internet (AD-86) |
 | Domoticz a 56 mesures avec graphes ; cinq pièces ont un capteur climat | Le choix des mesures est à valider (AD-82) |
 
 ### Contrat lu par l'application
@@ -1161,7 +1159,7 @@ sequenceDiagram
   participant P as Personne
   participant A as Application
   participant H as Hub
-  participant C as Historique AWS
+  participant C as Stockage (story 5.6)
   P->>A: Appui sur le Salon
   A->>H: GET /historique, températures du jour
   A->>H: GET /historique, humidités du jour
@@ -1178,21 +1176,22 @@ sequenceDiagram
 
 ### AD-81 — Ouvert depuis la pièce, sans nouvel onglet
 - **Binds:** E06-REQ-101, 108, AD-51, AD-57, AD-64
-- **Prevents:** un septième onglet qui coupe les noms des autres.
-- **Rule:** Téléphone : la tuile d'une pièce mesurée ouvre l'écran « Historique ». La flèche et le retour Android ramènent à l'onglet. Une ligne « Voir l'historique » sous le cadran ouvre celui du chauffage.
-- **Rule:** Écran large : les graphes prennent la place du plan, aux deux tiers. Le cadran reste à droite et utilisable.
+- **Prevents:** un onglet de plus, à cacher sur le téléphone.
+- **Rule:** Web et tablette seulement (VinZ & Caro, 25/12/2026) : écran large et en paysage, même seuil que les vues techniques (`ecranLarge`). Ailleurs, un appui ne fait rien, comme aujourd'hui.
+- **Rule:** Une pièce du plan ouvre l'écran « Historique », sur toute la largeur, température à gauche et humidité à droite. La flèche ramène au plan et au cadran. « Voir l'historique », sous le cadran, ouvre celui du chauffage.
+- **Limite:** c'est l'application qui ne montre pas l'écran sur un téléphone. Le hub ne distingue pas les appareils ; il ne refuse que l'invité.
 - **Rule:** L'invité garde des tuiles sans appui, et l'application n'envoie aucune requête en son nom.
 - **Remplace :** « un appui ne fait rien » (AD-51), pour l'administrateur et l'utilisateur.
 
 | Critère | **A. Depuis la pièce (proposé)** | B. Onglet « Historique » | C. Dans Réglages |
 | --- | --- | --- | --- |
 | Appuis pour voir le Salon | 2 | 2 | 3 |
-| Place sur téléphone | Inchangée | 7 onglets, noms coupés | Inchangée |
-| Facile à trouver | Moyen : une icône de courbe sur la tuile l'indique | Oui | Non |
+| Onglets | Inchangés | Un de plus, absent sur téléphone | Inchangés |
+| Facile à trouver | Moyen : une icône de courbe sur la pièce l'indique | Oui | Non |
 
 ### AD-82 — Les mesures affichées
 - **Binds:** E06-REQ-34, 106, 107, CAP-8, OQ-7
-- **Rule:** Pièces : température, puis humidité, deux graphes l'un sous l'autre. Jamais deux échelles sur un même graphe.
+- **Rule:** Pièces : température, puis humidité, deux graphes côte à côte. Jamais deux échelles sur un même graphe.
 - **Rule:** Chauffage : consigne en marches pointillées, température du thermostat en trait plein.
 - **Rule:** Raspberry Pi : température, processeur, mémoire, disque. Ouverts par « Voir l'historique » dans le détail du composant, vue Technique. Mêmes conditions que cette vue (AD-26, AD-29).
 
@@ -1216,10 +1215,10 @@ sequenceDiagram
 - **Rule:** `null` coupe la courbe et hachure la zone, avec « Pas de donnée » quand la place suffit. Une valeur isolée entre deux trous est un point.
 - **Rule:** Sur un mois, un trou plus court qu'un jour est hachuré à sa place exacte.
 - **Rule:** Avant `premiere` : « Pas encore de mesure ». Aucune valeur du tout : la phrase remplace le graphe.
-- **Rule:** Un doigt posé ou glissé sur le côté montre l'heure et la valeur, sur les deux graphes à la fois. Glisser vers le haut fait défiler l'écran. Sur le web, la souris suffit.
+- **Rule:** La souris au-dessus, ou un doigt posé ou glissé sur le côté, montre l'heure et la valeur sur les deux graphes à la fois. Glisser vers le haut fait défiler l'écran.
 - **Rule:** Le résumé vient de `min`, `moy` et `max`, trous exclus. Son heure a la finesse de la période.
 - **Rule:** L'échelle s'ajuste aux valeurs, avec 4° ou 20 % d'humidité au moins : un écart de 0,2° ne ressemble pas à une chute. Processeur, mémoire et disque vont de 0 à 100 %.
-- **Rule:** TalkBack lit le résumé et la durée sans donnée ; les gestes de volume avancent le curseur d'un point.
+- **Rule:** Un lecteur d'écran lit le résumé et la durée sans donnée ; au clavier, les flèches avancent le curseur d'un point.
 
 ### AD-85 — Dessiner avec ce que l'application a déjà
 - **Binds:** E06-REQ-34, AD-1
@@ -1235,7 +1234,7 @@ sequenceDiagram
 
 ### AD-86 — Lire à la demande, garder ce qui ne change plus
 - **Binds:** E06-REQ-108, AD-16, coût d'E05
-- **Prevents:** une facture qui monte avec un écran oublié.
+- **Prevents:** des lectures en ligne pour un écran oublié.
 - **Rule:** Une requête par graphe, à l'ouverture et à chaque choix. Aucune relecture automatique ; tirer vers le bas relit.
 - **Rule:** Une période terminée reste en mémoire tant que l'application est ouverte ; une période en cours, 5 min. Rien n'est écrit sur l'appareil.
 - **Rule:** Pendant un chargement, l'ancien graphe reste estompé. Une réponse arrivée trop tard, pour un autre choix, est ignorée.
@@ -1253,7 +1252,7 @@ sequenceDiagram
 
 1. Après la 5.6 : la route doit être en service sur le Pi.
 2. Une PR, l'application seule. La fusion publie le web. Le Pi et AWS ne changent pas.
-3. Étape humaine : construire et installer l'APK (AD-9).
+3. Aucun APK à installer : le téléphone ne change pas.
 
 L'historique commence à la mise en service de la 5.6 : les vues Mois et Année se remplissent ensuite. Retour arrière : revert de la PR.
 
@@ -1261,7 +1260,7 @@ L'historique commence à la mise en service de la 5.6 : les vues Mois et Année 
 
 - **Unitaires :** échelle, trous, point isolé, regroupement par jour, résumé, bornes des flèches, jours de 23 et 25 h, téléphone dans un autre fuseau.
 - **Playwright, maison simulée :** les cas de la [fiche](../tickets/story-consulter-l-historique-des-mesures-en-graphes.md#verification), avec des réponses d'historique fixes.
-- **Recette :** le même jour comparé à Domoticz, tant qu'il lit encore les capteurs ; geste de lecture et défilement essayés sur les deux Samsung.
+- **Recette :** le même jour comparé à Domoticz, tant qu'il lit encore les capteurs ; geste de lecture et défilement essayés sur la tablette.
 
 ### Vérification de conception de la story 7
 

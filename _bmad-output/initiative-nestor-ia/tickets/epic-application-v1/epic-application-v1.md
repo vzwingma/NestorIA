@@ -145,7 +145,7 @@ Chauffage et historique :
 - **E06-REQ-85 — Températures sur le plan :** WHERE l'écran est large et en paysage, l'onglet « Températures » shall afficher les mesures sur le plan et le thermostat à droite.
 - **E06-REQ-86 — Mesure ancienne :** IF le capteur d'une pièce est injoignable, THEN l'application shall afficher l'heure de sa dernière mesure.
 - **E06-REQ-34 — Graphes :** WHEN un administrateur choisit une mesure et une période, l'application shall afficher son historique et signaler les périodes sans donnée.
-- **E06-REQ-101 — Ouvrir l'historique :** WHEN un administrateur ou un utilisateur appuie sur une pièce mesurée de l'onglet « Températures », l'application shall ouvrir ses graphes du jour.
+- **E06-REQ-101 — Ouvrir l'historique :** WHERE l'écran est large et en paysage, WHEN un administrateur ou un utilisateur appuie sur une pièce mesurée de l'onglet « Températures », l'application shall ouvrir ses graphes du jour.
 - **E06-REQ-102 — Remonter le temps :** WHEN une personne choisit « précédent », l'application shall afficher la période d'avant, jusqu'à la première mesure conservée.
 - **E06-REQ-103 — Lire une valeur :** WHEN une personne touche un graphe, l'application shall écrire l'heure et la valeur de ce point.
 - **E06-REQ-104 — Résumé :** L'application shall écrire sous chaque graphe le minimum, la moyenne et le maximum de la période.
@@ -244,4 +244,5 @@ Journal :
 - Decision: 2026-12-25 (VinZ & Caro) — les vues techniques sont réservées à la tablette et à l'ordinateur, et visibles aussi à distance pour l'instant, avec un interrupteur et sans code mort. Proposé, à valider : E06 AD-26, AD-29, AD-30 et E06-REQ-51, 52.
 - Parked: 2026-12-25 (VinZ & Caro) — représenter la configuration du hub de façon plus visuelle que les fichiers YAML montrés par l'écran « Configuration du hub » (S2). Au backlog, sans story ni conception pour l'instant.
 - Question: configuration plus visuelle : sous quelle forme pour chaque fichier (pièces, équipements, groupes, mesures, phases, profils, scénarios, supervision), et faut-il garder le texte YAML à côté ? À trancher à la conception. Hypothèse : lecture seule, les fichiers YAML restant la source de vérité (Boundaries).
+- Decision: 2026-12-25 (VinZ & Caro) — historique lu sur le web et la tablette seulement, pas sur le téléphone, rien pour l'invité ; toutes les mesures gardées, dans MongoDB Atlas (story 5.6) ; pas de reprise de Domoticz.
 - Question: 2026-12-25 — conception de S7 proposée (E06 AD-81 à AD-87, E06-REQ-101 à 108), à valider par VinZ & Caro. Mesures affichées : température, humidité, chauffage et Raspberry Pi ; lumières, volets et ouvertures plus tard, alors qu'OQ-7 cite les 56 métriques.
