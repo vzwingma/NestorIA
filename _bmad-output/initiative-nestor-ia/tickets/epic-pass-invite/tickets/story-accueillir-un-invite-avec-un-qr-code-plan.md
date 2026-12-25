@@ -3,7 +3,7 @@ title: 'Accueillir un invité avec un QR code'
 type: feature
 ticket: '1'
 created: '2026-12-25'
-status: in-review
+status: done
 baseline_revision: 'd73d5d1'
 route: full
 route_source: auto
@@ -84,6 +84,8 @@ Relecture rapide du diff complet, le 25/12/2026.
 ## Vérification de conception
 
 Le 25/12/2026, contre `d73d5d1` : `code-analysis check` sans erreur, 0 cycle, mêmes 7 modules non cartographiés qu'avant (`cmd` et faux services). Module nouveau `invites`, prévu par la conception (AD-1, AD-4), rangé avec les jetons dans `architecture-hub` ; son arête vers `secrets` (écriture atomique) est déclarée. Entité `invite` ajoutée à `erd-modele`. Aucun écart avec la conception validée.
+
+Recette : livrée (PR 151, retouches PR 157), « c'est correct » (VinZ & Caro, 25/12/2026, 22 h 14). L'essai sur iPhone n'est pas confirmé.
 
 ## Verification
 
