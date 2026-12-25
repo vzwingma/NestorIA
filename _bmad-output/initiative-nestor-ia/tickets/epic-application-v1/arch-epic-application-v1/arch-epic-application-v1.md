@@ -1237,8 +1237,8 @@ sequenceDiagram
 - **Prevents:** des lectures en ligne pour un écran oublié.
 - **Rule:** Une requête par graphe, à l'ouverture et à chaque choix. Aucune relecture automatique ; tirer vers le bas relit.
 - **Rule:** Une période terminée reste en mémoire tant que l'application est ouverte ; une période en cours, 5 min. Rien n'est écrit sur l'appareil.
-- **Rule:** Pendant un chargement, l'ancien graphe reste estompé. Une réponse arrivée trop tard, pour un autre choix, est ignorée.
-- **Rule:** 503 `historique_injoignable` : « L'historique est gardé en ligne et ne répond pas. », avec « Réessayer ». Une période déjà lue reste visible. Le reste de l'onglet marche sans internet (INV-1).
+- **Rule:** Une année comparée entre pièces peut prendre quelques secondes, à mesurer au build ; le délai d'attente de cette lecture est réglé à part. Pendant un chargement, l'ancien graphe reste estompé. Une réponse arrivée trop tard, pour un autre choix, est ignorée.
+- **Rule:** 503 `historique_injoignable` : « L'historique ne répond pas. », avec « Réessayer ». Le motif couvre MongoDB Atlas injoignable et un historique pas encore réglé dans Portainer. Une période déjà lue reste visible. Le reste de l'onglet marche sans internet (INV-1).
 - **Rule:** Hub plus ancien, sans la route (404) : « Mettez à jour le hub pour voir l'historique. »
 
 ### AD-87 — Comparer sans arc-en-ciel

@@ -130,7 +130,7 @@ TalkBack lit « Consigne, 21 degrés, réglable » ; les gestes de volume change
 | Comparer | « Comparer aux autres pièces » : les autres en gris, la pièce choisie à la couleur d'accent |
 | Chauffage | Consigne en marches pointillées, mesure en trait plein, avec leur légende |
 | Chargement | Ancien graphe estompé ; au premier, cadre vide |
-| Historique injoignable | « L'historique est gardé en ligne et ne répond pas. », « Réessayer » ; le reste de l'écran marche |
+| Historique injoignable | « L'historique ne répond pas. », « Réessayer » ; le reste de l'écran marche |
 | Téléphone, écran étroit, invité | Pièces sans appui ni petite courbe, pas d'historique |
 
 Un lecteur d'écran lit « Température du Salon, jeudi 24 décembre, minimum 18,8, moyenne 20,6, maximum 21,7 degrés, réglable » ; les flèches du clavier avancent d'un point.
