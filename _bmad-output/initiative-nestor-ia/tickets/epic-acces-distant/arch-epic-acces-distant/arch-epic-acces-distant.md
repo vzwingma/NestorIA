@@ -723,54 +723,50 @@ Sources lues le 24/12/2026 : [messages directs](https://docs.aws.amazon.com/iot/
 
 ## Story 6 : conserver l'historique des mesures
 
-> **Conception proposée le 25/12/2026, à valider par VinZ & Caro.** Aucun code écrit. Décisions AD-70 à AD-78, [ADR-0025](../../../../../docs/architecture/adr/0025-historique-dynamodb-lu-par-le-hub.md). Fiche : [Conserver l'historique des mesures dans le cloud](../tickets/story-conserver-l-historique-des-mesures-dans-le-cloud.md), E05-REQ-36 à 38 et 70 à 77. Les graphes sont dans la story 7 d'E06.
+> **Conception proposée le 25/12/2026, à valider par VinZ & Caro.** Aucun code écrit. Déjà décidé par eux le 25/12 : MongoDB Atlas, tout garder (pour l'IA notamment), lecture sur le web et la tablette seulement, rien pour les invités, pas de reprise de Domoticz. Décisions AD-70 à AD-78, [ADR-0025](../../../../../docs/architecture/adr/0025-historique-mongodb-atlas-tenu-par-le-hub.md). Fiche : [Conserver l'historique des mesures dans le cloud](../tickets/story-conserver-l-historique-des-mesures-dans-le-cloud.md), E05-REQ-36 à 38 et 70 à 77. Les graphes sont dans la story 7 d'E06.
 
 ### Ce que l'existant impose
 
-| Constat (commit `fe6aa13`) | Conséquence |
+| Constat (commit `fe6aa13`, compte Atlas lu le 25/12/2026) | Conséquence |
 | --- | --- |
-| Le hub ne garde que le dernier état connu (`etats.json`) ; AWS ne garde aucune mesure | Rien à reprendre : l'historique commence à la mise en service |
-| Les rôles vivent dans le hub (ADR-0021) ; AWS sait seulement qui peut entrer | Le hub doit décider qui lit l'historique (AD-70) |
-| Au Wi-Fi, un téléphone a un jeton du hub, pas toujours un compte Google | L'application ne peut pas toujours appeler AWS elle-même (AD-70) |
+| Le hub ne garde que le dernier état connu (`etats.json`) | Rien à reprendre : l'historique commence à la mise en service |
+| Les rôles vivent dans le hub (ADR-0021) ; AWS sait seulement qui peut entrer | Le hub décide qui lit l'historique (AD-70) |
 | `ouvertures` relit l'état des capteurs chaque seconde, sans toucher aux passerelles | L'historique fait de même : aucune passerelle à modifier (AD-72) |
-| Les droits du certificat n'autorisent le hub à publier que sous `reponses/` | AWS doit être livré avant le hub (AD-77) |
-| Le plafond de droits `nestor-ia-limite` ne couvre ni base de données ni règle IoT | La pile d'amorçage est à mettre à jour à la main, une fois |
+| Le compte Atlas a deux projets, chacun avec un cluster gratuit pour d'autres applications ; Atlas n'en permet qu'un par projet | Un nouveau projet Atlas « NestorIA », avec ses propres accès (AD-71) |
+| Le cluster gratuit offre 0,5 Go, index compris, données comptées sans compression | Un document par jour et par mesure, pas un par point (AD-71) |
+| Il n'a ni lien privé, ni sauvegarde garantie | Accès limité à l'adresse de la maison (AD-77) ; perte possible assumée (AD-71) |
 
 ### Vue d'ensemble
 
 ```mermaid
 flowchart LR
-  A[Application]
+  W[Web et tablette]
+  subgraph AWS["AWS, sans changement"]
+    L[API distante]
+  end
   subgraph Maison
     R[Routes de l'API locale<br/>rôle vérifié ici]
-    H[Paquet historique<br/>relève, garde, envoie]
+    H[Paquet historique<br/>relève, garde, envoie, résume]
   end
-  subgraph AWS["AWS, région Paris"]
-    I[IoT Core<br/>règle]
-    F[Fonction historique]
-    T[(Table DynamoDB)]
-  end
-  A -->|Wi-Fi, ou relais distant| R --> H
-  H ==>|liaison sortante existante| I --> F
-  F <--> T
-  F -->|accusé ou courbe, message direct| H
+  M[(MongoDB Atlas<br/>projet NestorIA)]
+  W --> L -->|relais existant| R --> H
+  W -.->|accès local, à venir| R
+  H ==>|connexion sortante chiffrée| M
 ```
 
-Pas de nouveau port, de nouvelle adresse publique ni de nouvelle connexion : tout passe par la liaison que le hub garde déjà ouverte.
+Aucun port ouvert, aucune ressource AWS de plus : le hub ouvre lui-même la connexion vers Atlas.
 
 ```mermaid
 sequenceDiagram
   participant H as Hub
-  participant F as Fonction historique
-  participant T as Table
+  participant M as MongoDB Atlas
   loop toutes les 5 minutes
-    H->>F: lot de points
-    F->>T: écriture
-    F-->>H: lot écrit
-    H->>H: le lot peut être oublié
+    H->>M: points relevés
+    M-->>H: écriture confirmée
+    H->>H: ces points peuvent être oubliés
   end
-  Note over H,F: internet coupé : aucun accusé, le hub garde les points
-  H->>F: au retour, les lots en attente, un par un
+  Note over H,M: internet coupé : le hub garde les points
+  H->>M: au retour, les points en attente, par paquets
 ```
 
 ### Contrat de lecture
@@ -807,79 +803,76 @@ GET /api/v1/historique?series=01a29939-….temperature,01a29940-….temperature&
 | 400 | `requete_invalide` | Période, date ou forme illisible ; date future ; plus de 8 séries |
 | 403 | `role_insuffisant` | Invité ; ou série `raspberry_pi` pour un utilisateur |
 | 422 | `serie_inconnue` | Équipement ou capacité absents de la configuration |
-| 503 | `historique_injoignable` | AWS injoignable, muet depuis 6 s, ou accès distant non réglé |
+| 503 | `historique_injoignable` | Atlas injoignable, muet depuis 6 s, ou historique non réglé |
 
-Entre le hub et AWS, un seul sujet dans chaque sens : `nestor-ia/{hubId}/historique` et, en message direct, `nestor-ia/{hubId}/historique/reponses`.
+### Données
+
+Un document par mesure et par jour (UTC), dans la collection `mesures` de la base `nestor-ia` :
 
 ```json
-{ "version": 1, "genre": "lot", "id": "01a2c0…",
-  "points": [ { "s": "01a29939-….temperature", "t": 1798146120000, "v": 19.4 },
-              { "s": "01a29941-….ouvert", "t": 1798146135000, "v": 1 },
-              { "s": "01a29940-….temperature", "t": 1798146180000, "v": null } ] }
+{ "_id": "01a29939-….temperature|2026-12-25",
+  "jour": "2026-12-25T00:00:00Z",
+  "p": { "0": 19.4, "300000": 19.3, "7200000": null } }
 ```
 
 | Champ | Valeurs possibles |
 | --- | --- |
-| `genre` | `lot` (500 points au plus), `lecture` (séries, bornes, pas, fuseau) |
-| `t` | Heure du relevé, en millisecondes UTC |
-| `v` | Nombre ; 0 ou 1 pour un booléen ; `null` : la mesure n'est plus connue à partir de là |
-| Réponse à un lot | `ecrit`, ou `refuse` avec un `motif` si le lot est illisible |
-
-### Données
+| `_id` | Série et jour, unique ; sert aussi à lire une période dans l'ordre |
+| `jour` | Date, support de l'effacement automatique |
+| `p` | Un champ par point : millisecondes depuis minuit UTC. Nombre ; 0 ou 1 pour un booléen ; `null` : mesure inconnue à partir de là |
 
 | Objet | Changement |
 | --- | --- |
-| Table DynamoDB `nestor-ia-historique` | Clé `serie` (`{hubId}#{serie}`), tri `t` ; attributs `v` et `fin` (date d'effacement). Facturée à l'usage |
-| `/donnees/historique.jsonl`, droits 0600 | Points pas encore acceptés par AWS ; 30 jours au plus, environ 10 Mo. Hors de la sauvegarde du NAS |
-| Mesure technique `historique` | `normale`, `injoignable` ; absente si l'accès distant n'est pas réglé |
+| Projet Atlas « NestorIA » | Cluster gratuit en Europe ; utilisateur `hub`, lecture et écriture sur la seule base `nestor-ia` |
+| Variable Portainer `NESTOR_IA_HISTORIQUE_URL` | Adresse Atlas avec le mot de passe. **Secret.** Vide : pas d'historique ; illisible : le hub refuse de démarrer |
+| `/donnees/historique.jsonl`, droits 0600 | Points pas encore acceptés par Atlas ; 30 jours au plus, environ 10 Mo. Hors de la sauvegarde du NAS |
+| Mesure technique `historique` | `normale`, `injoignable` ; absente si l'historique n'est pas réglé |
 | Alerte `historique_en_retard` | Gravité `alerte`, `cible` : `{ genre: mesure, id: historique }` |
-| `config/*.yaml`, variables de Portainer | Aucun changement |
+| `config/*.yaml`, `deploy/aws/` | Aucun changement |
 
-Retour arrière : une version antérieure du hub ignore le fichier, la mesure et l'alerte. La table reste.
+Retour arrière : une version antérieure du hub ignore le fichier, la variable, la mesure et l'alerte. Les données restent dans Atlas.
 
-### AD-70 — Le hub sert l'historique, AWS le garde
-- **Binds:** E05-REQ-37, 72, 76, ADR-0021
-- **Prevents:** deux façons de lire la même courbe, et des rôles recopiés dans AWS.
-- **Rule:** L'application ne connaît que la route du hub. Le hub vérifie le rôle, calcule les bornes, demande la courbe à AWS et la rend.
-- **Rule:** Rôle minimal `utilisateur` ; les séries `raspberry_pi` sont réservées à l'administrateur. La route est ouverte à distance.
-- **Rule:** L'API distante ne change pas : elle relaie sans connaître la route (AD-19).
+### AD-70 — Le hub écrit et lit l'historique lui-même
+- **Binds:** E05-REQ-37, 72, 76, ADR-0021, [ADR-0025](../../../../../docs/architecture/adr/0025-historique-mongodb-atlas-tenu-par-le-hub.md)
+- **Prevents:** une base ouverte à tout internet, et des rôles recopiés dans AWS.
+- **Rule:** L'application ne connaît que la route du hub. Le hub vérifie le rôle, lit Atlas et rend la courbe. L'API distante relaie sans connaître la route (AD-19).
+- **Rule:** Rôle minimal `utilisateur` ; les séries `raspberry_pi` sont réservées à l'administrateur ; rien pour un invité. La route est ouverte à distance.
+- **Rule:** « Web et tablette seulement » est tenu par l'application, qui n'a pas l'écran sur téléphone (E06, story 7). Le hub ne distingue pas un téléphone d'une tablette.
 
-| Critère | **A. Par le hub** | B. L'application appelle AWS | C. Copie des derniers jours sur le Pi |
-| --- | --- | --- | --- |
-| Au Wi-Fi, sans compte Google | Oui | Non | Oui |
-| Rôles | Ceux du hub | À recopier dans AWS | Ceux du hub |
-| Internet coupé | Pas d'historique | Pas d'historique | Derniers jours |
-| Maison hors ligne, lue de dehors | Pas d'historique | Oui | Pas d'historique |
-| Écritures sur la carte SD | Seulement pendant une coupure | Idem | En continu |
-| Code dans l'application | Une voie | Deux voies | Une voie |
+| Critère | **A. Le hub parle à Atlas** | B. Une fonction AWS parle à Atlas |
+| --- | --- | --- |
+| Adresses admises par Atlas | Celle de la maison | Toutes : une fonction n'a pas d'adresse fixe |
+| Pièces à ajouter | Un paquet du hub | Fonction, règle, droits AWS et un paquet du hub |
+| Rôles | Ceux du hub | À recopier dans AWS |
+| AWS en panne | L'historique s'écrit | Rien ne s'écrit |
+| Maison hors ligne | Illisible | Lisible |
 
-- **Limite:** de l'extérieur, une lecture fait deux allers-retours entre AWS et la maison. Délai attendu de 1 à 2 s, non mesuré.
+- **Limite:** une bibliothèque de plus dans le hub, le pilote officiel `go.mongodb.org/mongo-driver/v2` (v2.11.0). Sa mémoire sur le Raspberry Pi 3 est à mesurer.
 
-### AD-71 — Une table DynamoDB, un point par ligne
+### AD-71 — Un cluster gratuit, un document par jour
 - **Binds:** E05-REQ-36, 74, contre-mesure de coût
-- **Prevents:** un serveur de base de données payé au mois pour quelques milliers de points par jour.
-- **Rule:** La clé est la série et l'heure du relevé. Renvoyer un point le réécrit à l'identique : aucun doublon.
-- **Rule:** La table refuse la suppression et survit à celle de la pile. La fonction peut écrire et lire, jamais effacer.
+- **Prevents:** les 0,5 Go gratuits remplis en deux ou trois ans.
+- **Rule:** Un nouveau projet Atlas, séparé de ceux qui servent à vos autres applications : ni les mêmes accès, ni la même place.
+- **Rule:** Le hub ajoute ses points au document du jour. Renvoyer un point réécrit le même champ : aucun doublon.
 
-| Critère | **A. DynamoDB** | B. Fichiers S3 | C. Timestream |
+| Critère | **A. Un document par jour** | B. Un document par point | C. Collection « time series » |
 | --- | --- | --- | --- |
-| Lire une période | Une requête par série | Ouvrir un fichier par jour, 365 pour un an | Une requête |
-| Renvoi après coupure | Réécrit la même ligne | Fichier à relire et fusionner | Selon la version |
-| Coût fixe | Aucun | Aucun | LiveAnalytics fermé aux nouveaux clients depuis juin 2025 ; InfluxDB est un serveur payé en permanence |
-| Stockage | 25 Go gratuits ; environ 0,3 Go par an | Quelques centimes | — |
-| Code à écrire | Faible | Moyen | Faible |
+| Place par an (calcul, hypothèse haute) | environ 45 Mo | environ 200 Mo | Non mesurée |
+| Renvoi sans doublon | Oui | Oui | Non : ni mise à jour d'un point, ni « upsert » |
+| Lire un an d'une mesure | 366 documents | Environ 50 000 | Environ 50 000 |
 
-- **Remplace :** l'« historique S3 » de l'ADR-0004.
-- **Limite:** pas de sauvegarde continue de la table : au bout de 5 ans, elle coûterait plus que tout le reste (0,24 $ par Go et par mois).
+- **Limite:** Atlas ne garantit aucune sauvegarde sur l'offre gratuite. Un cluster perdu, c'est l'historique perdu ; la maison, elle, continue de marcher.
+- **Limite:** Atlas met en pause un cluster gratuit resté 30 jours sans connexion. Le hub, connecté en permanence, l'évite.
 
 ### AD-72 — Ce qui est gardé
 - **Binds:** E05-REQ-36, 12
 - **Prevents:** des milliers de points inutiles, ou une ouverture brève manquée.
 - **Rule:** Le hub lit les états chaque seconde. Lumières, volets, ouvertures et consigne : un point à chaque changement, un volet seulement une fois arrêté.
 - **Rule:** Température, humidité et Raspberry Pi : un point toutes les 5 minutes au plus, s'il a changé.
-- **Rule:** Ni présence, ni mode, ni phase, ni auteur d'une commande. AWS reçoit l'identifiant des équipements, jamais leur nom.
-- **À savoir :** l'heure des ouvertures et des lumières, gardée des années, dit quand la maison est occupée. C'est la première donnée de la maison conservée dans AWS.
-- **Écarté pour l'instant :** le régime du thermostat et la disponibilité des appareils du réseau, qui ne sont pas des nombres ; Linky, qui viendra avec E08 dans la même table.
+- **Rule:** Ni présence, ni mode, ni phase, ni auteur d'une commande. Atlas reçoit l'identifiant des équipements, jamais leur nom.
+- **À savoir :** l'heure des ouvertures et des lumières, gardée des années, dit quand la maison est occupée. C'est la première donnée de la maison conservée hors de chez vous.
+- **Pour l'IA (E10) :** qui a agi, habitant ou scénario, est déjà dans le journal du hub, sauvegardé sur le NAS. Rien n'est perdu à ne pas le copier ici.
+- **Écarté pour l'instant :** le régime du thermostat et la disponibilité des appareils du réseau, qui ne sont pas des nombres ; Linky, qui viendra avec E08 dans la même base.
 - **Rule:** Tant que l'horloge du Pi n'est pas sûre, rien n'est relevé : un point mal daté fausserait la courbe pour toujours.
 
 ### AD-73 — Un trou se voit, une valeur stable aussi
@@ -890,86 +883,87 @@ Retour arrière : une version antérieure du hub ignore le fichier, la mesure et
 - **Rule:** Un capteur de climat muet depuis 3 heures compte comme sans donnée. L'alerte `equipement_muet` garde son propre délai de 24 heures.
 - **Limite:** un arrêt du hub de moins de 2 heures ne se voit pas : la dernière valeur est prolongée.
 
-### AD-74 — Le hub garde chaque point jusqu'à l'accusé d'AWS
+### AD-74 — Le hub garde chaque point jusqu'à la confirmation d'Atlas
 - **Binds:** E05-REQ-38, 74, INV-1
-- **Prevents:** un trou parce qu'internet, AWS ou la fonction a manqué quelques minutes.
-- **Rule:** Le hub envoie un lot toutes les 5 minutes. La fonction répond seulement après l'écriture dans la table ; sans réponse en 30 s, le hub renvoie plus tard, avec un délai croissant jusqu'à 1 heure.
-- **Rule:** En temps normal, tout reste en mémoire. Un point sans accusé depuis 15 minutes est écrit sur la carte SD, par paquets. À l'arrêt du hub, tout ce qui attend est écrit.
-- **Rule:** Au-delà de 30 jours d'attente, les points les plus anciens sont abandonnés, avec une ligne d'erreur dans les logs. Un lot refusé comme illisible est mis de côté, sans bloquer les suivants.
-- **Rule:** L'historique ne retarde jamais une commande : au rattrapage, un seul lot à la fois, un par seconde au plus.
+- **Prevents:** un trou parce qu'internet ou Atlas a manqué quelques minutes.
+- **Rule:** Le hub envoie ses points toutes les 5 minutes et ne les oublie qu'une fois l'écriture confirmée par la majorité des serveurs du cluster. En cas d'échec, il réessaie avec un délai croissant, 1 heure au plus.
+- **Rule:** En temps normal, tout reste en mémoire. Un point non confirmé depuis 15 minutes est écrit sur la carte SD, par paquets. À l'arrêt du hub, tout ce qui attend est écrit.
+- **Rule:** Au-delà de 30 jours d'attente, les points les plus anciens sont abandonnés, avec une ligne d'erreur dans les logs.
+- **Rule:** L'historique ne retarde jamais une commande ni le démarrage du hub. Au rattrapage : un paquet à la fois, un par seconde au plus, sous la limite d'Atlas (100 opérations par seconde).
 - **Limite:** une coupure de courant brutale peut perdre 15 minutes au plus.
 
-### AD-75 — AWS résume, l'écran dessine
+### AD-75 — Le hub résume, l'écran dessine
 - **Binds:** E05-REQ-37, 71
-- **Prevents:** une année de points bruts envoyée à un téléphone.
-- **Rule:** La fonction calcule moyenne, minimum et maximum par intervalle. La moyenne compte la durée de chaque valeur, car les points ne sont pas réguliers.
+- **Prevents:** une année de points bruts envoyée à une tablette.
+- **Rule:** Le hub calcule moyenne, minimum et maximum par intervalle. La moyenne compte la durée de chaque valeur, car les points ne sont pas réguliers.
 - **Rule:** Les jours, semaines et mois suivent l'heure de Paris, prise dans `phases.yaml`. Les intervalles se comptent depuis minuit : un jour de changement d'heure a 23 ou 25 heures.
-- **Rule:** Rien n'est résumé d'avance. La réponse reste sous les 100 ko de la liaison : 8 séries d'un an font environ 50 ko (calcul).
-- **Risque :** une année de 8 séries lit jusqu'à 800 000 points. Le délai est à mesurer au début du build ; au-delà de 3 s, la fonction gardera aussi un résumé par jour.
+- **Rule:** La réponse reste sous les 100 ko de la liaison distante : 8 séries d'un an font environ 50 ko (calcul).
+- **Rule:** Une seule lecture d'historique à la fois sur le Pi ; les autres attendent leur tour, dans la limite de 6 s.
+- **Risque :** une année de 8 séries demande près de 3 000 documents, soit 10 Mo environ à lire par le Raspberry Pi 3. À mesurer au début du build ; au-delà de 3 s, le hub écrira aussi un résumé dans le document de chaque jour.
 
 ### AD-76 — Cinq ans, puis effacement automatique
 - **Binds:** E05-REQ-75
 - **Prevents:** les habitudes de la maison gardées sans fin.
-- **Rule:** Chaque point porte sa date d'effacement, 5 ans après le relevé. DynamoDB l'efface seul, sans frais.
-- **Why:** cinq hivers à comparer, pour un stockage qui reste gratuit.
-- **À savoir :** raccourcir la durée plus tard demanderait de réécrire les points déjà gardés ; l'allonger aussi.
+- **Rule:** Un index sur `jour` fait effacer par Atlas chaque document de plus de 5 ans.
+- **Why:** cinq hivers à comparer, et des années de données pour l'IA, dans environ 230 Mo sur 500 (calcul).
+- **À savoir :** la durée se change d'un seul réglage de l'index, dans les deux sens. L'effacement, lui, est définitif.
 
-### AD-77 — AWS d'abord, le hub ensuite
-- **Binds:** INV-7, AD-9
-- **Prevents:** un hub qui publie sans en avoir le droit, au risque de voir AWS couper sa liaison, commandes à distance comprises.
-- **Rule:** Deux PR. A : table, fonction, règle et droits, sans toucher au Pi. B : le hub, une fois A déployée.
-- **Rule:** Pour revenir en arrière, on annule B avant A.
-- **Écart assumé avec AD-9**, comme en AD-22 : ici, c'est AWS qui doit accepter avant que le hub n'envoie.
+### AD-77 — Facultatif, et fermé au reste du monde
+- **Binds:** INV-2, INV-3, E05-REQ-12
+- **Prevents:** les habitudes de la maison lisibles avec un mot de passe volé.
+- **Rule:** Atlas n'admet que l'adresse internet de la maison. Jamais `0.0.0.0/0`.
+- **Rule:** L'adresse d'Atlas et son mot de passe sont dans Portainer seulement ; ni les logs, ni une erreur, ni l'API ne les citent.
+- **Rule:** Sans la variable, le hub fonctionne comme aujourd'hui. La PR peut donc être fusionnée avant qu'Atlas soit prêt.
+- **Limite:** si l'adresse de la maison change, l'écriture s'arrête. Le hub garde 30 jours de points et l'alerte d'AD-78 le signale.
+- **Pour plus tard :** l'IA lira par son propre compte Atlas, en lecture seule, à concevoir avec E10.
 
 ### AD-78 — L'historique se surveille lui-même
 - **Binds:** E05-REQ-77, E01 AD-39
 - **Prevents:** découvrir dans six mois que rien n'était gardé.
-- **Rule:** La mesure `historique` est `injoignable` quand un lot attend depuis plus de 15 minutes.
-- **Rule:** L'alerte `historique_en_retard` s'ouvre après 24 heures d'attente si la liaison AWS marche, et se résout quand tout est envoyé. Liaison coupée, `acces_distant_coupe` ou `internet_coupe` suffit.
+- **Rule:** La mesure `historique` est `injoignable` quand un point attend depuis plus de 15 minutes.
+- **Rule:** L'alerte `historique_en_retard` s'ouvre après 24 heures d'attente si internet marche, et se résout quand tout est envoyé. Internet coupé, `internet_coupe` suffit.
 
-### Coût
+### Coût et place
 
-Prix de Paris [publiés par AWS](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonDynamoDB/current/eu-west-3/index.json), hors taxes, lus le 25/12/2026. Hypothèse haute, non mesurée : 36 séries, 5 000 points par jour, soit 150 000 par mois.
+**0 $ par mois** : le cluster gratuit suffit, et AWS ne reçoit rien de plus que les lectures à distance, soit quelques centimes. Hypothèse haute, non mesurée : 36 séries et 5 000 points par jour.
 
-| Poste | Calcul | Par mois |
-| --- | --- | --- |
-| Écritures DynamoDB | 150 000 à 0,7423 $ par million | 0,11 $ |
-| Lots et accusés (IoT Core) | 8 640 lots : message, règle, action, message direct | 0,03 $ |
-| Fonction, 512 Mo ARM, 0,3 s par lot | 1 300 Go-secondes | 0,02 $ |
-| Lectures | 300 graphes | moins de 0,02 $ |
-| Stockage | 0,3 Go par an, 25 Go gratuits | 0 $ |
-| **Total ajouté** | | **environ 0,20 $** |
+| Limite du cluster gratuit | Usage prévu |
+| --- | --- |
+| 0,5 Go, index compris | environ 45 Mo par an, 230 Mo après 5 ans |
+| 100 opérations par seconde | 36 toutes les 5 minutes |
+| 10 Go lus par semaine | environ 10 Mo pour le plus gros graphe |
 
-Avec les stories 1 et 3, l'epic arrive vers 0,42 $ par mois, sous sa limite de 0,50. Le nombre réel de points sera relevé après une semaine.
+La place réelle sera relevée après une semaine. Au-delà de 400 Mo, on raccourcit la durée ou on passe à une offre payante : ce sera votre choix.
 
-### Livraison et étape humaine
+### Livraison et étapes humaines
 
-1. **VinZ, avant la fusion de A :** mettre à jour la pile d'amorçage (`Nestor-IA-deploy-stack`) avec le nouveau `amorce.yaml`, dans la console AWS. Elle ajoute les droits sur les tables `nestor-ia-*` et sur les règles IoT `nestor_ia_*`.
-2. PR A, puis contrôle du déploiement.
-3. PR B : le Pi se met à jour seul. Aucune variable à régler.
-4. Wiki : où vit l'historique, combien de temps, comment l'effacer.
+1. Une seule PR, dans le hub : le Pi se met à jour seul, sans effet tant que la variable est vide.
+2. **VinZ, dans Atlas**, quand vous voulez : créer le projet « NestorIA », un cluster gratuit en Europe (vos deux clusters sont à Francfort), l'utilisateur `hub` limité à la base `nestor-ia`, et admettre l'adresse internet de la maison.
+3. **VinZ, dans Portainer :** régler `NESTOR_IA_HISTORIQUE_URL`, redéployer. L'historique commence là.
+4. Wiki : ces étapes, la durée de conservation, comment effacer.
 
-Dernier jour utile pour reprendre l'historique de Domoticz : son arrêt (E12). Cette reprise n'est pas dans la story ; la table l'accepterait.
+Une session d'agent ne crée rien dans Atlas et ne manipule pas ce mot de passe.
 
 ### Tests et recette de la story 6
 
-- **Go, hub :** un point par changement, cadence de 5 minutes, répétition d'une heure, point `null`, horloge non synchronisée ; coupure, redémarrage pendant la coupure, lot refusé, limite de 30 jours ; rôles et refus de la route.
-- **Go, fonction :** moyenne pondérée, trous, jours de 23 et 25 heures, booléens, renvoi du même lot.
-- **Pile sans internet :** le faux AWS (`nestor-ia-sim aws`) garde les lots en mémoire et sert les lectures. Route dans `openapi.yaml`, Bruno, test d'intégration ; Playwright avec les écrans d'E06.
+- **Go, hub :** un point par changement, cadence de 5 minutes, répétition d'une heure, point `null`, horloge non synchronisée ; coupure, redémarrage pendant la coupure, renvoi des mêmes points, limite de 30 jours ; rôles et refus de la route.
+- **Go, résumés :** moyenne pondérée, trous, jours de 23 et 25 heures, booléens.
+- **Secret :** l'adresse d'Atlas n'apparaît dans aucun log ni aucune erreur.
+- **Pile sans internet :** un vrai serveur MongoDB, image officielle épinglée, dans la pile de tests seulement. Route dans `openapi.yaml`, Bruno, test d'intégration ; Playwright avec les écrans d'E06.
 - **Recette :** une semaine de température du salon, avec une coupure d'internet provoquée de 2 heures et un redémarrage du hub pendant cette coupure ; comparaison avec la courbe de Domoticz.
 
 ### Vérification de conception de la story 6
 
-- Archify, à modifier après validation. `architecture-hub` : un module `historique`, vers `modele` et `alertes` ; `api` lit par une fonction donnée par le programme principal, sans lien vers `distant`. `architecture-globale` : la fonction et la table. `erd-modele` : le point d'historique, une mesure et une alerte.
+- Archify, à modifier après validation. `architecture-hub` : un module `historique`, vers `modele` et `alertes`, et l'acteur externe MongoDB Atlas ; `api` lit par une fonction donnée par le programme principal ; aucun lien vers `distant`. `architecture-globale` : Atlas. `erd-modele` : le document d'historique, une mesure et une alerte.
 - Contrôle d'écart non lancé : aucun code n'est modifié.
 
 ### À vérifier au début du build
 
-- Délai d'une lecture d'un an, 8 séries, et d'une lecture de l'extérieur.
+- Mémoire du hub avec le pilote MongoDB, et délai d'une lecture d'un an, 8 séries, sur le Pi.
+- L'adresse internet de la maison est fixe.
 - Fréquence réelle des capteurs de climat : le délai de 3 heures d'AD-73 en dépend.
-- Un accusé en message direct arrive pendant que le hub traite une lecture relayée.
 
-Sources lues le 25/12/2026 : [fermeture de Timestream LiveAnalytics](https://docs.aws.amazon.com/timestream/latest/developerguide/AmazonTimestreamForLiveAnalytics-availability-change.html), [erreurs des règles IoT](https://docs.aws.amazon.com/iot/latest/developerguide/rule-error-handling.html), [droits IoT Core](https://docs.aws.amazon.com/iot/latest/developerguide/iot-policy-actions.html).
+Sources lues le 25/12/2026 : [limites du cluster gratuit](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/), [limites des collections « time series »](https://www.mongodb.com/docs/manual/core/timeseries/timeseries-limitations/).
 
 ## Spine impact and deferred
 
