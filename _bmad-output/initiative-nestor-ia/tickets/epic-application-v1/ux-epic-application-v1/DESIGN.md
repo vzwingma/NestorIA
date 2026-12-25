@@ -138,7 +138,7 @@ Trois tuiles par ligne à 390 px de large, séparées par `{spacing.tile}` ; deu
 
 ## Components
 
-Le plan occupe la largeur de l'écran et garde la place des pièces, pas leurs dimensions exactes : deux rangées, chacune de hauteur égale. Une pièce fait au moins 48 dp de côté ; son nom passe à la ligne au lieu d'être coupé. Une lumière allumée colore la pièce comme sa tuile. Un trait `{colors.background}` borde les barres de volet et double le contour de la pièce choisie, pour rester lisibles sur l'accent.
+Le plan occupe la largeur de l'écran et garde la place des pièces, pas leurs dimensions exactes : deux rangées, chacune de hauteur égale. Une pièce fait au moins 48 dp de côté ; son nom passe à la ligne au lieu d'être coupé. Une lumière allumée colore la pièce comme sa tuile. Chaque volet d'une pièce y a la même icône à trois lattes que sur sa tuile, en petit. Un trait `{colors.background}` double le contour de la pièce choisie, pour rester lisible sur l'accent.
 
 `{components.tile}` porte une icône, un nom et un état. Son fond change avec l'état, son texte aussi.
 
