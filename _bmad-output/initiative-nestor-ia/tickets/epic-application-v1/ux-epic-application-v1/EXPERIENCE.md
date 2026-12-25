@@ -29,7 +29,7 @@ Boutons (25/12/2026) : survolé ou appuyé, un bouton prend la couleur du profil
 | Réglage d'une lumière | Appui long | Nom, état, curseur d'intensité si la lumière en a une, Éteindre, Allumer |
 | Réglage d'un volet | Appui long | Nom, position, curseur, Fermer, 5 %, Ouvrir |
 | Températures (story 6) | Onglet, ou appui sur la tuile du thermostat | Cadran de l'application actuelle : arc et curseur à glisser, consigne au centre, boutons − et + d'un demi-degré ; mesure ; état de la demande ; « Hors gel, 10° » ; bornes de 10 à 30 °C (story 2.2) ; puis température et humidité de chaque pièce |
-| Alertes | Onglet | Nombre d'alertes en cours, sans sous-titre ; trois filtres à cocher ensemble, « erreurs », « alertes », « terminées », le nombre en grand au-dessus du nom ; au départ erreurs et alertes ; les terminées, estompées |
+| Alertes | Onglet | Nombre d'alertes en cours, sans sous-titre ; trois filtres à cocher ensemble, « erreurs », « alertes », « terminées », le nombre en grand au-dessus du nom ; au départ erreurs et alertes ; les terminées, estompées. Pour l'administrateur sur écran large, le journal du hub à droite ([maquette](mockups/alertes-et-journal.png)) : une phrase par demande, son auteur, trois filtres « Commandes », « Scénarios », « Refus » (story 10) |
 | Réglages | Onglet | Synthèse de NestorIA : en ligne ou hors ligne, version du hub, durée de la dernière réponse ; puis des catégories, chacune avec son titre et sa carte : « Maison » (mode, Été), « Ce téléphone » (accès, version de l'application). Une nouvelle catégorie s'ajoute à la suite |
 | Relier ce téléphone | Premier lancement | Explication, Scanner le code, Coller le code à la main |
 

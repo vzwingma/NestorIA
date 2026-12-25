@@ -253,10 +253,10 @@ Ouvert à distance (`x-distante: true` dans `openapi.yaml`, comparé par un test
 
 | Ouvert | Fermé |
 |---|---|
-| Lire `maison`, `hub`, `profil`, `pieces`, `equipements`, `groupes`, `statuts`, `scenarios`, `mesures-techniques`, `alertes`, jours fériés | `journal`, `equipements/hors-inventaire`, `openapi.yaml` |
+| Lire `maison`, `hub`, `profil`, `pieces`, `equipements`, `groupes`, `statuts`, `scenarios`, `mesures-techniques`, `alertes`, jours fériés | `equipements/hors-inventaire`, `openapi.yaml` |
 | Commander équipements et groupes, volets compris ; régler mode, Été, état d'un scénario ; les trois routes `notifications` ; « laisser ouvert » | |
 
-Selon le réglage `NESTOR_IA_DISTANT_TECHNIQUE` du hub (`x-distante: reglage`, E06 AD-29) : `configuration`, `supervision/zigbee` et son relevé de maillage. `oui` les ouvre ; absente ou autre, elles répondent 403 `hors_perimetre_distant`.
+Selon le réglage `NESTOR_IA_DISTANT_TECHNIQUE` du hub (`x-distante: reglage`, E06 AD-29) : `configuration`, `journal`, `supervision/zigbee` et son relevé de maillage. `oui` les ouvre ; absente ou autre, elles répondent 403 `hors_perimetre_distant`.
 
 L'identité vient du message (`sujet` Cognito, rôle toujours `admin`), jamais d'un en-tête ; le hub applique ensuite le rôle du profil ; le journal porte l'origine `distante` et le `commandeId` d'AWS. Le hub accepte encore les commandes de lumière de la version 1.
 
@@ -268,7 +268,7 @@ Les textes venus d'un client (`action`, `motif`, `equipementId`, `scenarioId`, `
 |---|---|
 | `heure` | date ISO 8601 UTC |
 | `type` | `commande`, `securite`, `scenario` |
-| `auteur` | `{ sujet, role }`, absent pour un refus d'identité |
+| `auteur` | `{ sujet, alias, role }`, absent pour un refus d'identité ; `alias` vient du profil, à la lecture, s'il est déclaré |
 | `origine` | `canal` : `locale`, `distante`, `ia`, `signal`, `regle` ; plus `appareil` et `adresse` en local |
 | `nature` | `humain`, `ia`, `regle` |
 | `action` | `commande`, `commande_groupe`, `releve_maillage`, `mode`, `ete`, `etat_scenario`, `execution` (ligne `scenario`), ou `requete_refusee <méthode> <chemin>` |
@@ -280,3 +280,5 @@ Les textes venus d'un client (`action`, `motif`, `equipementId`, `scenarioId`, `
 | `resultat` | `succes`, `refus`, `echec` |
 | `motif` | un motif d'erreur ci-dessus, `coupee_au_mur` ou `membres_en_echec` ; ligne `scenario` : `manque`, `conditions_non_remplies`, `membres_en_echec`, `journal_indisponible`, `annulee` (arrêt du hub entre deux actions) |
 | `delaiMs` | délai jusqu'à l'accusé, pour un succès |
+
+Lu par AWS, le journal n'a ni `auteur.sujet`, ni `origine.appareil`, ni `origine.adresse` ; un téléphone ou un invité cité dans `action` devient `masqué`, et les lignes `invite_*` n'ont pas de `valeur` (E06 AD-73).

@@ -125,3 +125,17 @@ after = [2, 5]
 hitl = true
 risk = "medium"
 refine = true
+
+[[entry]]
+id = 10
+type = "story"
+title = "Lire le journal à côté des alertes"
+description = "Sur le web et la tablette, l'administrateur voit les alertes à gauche et, à droite, qui a commandé quoi et ce qu'ont fait les scénarios."
+verify = "Sur le site web, une lampe allumée apparaît dans le journal avec « Vous » et son résultat ; un utilisateur ne voit que les alertes."
+covers = ["E06-REQ-97", "E06-REQ-98", "E06-REQ-99", "E06-REQ-100"]
+okrs = ["OKR-5"]
+invariants = ["INV-3", "INV-6"]
+after = [2, 9]
+hitl = false
+risk = "low"
+refine = true
