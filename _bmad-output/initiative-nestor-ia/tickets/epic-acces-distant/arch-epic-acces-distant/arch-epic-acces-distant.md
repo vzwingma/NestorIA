@@ -787,20 +787,21 @@ GET /api/v1/historique?series=01a29939-….temperature,01a29940-….temperature&
 | Champ | Valeurs possibles |
 | --- | --- |
 | `series` (demande) | 1 à 8 séries, séparées par des virgules (le chemin relayé est limité à 512 caractères) |
-| `<uuid>.<capacite>` | `temperature`, `humidite`, `consigne`, `marche`, `niveau`, `position` (volet), `ouvert` (capteur d'ouverture) |
+| `<uuid>.<capacite>` | `temperature`, `humidite`, `consigne`, `marche`, `niveau`, `position` (volet), `ouvert` (volet, capteur d'ouverture) |
 | `raspberry_pi.<champ>` | `temperatureC`, `processeurPct`, `memoirePct`, `disquePct` |
 | `periode` | `jour`, `semaine` (du lundi au dimanche), `mois`, `annee` |
 | `date` | `AAAA-MM-JJ`, un jour quelconque de la période, à l'heure de Paris |
 | `de`, `a` | Bornes calendaires de la période, en UTC, même si elle est en cours |
-| `pas` | `PT10M` (jour), `PT1H` (semaine), `PT3H` (mois), `P1D` (année) |
+| `pas` | `PT10M` (jour), `PT1H` (semaine), `PT3H` (mois), `P1D` (année). Facultatif dans la demande : seul `PT10M` avec `semaine` est admis, pour 4 séries au plus ; la réponse n'a alors ni `min` ni `max` |
 | `debuts` | Début de chaque intervalle, en UTC ; s'arrête à maintenant pour une période en cours |
 | `unite` | `celsius`, `pourcent`, `proportion` (booléens) |
 | `premiere` | Première mesure connue de la série ; `null` si aucune |
 | `moy`, `min`, `max` | Même longueur que `debuts`. `null` : pas de donnée. Pour un booléen, `moy` est la part du temps ouvert ou allumé, de 0 à 1 |
+| `nombre` | Séries `marche` et `ouvert` seulement : passages de 0 à 1 dans l'intervalle ; `null` sans donnée. Les répétitions horaires ne comptent pas |
 
 | Statut | `motif` | Cas |
 | --- | --- | --- |
-| 400 | `requete_invalide` | Période, date ou forme illisible ; date future ; plus de 8 séries |
+| 400 | `requete_invalide` | Période, date ou forme illisible ; date future ; plus de 8 séries ; `pas` non admis |
 | 403 | `role_insuffisant` | Invité ; ou série `raspberry_pi` pour un utilisateur |
 | 422 | `serie_inconnue` | Équipement ou capacité absents de la configuration |
 | 503 | `historique_injoignable` | Atlas injoignable, muet depuis 6 s, ou historique non réglé |
@@ -897,7 +898,7 @@ Retour arrière : une version antérieure du hub ignore le fichier, la variable,
 - **Prevents:** une année de points bruts envoyée à une tablette.
 - **Rule:** Le hub calcule moyenne, minimum et maximum par intervalle. La moyenne compte la durée de chaque valeur, car les points ne sont pas réguliers.
 - **Rule:** Les jours, semaines et mois suivent l'heure de Paris, prise dans `phases.yaml`. Les intervalles se comptent depuis minuit : un jour de changement d'heure a 23 ou 25 heures.
-- **Rule:** La réponse reste sous les 100 ko de la liaison distante : 8 séries d'un an font environ 50 ko (calcul).
+- **Rule:** La réponse reste sous les 100 ko de la liaison distante : 8 séries d'un an font environ 50 ko, 4 séries d'une semaine par 10 minutes environ 65 ko (calcul).
 - **Rule:** Une seule lecture d'historique à la fois sur le Pi ; les autres attendent leur tour, dans la limite de 6 s.
 - **Risque :** une année de 8 séries demande près de 3 000 documents, soit 10 Mo environ à lire par le Raspberry Pi 3. À mesurer au début du build ; au-delà de 3 s, le hub écrira aussi un résumé dans le document de chaque jour.
 
@@ -925,12 +926,12 @@ Retour arrière : une version antérieure du hub ignore le fichier, la variable,
 
 ### Coût et place
 
-**0 $ par mois** : le cluster gratuit suffit, et AWS ne reçoit rien de plus que les lectures à distance, soit quelques centimes. Hypothèse haute, non mesurée : 36 séries et 5 000 points par jour.
+**0 $ par mois** : le cluster gratuit suffit, et AWS ne reçoit rien de plus que les lectures à distance, soit quelques centimes. Hypothèse haute, non mesurée : 40 séries et 5 000 points par jour.
 
 | Limite du cluster gratuit | Usage prévu |
 | --- | --- |
 | 0,5 Go, index compris | environ 45 Mo par an, 230 Mo après 5 ans |
-| 100 opérations par seconde | 36 toutes les 5 minutes |
+| 100 opérations par seconde | 40 toutes les 5 minutes, au plus |
 | 10 Go lus par semaine | environ 10 Mo pour le plus gros graphe |
 
 La place réelle sera relevée après une semaine. Au-delà de 400 Mo, on raccourcit la durée ou on passe à une offre payante : ce sera votre choix.
@@ -947,7 +948,7 @@ Une session d'agent ne crée rien dans Atlas et ne manipule pas ce mot de passe.
 ### Tests et recette de la story 6
 
 - **Go, hub :** un point par changement, cadence de 5 minutes, répétition d'une heure, point `null`, horloge non synchronisée ; coupure, redémarrage pendant la coupure, renvoi des mêmes points, limite de 30 jours ; rôles et refus de la route.
-- **Go, résumés :** moyenne pondérée, trous, jours de 23 et 25 heures, booléens.
+- **Go, résumés :** moyenne pondérée, trous, jours de 23 et 25 heures, booléens, nombre de passages.
 - **Secret :** l'adresse d'Atlas n'apparaît dans aucun log ni aucune erreur.
 - **Pile sans internet :** un vrai serveur MongoDB, image officielle épinglée, dans la pile de tests seulement. Route dans `openapi.yaml`, Bruno, test d'intégration ; Playwright avec les écrans d'E06.
 - **Recette :** une semaine de température du salon, avec une coupure d'internet provoquée de 2 heures et un redémarrage du hub pendant cette coupure ; comparaison avec la courbe de Domoticz.
