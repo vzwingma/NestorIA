@@ -166,6 +166,7 @@ func chargerSupervision(dir string, cfg *Config, h hash.Hash) error {
 const (
 	delaiOuvertureMax = 86400 // secondes
 	rappelsMax        = 5
+	attenteRetourMax  = 600 // secondes (E03 AD-48)
 )
 
 // lireOuvertures contrôle la liste des ouvertures surveillées : chaque erreur
@@ -182,10 +183,10 @@ func lireOuvertures(chemin string, liste *yaml.Node, equipements []modele.Equipe
 	}
 	vues := map[string]bool{}
 	var ouvertures []modele.Ouverture
-	secondes := func(v *yaml.Node, mini int) (time.Duration, error) {
+	secondes := func(v *yaml.Node, mini, maxi int) (time.Duration, error) {
 		n, err := strconv.Atoi(v.Value)
-		if err != nil || n < mini || n > delaiOuvertureMax {
-			return 0, fmt.Errorf("entier de %d à %d attendu", mini, delaiOuvertureMax)
+		if err != nil || n < mini || n > maxi {
+			return 0, fmt.Errorf("entier de %d à %d attendu", mini, maxi)
 		}
 		return time.Duration(n) * time.Second, nil
 	}
@@ -207,7 +208,11 @@ func lireOuvertures(chemin string, liste *yaml.Node, equipements []modele.Equipe
 				vues[v.Value], o.EquipementID = true, v.Value
 			case "alerteSecondes":
 				var err error
-				o.Alerte, err = secondes(v, 1)
+				o.Alerte, err = secondes(v, 1, delaiOuvertureMax)
+				return err
+			case "attenteRetourSecondes": // facultatif
+				var err error
+				o.AttenteRetour, err = secondes(v, 0, attenteRetourMax)
 				return err
 			case "rappelsSecondes":
 				rappels = v
@@ -224,7 +229,7 @@ func lireOuvertures(chemin string, liste *yaml.Node, equipements []modele.Equipe
 		}
 		precedent := o.Alerte
 		for _, v := range rappels.Content {
-			d, err := secondes(v, 1)
+			d, err := secondes(v, 1, delaiOuvertureMax)
 			if err == nil && d <= precedent {
 				err = errors.New("les rappels sont croissants et suivent l'alerte")
 			}

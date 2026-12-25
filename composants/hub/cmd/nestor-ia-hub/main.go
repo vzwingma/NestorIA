@@ -333,7 +333,7 @@ func servir(o *options) error {
 		TechniqueADistance: techniqueADistance(log),
 		Maison:             maison, Phases: calendrier, Alertes: registre, Supervision: superviseur, Machine: releveur, Sauvegarde: quotidienne,
 	}
-	envois, arreterNotifications := demarrerNotifications(o, compte, registre, cfg, log)
+	envois, arreterNotifications := demarrerNotifications(o, compte, registre, cfg, videDe(maison), log)
 	defer arreterNotifications()
 	srv.Notifications = envois
 	moteur, arreterScenarios := demarrerScenarios(ctx, cfg, maison, calendrier, depot, logs.Pour(log, logs.Scenario),

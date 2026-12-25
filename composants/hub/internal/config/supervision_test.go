@@ -72,7 +72,7 @@ const capteursOuverture = "equipements:\n" +
 
 // E03-REQ-70 et 77.
 func TestOuvertures(t *testing.T) {
-	const porte = "  - equipementId: 01a28e1d-9f6a-7b74-b2cd-02d7616c5602\n    alerteSecondes: 30\n    rappelsSecondes: [300, 1800]\n"
+	const porte = "  - equipementId: 01a28e1d-9f6a-7b74-b2cd-02d7616c5602\n    alerteSecondes: 30\n    rappelsSecondes: [300, 1800]\n    attenteRetourSecondes: 300\n"
 	avec := func(liste string) string {
 		return strings.Replace(supervisionOK, "ouvertures: []\n", "ouvertures:\n"+liste, 1)
 	}
@@ -83,7 +83,7 @@ func TestOuvertures(t *testing.T) {
 		t.Fatal(err)
 	}
 	o := cfg.Supervision.Ouvertures
-	if len(o) != 1 || o[0].Alerte != 30*time.Second || len(o[0].Rappels) != 2 || o[0].Rappels[1] != 30*time.Minute {
+	if len(o) != 1 || o[0].Alerte != 30*time.Second || len(o[0].Rappels) != 2 || o[0].Rappels[1] != 30*time.Minute || o[0].AttenteRetour != 5*time.Minute {
 		t.Fatalf("%+v", o)
 	}
 	for nom, cas := range map[string]struct{ liste, attendu string }{
@@ -94,6 +94,8 @@ func TestOuvertures(t *testing.T) {
 		"rappels décroissants": {strings.Replace(porte, "[300, 1800]", "[300, 200]", 1), "croissants"},
 		"six rappels":          {strings.Replace(porte, "[300, 1800]", "[31, 32, 33, 34, 35, 36]", 1), "de 0 à 5"},
 		"délai nul":            {strings.Replace(porte, "alerteSecondes: 30", "alerteSecondes: 0", 1), "de 1 à 86400"},
+		"attente négative":     {strings.Replace(porte, "attenteRetourSecondes: 300", "attenteRetourSecondes: -1", 1), "de 0 à 600"},
+		"attente trop longue":  {strings.Replace(porte, "attenteRetourSecondes: 300", "attenteRetourSecondes: 601", 1), "de 0 à 600"},
 		"champ absent":         {strings.Replace(porte, "    alerteSecondes: 30\n", "", 1), "absent"},
 		"champ inconnu":        {porte + "    autre: 1\n", "inconnu"},
 		"pas une liste":        {"  porte: 1\n", "liste attendue"},
