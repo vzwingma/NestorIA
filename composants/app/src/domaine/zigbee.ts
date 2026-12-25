@@ -74,7 +74,7 @@ export function liensTraces(tous: Lien[], choisi: string): Lien[] {
   for (const id of new Set(tous.flatMap((l) => [l.a, l.b]))) {
     if (id === COORDINATEUR) continue;
     const siens = tous.filter((l) => l.a === id || l.b === id);
-    traces.add(siens.reduce((meilleur, l) => (l.lqi > meilleur.lqi ? l : meilleur)));
+    traces.add(siens.reduce((meilleur, l) => (l.lqi > meilleur.lqi ? l : meilleur), siens[0]));
   }
   return [...traces];
 }

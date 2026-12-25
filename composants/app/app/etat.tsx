@@ -45,7 +45,7 @@ export default function EcranEtat() {
   // seule clé pour les deux voies : maison injoignable, les dernières restent.
   const visible = useIsFocused();
   const lisible = m.actif && !m.injoignable && visible && !!m.maison;
-  const [vueChoisie, setVue] = useState<Vue>('maison');
+  const [vueChoisie, setVueChoisie] = useState<Vue>('maison');
   // Page cachée ou bascule vers AWS : tant que la voie ou le réglage ne sont pas
   // lus, les vues restent comme elles étaient.
   const offertes = vuesTechniques(Platform.OS === 'web', Dimensions.get('screen'), m.voie, m.maison?.techniqueADistance);
@@ -55,7 +55,7 @@ export default function EcranEtat() {
   // Une vue qui cesse d'être proposée ramène à la maison (AD-21).
   const vue: Vue = technique ? vueChoisie : 'maison';
   useEffect(() => {
-    if (!technique) setVue('maison');
+    if (!technique) setVueChoisie('maison');
   }, [technique]);
   const mesures = useQuery({
     queryKey: ['mesures'], queryFn: m.lireMesures, enabled: lisible && (vue === 'maison' || vue === 'technique' || vue === 'zigbee'),
@@ -171,7 +171,7 @@ export default function EcranEtat() {
     const accent = accents[m.couleur];
     return (
       <Pressable key={cle} accessibilityRole="button" accessibilityState={{ selected: ici }}
-        accessibilityLabel={nombre ? `${nom}, ${nombre} à voir` : nom} onPress={() => setVue(cle)}
+        accessibilityLabel={nombre ? `${nom}, ${nombre} à voir` : nom} onPress={() => setVueChoisie(cle)}
         style={[st.vue, relief, ici && { backgroundColor: accent.fond }]}>
         <Text style={[s.texte, { fontWeight: '700', color: ici ? accent.encre : c.encre }]}>{nom}</Text>
         {nombre > 0 && <Text style={st.nombre}>{nombre}</Text>}
@@ -215,7 +215,7 @@ export default function EcranEtat() {
       );
   let contenu = vueMaison;
   if (vue === 'technique') {
-    contenu = <Technique etat={schema} large={large} titre={vues} lu={!!mesures.data} configuration={() => setVue('configuration')} />;
+    contenu = <Technique etat={schema} large={large} titre={vues} lu={!!mesures.data} configuration={() => setVueChoisie('configuration')} />;
   } else if (vue === 'zigbee') {
     contenu = (
       <Zigbee carte={carte.data} pieces={maison.pieces} equipements={maison.equipements} etat={etat} large={large}
@@ -223,7 +223,7 @@ export default function EcranEtat() {
         relever={() => void relever()} attente={!!releve} refus={refus} />
     );
   } else if (vue === 'configuration') {
-    contenu = <Configuration lue={configuration.data} large={large} accent={accents[m.couleur]} retour={() => setVue('technique')} />;
+    contenu = <Configuration lue={configuration.data} large={large} accent={accents[m.couleur]} retour={() => setVueChoisie('technique')} />;
   }
 
   return (

@@ -1,7 +1,7 @@
 # Graph Report - nestoria  (2026-12-25)
 
 ## Corpus Check
-- 444 files · ~395,676 words
+- 444 files · ~395,677 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 90 file(s) not represented in the graph (top: .bru 72, (none) 8, .toml 7)
 
@@ -11,7 +11,7 @@
 - Token cost: 415,041 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f0fca3b6`
+- Built from commit: `5395a7f0`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -316,8 +316,8 @@
 2. `appeler()` - 58 edges
 3. `Registre` - 55 edges
 4. `Equipement` - 53 edges
-5. `Capacite` - 49 edges
-6. `Adaptateur` - 49 edges
+5. `Adaptateur` - 49 edges
+6. `Capacite` - 49 edges
 7. `Charger()` - 47 edges
 8. `Adaptateur` - 43 edges
 9. `Revendications` - 40 edges
@@ -326,19 +326,19 @@
 ## Surprising Connections (you probably didn't know these)
 - `Supervision Zigbee` --references--> `meilleurLien()`  [INFERRED]
   docs/hub/api.md → composants/app/src/domaine/zigbee.ts
-- `Vérification de conception` --references--> `demarrerPasserelles()`  [INFERRED]
-  _bmad-output/initiative-nestor-ia/plan-1-5-corrections-revue.md → composants/hub/cmd/nestor-ia-hub/main.go
-- `Vérification de conception` --references--> `demarrerPasserelles()`  [INFERRED]
-  _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-fiabiliser-la-confirmation-des-commandes-deconz-plan.md → composants/hub/cmd/nestor-ia-hub/main.go
 - `Codebase grounding` --references--> `Instantane`  [INFERRED]
   _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/arch-epic-socle-du-hub/arch-epic-socle-du-hub.md → composants/hub/internal/modele/modele.go
-- `Hors inventaire` --references--> `nomPasserelle()`  [INFERRED]
-  docs/hub/modele-donnees.md → composants/hub/internal/supervision/supervision.go
+- `Design Notes` --references--> `Valeur`  [INFERRED]
+  _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/tickets/story-connaitre-la-phase-de-la-journee-et-le-mode-du-domicile-plan.md → composants/hub/internal/etats/etats.go
+- `Jeton d'appareil (administrateur, plus tard enfant)` --references--> `appareil`  [INFERRED]
+  docs/architecture/adr/0005-jetons-identite-emis-par-le-hub.md → composants/hub/internal/simulateur/simulateur.go
+- `Entrée du journal` --references--> `appareil`  [INFERRED]
+  docs/hub/api.md → composants/hub/internal/simulateur/simulateur.go
 
 ## Import Cycles
-- 2-file cycle: `composants/hub/internal/scenarios/bouton_test.go -> composants/hub/internal/scenarios/scenarios_test.go -> composants/hub/internal/scenarios/bouton_test.go`
 - 2-file cycle: `composants/hub/internal/distant/distant_test.go -> composants/hub/internal/distant/messages_test.go -> composants/hub/internal/distant/distant_test.go`
 - 2-file cycle: `composants/hub/internal/distant/distant_test.go -> composants/hub/internal/distant/requete_test.go -> composants/hub/internal/distant/distant_test.go`
+- 2-file cycle: `composants/hub/internal/scenarios/bouton_test.go -> composants/hub/internal/scenarios/scenarios_test.go -> composants/hub/internal/scenarios/bouton_test.go`
 - 2-file cycle: `composants/hub/internal/distant/messages_test.go -> composants/hub/internal/distant/requete_test.go -> composants/hub/internal/distant/messages_test.go`
 - 3-file cycle: `composants/hub/internal/distant/distant_test.go -> composants/hub/internal/distant/messages_test.go -> composants/hub/internal/distant/requete_test.go -> composants/hub/internal/distant/distant_test.go`
 - 3-file cycle: `composants/hub/internal/distant/distant_test.go -> composants/hub/internal/distant/requete_test.go -> composants/hub/internal/distant/messages_test.go -> composants/hub/internal/distant/distant_test.go`
@@ -1486,16 +1486,16 @@ Nodes (9): Distante, Code Map, distanteDe(), masquerFichiers(), TestMasquerFichi
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Code Map` connect `attendreDispo` to `etat.tsx`, `Capacite`, `Adaptateur`, `Box`?**
-  _High betweenness centrality (0.072) - this node is a cross-community bridge._
+  _High betweenness centrality (0.088) - this node is a cross-community bridge._
 - **What connects `github.com/vzwingma/NestorIA/composants/cloud`, `github.com/vzwingma/NestorIA/composants/hub`, `expo/tsconfig.base` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `nestor-ia-hub/main.go` be split into smaller, more focused modules?**
   _Cohesion score 0.07232998885172798 - nodes in this community are weakly interconnected._
-- **Why does `Conception technique de l'epic E06 : application v1` connect `Conception technique de l'epic E06 : application v1` to `attendreDispo`, `Story 6 : régler le chauffage et faire taire une ouverture oubliée`, `connecter`, `Invariants and decisions`, `Story 2 : voir ce qui ne va pas`, `Story 3 : l'application hors de la maison et sur le web`, `.publierPont`, `.Traiter`?**
-  _High betweenness centrality (0.072) - this node is a cross-community bridge._
+- **Why does `Niveau` connect `etat.tsx` to `types.ts`, `.lire`, `attendreDispo`?**
+  _High betweenness centrality (0.073) - this node is a cross-community bridge._
 - **Should `net/http.ResponseWriter` be split into smaller, more focused modules?**
   _Cohesion score 0.11875843454790823 - nodes in this community are weakly interconnected._
-- **Why does `Niveau` connect `etat.tsx` to `types.ts`, `.lire`, `attendreDispo`?**
-  _High betweenness centrality (0.060) - this node is a cross-community bridge._
+- **Why does `Conception technique de l'epic E05 : accès distant` connect `Conception technique de l'epic E05 : accès distant` to `Liaison`, `Story 3 : consulter et piloter toute la maison à distance`, `Moniteur`, `adr/README.md`, `NestorIA`, `ADR-0007 : connexion native à la box Tydom, chiffrement ancien isolé dans un relais`?**
+  _High betweenness centrality (0.057) - this node is a cross-community bridge._
 - **Should `Resources` be split into smaller, more focused modules?**
   _Cohesion score 0.1111111111111111 - nodes in this community are weakly interconnected._
