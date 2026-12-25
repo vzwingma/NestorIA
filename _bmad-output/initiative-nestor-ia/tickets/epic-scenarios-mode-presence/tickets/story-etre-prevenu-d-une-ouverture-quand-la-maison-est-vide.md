@@ -17,7 +17,7 @@ risk: medium
 
 ## Description
 
-Quand la famille est absente, l'ouverture d'un balcon ou de la fenêtre de la chambre prévient les téléphones aussitôt, et sa fermeture aussi. Pour la porte, le hub attend 1 minute : si un téléphone retrouve le Wi-Fi, c'est un retour et rien ne part. À la maison, seules les ouvertures oubliées préviennent. Une personne coupe le script des ouvertures de Domoticz à la mise en service.
+Quand la famille est absente, l'ouverture d'un balcon ou de la fenêtre de la chambre prévient les téléphones aussitôt, et sa fermeture aussi. Pour la porte, le hub attend 5 minutes : si un téléphone retrouve le Wi-Fi, c'est un retour et rien ne part. À la maison, seules les ouvertures oubliées préviennent. Une personne coupe le script des ouvertures de Domoticz à la mise en service.
 
 ## Requirements
 
@@ -42,8 +42,8 @@ Quand la famille est absente, l'ouverture d'un balcon ou de la fenêtre de la ch
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
 | E03-REQ-79, 30 | Absents, balcon ouvert, puis fermé | Deux envois sonores, même étiquette | Test citant `Devices_Ouvertures.lua` |
-| E03-REQ-79 | Absents, porte ouverte 59 s, puis 60 s | Rien ; un envoi | Test |
-| E03-REQ-80 | Absents, porte ouverte, Présents à 40 s | Aucune alerte `ouverture_maison_vide`, aucun envoi | Test |
+| E03-REQ-79 | Absents, porte ouverte 4 min 59 s, puis 5 min | Rien ; un envoi | Test |
+| E03-REQ-80 | Absents, porte ouverte, Présents à 4 min | Aucune alerte `ouverture_maison_vide`, aucun envoi | Test |
 | E03-REQ-81 | Alerte ouverte, puis fermeture après un retour | Alerte résolue, `refermeeLe` rempli ; envoi sans son | Test, Playwright |
 | E03-REQ-81 | Ouverture en Présents, fermeture en Absents | Alerte résolue sans `depuis` ; un envoi « refermé » | Test |
 | E03-REQ-82 | Porte ouverte puis fermée pendant l'attente | Un seul envoi, deux heures | Test |
@@ -69,5 +69,4 @@ Verify: maison vide, un balcon ouvert puis fermé prévient aussitôt, deux fois
 ## Notes
 
 - Decision: 2026-12-25 (VinZ & Caro, « A + C ») — maison vide, chaque ouverture et fermeture prévient ; présents, seuls les oublis.
-- Open question: la porte attend-elle 1 min le retour d'un téléphone (AD-48, recommandé), ou prévient-elle aussitôt ?
-- Aucun code avant la validation de cette conception par VinZ & Caro.
+- Decision: 2026-12-25 (VinZ & Caro) — conception validée ; « la porte attend 5 mins avant de sonner pour limiter les latences de connexion wifi » (AD-48).

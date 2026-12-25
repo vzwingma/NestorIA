@@ -22,7 +22,7 @@ sources:
 - **[Story 3.2](../tickets/story-eclairer-la-maison-selon-la-phase-et-la-presence.md), éclairage et moteur de scénarios : relue par VinZ & Caro le 23/12/2026, corrections intégrées ; la fusion de la PR 86 vaut validation.** Elle a sa propre section, [Story 2](#story-2--éclairage-et-moteur-de-scénarios).
 - **[Story 3.4](../tickets/story-piloter-les-volets-et-le-chauffage-selon-la-phase-le-mode-et-la-presence.md), volets et chauffage : proposée le 23/12/2026 ; la fusion de la PR 105 vaut validation.** Elle a sa propre section, [Story 4](#story-4--volets-et-chauffage).
 - **[Story 3.3](../tickets/story-etre-alerte-d-une-ouverture-oubliee.md), ouvertures oubliées : proposée le 24/12/2026 ; la fusion de sa PR vaut validation.** Elle a sa propre section, [Story 3](#story-3--ouvertures-oubliées).
-- **[Story 3.5](../tickets/story-etre-prevenu-d-une-ouverture-quand-la-maison-est-vide.md), ouvertures maison vide : proposée le 25/12/2026, à valider par VinZ & Caro ; aucun code avant.** Elle a sa propre section, [Story 5](#story-5--ouvertures-maison-vide).
+- **[Story 3.5](../tickets/story-etre-prevenu-d-une-ouverture-quand-la-maison-est-vide.md), ouvertures maison vide : validée par VinZ & Caro le 25/12/2026, avec 5 min d'attente pour la porte.** Elle a sa propre section, [Story 5](#story-5--ouvertures-maison-vide).
 
 ## Table of Contents
 
@@ -1191,9 +1191,9 @@ Dans le dépôt [domotique](https://github.com/vzwingma/domotique), sur une bran
 
 ## Story 5 : ouvertures maison vide
 
-**Proposée le 25/12/2026, à valider par VinZ & Caro ; aucun code avant.** Exigences : E03-REQ-30 et 79 à 84. [Fiche de la story](../tickets/story-etre-prevenu-d-une-ouverture-quand-la-maison-est-vide.md).
+**Validée par VinZ & Caro le 25/12/2026, avec 5 min d'attente pour la porte.** Exigences : E03-REQ-30 et 79 à 84. [Fiche de la story](../tickets/story-etre-prevenu-d-une-ouverture-quand-la-maison-est-vide.md).
 
-**En bref.** Quand la présence est Absents, l'ouverture d'un balcon ou de la fenêtre de la chambre prévient les téléphones aussitôt, et sa fermeture aussi. Pour la porte, le hub attend d'abord 1 minute : si un téléphone retrouve le Wi-Fi, c'est un retour, et rien ne part. Aucune route, aucun écran, aucun APK de plus ; aucun équipement n'est commandé.
+**En bref.** Quand la présence est Absents, l'ouverture d'un balcon ou de la fenêtre de la chambre prévient les téléphones aussitôt, et sa fermeture aussi. Pour la porte, le hub attend d'abord 5 minutes : si un téléphone retrouve le Wi-Fi, c'est un retour, et rien ne part. Aucune route, aucun écran, aucun APK de plus ; aucun équipement n'est commandé.
 
 ### Ce que recevront les téléphones
 
@@ -1202,35 +1202,35 @@ Dans le dépôt [domotique](https://github.com/vzwingma/domotique), sur une bran
 | Maison vide, Balcon G s'ouvre | Notification sonore en quelques secondes : « Balcon G ouvert », « À 14:02. » |
 | Il se referme, maison toujours vide | La même notification devient « Balcon G refermé », « Ouvert à 14:02, refermé à 14:10. », avec son |
 | Il se referme après un retour | Même texte, sans son |
-| Vous rentrez : la porte s'ouvre, un téléphone retrouve le Wi-Fi en moins de 1 min | Rien |
-| Maison vide, la porte s'ouvre et personne ne revient sur le Wi-Fi | Notification 1 min après l'ouverture |
-| La porte s'ouvre et se referme pendant cette minute | Une seule notification, avec les deux heures |
+| Vous rentrez : la porte s'ouvre, un téléphone retrouve le Wi-Fi en moins de 5 min | Rien |
+| Maison vide, la porte s'ouvre et personne ne revient sur le Wi-Fi | Notification 5 min après l'ouverture |
+| La porte s'ouvre et se referme pendant ces 5 minutes | Une seule notification, avec les deux heures |
 | Vous partez : la porte s'ouvre et se ferme avant le passage en Absents | Rien |
 | Un balcon laissé ouvert au départ se referme maison vide | « Balcon G refermé », avec son |
 | Un invité déclaré « reste à la maison » est seul | Rien : la présence reste Présents (E07 AD-6) |
 | Présence inconnue | Rien ; les ouvertures oubliées préviennent toujours |
 | Internet coupé | La notification part au retour d'internet, même si tout est refermé |
 
-L'ouverture oubliée (story 3) ne change pas. Maison vide, une porte restée ouverte prévient donc à 30 s, puis comme passage à 1 min.
+L'ouverture oubliée (story 3) ne change pas. Maison vide, une porte restée ouverte prévient donc à 30 s ; à 5 min, son premier rappel et la notification de passage arrivent ensemble. De même, un retour où la porte reste ouverte plus de 30 s donne toujours l'alerte d'ouverture oubliée.
 
-### Choix à faire pour la story 5
+### Choix de VinZ & Caro pour la story 5
 
-La décision « A + C » du 25/12/2026 dit que chaque ouverture et fermeture prévient. Le retour à la maison pose une question qu'elle ne tranche pas : la porte s'ouvre souvent avant que le téléphone ait retrouvé le Wi-Fi.
+La décision « A + C » du 25/12/2026 dit que chaque ouverture et fermeture prévient. Le retour à la maison posait une question qu'elle ne tranchait pas : la porte s'ouvre souvent avant que le téléphone ait retrouvé le Wi-Fi.
 
 | Option | Pour | Contre |
 | --- | --- | --- |
-| **A. La porte attend 1 min, les fenêtres préviennent aussitôt (recommandée)** | Pas de notification à chaque retour | Une intrusion par la porte est signalée 1 min plus tard |
+| **A. La porte attend, les fenêtres préviennent aussitôt (retenue, avec 5 min)** | Pas de notification à chaque retour | Une intrusion par la porte est signalée 5 min plus tard, ou à 30 s si la porte reste ouverte |
 | B. Tout prévient aussitôt | Aucun délai | Les téléphones sonnent à presque chaque retour, comme avec Domoticz |
-| C. Tout attend 1 min | Une seule règle | Délai inutile : personne ne rentre par un balcon |
+| C. Tout attend | Une seule règle | Délai inutile : personne ne rentre par un balcon |
 
-La valeur de 1 min est une hypothèse, à ajuster à la recette. Elle se change dans la configuration ; `0` donne l'option B.
+**Décision** de VinZ & Caro, 25/12/2026 : « la porte attend 5 mins avant de sonner pour limiter les latences de connexion wifi » (1 min était proposée). La valeur se change dans la configuration ; `0` donne l'option B.
 
 ### Constats dans l'existant de la story 5
 
 | Constat | Source | Conséquence |
 | --- | --- | --- |
 | Domoticz envoie un message à chaque ouverture et fermeture, sans regarder la présence | `Devices_Ouvertures.lua` (commit `e75b536`) | La condition d'absence est nouvelle ; présents, le message n'est pas repris (décision du 25/12/2026) |
-| Le hub lit la Freebox toutes les 10 s : Présents dès le premier relevé qui voit un téléphone, Absents après deux relevés sans téléphone | E01 AD-24 | 15 s au plus après la connexion au Wi-Fi ; 1 min laisse environ 45 s au téléphone |
+| Le hub lit la Freebox toutes les 10 s : Présents dès le premier relevé qui voit un téléphone, Absents après deux relevés sans téléphone | E01 AD-24 | 15 s au plus après la connexion au Wi-Fi ; 5 min laissent plus de 4 min au téléphone |
 | Les notifications envoient seulement les alertes encore ouvertes ; une résolution donne « Terminé », sans son | `internal/notifications` | À étendre pour ce type : un passage bref doit prévenir (AD-49) |
 | Le texte passe par Google, et ne doit dire ni nom ni présence | ADR-0019, E06 AD-45 | Titre neutre (E03-REQ-83) |
 | L'application affiche le message d'une alerte dont elle ne connaît pas le type | `composants/app` | L'APK installé suffit |
@@ -1252,7 +1252,7 @@ ouvertures:
   - equipementId: 01a29939-23c8-7d27-863c-ed51cc726657    # Porte
     alerteSecondes: 30
     rappelsSecondes: [300, 1800]
-    attenteRetourSecondes: 60                             # maison vide : laisse un téléphone retrouver le Wi-Fi
+    attenteRetourSecondes: 300                            # maison vide : laisse un téléphone retrouver le Wi-Fi
 ```
 
 | Champ | Valeurs possibles |
@@ -1294,7 +1294,7 @@ sequenceDiagram
   participant R as Registre des alertes
   participant T as Téléphones
   C-->>O: ouverte, présence Absents
-  Note over O: attente de retour, 1 min
+  Note over O: attente de retour, 5 min
   alt un téléphone retrouve le Wi-Fi
     P-->>O: Présents
     Note over O: retour, rien ne part
@@ -1350,7 +1350,7 @@ Déployer l'image suffit ; aucune variable, aucune étape dans Portainer, aucun 
 | Vérification | Attendu |
 | --- | --- |
 | Wi-Fi coupé sur les téléphones, Absents affiché, un balcon ouvert puis fermé | Deux notifications sonores, reçues par le réseau mobile |
-| Même situation, porte ouverte puis fermée | Une notification 1 min après l'ouverture |
+| Même situation, porte ouverte puis fermée | Une notification 5 min après l'ouverture |
 | Cinq vrais retours à la maison | Aucune notification ; relever dans les logs le temps entre l'ouverture et Présents, puis ajuster `attenteRetourSecondes` |
 | Trois vrais départs | Aucune notification |
 | Famille présente, porte ouverte 20 s | Rien |
@@ -1386,4 +1386,4 @@ Story 3.4 : pas d'ADR, elle applique l'ADR-0011. Story 3.3 : pas d'ADR. Story 3.
 
 ## Open questions
 
-Aucune pour la story 3.1. Aucune pour la story 3.2 : voir [Points tranchés](#points-tranchés). Aucune pour la story 3.4 : voir [Choix de VinZ & Caro](#choix-de-vinz--caro). Aucune pour la story 3.3 : voir [Décisions de VinZ & Caro](#décisions-de-vinz--caro). Story 3.5 : l'attente de retour de la porte, voir [Choix à faire](#choix-à-faire-pour-la-story-5).
+Aucune pour la story 3.1. Aucune pour la story 3.2 : voir [Points tranchés](#points-tranchés). Aucune pour la story 3.4 : voir [Choix de VinZ & Caro](#choix-de-vinz--caro). Aucune pour la story 3.3 : voir [Décisions de VinZ & Caro](#décisions-de-vinz--caro). Aucune pour la story 3.5 : voir [Choix de VinZ & Caro pour la story 5](#choix-de-vinz--caro-pour-la-story-5).

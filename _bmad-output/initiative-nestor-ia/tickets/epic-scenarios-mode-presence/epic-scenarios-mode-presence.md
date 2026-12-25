@@ -197,4 +197,5 @@ Volets et chauffage :
 - Decision: 2026-12-25 (VinZ & Caro) — « A + C » : présents, seules les ouvertures oubliées préviennent ; maison vide, chaque ouverture et fermeture prévient. Le second cas devient la story 5 (E03-REQ-79), à concevoir.
 - Proposal: 2026-12-24 — story 3 : `Devices_Ouvertures.lua` garde sa surveillance de la durée jusqu'aux notifications d'E06 (story 5), et son message à chaque ouverture jusqu'à la story 5 d'E03.
 - Note: 2026-12-24 — la story 3 numérote à partir d'AD-40 et d'E03-REQ-70, pour ne pas croiser les conceptions menées en parallèle. Remplace AD-26 et E03-REQ-62.
-- Proposal: 2026-12-25 (Sofia, REPLAN de la story 5) — E03-REQ-79 reformulée : la porte attend 1 min le retour d'un téléphone avant de signaler ; balcons et fenêtre préviennent aussitôt. E03-REQ-80 à 84 s'ajoutent. À valider.
+- Proposal: 2026-12-25 (Sofia, REPLAN de la story 5) — E03-REQ-79 reformulée : la porte attend le retour d'un téléphone avant de signaler ; balcons et fenêtre préviennent aussitôt. E03-REQ-80 à 84 s'ajoutent.
+- Decision: 2026-12-25 (VinZ & Caro) — story 5 validée : « la porte attend 5 mins avant de sonner pour limiter les latences de connexion wifi ».
