@@ -188,7 +188,7 @@ func TestAlertesRefus(t *testing.T) {
 }
 
 // E03-REQ-31 à 34, 71, 72, 75 et 76. tests/config/supervision.yaml surveille la
-// porte-fenêtre deCONZ : alerte à 3 s, rappels à 6 et 9 s.
+// porte-fenêtre deCONZ : alerte à 3 s, rappels à 6 et 30 s.
 func TestOuvertureOubliee(t *testing.T) {
 	const capteur = "01a29939-765e-7abe-8cb3-ada53d70f694"
 	ouvrir := func(ouvert bool) {
