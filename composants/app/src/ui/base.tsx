@@ -25,7 +25,8 @@ export function Bouton({
   desactive = false,
   large = false,
   danger = false,
-}: Readonly<{ titre: string; onPress: () => void; fond?: string; encre?: string; desactive?: boolean; large?: boolean; danger?: boolean }>) {
+  serre = false,
+}: Readonly<{ titre: string; onPress: () => void; fond?: string; encre?: string; desactive?: boolean; large?: boolean; danger?: boolean; serre?: boolean }>) {
   const accent = useContext(Accent);
   return (
     <Pressable
@@ -34,7 +35,7 @@ export function Bouton({
       disabled={desactive}
       onPress={onPress}
       style={(e) => [
-        s.bouton, relief, large && s.large, { backgroundColor: fond, opacity: desactive ? 0.45 : 1 }, danger && s.danger,
+        s.bouton, relief, large && s.large, serre && s.serre, { backgroundColor: fond, opacity: desactive ? 0.45 : 1 }, danger && s.danger,
         // Visé, le bouton prend la couleur du profil ; un arrêt garde son rouge.
         !desactive && vise(e) && (danger ? s.survolDanger : [s.survol, { backgroundColor: accent.fond }]),
       ]}
@@ -66,6 +67,8 @@ export function Feuille({ titre, fermer, children }: Readonly<{ titre: string; f
 export const s = StyleSheet.create({
   bouton: { minHeight: 48, borderRadius: 14, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   large: { flex: 1 },
+  /** Trois boutons de front sur un téléphone. */
+  serre: { paddingHorizontal: 4 },
   survol: { borderColor: c.blanc, elevation: 8 },
   danger: { borderColor: c.panneTrait },
   survolDanger: { backgroundColor: c.horsLigne, borderColor: c.panneIcone },
