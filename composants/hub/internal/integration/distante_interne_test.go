@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -32,7 +33,7 @@ func aDistance(t *testing.T, methode, chemin string, corps any) reponse {
 func TestLecturesDistantes(t *testing.T) {
 	attendreGroupeDisponible(t)
 	for _, r := range (&api.Serveur{}).Routes() {
-		if !r.Distante || r.Methode != http.MethodGet || strings.Contains(r.Chemin, "{") {
+		if r.Distante != api.Ouverte || r.Methode != http.MethodGet || strings.Contains(r.Chemin, "{") {
 			continue
 		}
 		// L'état bouge entre deux lectures : quelques essais.
@@ -122,4 +123,35 @@ func TestVoletsADistance(t *testing.T) {
 		t.Fatalf("%d %s", r.statut, r.corps)
 	}
 	attendreVolet(t, voletSalon, 0)
+}
+
+// E06-REQ-52, AD-30 : par AWS, ni adresse matérielle ni sujet ; en local, rien
+// ne change.
+func TestVuesTechniquesDistantesMasquees(t *testing.T) {
+	attendre(t, "/api/v1/supervision/zigbee", func(m map[string]any) bool { return m["maillage"] != nil })
+	mac := regexp.MustCompile(`(?i)(?:[0-9a-f]{2}:){7}[0-9a-f]{2}`)
+	for _, chemin := range []string{"/api/v1/supervision/zigbee", "/api/v1/configuration"} {
+		distant, local := aDistance(t, "GET", chemin, nil), appeler(t, "GET", chemin, nil, jetonOK)
+		if distant.statut != http.StatusOK || mac.Match(distant.corps) {
+			t.Errorf("%s à distance : %d %.300s", chemin, distant.statut, distant.corps)
+		}
+		if !mac.Match(local.corps) {
+			t.Errorf("%s en local : les adresses ont disparu", chemin)
+		}
+	}
+	// Les liens désignent toujours des nœuds de la carte.
+	carte := aDistance(t, "GET", "/api/v1/supervision/zigbee", nil).json(t)
+	maillage := carte["maillage"].(map[string]any)
+	noeuds := map[any]bool{}
+	for _, n := range maillage["noeuds"].([]any) {
+		noeuds[n.(map[string]any)["id"]] = true
+	}
+	for _, l := range maillage["liens"].([]any) {
+		if l := l.(map[string]any); !noeuds[l["source"]] || !noeuds[l["cible"]] {
+			t.Errorf("lien sans nœud : %v", l)
+		}
+	}
+	if m := aDistance(t, "GET", "/api/v1/maison", nil).json(t); m["techniqueADistance"] != true {
+		t.Errorf("maison : techniqueADistance = %v", m["techniqueADistance"])
+	}
 }

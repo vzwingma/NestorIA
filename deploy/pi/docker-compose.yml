@@ -58,6 +58,8 @@ services:
       # base64 (il n'est pas secret). Adresse vide : accès distant coupé.
       NESTOR_IA_DISTANT_URL: ${NESTOR_IA_DISTANT_URL:-}
       NESTOR_IA_DISTANT_CERTIFICAT: ${NESTOR_IA_DISTANT_CERTIFICAT:-}
+      # Carte Zigbee et configuration à distance (E06 AD-29) : « non » les ferme.
+      NESTOR_IA_DISTANT_TECHNIQUE: ${NESTOR_IA_DISTANT_TECHNIQUE:-oui}
       # Notifications des téléphones (E06) : clé du compte de service Firebase
       # (fichier JSON en base64). Secret : Portainer seulement. Vide : aucune
       # notification.

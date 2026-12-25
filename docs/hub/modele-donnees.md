@@ -39,6 +39,7 @@ Fichier facultatif : la couleur d'accent de l'application pour chaque personne. 
 | `protocole` | énumération | oui | `zigbee2mqtt` (story 1.1), `deconz` (story 1.5, transitoire jusqu'à la bascule E04, puis repli, ADR-0006) ; `tydom` (volets en 2.1, thermostat en 2.2, ADR-0007) |
 | `adresse` | objet | oui | dépend du protocole, voir Adresses |
 | `murale` | booléen | non | `true` : lumière commandée aussi par un interrupteur mural, « coupée au mur » sans alerte (E01-REQ-43) ; `lumiere` et `lumiere_switch` seulement ; `false` par défaut |
+| `plan` | objet | non | place sur la carte Zigbee, dans la pièce (E06 AD-25) : `{ x, y }`, 0 à 100, en % de la pièce depuis son coin haut gauche |
 
 Les capacités ne se déclarent pas : elles découlent du type.
 
@@ -279,6 +280,7 @@ Fichier obligatoire. Tous les champs sont requis, aucun autre n'est admis.
 
 | Champ | Valeurs | Rôle |
 |---|---|---|
+| `zigbee.coordinateur` | `{ pieceId, plan: { x, y } }`, facultatif (seule exception à « tous requis ») | place de la ConBee sur la carte Zigbee (E06 AD-25) |
 | `zigbee.pileFaiblePct` | 1 à 99 | alerte sous cette valeur, résolue 5 points au-dessus |
 | `zigbee.lienFaibleLqi` | 1 à 255 | meilleur lien du maillage, dans les deux sens |
 | `zigbee.silenceClimatHeures`, `silenceOuvertureHeures` | 1 à 8760 | capteur muet |

@@ -40,6 +40,7 @@ services:
       NESTOR_IA_DISTANT_URL: ssl://aws:8883
       NESTOR_IA_DISTANT_CERTIFICAT: ${NESTOR_IA_E2E_CERTIFICAT:?voir docs/exploitation/deploiement.md}
       NESTOR_IA_DISTANT_AUTORITE: ${NESTOR_IA_E2E_AUTORITE:?voir docs/exploitation/deploiement.md}
+      NESTOR_IA_DISTANT_TECHNIQUE: oui
     ports: !reset []
 
   mosquitto:

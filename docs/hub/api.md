@@ -20,7 +20,7 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 |---|---|---|---|---|
 | GET | `/api/v1/hub` | Version du hub en service | 200, 401 | 6.1 |
 | GET | `/api/v1/profil` | Profil de l'appelant : `{ "id", "alias", "couleur": "jaune"\|"bleu" }`, retrouvé par le sujet du jeton ; `{}` sans profil | 200, 401 | 6.1 |
-| GET | `/api/v1/maison` | Tout l'accueil en une lecture : `version`, `statuts`, `pieces`, `equipements`, `groupes`, `alertes` (50 dernières ouvertes), dans la forme des routes séparées, et `coupeesAuMur` (lumières coupées au mur) | 200, 401 | 5.3 |
+| GET | `/api/v1/maison` | Tout l'accueil en une lecture : `version`, `statuts`, `pieces`, `equipements`, `groupes`, `alertes` (50 dernières ouvertes), dans la forme des routes séparées, et `coupeesAuMur` (lumières coupées au mur), `techniqueADistance` (vues techniques ouvertes à distance) | 200, 401 | 5.3 |
 | GET | `/api/v1/pieces` | Liste des pièces, avec la `mesure` de leur capteur climat (1.5) | 200, 401 | 1.1 |
 | GET | `/api/v1/equipements` | Équipements avec état et disponibilité ; filtre `?pieceId=` | 200, 400, 401 | 1.1 |
 | GET | `/api/v1/equipements/hors-inventaire` | Équipements vus par une passerelle sans entrée dans la configuration ; aucune commande possible | 200, 401 | 1.5 |
@@ -148,7 +148,7 @@ Seule la consigne se commande : `{ "capacite": "consigne", "valeur": 19.5 }`, de
 
 ## Configuration (écran technique)
 
-`GET /api/v1/configuration` → `{ "empreinte": "<sha256>", "fichiers": [{ "nom": "pieces.yaml", "contenu": "…" }, { "nom": "equipements.yaml", "contenu": "…" }, { "nom": "groupes.yaml", "contenu": "…" }, { "nom": "mesures.yaml", "contenu": "…" }, { "nom": "profils.yaml", "contenu": "…" }, { "nom": "phases.yaml", "contenu": "…" }, { "nom": "supervision.yaml", "contenu": "…" }, { "nom": "scenarios.yaml", "contenu": "…" }] }`, en lecture seule.
+`GET /api/v1/configuration` → `{ "empreinte": "<sha256>", "fichiers": [{ "nom": "pieces.yaml", "contenu": "…" }, { "nom": "equipements.yaml", "contenu": "…" }, { "nom": "groupes.yaml", "contenu": "…" }, { "nom": "mesures.yaml", "contenu": "…" }, { "nom": "profils.yaml", "contenu": "…" }, { "nom": "phases.yaml", "contenu": "…" }, { "nom": "supervision.yaml", "contenu": "…" }, { "nom": "scenarios.yaml", "contenu": "…" }] }`, en lecture seule. À distance, les adresses MAC et les `sujet` de `profils.yaml` sont remplacés par « masqué » (E06 AD-30) ; à la maison, les fichiers sont rendus tels quels.
 
 `GET /api/v1/configuration/jours-feries?annee=2027` → `{ "annee": 2027, "joursFeries": [{ "date": "2027-01-01", "nom": "Jour de l'an" }, …] }` : les 11 fériés calculés par le hub, sans internet.
 
@@ -197,7 +197,7 @@ En lecture, sauf « laisser ouvert » (plus bas) ; les valeurs possibles sont da
     "liens": [ { "source": "…", "cible": "…", "lqi": 187 } ] } }
 ```
 
-`anomalies` reprend les alertes ouvertes : `muet`, `injoignable`, `pile_faible`, `lien_faible`. `pile`, `derniereEmission` et `meilleurLien` sont absents si la passerelle ne les donne pas. `genre` : `coordinateur`, `equipement`, `inconnu`. `maillage` est absent si deCONZ ne fournit pas la topologie.
+`anomalies` reprend les alertes ouvertes : `muet`, `injoignable`, `pile_faible`, `lien_faible`. `pile`, `derniereEmission` et `meilleurLien` sont absents si la passerelle ne les donne pas. `genre` : `coordinateur`, `equipement`, `inconnu`. `maillage` est absent si deCONZ ne fournit pas la topologie. La carte porte aussi la place du `coordinateur` (`pieceId`, `plan`) et le `plan` de chaque équipement, s'ils sont déclarés (E06 AD-25). À distance, les identifiants des nœuds qui sont des adresses MAC sont remplacés par des jetons (E06 AD-30).
 
 ## API distante (AWS)
 
@@ -222,8 +222,10 @@ Ouvert à distance (`x-distante: true` dans `openapi.yaml`, comparé par un test
 
 | Ouvert | Fermé |
 |---|---|
-| Lire `maison`, `hub`, `profil`, `pieces`, `equipements`, `groupes`, `statuts`, `scenarios`, `mesures-techniques`, `alertes`, jours fériés | `configuration`, `journal`, `equipements/hors-inventaire`, `supervision/zigbee` et son maillage, `openapi.yaml` |
+| Lire `maison`, `hub`, `profil`, `pieces`, `equipements`, `groupes`, `statuts`, `scenarios`, `mesures-techniques`, `alertes`, jours fériés | `journal`, `equipements/hors-inventaire`, `openapi.yaml` |
 | Commander équipements et groupes, volets compris ; régler mode, Été, état d'un scénario ; les trois routes `notifications` ; « laisser ouvert » | |
+
+Selon le réglage `NESTOR_IA_DISTANT_TECHNIQUE` du hub (`x-distante: reglage`, E06 AD-29) : `configuration`, `supervision/zigbee` et son relevé de maillage. `oui` les ouvre ; absente ou autre, elles répondent 403 `hors_perimetre_distant`.
 
 L'identité vient du message (`sujet` Cognito, rôle `admin`), jamais d'un en-tête ; le journal porte l'origine `distante` et le `commandeId` d'AWS. Le hub accepte encore les commandes de lumière de la version 1.
 
