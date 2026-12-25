@@ -75,3 +75,4 @@ Verify: sur le Pi, l'administrateur ouvre la configuration sur la tablette ; l'u
 - Decision: 2026-12-25 (VinZ & Caro) — « les vues actuelles suffisent » laisse à l'utilisateur le mode, l'Été, les scénarios, « Laisser ouvert », les alertes et les notifications.
 - Decision: 2026-12-25 (VinZ & Caro) — « activer les devices » comprend les volets et le chauffage pour l'invité.
 - Decision: 2026-12-25 (VinZ & Caro) — la tablette suit le compte connecté (AD-66).
+- Decision: 2026-12-25 (VinZ & Caro), après livraison — l'invité n'a pas l'onglet État ; dans Scénarios, seulement la phase en cours et la suivante ; sur un écran étroit, les blocs « Quand quelque chose change » prennent toute la largeur, pour tous.

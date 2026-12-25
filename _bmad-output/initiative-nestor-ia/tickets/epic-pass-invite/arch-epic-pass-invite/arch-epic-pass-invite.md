@@ -149,7 +149,7 @@ Le hub garde les invités dans `/donnees/invites.json` :
 - **Binds:** E07-REQ-08
 - **Prevents:** la mise en page tablette pour un invité qui ouvre le lien sur un grand écran.
 - **Rule:** Avec le rôle `invite`, la page reste sur une colonne, centrée, large de 480 points au plus.
-- **Rule:** Les onglets sont ceux de l'invité (E06 story 9), sur le web : Maison, Températures, État, Scénarios en lecture seule, Réglages.
+- **Rule:** Les onglets sont ceux de l'invité (E06 story 9), sur le web : Maison, Températures, Scénarios en lecture seule, Réglages.
 - **Rule:** « Inviter » et la liste ne s'affichent que pour un administrateur, sur le web et la tablette.
 
 ## Décisions de la story 2 : l'invité régulier et Google
