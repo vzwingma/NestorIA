@@ -141,7 +141,7 @@ Onglet « Scénarios », juste avant Réglages, dans la version web. Ordre des o
 - Les phases reprennent les couleurs `phase-…` de [DESIGN.md](DESIGN.md), réservées jusqu'ici au bandeau : ici aussi, elles désignent une phase.
 - Une carte se lit d'un bloc par un lecteur d'écran : « 1 h 00, Extinction de 1 h, désactivé, bouton ».
 
-## Ce que voit chaque profil (story 9, à valider)
+## Ce que voit chaque profil (story 9)
 
 Le rôle vient du hub (E06 AD-61). Un écran interdit n'apparaît pas : ni onglet grisé, ni message.
 

@@ -218,7 +218,7 @@ Profils :
 - Assumption: S2 à S8 restent des entrées courtes. Chacune reçoit sa fiche et sa conception avant d'être construite.
 - Decision: 2026-12-23 (VinZ & Caro) — S1 commence avec un QR code provisoire, sans attendre l'appairage (story 5.4). S4 le remplace : écart temporaire avec l'ADR-0005.
 - Parked: rôle `enfant`, reporté d'E01 : aucun écran dédié tant que l'enfant n'utilise pas l'application.
-- Decision: 2026-12-25 (VinZ & Caro) — trois profils : l'administrateur voit tout, vues techniques comprises ; l'utilisateur garde les écrans actuels, sans technique, configuration ni logs ; l'invité voit la maison et commande les équipements, sans alertes, avec les scénarios et les modes en lecture seule. Conception proposée, à valider : S9, E06 AD-61 à AD-66, ADR-0021.
+- Decision: 2026-12-25 (VinZ & Caro) — trois profils : l'administrateur voit tout, vues techniques comprises ; l'utilisateur garde les écrans actuels, sans technique, configuration ni logs ; l'invité voit la maison et commande les équipements, sans alertes, avec les scénarios et les modes en lecture seule. Conception validée le même jour : S9, E06 AD-61 à AD-66, ADR-0021.
 - Assumption: dans les exigences de cet epic écrites avant S9, « administrateur » désigne l'administrateur et l'utilisateur, sauf pour les vues techniques et la configuration (E06-REQ-20 à 22, 49, 50).
 - Decision: 2026-12-24 (VinZ & Caro) — S3 passe avant S2, car la famille est hors de la maison. Conception validée (E06 AD-15 à AD-20) ; E06-REQ-46 ajoutée.
 - Decision: 2026-12-25 (VinZ & Caro) — conception de S5 validée (E06 AD-41 à AD-50) ; E06-REQ-67 à 75 ajoutées. E06-REQ-30 réécrite : sans internet, un courriel d'AWS et un rattrapage remplacent la notification sur le Wi-Fi (AD-48).

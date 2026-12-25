@@ -39,7 +39,7 @@ sources:
 - [Story 5 : être prévenu d'une alerte sur son téléphone](#story-5--être-prévenu-dune-alerte-sur-son-téléphone) : AD-41 à AD-50
 - [Story 6 : régler le chauffage et faire taire une ouverture oubliée](#story-6--régler-le-chauffage-et-faire-taire-une-ouverture-oubliée) : AD-51 à AD-57
 - [Story 8 : suivre et activer les scénarios](#story-8--suivre-et-activer-les-scénarios) : AD-31 à AD-35
-- [Story 9 : trois profils, trois niveaux de droits](#story-9--trois-profils-trois-niveaux-de-droits) : AD-61 à AD-66, à valider
+- [Story 9 : trois profils, trois niveaux de droits](#story-9--trois-profils-trois-niveaux-de-droits) : AD-61 à AD-66
 - [Spine impact and deferred](#spine-impact-and-deferred)
 - [Assumptions](#assumptions)
 - [Questions tranchées par la validation du 23/12/2026](#questions-tranchées-par-la-validation-du-23122026)
@@ -1218,7 +1218,7 @@ Où montrer l'écran ? **Web et tablette** (VinZ & Caro, 25/12/2026). L'ajouter 
 
 ## Story 9 : trois profils, trois niveaux de droits
 
-> **Conception proposée le 25/12/2026, à valider par VinZ & Caro.** Aucun code écrit. Décisions AD-61 à AD-66, [ADR-0021](../../../../../docs/architecture/adr/0021-role-porte-par-le-profil.md). Fiche : [Voir et faire selon son profil](../tickets/story-voir-et-faire-selon-son-profil.md), E06-REQ-87 à 94. Écrans : [EXPERIENCE.md](../ux-epic-application-v1/EXPERIENCE.md#ce-que-voit-chaque-profil-story-9-à-valider).
+> **Conception validée par VinZ & Caro le 25/12/2026.** Aucun code écrit. Décisions AD-61 à AD-66, [ADR-0021](../../../../../docs/architecture/adr/0021-role-porte-par-le-profil.md). Fiche : [Voir et faire selon son profil](../tickets/story-voir-et-faire-selon-son-profil.md), E06-REQ-87 à 94. Écrans : [EXPERIENCE.md](../ux-epic-application-v1/EXPERIENCE.md#ce-que-voit-chaque-profil-story-9).
 
 **En bref.** `config/profils.yaml` donne un rôle à chaque personne : administrateur, utilisateur ou invité. Le hub l'applique à chaque requête, à la maison comme à distance. L'application ne montre que ce que le rôle permet. AWS ne change pas.
 
@@ -1244,7 +1244,7 @@ Où montrer l'écran ? **Web et tablette** (VinZ & Caro, 25/12/2026). L'ajouter 
 | Voir les alertes, choisir « Laisser ouvert », recevoir les notifications | Oui | Oui | Non |
 | Vues Technique et Zigbee, configuration, journal | Oui | Non | Non |
 
-Le chauffage pour l'invité suit la demande (« pourra activer les devices ») ; à confirmer.
+Chauffage compris pour l'invité : décision de VinZ & Caro, 25/12/2026.
 
 ### Modèle et API de la story 9
 
@@ -1291,7 +1291,7 @@ flowchart LR
 - **Rule:** `role` est obligatoire dans chaque profil, et au moins un profil est `administrateur`. `config verifier` le contrôle dans la CI, avant toute image.
 - **Remplace :** « un profil ne donne aucun droit » (AD-10).
 
-| Critère | **A. Profil dans la configuration (proposé)** | B. Rôle dans le jeton | C. Groupes Cognito |
+| Critère | **A. Profil dans la configuration (retenu)** | B. Rôle dans le jeton | C. Groupes Cognito |
 | --- | --- | --- | --- |
 | Même droit à la maison et dehors | Oui | Non, le jeton ne sort pas de la maison | Non, inconnu du hub sans internet |
 | Changer un rôle | Une PR | Recréer l'accès du téléphone | Console AWS |
@@ -1357,7 +1357,7 @@ flowchart LR
 
 ### Vérification de conception de la story 9
 
-- `docs/.archify/erd-modele/candidate.json` : le profil gagne `role`. Mis à jour au build, une fois cette conception validée.
+- `docs/.archify/erd-modele/candidate.json` : le profil gagne `role`. Mis à jour au build.
 - Aucune arête nouvelle attendue dans `architecture-hub` ; aucun changement dans `architecture-globale`.
 - Au build : E03-REQ-15, 53 et 71 (« n'est pas administrateur » devient « est un invité »), utilisateurs du PRD, `docs/hub/api.md`, `docs/hub/modele-donnees.md`, `docs/exploitation/deploiement.md`, requêtes Bruno, wiki.
 

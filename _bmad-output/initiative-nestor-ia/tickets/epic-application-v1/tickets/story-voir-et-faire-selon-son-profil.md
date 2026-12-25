@@ -8,14 +8,14 @@ okrs: [OKR-4]
 invariants: [INV-3, INV-6]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/EXPERIENCE.md, docs/architecture/adr/0021-role-porte-par-le-profil.md, docs/hub/api.md, docs/hub/modele-donnees.md]
 after: [2, 5]
-refined: false
+refined: true
 hitl: true
 risk: medium
 ---
 
 # Voir et faire selon son profil
 
-> **Conception proposée le 25/12/2026, à valider par VinZ & Caro.** Aucun code avant leur accord.
+> **Conception validée par VinZ & Caro le 25/12/2026**, chauffage compris pour l'invité.
 
 ## Description
 
@@ -71,7 +71,7 @@ Verify: sur le Pi, l'administrateur ouvre la configuration sur la tablette ; l'u
 ## Notes
 
 - Decision: 2026-12-25 (VinZ & Caro) — trois profils et ce que chacun voit, dans leur message du jour.
-- Assumption (à confirmer) : le profil `adulte-c` est l'utilisateur.
-- Assumption (à confirmer) : « les vues actuelles suffisent » laisse à l'utilisateur le mode, l'Été, les scénarios, « Laisser ouvert », les alertes et les notifications.
-- Assumption (à confirmer) : « activer les devices » comprend les volets et le chauffage pour l'invité.
-- Assumption (à confirmer) : la tablette suit le compte connecté (AD-66).
+- Decision: 2026-12-25 (VinZ & Caro) — le profil `adulte-c` est l'utilisateur.
+- Decision: 2026-12-25 (VinZ & Caro) — « les vues actuelles suffisent » laisse à l'utilisateur le mode, l'Été, les scénarios, « Laisser ouvert », les alertes et les notifications.
+- Decision: 2026-12-25 (VinZ & Caro) — « activer les devices » comprend les volets et le chauffage pour l'invité.
+- Decision: 2026-12-25 (VinZ & Caro) — la tablette suit le compte connecté (AD-66).

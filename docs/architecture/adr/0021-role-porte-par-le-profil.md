@@ -1,6 +1,6 @@
 # ADR-0021 : Le rôle d'une personne est porté par son profil, dans la configuration du hub
 
-- Statut : Proposé (à valider par VinZ & Caro)
+- Statut : Accepté (validé par VinZ & Caro le 2026-12-25)
 - Date : 2026-12-25
 
 ## Contexte
