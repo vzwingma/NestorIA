@@ -1,5 +1,5 @@
 ---
-title: 'Régler le chauffage dans un onglet Températures (story 6.6, lot 1)'
+title: 'Régler le chauffage et faire taire une ouverture oubliée (story 6.6)'
 type: feature
 ticket: '6'
 created: '2026-12-25'
@@ -83,6 +83,9 @@ context:
 - 2026-12-25 : plan tenu pour approuvé : conception validée par VinZ & Caro le 25/12, puis « merge et lance la suite ».
 
 - 2026-12-25 : implémenté sans sous-agent ; revue rapide par un relecteur sans contexte.
+
+- 2026-12-25 : la story 3.3 d'E03 étant fusionnée, « Laisser ouvert » (E06-REQ-33, 83, AD-56) rejoint ce build avant la PR, pour une seule mise à jour du Pi (coordinateur). La ligne « Never » ci-dessus ne valait que pour le premier lot ; la conception validée couvre ce bouton.
+- 2026-12-25 : à l'étroit, l'onglet s'écrit « Temp. », lu « Températures » (AD-57).
 
 ## Plan Change Log
 
