@@ -77,6 +77,34 @@ func cible(id string) *alertes.Cible {
 	return &alertes.Cible{Genre: alertes.GenreEquipement, ID: id}
 }
 
+// E06-REQ-75 : chaque rappel remplace la notification, une seule fois ; « laisser
+// ouvert » n'en ajoute pas, et la fermeture donne « Terminé ».
+func TestRappelsDOuverture(t *testing.T) {
+	b := nouveauBanc(t)
+	depuis := time.Now().Add(-10 * time.Minute)
+	b.registre.OuvrirOubli(cible("porte"), "Porte : restée ouverte.", depuis, nil)
+	m := b.tour(0)
+	heure := depuis.UTC().Format("15:04")
+	if len(m) != 1 || m[0].Android.Notification["channel_id"] != CanalOuvertures || !strings.Contains(m[0].Notification["body"], heure) {
+		t.Fatalf("ouverture : %+v", m)
+	}
+	etiquette := m[0].Android.Notification["tag"]
+	a, _ := b.registre.OuverteDe(alertes.OuvertureOubliee, cible("porte"))
+	b.registre.Rappeler(a.ID, 1, nil, "")
+	m = b.tour(time.Minute)
+	if len(m) != 1 || m[0].Android.Notification["tag"] != etiquette || m[0].Android.Priority == "normal" {
+		t.Fatalf("rappel : %+v", m)
+	}
+	b.s = Nouveau(b.o)
+	if m := b.tour(time.Minute); len(m) != 0 {
+		t.Fatalf("rappel envoyé deux fois : %+v", m)
+	}
+	b.registre.Resoudre(alertes.OuvertureOubliee, cible("porte"))
+	if m := b.tour(time.Minute); len(m) != 1 || m[0].Notification["title"] != "Terminé" {
+		t.Fatalf("fermeture : %+v", m)
+	}
+}
+
 // E06-REQ-70 : les pannes attendent 2 minutes, partent ensemble, puis
 // « Terminé » remplace la notification quand toutes sont résolues.
 func TestPannesGroupeesPuisTerminees(t *testing.T) {

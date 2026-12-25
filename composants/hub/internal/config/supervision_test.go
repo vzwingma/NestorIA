@@ -22,6 +22,7 @@ raspberryPi:
   disquePct: 85
 sauvegarde:
   heureUtc: "03:30"
+ouvertures: []
 `
 
 func ecrireSupervision(t *testing.T, dir, contenu string) {
@@ -60,6 +61,48 @@ func TestSupervision(t *testing.T) {
 		_, err := Charger(dir)
 		var e *Erreur
 		if !errors.As(err, &e) || !strings.HasSuffix(e.Fichier, FichierSupervision) || !strings.Contains(err.Error(), cas.attendu) {
+			t.Errorf("%s : %v", nom, err)
+		}
+	}
+}
+
+const capteursOuverture = "equipements:\n" +
+	"  - { id: 01a28e1d-9f6a-7b74-b2cd-02d7616c5602, nom: Porte, pieceId: " + idSalon + ", type: capteur_ouverture, protocole: zigbee2mqtt, adresse: { nom: porte } }\n" +
+	"  - { id: 01a28e1d-9f6a-7b74-b2cd-02d7616c5603, nom: Lampe, pieceId: " + idSalon + ", type: lumiere_switch, protocole: zigbee2mqtt, adresse: { nom: lampe } }\n"
+
+// E03-REQ-70 et 77.
+func TestOuvertures(t *testing.T) {
+	const porte = "  - equipementId: 01a28e1d-9f6a-7b74-b2cd-02d7616c5602\n    alerteSecondes: 30\n    rappelsSecondes: [300, 1800]\n"
+	avec := func(liste string) string {
+		return strings.Replace(supervisionOK, "ouvertures: []\n", "ouvertures:\n"+liste, 1)
+	}
+	dir := ecrire(t, piecesOK, capteursOuverture)
+	ecrireSupervision(t, dir, avec(porte))
+	cfg, err := Charger(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	o := cfg.Supervision.Ouvertures
+	if len(o) != 1 || o[0].Alerte != 30*time.Second || len(o[0].Rappels) != 2 || o[0].Rappels[1] != 30*time.Minute {
+		t.Fatalf("%+v", o)
+	}
+	for nom, cas := range map[string]struct{ liste, attendu string }{
+		"équipement inconnu":   {strings.Replace(porte, "5602", "5699", 1), "inconnu"},
+		"autre type":           {strings.Replace(porte, "5602", "5603", 1), "capteur_ouverture"},
+		"en double":            {porte + porte, "deux fois"},
+		"rappel avant alerte":  {strings.Replace(porte, "[300, 1800]", "[20]", 1), "croissants"},
+		"rappels décroissants": {strings.Replace(porte, "[300, 1800]", "[300, 200]", 1), "croissants"},
+		"six rappels":          {strings.Replace(porte, "[300, 1800]", "[31, 32, 33, 34, 35, 36]", 1), "de 0 à 5"},
+		"délai nul":            {strings.Replace(porte, "alerteSecondes: 30", "alerteSecondes: 0", 1), "de 1 à 86400"},
+		"champ absent":         {strings.Replace(porte, "    alerteSecondes: 30\n", "", 1), "absent"},
+		"champ inconnu":        {porte + "    autre: 1\n", "inconnu"},
+		"pas une liste":        {"  porte: 1\n", "liste attendue"},
+	} {
+		dir := ecrire(t, piecesOK, capteursOuverture)
+		ecrireSupervision(t, dir, avec(cas.liste))
+		_, err := Charger(dir)
+		var e *Erreur
+		if !errors.As(err, &e) || e.Ligne == 0 || !strings.HasSuffix(e.Fichier, FichierSupervision) || !strings.Contains(err.Error(), cas.attendu) {
 			t.Errorf("%s : %v", nom, err)
 		}
 	}

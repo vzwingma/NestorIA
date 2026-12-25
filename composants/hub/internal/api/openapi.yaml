@@ -698,6 +698,69 @@ paths:
                     items: { $ref: "#/components/schemas/Alerte" }
         "400": { $ref: "#/components/responses/Probleme" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+  /api/v1/alertes/{id}/rappels:
+    put:
+      tags: [surveillance]
+      operationId: arreterRappels
+      x-distante: true
+      summary: "« Laisser ouvert » : arrête les rappels d'une ouverture oubliée (E03-REQ-33)"
+      description: |
+        Rôle admin seulement. Chaque demande est journalisée, refus compris. Aucun
+        équipement n'est commandé ; l'alerte reste ouverte jusqu'à la fermeture.
+        Un second appel répond 200 sans changer « arretesLe ».
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Uuid" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [valeur]
+              additionalProperties: false
+              properties:
+                valeur: { type: string, enum: [arretes] }
+      responses:
+        "200":
+          description: L'alerte, rappels arrêtés
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Alerte" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403":
+          description: Rôle autre que admin (motif role_insuffisant)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "404":
+          description: Alerte inconnue (motif introuvable)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "409":
+          description: Alerte déjà résolue (motif alerte_resolue)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "422":
+          description: Alerte sans rappel (motif sans_rappel) ou valeur inconnue (motif valeur_invalide)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Journal impossible à écrire, les rappels continuent (motif journal_indisponible)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
   /api/v1/notifications:
     get:
       tags: [surveillance]
@@ -1262,7 +1325,7 @@ components:
         status: { type: integer }
         motif:
           type: string
-          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible, releve_en_cours, role_insuffisant, hors_perimetre_distant, expiree, reponse_trop_grande, erreur_interne, notifications_non_reglees, envoi_refuse]
+          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible, releve_en_cours, role_insuffisant, hors_perimetre_distant, expiree, reponse_trop_grande, alerte_resolue, sans_rappel, erreur_interne, notifications_non_reglees, envoi_refuse]
           description: hors_perimetre_distant, expiree et reponse_trop_grande n'existent qu'à distance
         detail: { type: string }
     Statut:
@@ -1407,7 +1470,7 @@ components:
       additionalProperties: false
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
-        type: { type: string, enum: [internet_coupe, freebox_muette, freebox_non_autorisee, horloge_non_synchronisee, equipement_muet, equipement_injoignable, pile_faible, lien_faible, passerelle_muette, pi_memoire, pi_processeur, pi_temperature, pi_disque, nas_injoignable, acces_distant_coupe, sauvegarde_en_echec, tydom_non_autorisee, notifications_en_echec] }
+        type: { type: string, enum: [internet_coupe, freebox_muette, freebox_non_autorisee, horloge_non_synchronisee, equipement_muet, equipement_injoignable, pile_faible, lien_faible, passerelle_muette, pi_memoire, pi_processeur, pi_temperature, pi_disque, nas_injoignable, acces_distant_coupe, sauvegarde_en_echec, tydom_non_autorisee, ouverture_oubliee, notifications_en_echec] }
         cible:
           type: object
           description: Objet concerné ; absent si l'alerte concerne le hub
@@ -1421,3 +1484,14 @@ components:
         message: { type: string }
         ouverteLe: { type: string, format: date-time }
         resolueLe: { type: string, format: date-time }
+        depuis: { type: string, format: date-time, description: "ouverture_oubliee seulement : heure de l'ouverture" }
+        rappels:
+          type: object
+          description: "ouverture_oubliee seulement (E03 AD-42)"
+          required: [nombre]
+          additionalProperties: false
+          properties:
+            nombre: { type: integer, minimum: 0, description: Rappels déjà émis }
+            dernierLe: { type: string, format: date-time }
+            prochainLe: { type: string, format: date-time, description: "Absent s'il n'y en a plus" }
+            arretesLe: { type: string, format: date-time, description: "Heure de « laisser ouvert »" }

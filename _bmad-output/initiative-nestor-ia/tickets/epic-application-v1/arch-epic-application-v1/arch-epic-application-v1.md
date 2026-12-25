@@ -38,6 +38,7 @@ sources:
 - [Story 3 : l'application hors de la maison et sur le web](#story-3--lapplication-hors-de-la-maison-et-sur-le-web) : AD-15 à AD-20
 - [Story 5 : être prévenu d'une alerte sur son téléphone](#story-5--être-prévenu-dune-alerte-sur-son-téléphone) : AD-41 à AD-50
 - [Story 6 : régler le chauffage et faire taire une ouverture oubliée](#story-6--régler-le-chauffage-et-faire-taire-une-ouverture-oubliée) : AD-51 à AD-57
+- [Story 8 : suivre et activer les scénarios](#story-8--suivre-et-activer-les-scénarios) : AD-31 à AD-35
 - [Spine impact and deferred](#spine-impact-and-deferred)
 - [Assumptions](#assumptions)
 - [Questions tranchées par la validation du 23/12/2026](#questions-tranchées-par-la-validation-du-23122026)
@@ -1072,6 +1073,147 @@ La story 3.3 doit être livrée avant. Si elle prend du retard, le chauffage peu
 - Archify, au build : `erd-modele` reçoit `limites` sur l'équipement ; `architecture-hub` et `architecture-globale` ne changent pas. Documents : [docs/hub/api.md](../../../../../docs/hub/api.md), [docs/hub/modele-donnees.md](../../../../../docs/hub/modele-donnees.md).
 - Pas d'ADR : ces choix se défont sans migration.
 - Contrôle d'écart non lancé : aucun code n'est modifié.
+
+## Story 8 : suivre et activer les scénarios
+
+> **Conception validée par VinZ & Caro le 25/12/2026.** Le build attend leur demande. Décisions AD-31 à AD-35. Fiche : [Suivre les scénarios et les activer ou désactiver](../tickets/story-suivre-les-scenarios-et-les-activer-ou-desactiver.md), E06-REQ-32, 38, 39 et 57 à 59. Écran : [EXPERIENCE.md](../ux-epic-application-v1/EXPERIENCE.md#écran-des-scénarios-story-8).
+
+**En bref.** Un écran de plus dans la version web. Il lit et règle les scénarios par deux routes que le hub a déjà, ouvertes à distance. **Rien ne change sur le Pi** : la fusion publie seulement le site.
+
+### Constats
+
+| Constat (commit `94520fb`) | Conséquence |
+| --- | --- |
+| `GET /scenarios` donne phases, scénarios, état, prochain et dernier déclenchement ; `PUT /scenarios/{id}/etat` les règle. Les deux sont `x-distante: true` | Aucune route à ajouter |
+| Essayé sur un hub lancé avec votre configuration : désactiver, redemander la même chose, réactiver répondent 200, et chaque demande est au journal avec son auteur | Une demande répétée est sans danger |
+| Réponse : 1,6 ko avec 6 scénarios, 3,4 ko avec les 11 de la PR 108, mesurés sans horaires | Loin de la limite de 100 ko à distance |
+| Horloge non synchronisée pendant l'essai : `phases` est vide et `prochaine` absente | Ce cas a son affichage (E06-REQ-59) |
+| Un scénario inactif n'a pas de `prochaine` | Sa place vient de ses déclencheurs (AD-32) |
+| `derniere` ne garde qu'un déclenchement, sans la valeur envoyée ni le nom de l'équipement en échec | Limites écrites en AD-33 |
+| Le journal est fermé à distance (E05 AD-20) | Pas d'historique sur cet écran |
+| `web.yml` publie le site après le workflow Hub ; `composants/app` n'est pas dans `CHEMINS_PUBLICATION` | Livrable pendant l'absence |
+
+### API et données
+
+| Route existante | Quand | Délai au plus, local / distant |
+| --- | --- | --- |
+| `GET /api/v1/scenarios` | Écran affiché, puis toutes les 30 s ; après un choix | 3 s / 8 s |
+| `PUT /api/v1/scenarios/{id}/etat`, corps `{ "valeur": "inactif" }` ou `actif` | Bouton du détail | 3 s / 14 s |
+
+Les noms des équipements et des groupes, la phase en cours et la présence viennent de la lecture de la maison, déjà faite. Rien n'est enregistré sur l'appareil ; ni base, ni fichier, ni configuration, ni migration.
+
+Valeurs possibles : celles de [modele-donnees.md](../../../../../docs/hub/modele-donnees.md#scénarios-scenariosyaml). Traduction à l'écran :
+
+| `derniere.resultat`, `motif` | Texte |
+| --- | --- |
+| `succes` | Fait |
+| `refus`, `conditions_non_remplies` | Pas lancé : conditions non remplies |
+| `refus`, `thermostat_arrete` (PR 108) | Pas envoyé : chauffage arrêté |
+| `echec`, `membres_en_echec` | Un équipement au moins n'a pas suivi |
+| `echec`, `manque` | Manqué : hub arrêté ou en retard |
+| `echec`, `journal_indisponible` | Rien envoyé : journal du hub indisponible |
+| `echec`, `annulee` | Interrompu par l'arrêt du hub |
+| Autre motif | Pas abouti |
+
+```mermaid
+sequenceDiagram
+  participant V as VinZ ou Caro
+  participant W as Écran Scénarios
+  participant H as Hub, direct ou par AWS
+  V->>W: ouvre l'écran
+  W->>H: GET /scenarios
+  H-->>W: phases, scénarios, états
+  V->>W: touche un scénario, puis « Désactiver »
+  W->>H: PUT /scenarios/{id}/etat
+  alt confirmé
+    H->>H: journal, puis état gardé
+    H-->>W: 200, scénario inactif
+    W-->>V: « Désactivé »
+  else refus ou pas de réponse
+    W->>H: GET /scenarios
+    W-->>V: état relu et phrase
+  end
+```
+
+### AD-31 — Les routes du hub, sans les toucher
+- **Binds:** E06-REQ-32, 38, 39, INV-3, INV-6, E03 AD-18
+- **Prevents:** une mise à jour du Pi, inaccessible jusqu'au 4 janvier, pour un écran.
+- **Rule:** L'écran n'utilise que ces deux routes. La PR ne modifie aucun fichier de `CHEMINS_PUBLICATION` et le prouve par sa liste de fichiers.
+- **Rule:** L'application n'évalue aucune condition et ne calcule aucun horaire à venir.
+
+### AD-32 — Un scénario, une place : sa phase
+- **Binds:** E06-REQ-32, 59
+- **Prevents:** un scénario qui change de colonne, ou disparaît quand il est désactivé.
+- **Rule:** Le premier déclencheur horaire donne la colonne. `phase` : cette phase. `heure` : la phase qui contient cette heure. `lever` : l'heure de `prochaine`, sinon de `derniere`, ramenée au cycle affiché.
+- **Rule:** Sans déclencheur horaire, ou sans heure connue, le scénario va dans « Quand quelque chose change ».
+- **Rule:** Ses autres déclencheurs s'écrivent sur sa carte ou dans son détail ; il n'est pas répété.
+
+| Critère | **A. Cinq colonnes, une par phase (retenu)** | B. Ligne du temps à l'échelle | C. Liste avec interrupteurs |
+| --- | --- | --- | --- |
+| Voir le lien phase, scénario, action | Direct | Direct | À lire ligne par ligne |
+| Petit matin et Réveil (45 et 20 min) | Même largeur que les autres | Illisibles : 1 à 3 % de la largeur | Sans objet |
+| 11 scénarios sur un écran de 1280 px | Oui | Chevauchements à 23 h | Oui |
+| Fenêtre étroite | Colonnes empilées | À refaire | Oui |
+
+### AD-33 — « Fait », « prévu » : lu, jamais deviné
+- **Binds:** E06-REQ-38
+- **Prevents:** un scénario annoncé comme fait alors que le hub ne l'a pas dit.
+- **Rule:** Ordre de lecture : `inactif` donne « Désactivé » ; `prochaine` dans le cycle affiché donne « Prévu » ; `derniere` dans ce cycle donne son résultat ; sinon, la date du prochain.
+- **Rule:** Pour un déclencheur `phase`, « dans le cycle » veut dire égal au `debut` publié de cette phase. Le Petit matin du lundi, plus tôt que celui du dimanche, n'est donc pas pris pour celui du jour.
+- **Rule:** Une carte à venir montre `valeurRetenue`, la valeur du moment. Une fois le scénario passé, si sa valeur dépend du mode, de l'Été ou de la présence, la carte ne donne plus de valeur : le hub ne dit pas laquelle il a envoyée.
+- **Limite:** un volet « Fait » est accepté par la box Tydom, pas forcément arrivé (E03 AD-24).
+- **Limite:** l'équipement en échec n'est pas nommé, et deux départs le même jour ne montrent que le dernier. Y remédier demanderait un changement du hub.
+- **Limite:** les heures sont celles de l'appareil, comme ailleurs dans l'application. Elles se décalent dans un autre fuseau.
+
+### AD-34 — Lire peu, et seulement à l'écran
+- **Binds:** E06-REQ-38, AD-16, coût d'E05
+- **Prevents:** une lecture de plus toutes les 10 s, tous écrans confondus.
+- **Rule:** Lecture à l'ouverture, puis toutes les 30 s ; toutes les 60 s à distance après 10 minutes sans geste. Aucune depuis un autre onglet.
+- **Coût:** une heure d'écran par jour fait 3 600 lectures par mois, le tiers de la lecture de la maison (environ 0,20 $). L'epic E05 reste sous 0,50 $.
+
+### AD-35 — Désactiver en deux gestes, sans confirmation
+- **Binds:** E06-REQ-39, 57, 58, INV-6
+- **Prevents:** un scénario coupé d'un appui involontaire sur la tablette, ou oublié ensuite.
+- **Rule:** Toucher une carte ouvre son détail et ne change rien. Le bouton est dans le détail. Pas de question de plus : le choix se défait de la même façon et ne bouge aucun équipement.
+- **Rule:** Pas d'affichage anticipé et pas de nouvel envoi automatique (AD-4). Après un échec, l'état est relu.
+- **Rule:** Le bandeau compte les scénarios désactivés.
+- **Rule:** Un vocabulaire inconnu s'écrit « Déclencheur non reconnu », « Condition non reconnue » ou « Action non reconnue ». Le bouton reste.
+- **Limite:** un scénario désactivé le reste jusqu'à sa réactivation. « Seulement ce soir » demanderait un changement du hub.
+
+### Les scénarios de la story 3.4
+
+L'écran sait afficher dès le départ `rejeu`, `mode`, `ete`, `position`, `consigne`, `variantes`, `sansRefermer`, `sansRouvrir` et `valeurRetenue`, dans la forme de la PR 108.
+
+- PR 108 fusionnée après : l'écran montre les cinq scénarios de plus, sans nouvelle version. Les types générés n'ayant pas encore ces champs, un petit type local les complète. Il est retiré quand le contrat les porte (AD-2).
+- PR 108 fusionnée avant : les types générés suffisent.
+
+### Déploiement
+
+| Étape | Effet |
+| --- | --- |
+| Fusion de la PR de build | Le workflow Hub passe ses tests sans publier d'image, puis `web.yml` met le site à jour |
+| Web et tablette | Nouvel onglet à la prochaine ouverture |
+| Téléphone | Rien : l'onglet n'existe que dans la version web |
+| Retour arrière | Annuler la fusion ; le hub et l'état des scénarios ne sont pas touchés |
+
+Ni variable, ni ressource AWS, ni droit de plus.
+
+### Tests et recette de la story 8
+
+- **Unitaires :** place, état et texte des 11 scénarios ; passage de minuit, dimanche vers lundi, phase inconnue, vocabulaire inconnu.
+- **Playwright :** les cas de la [fiche](../tickets/story-suivre-les-scenarios-et-les-activer-ou-desactiver.md#verification), en local et par le faux AWS, en large et en étroit.
+- **À distance, dès la publication :** désactiver « Vérification de la nuit » un soir, constater le lendemain qu'elle n'est pas partie, la réactiver.
+
+### Vérification de conception de la story 8
+
+- Archify : aucun changement attendu dans `architecture-globale`, `architecture-hub` et `erd-modele`.
+- Pas d'ADR : ces choix se défont sans migration.
+- Au build : `README.md` de l'application, page Exploitation du wiki.
+- Contrôle d'écart non lancé : aucun code n'est modifié.
+
+### Question tranchée de la story 8
+
+Où montrer l'écran ? **Web et tablette** (VinZ & Caro, 25/12/2026). L'ajouter plus tard au téléphone ne coûte presque rien à construire, car la version étroite sert déjà au navigateur, mais demande un nouvel APK sur chaque téléphone.
 
 ## Spine impact and deferred
 

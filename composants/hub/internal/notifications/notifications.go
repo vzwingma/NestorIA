@@ -29,9 +29,6 @@ const (
 	CanalASurveiller = "a_surveiller"
 )
 
-// ouvertureOubliee est le type d'alerte de la story 3.3.
-const ouvertureOubliee = "ouverture_oubliee"
-
 const (
 	attentePannes = 2 * time.Minute
 	heureResume   = 19
@@ -383,7 +380,7 @@ func (s *Service) retenir(id string, l lot, maintenant time.Time) {
 		t.ResumeLe = l.resume
 	}
 	for _, a := range l.alertes {
-		e := envoi{Etiquette: l.m.Etiquette, Message: a.Message, Termine: l.termine}
+		e := envoi{Etiquette: l.m.Etiquette, Message: a.Message, Rappels: nombreRappels(a), Termine: l.termine}
 		t.Envois[a.ID] = e
 		if !l.termine {
 			t.Conditions[condition(a)] = maintenant.UTC()
@@ -402,13 +399,20 @@ func condition(a alertes.Alerte) string {
 	return a.Type + "|" + a.Cible.Genre + "|" + a.Cible.ID
 }
 
+func nombreRappels(a alertes.Alerte) int {
+	if a.Rappels == nil {
+		return 0
+	}
+	return a.Rappels.Nombre
+}
+
 // famille d'une alerte ; vide : jamais notifiée. La story 3.5 pourra y ajouter
 // les ouvertures et fermetures.
 func famille(a alertes.Alerte) string {
 	switch {
 	case a.Type == alertes.NotificationsEnEchec:
 		return ""
-	case a.Type == ouvertureOubliee:
+	case a.Type == alertes.OuvertureOubliee:
 		return CanalOuvertures
 	case alertes.Gravite(a.Type) == alertes.Alarme:
 		return CanalASurveiller
@@ -448,7 +452,10 @@ func (s *Service) preparer(t *telephone, liste []alertes.Alerte, maintenant time
 	attendues := map[string][]alertes.Alerte{}
 	for _, a := range liste {
 		f := famille(a)
-		if _, envoyee := t.Envois[a.ID]; envoyee || f == "" || a.Etat != alertes.Ouverte || a.OuverteLe.Before(t.InscritLe) {
+		e, envoyee := t.Envois[a.ID]
+		// Chaque rappel remplace la notification et sonne de nouveau (AD-44).
+		rappel := envoyee && nombreRappels(a) > e.Rappels
+		if (envoyee && !rappel) || f == "" || a.Etat != alertes.Ouverte || a.OuverteLe.Before(t.InscritLe) {
 			continue
 		}
 		if _, repetee := t.Conditions[condition(a)]; repetee && f != CanalOuvertures {
@@ -518,8 +525,12 @@ func (s *Service) lot(canal string, a []alertes.Alerte, maintenant time.Time) lo
 	var lignes []string
 	for _, x := range a {
 		ligne := x.Message
-		if maintenant.Sub(x.OuverteLe) >= ancienne {
-			ligne += " (depuis " + x.OuverteLe.In(s.o.Fuseau).Format("15:04") + ")"
+		depuis := x.OuverteLe
+		if x.Depuis != nil { // heure de l'ouverture, pas celle de l'alerte
+			depuis = *x.Depuis
+		}
+		if maintenant.Sub(depuis) >= ancienne {
+			ligne += " (depuis " + depuis.In(s.o.Fuseau).Format("15:04") + ")"
 		}
 		lignes = append(lignes, ligne)
 	}

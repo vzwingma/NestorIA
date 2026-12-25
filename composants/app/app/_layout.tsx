@@ -17,6 +17,7 @@ const client = new QueryClient({
 const ONGLETS: [string, string, NomIcone][] = [
   ['index', 'Maison', 'home-outline'],
   ['alertes', 'Alertes', 'bell-outline'],
+  ['etat', 'État', 'pulse'],
   ['reglages', 'Réglages', 'cog-outline'],
 ];
 

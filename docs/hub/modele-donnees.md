@@ -200,7 +200,8 @@ La mesure `freebox` est toujours suivie, sans déclaration.
 | Mesures `mosquitto`, `zigbee2mqtt` | `normale`, `injoignable` (muet depuis 5 min) ; absentes si aucun équipement `zigbee2mqtt`. Mosquitto muet, seule son alerte s'ouvre |
 | Mesure `raspberry_pi` | `normale`, `degradee` (une alerte `pi_*` ouverte) ; détail dans `pi` |
 | Mesure `acces_distant` | `normale` (liaison AWS ouverte), `injoignable` (fermée) ; absente sans `NESTOR_IA_DISTANT_URL` |
-| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee`, `equipement_muet`, `equipement_injoignable`, `pile_faible`, `lien_faible`, `passerelle_muette`, `nas_injoignable`, `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque`, `acces_distant_coupe`, `notifications_en_echec` (liaison AWS fermée 5 min, sauf si `internet_coupe`), `sauvegarde_en_echec` (sans cible : sauvegarde sans l'archive de Zigbee2MQTT, ou aucune réussite depuis 48 h), `tydom_non_autorisee` (accès à la box absent, illisible ou refusé, ou certificat changé ; ouverte aussitôt, remplace `passerelle_muette`) |
+| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee`, `equipement_muet`, `equipement_injoignable`, `pile_faible`, `lien_faible`, `passerelle_muette`, `nas_injoignable`, `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque`, `acces_distant_coupe` (liaison AWS fermée 5 min, sauf si `internet_coupe`), `notifications_en_echec` (envoi des notifications en échec depuis 1 h, internet marchant), `sauvegarde_en_echec` (sans cible : sauvegarde sans l'archive de Zigbee2MQTT, ou aucune réussite depuis 48 h), `tydom_non_autorisee` (accès à la box absent, illisible ou refusé, ou certificat changé ; ouverte aussitôt, remplace `passerelle_muette`), `ouverture_oubliee` (gravité `alerte` ; cible : le capteur) |
+| Alerte `depuis`, `rappels` | `ouverture_oubliee` seulement : heure de l'ouverture ; `nombre` de rappels émis, `dernierLe`, `prochainLe` (absent s'il n'y en a plus), `arretesLe` (« laisser ouvert ») |
 | Alerte `etat` | `ouverte`, `resolue` ; une seule alerte ouverte par type et cible, 200 résolues gardées |
 
 Relevé toutes les 10 s (AD-24 ; 1 s dans la pile de tests, par `NESTOR_IA_FREEBOX_PERIODE`). Les adresses des téléphones viennent de `NESTOR_IA_TELEPHONES` seulement : jamais dans un fichier, l'API, le journal ou les logs.
@@ -285,8 +286,16 @@ Fichier obligatoire. Tous les champs sont requis, aucun autre n'est admis.
 | `raspberryPi.memoirePct`, `processeurPct`, `disquePct` | 1 à 99 | seuil du Pi : atteint sur 5 relevés d'une minute, résolu après 5 relevés à 5 points dessous |
 | `raspberryPi.temperatureC` | 40 à 85 | même règle, à 5 °C dessous |
 | `sauvegarde.heureUtc` | `"HH:MM"` | heure UTC de la sauvegarde quotidienne sur le NAS |
+| `ouvertures` | liste, `[]` si aucune | ouvertures surveillées (voir ci-dessous) |
+| `ouvertures[].equipementId` | équipement déclaré, de type `capteur_ouverture`, une seule fois | capteur surveillé |
+| `ouvertures[].alerteSecondes` | 1 à 86400 | durée d'ouverture qui ouvre `ouverture_oubliee` |
+| `ouvertures[].rappelsSecondes` | 0 à 5 valeurs croissantes, supérieures à `alerteSecondes`, 86400 au plus | rappels, comptés depuis l'ouverture |
 
 Santé vérifiée toutes les 10 min (deCONZ lui-même chaque minute, `passerelle_muette` après 5 min, sans autre alerte pendant ce temps). Un capteur injoignable est signalé après deux contrôles de suite ; une lumière murale hors réseau n'ouvre aucune alerte. Un volet ou un thermostat injoignable suit la règle des capteurs ; un thermostat sans température à jour depuis le seuil d'un capteur climat est muet ; box muette ou non autorisée, aucune alerte par volet. Le maillage est relevé au démarrage, à 3 h UTC et à la demande. Zigbee2MQTT : 3 min d'attente au plus ; sans réponse, la carte précédente est gardée jusqu'à la nuit suivante. Mosquitto et Zigbee2MQTT ont chacun leur mesure et leur `passerelle_muette` ; Mosquitto muet, lui seul est signalé.
+
+### Ouvertures oubliées
+
+Chaque seconde, le hub relit les capteurs déclarés. Une ouverture qui dure ouvre une alerte, rappelée aux délais déclarés, puis plus rien ; « laisser ouvert » arrête les rappels, la fermeture résout l'alerte. Aucun équipement n'est commandé. Un capteur qui n'est pas `disponible` n'ouvre, ne rappelle et ne résout rien. Au redémarrage, une alerte ouverte est reprise ; un seul rappel part si plusieurs sont échus, et pas avant une heure sûre. Une alerte dont l'ouverture n'est plus déclarée se résout.
 
 ## Raspberry Pi (mesure `raspberry_pi`)
 

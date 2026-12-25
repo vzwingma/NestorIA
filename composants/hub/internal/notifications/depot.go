@@ -35,6 +35,7 @@ type telephone struct {
 type envoi struct {
 	Etiquette string `json:"etiquette"`
 	Message   string `json:"message"`
+	Rappels   int    `json:"rappels,omitempty"` // dernier rappel notifié (AD-44)
 	Termine   bool   `json:"termine,omitempty"`
 }
 
