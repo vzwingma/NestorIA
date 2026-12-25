@@ -153,11 +153,11 @@ Le rôle vient du hub (E06 AD-61). Un écran interdit n'apparaît pas : ni ongle
 | Maison | Complet | Complet | Complet, sans « Laisser ouvert » ni rappel d'ouverture oubliée ; une ouverture ouverte reste visible |
 | Températures | Mesures et cadran | Mesures et cadran | Mesures et cadran |
 | Alertes | Oui | Oui | Pas d'onglet |
-| État | Maison ; Technique, Zigbee et Configuration sur tablette et ordinateur | Maison | Maison : « Répond », « Ne répond pas », « Coupée au mur » ; ni pile faible, ni message d'alerte |
-| Scénarios (tablette et ordinateur) | Suivre, activer, désactiver | Suivre, activer, désactiver | Suivre ; l'état est écrit, sans bouton |
+| État | Maison ; Technique, Zigbee et Configuration sur tablette et ordinateur | Maison | Pas d'onglet |
+| Scénarios (tablette et ordinateur) | Suivre, activer, désactiver | Suivre, activer, désactiver | Suivre la phase en cours et la suivante ; l'état est écrit, sans bouton |
 | Réglages | Mode et Été réglables ; notifications | Mode et Été réglables ; notifications | Mode et Été écrits, sans bouton ; pas de notifications |
 
-Réglages affiche aussi le profil de la personne, sous l'état de NestorIA : « Administrateur », « Utilisateur » ou « Invité ». L'invité n'a ni Alertes ni État ; dans Scénarios, il voit la phase en cours et la suivante.
+Réglages affiche aussi le profil de la personne, sous l'état de NestorIA : « Administrateur », « Utilisateur » ou « Invité ».
 
 ## Voice and Tone
 
