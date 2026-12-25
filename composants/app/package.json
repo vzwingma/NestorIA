@@ -42,5 +42,8 @@
     "couverture": "node --experimental-strip-types --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=coverage.lcov --test tests/*.test.ts",
     "api": "openapi-typescript ../hub/internal/api/openapi.yaml -o src/api/schema.d.ts",
     "web": "expo export -p web"
+  },
+  "overrides": {
+    "css-select": "^7.0.0"
   }
 }
