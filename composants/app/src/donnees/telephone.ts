@@ -4,7 +4,7 @@ import Constants from 'expo-constants';
 import { randomUUID } from 'expo-crypto';
 import * as Notifications from 'expo-notifications';
 import { Linking } from 'react-native';
-import { alerteDe, CANAUX, type Permission } from '../domaine/notifications';
+import { afficheeALEcran, alerteDe, CANAUX, type Permission } from '../domaine/notifications';
 
 export interface Appui {
   alerte: string;
@@ -15,13 +15,6 @@ export interface Appui {
 export const disponible = Constants.expoConfig?.extra?.notifications === true;
 
 export const identifiant = () => randomUUID();
-
-if (disponible) {
-  // Application à l'écran : la pastille de l'onglet Alertes suffit.
-  Notifications.setNotificationHandler({
-    handleNotification: () => Promise.resolve({ shouldShowBanner: false, shouldShowList: false, shouldPlaySound: false, shouldSetBadge: false }),
-  });
-}
 
 const lireReponse = (p: { granted: boolean; canAskAgain: boolean }): Permission => {
   if (p.granted) return 'accordee';
@@ -63,9 +56,25 @@ export function surAdresse(f: (adresse: string) => void): () => void {
   return () => a.remove();
 }
 
-function appui(r: Notifications.NotificationResponse): Appui | null {
-  const { content, trigger } = r.notification.request;
+/** Ce qu'une notification porte : Android met ses données à deux places. */
+function lire(n: Notifications.Notification) {
+  const { content, trigger } = n.request;
   const distant = (trigger as { remoteMessage?: { data?: unknown; notification?: { body?: string } } } | null)?.remoteMessage;
+  return { content, distant };
+}
+
+if (disponible) {
+  Notifications.setNotificationHandler({
+    handleNotification: (n) => {
+      const { content, distant } = lire(n);
+      const affichee = afficheeALEcran(content.data, distant?.data);
+      return Promise.resolve({ shouldShowBanner: affichee, shouldShowList: affichee, shouldPlaySound: affichee, shouldSetBadge: false });
+    },
+  });
+}
+
+function appui(r: Notifications.NotificationResponse): Appui | null {
+  const { content, distant } = lire(r.notification);
   const alerte = alerteDe(content.data, distant?.data);
   return alerte ? { alerte, texte: content.body ?? distant?.notification?.body ?? '' } : null;
 }
