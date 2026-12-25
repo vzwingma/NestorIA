@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { View } from 'react-native';
+import { Platform, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { FournisseurMaison, useMaison } from '../src/donnees/maison';
 import { FournisseurNotifications } from '../src/donnees/notifications';
@@ -16,8 +16,11 @@ const client = new QueryClient({
 
 const ONGLETS: [string, string, NomIcone][] = [
   ['index', 'Maison', 'home-outline'],
+  ['temperatures', 'Températures', 'thermometer'],
   ['alertes', 'Alertes', 'bell-outline'],
   ['etat', 'État', 'pulse'],
+  // Sur le web et la tablette seulement (E06 story 8).
+  ...(Platform.OS === 'web' ? [['scenarios', 'Scénarios', 'calendar-clock'] as [string, string, NomIcone]] : []),
   ['reglages', 'Réglages', 'cog-outline'],
 ];
 
@@ -30,8 +33,16 @@ const onglets = ONGLETS.map(([nom, titre, icone]) => ({
   },
 }));
 
+/** En dessous de cette largeur par onglet, « Températures » serait coupé (E06 AD-57). */
+const LARGEUR_ONGLET = 74;
+const abreges = onglets.map((o) =>
+  o.nom === 'temperatures' ? { ...o, options: { ...o.options, title: 'Temp.', tabBarAccessibilityLabel: 'Températures' } } : o,
+);
+
 function Ecrans() {
   const m = useMaison();
+  const { width, fontScale } = useWindowDimensions();
+  const serre = width / (onglets.length * fontScale) < LARGEUR_ONGLET;
   if (m.acces === 'chargement') return null;
   if (m.acces !== 'ok') return <Connexion />;
   return (
@@ -44,10 +55,11 @@ function Ecrans() {
         sceneStyle: { backgroundColor: c.fond },
       }}
     >
-      {onglets.map((o) => (
+      {(serre ? abreges : onglets).map((o) => (
         <Tabs.Screen key={o.nom} name={o.nom} options={o.options} />
       ))}
       <Tabs.Screen name="connexion" options={{ href: null }} />
+      {Platform.OS !== 'web' && <Tabs.Screen name="scenarios" options={{ href: null }} />}
     </Tabs>
   );
 }

@@ -37,10 +37,13 @@ export function Feuille({ titre, fermer, children }: Readonly<{ titre: string; f
   const marge = useSafeAreaInsets();
   return (
     <Modal transparent animationType="slide" onRequestClose={fermer}>
-      <Pressable accessibilityLabel="Fermer le panneau" style={s.voile} onPress={fermer} />
-      <View style={[s.feuille, { paddingBottom: 24 + marge.bottom }]}>
-        <Text style={s.titreFeuille}>{titre}</Text>
-        {children}
+      <View style={s.fenetre}>
+        {/* Le voile est derrière le panneau : il couvre aussi les côtés quand l'écran est large. */}
+        <Pressable accessibilityLabel="Fermer le panneau" style={s.voile} onPress={fermer} />
+        <View style={[s.feuille, { paddingBottom: 24 + marge.bottom }]}>
+          <Text style={s.titreFeuille}>{titre}</Text>
+          {children}
+        </View>
       </View>
     </Modal>
   );
@@ -50,7 +53,8 @@ export const s = StyleSheet.create({
   bouton: { minHeight: 48, borderRadius: 14, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   large: { flex: 1 },
   texteBouton: { fontSize: 15, fontWeight: '700' },
-  voile: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
+  fenetre: { flex: 1, justifyContent: 'flex-end' },
+  voile: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.55)' },
   feuille: { backgroundColor: c.bandeau, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 24, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' },
   titreFeuille: { color: c.encre, fontSize: 22, fontWeight: '700' },
   texte: { color: c.encre, fontSize: 15 },

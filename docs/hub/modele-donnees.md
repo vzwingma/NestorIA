@@ -64,7 +64,7 @@ equipements:
 | `capteur_ouverture` | `ouvert` (lecture seule) | E01 |
 | `bouton` | aucune : seulement supervisé (pile, lien, silence de 7 jours) | E01 |
 | `volet` | `ouvert`, `position` | E02 |
-| `thermostat` | `consigne`, `temperature`, `regime` ; seule la `consigne` se commande | E02 |
+| `thermostat` | `consigne`, `temperature`, `regime` ; seule la `consigne` se commande. L'API publie ses `limites` (`consigne` : `min` 10, `max` 30, `pas` 0,5, `horsGel` 10), non enregistrées (E06 AD-54) | E02 |
 
 | Capacité | Valeur | Bornes et unité | Commandable | Zigbee2MQTT | deCONZ | Tydom |
 |---|---|---|---|---|---|---|

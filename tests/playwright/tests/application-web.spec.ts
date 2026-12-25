@@ -72,12 +72,15 @@ test('tout éteindre et fermer les volets commandent les groupes', async ({ page
   await page.getByRole('button', { name: 'Tout éteindre' }).click();
   await expect(tuile(page, 'Lumière du salon')).toHaveAccessibleName(/Éteinte/);
 
-  await commander(page, '01a29b0c-9000-7000-8000-000000000001', 'ouvert', true);
-  await expect(tuile(page, 'Volet du salon')).toHaveAccessibleName(/Ouvert/, { timeout: 15000 });
+  // « ouvert » rendrait la position mémorisée par un parcours précédent (E02).
+  await commander(page, '01a29b0c-9000-7000-8000-000000000001', 'position', 100);
+  await expect(tuile(page, 'Volet du salon')).toHaveAccessibleName('Volet du salon, Ouvert', { timeout: 25000 });
+  await expect(tuile(page, 'Volet du salon').getByTestId('volet-lattes-0')).toBeVisible();
   await page.getByRole('button', { name: 'Fermer les volets' }).click();
   await expect(page.getByText('Fermer tous les volets ?')).toBeVisible();
   await page.getByRole('button', { name: 'Fermer', exact: true }).click();
   await expect(tuile(page, 'Volet du salon')).toHaveAccessibleName(/Fermé/, { timeout: 15000 });
+  await expect(tuile(page, 'Volet du salon').getByTestId('volet-lattes-3')).toBeVisible();
 });
 
 test('une commande refusée laisse l’ancien état et dit la cause', async ({ page }) => {
@@ -226,4 +229,50 @@ test('sur un écran large, État met le plan à gauche et le détail à droite',
   const plan = (await page.getByTestId('plan-etat').boundingBox())!;
   const television = (await page.getByTestId('television').boundingBox())!;
   expect(television.x).toBeGreaterThan(plan.x + plan.width);
+});
+
+// Story 6.8 : l'écran des scénarios. « Extinction de 1 h » est désactivé puis
+// réactivé, pour laisser la maison simulée comme on l'a trouvée.
+const scenario = (page: Page, nom: string) => page.getByRole('button', { name: new RegExp(`, ${nom},`) });
+
+test('les scénarios ne sont lus qu’à l’écran ; on désactive puis réactive l’un d’eux', async ({ page }) => { // E06-REQ-32, 39, 57, AD-34
+  const demandes: string[] = [];
+  page.on('request', (r) => r.url().includes('/api/v1/scenarios') && demandes.push(r.method()));
+  await page.clock.install();
+  await relier(page, false);
+  expect(demandes).toEqual([]);
+  await onglet(page, 'Scénarios').click();
+  await expect(page.getByTestId('scenario')).toHaveCount(5);
+  // Toucher une carte ouvre le détail sans rien changer.
+  await scenario(page, 'Extinction de 1 h').click();
+  await expect(page.getByTestId('detail')).toContainText('Lampe de lecture éteinte');
+  expect(demandes).not.toContain('PUT');
+  await page.getByRole('button', { name: 'Désactiver', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Réactiver', exact: true })).toBeVisible();
+  await expect(page.getByTestId('bandeau-scenarios')).toContainText('1 scénario désactivé');
+  await page.getByRole('button', { name: 'Réactiver', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Désactiver', exact: true })).toBeVisible();
+  await expect(page.getByTestId('bandeau-scenarios')).not.toContainText('désactivé');
+  expect(demandes.filter((m) => m === 'PUT')).toHaveLength(2);
+  // Autre onglet : plus de lecture, même après le délai de 30 s (AD-34).
+  await page.getByLabel('Fermer le panneau').click({ position: { x: 5, y: 5 } });
+  await onglet(page, 'Maison').click();
+  const avant = demandes.length;
+  await page.clock.runFor(65_000);
+  expect(demandes).toHaveLength(avant);
+});
+
+test('un choix refusé garde l’ancien état, dit pourquoi et n’est pas renvoyé', async ({ page }) => { // E06-REQ-39
+  let envois = 0;
+  await page.route('**/scenarios/*/etat', (route) => {
+    envois++;
+    return route.fulfill({ status: 403, contentType: 'application/json', body: '{"motif":"role_insuffisant"}' });
+  });
+  await relier(page, false);
+  await onglet(page, 'Scénarios').click();
+  await scenario(page, 'Extinction de 1 h').click();
+  await page.getByRole('button', { name: 'Désactiver', exact: true }).click();
+  await expect(page.getByTestId('detail')).toContainText('Ce compte ne peut pas changer ce réglage.');
+  await expect(page.getByRole('button', { name: 'Désactiver', exact: true })).toBeEnabled();
+  expect(envois).toBe(1);
 });

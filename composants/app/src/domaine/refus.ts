@@ -26,6 +26,8 @@ export function phraseDeRefus(statut: number, motif?: string): string | null {
       return 'Les notifications ne sont pas réglées sur le hub.';
     case 'envoi_refuse':
       return "Firebase a refusé l'envoi.";
+    case 'alerte_resolue':
+      return 'Déjà refermé.';
     case 'injoignable':
       return "L'équipement est injoignable.";
     case 'sans_accuse':

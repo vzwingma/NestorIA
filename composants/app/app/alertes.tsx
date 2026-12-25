@@ -8,6 +8,8 @@ import type { Alerte } from '../src/domaine/types';
 import { useMaison } from '../src/donnees/maison';
 import { accents, c } from '../src/theme';
 import { Icone, s, type NomIcone } from '../src/ui/base';
+import { Rappels } from '../src/ui/Rappels';
+import { Annonce } from '../src/ui/Surcouches';
 
 const FILTRES: [Filtre, string][] = [['erreurs', 'Erreurs'], ['alertes', 'Alertes'], ['terminees', 'Terminées']];
 
@@ -43,6 +45,7 @@ export default function EcranAlertes() {
   else if (appelee && !trouvee && resolues.isSuccess && m.maison) annonce = 'Cette alerte n’est plus dans la liste.';
 
   return (
+    <View style={{ flex: 1 }}>
     <ScrollView style={{ marginTop: marge.top }} contentContainerStyle={s.ecran}>
       <Text style={s.titre}>{enCours === 0 ? 'Aucune alerte en cours' : `${pluriel(enCours, 'alerte')} en cours`}</Text>
       <View style={[s.ligne, { gap: 6, flexWrap: 'nowrap' }]}>
@@ -73,11 +76,14 @@ export default function EcranAlertes() {
               <Text style={[s.texte, { flex: 1, color: v.encre }]}>{a.message}</Text>
             </View>
             <Text style={[s.doux, { color: v.encre }]}>
-              {a.etat === 'resolue' && a.resolueLe ? `Terminée le ${jourEtHeure(a.resolueLe)}` : `Depuis le ${jourEtHeure(a.ouverteLe)}`}
+              {a.etat === 'resolue' && a.resolueLe ? `Terminée le ${jourEtHeure(a.resolueLe)}` : `Depuis le ${jourEtHeure(a.depuis ?? a.ouverteLe)}`}
             </Text>
+            <Rappels alerte={a} />
           </View>
         );
       })}
     </ScrollView>
+    <Annonce />
+    </View>
   );
 }

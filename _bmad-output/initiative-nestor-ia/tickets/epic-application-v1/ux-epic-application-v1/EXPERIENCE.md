@@ -17,7 +17,7 @@ Application Android en portrait, utilisée debout, d'une main, souvent le soir. 
 
 Décision de VinZ & Caro, 24/12/2026. À partir de 900 px de large, en paysage : le bandeau reste en haut, le plan occupe les deux tiers à gauche, et un panneau à droite porte la pièce choisie (détails, commandes, groupes). Sans pièce choisie, le panneau invite à en toucher une et montre les groupes de la maison. Le panneau défile seul. La mire de connexion et le panneau de réglage restent étroits et centrés. Le téléphone ne change pas.
 
-Retours du 25/12/2026, sur tous les écrans : le bandeau est le panneau de statut (phase, lumières, volets, présence) ; le statut d'une pièce (température, humidité, ouvertures) est regroupé ; « Groupes de la pièce » a la même taille que « Autres groupes de la maison » ; un volet en mouvement affiche seulement « Vers N % », son icône animée. Sur écran large seulement : « Tout éteindre » et « Fermer les volets » rejoignent les groupes de la maison dans le panneau, qui a le même haut et le même bas que le plan. Sur téléphone, ces deux boutons restent dans le bandeau.
+Retours du 25/12/2026, sur tous les écrans : le bandeau est le panneau de statut (phase, lumières, volets, présence) ; le statut d'une pièce (température, humidité, ouvertures) est regroupé ; « Groupes de la pièce » a la même taille que « Autres groupes de la maison » ; un volet en mouvement affiche seulement « Vers N % ». L'icône d'un volet a trois lattes, comme dans Domoticz Mobile : pleines quand il est fermé, vides quand il est ouvert, et elles descendent ou remontent une à une pendant le mouvement. Sur écran large seulement : « Tout éteindre » et « Fermer les volets » rejoignent les groupes de la maison dans le panneau, qui a le même haut et le même bas que le plan. Sur téléphone, ces deux boutons restent dans le bandeau.
 
 ## Information Architecture
 
@@ -37,14 +37,14 @@ Sur le plan, une pièce montre son nom, sa température, ses lumières allumées
 
 Un onglet de plus, « État » ; sa place est fixée avec celle des autres onglets (E06 AD-57). Alertes dit ce qui s'est passé, dans l'ordre du temps ; État dit où se trouve le problème et ce qui marche encore. Aucune commande de la maison n'y est possible.
 
-**Qui voit quoi** (VinZ & Caro, 25/12/2026) : pour l'instant, le téléphone ne montre que la vue Maison, sans boutons de vue. Technique, Zigbee et Configuration n'apparaissent que sur le web et la tablette, sur le Wi-Fi de la maison ; à distance, ils ne montrent eux aussi que la vue Maison.
+**Qui voit quoi** (VinZ & Caro, 25/12/2026) : le téléphone ne montre que la vue Maison, sans boutons de vue. Technique, Zigbee et Configuration n'apparaissent que sur la tablette et l'ordinateur (version web), à la maison comme à distance tant que l'interrupteur du hub est activé (E06 AD-29). Ces trois vues sont réservées à l'administrateur ; les profils sont conçus à part. Interrupteur coupé, à distance : la vue Maison seule, sans message. À distance, les adresses et identifiants de la configuration s'affichent « masqué ».
 
 | Vue | Contenu, de haut en bas | Image |
 | --- | --- | --- |
 | Maison, à l'ouverture, partout | Bilan ; plan, chaque pièce avec son état ; « Ce qui ne va pas », ou les équipements de la pièce touchée ; télévision (Player Freebox) | [plan](mockups/etat-maison.png), [écran large](mockups/etat-maison-large.png), [pièce](mockups/etat-piece.png), [passerelle en panne](mockups/etat-passerelle.png) |
-| Technique (web et tablette, Wi-Fi) | Bilan ; schéma des composants et de leurs liaisons ; « Ce qui ne va pas », ou le détail du composant touché ; « Configuration du hub » | [schéma](mockups/etat-technique.png), [avec Mosquitto](mockups/etat-technique-mosquitto.png) |
-| Zigbee (web et tablette, Wi-Fi) | Nombre d'équipements qui répondent ; plan avec les équipements et leurs liens ; détail de la pièce touchée ; heure du relevé, « Refaire le relevé » | [carte](mockups/etat-zigbee-large.png) |
-| Configuration du hub (web et tablette, Wi-Fi) | Un fichier par ligne à gauche, avec un nom clair ; un appui montre son texte à droite ; aucune modification | [configuration](mockups/etat-configuration.png) |
+| Technique (web et tablette) | Bilan ; schéma des composants et de leurs liaisons ; « Ce qui ne va pas », ou le détail du composant touché ; « Configuration du hub » | [schéma](mockups/etat-technique.png), [avec Mosquitto](mockups/etat-technique-mosquitto.png) |
+| Zigbee (web et tablette) | Nombre d'équipements qui répondent ; plan avec les équipements et leurs liens ; détail de la pièce touchée ; heure du relevé, « Refaire le relevé » | [carte](mockups/etat-zigbee-large.png) |
+| Configuration du hub (web et tablette) | Un fichier par ligne à gauche, avec un nom clair ; un appui montre son texte à droite ; aucune modification | [configuration](mockups/etat-configuration.png) |
 
 | État d'un équipement ou d'un composant | Affichage | Compté |
 | --- | --- | --- |
@@ -137,6 +137,7 @@ Onglet « Scénarios », juste avant Réglages, dans la version web. Ordre des o
 | Maison injoignable | Dernière lecture grisée et bouton bloqué, ou panneau seul si rien n'a été lu |
 
 - Les phases autres que l'actuelle sont estompées, en-tête et cartes, à 40 % d'opacité (VinZ & Caro, 25/12/2026). Une carte en échec ou manquée garde sa pleine couleur. Le texte secondaire y prend la couleur `ink`, pour rester déchiffrable ; le contraste y passe sous 4,5:1, le détail au toucher reste en pleine couleur. Phase inconnue : rien n'est estompé.
+- Retours après essai (VinZ & Caro, 25/12/2026) : sur une carte, le délai accompagne l'heure (« dans 6 h 38 », « il y a 3 h 02 ») ; un trait sépare l'heure du nom ; les actions sont en liste à puces ; les autres déclencheurs (« Aussi au retour ») sont à part, en italique avec une icône ; l'état est une pastille de couleur (bleu Prévu, vert Fait, jaune Désactivé, rouge en échec, gris sinon). Le voile du panneau de détail couvre tout l'écran.
 - Moins de 900 px de large ou en portrait : les colonnes s'empilent dans l'ordre du jour.
 - Les phases reprennent les couleurs `phase-…` de [DESIGN.md](DESIGN.md), réservées jusqu'ici au bandeau : ici aussi, elles désignent une phase.
 - Une carte se lit d'un bloc par un lecteur d'écran : « 1 h 00, Extinction de 1 h, désactivé, bouton ».
