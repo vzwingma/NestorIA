@@ -1,0 +1,1 @@
+{"version":2,"commandeId":"01a29b10-0000-7000-8000-000000000003","emiseLe":"2026-12-24T10:00:00.12Z","expireLe":"2026-12-24T10:00:04.12Z","auteur":{"sujet":"","role":"invite"},"nature":"humain","methode":"GET","chemin":"/api/v1/maison","pass":"exemple-de-pass"}

@@ -26,6 +26,10 @@ export function phraseDeRefus(statut: number, motif?: string): string | null {
       return 'Les notifications ne sont pas réglées sur le hub.';
     case 'envoi_refuse':
       return "Firebase a refusé l'envoi.";
+    case 'trop_d_invites':
+      return "Trop d'invités en cours : retirez-en un d'abord.";
+    case 'horloge_non_synchronisee':
+      return "Le hub n'est pas à l'heure : aucun accès ne peut être créé pour l'instant.";
     case 'alerte_resolue':
       return 'Déjà refermé.';
     case 'injoignable':

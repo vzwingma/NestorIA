@@ -8,14 +8,14 @@ okrs: [OKR-4]
 invariants: [INV-2, INV-3, INV-6, INV-10]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-pass-invite/epic-pass-invite.md, _bmad-output/initiative-nestor-ia/tickets/epic-pass-invite/arch-epic-pass-invite/arch-epic-pass-invite.md, docs/architecture/adr/0022-pass-invite-verifie-par-le-cloud-et-le-hub.md, docs/architecture/adr/0005-jetons-identite-emis-par-le-hub.md, docs/hub/api.md, docs/hub/modele-donnees.md]
 after: ["5.3", "6.3", "6.9"]
-refined: false
+refined: true
 hitl: true
 risk: high
 ---
 
 # Accueillir un invité avec un QR code
 
-> **À valider par VinZ & Caro.** Ne pas construire avant.
+> **Conception validée par VinZ & Caro le 25/12/2026.**
 
 ## Description
 
@@ -57,4 +57,4 @@ Verify: sur la vraie maison, un Android et un iPhone scannent chacun leur code e
 ## Notes
 
 - Decision: 2026-12-25 (VinZ & Caro) — parcours du QR code, dans leur message du jour ; il remplace leurs deux messages précédents, limités au Wi-Fi.
-- Assumption: durées et case « reste à la maison », à valider avec la conception.
+- Decision: 2026-12-25 (VinZ & Caro) — conception validée, durées et case « reste à la maison » comprises ; QR code seul, Google sur demande.

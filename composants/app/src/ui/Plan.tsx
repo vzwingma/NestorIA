@@ -1,12 +1,13 @@
 // Plan de l'appartement, d'après la place des pièces donnée par le hub (E06 AD-11).
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { resumePiece, statut, type Fait } from '../domaine/affichage';
 import { releve } from '../domaine/chauffage';
 import type { Equipement, Maison, Piece } from '../domaine/types';
 import { sensDe } from '../domaine/volet';
 import { c } from '../theme';
 import { Icone } from './base';
+import { useFenetre } from './fenetre';
 import { IconeVolet } from './IconeVolet';
 import { Mesure } from './Mesure';
 
@@ -40,7 +41,7 @@ export function Disposition({
   /** Pour les tests : deux onglets restent montés. */
   repere?: string;
 }>) {
-  const largeur = useWindowDimensions().width;
+  const largeur = useFenetre().width;
   const places = pieces.filter((p) => p.plan);
   return (
     <View style={s.tout}>

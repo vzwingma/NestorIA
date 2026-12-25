@@ -13,7 +13,7 @@ import (
 // Chaque exemple se relit sans champ inconnu et se réécrit à l'identique.
 func TestExemples(t *testing.T) {
 	for fichier, cible := range map[string]any{
-		"requete-lecture.json": &messages.Commande{}, "requete-commande.json": &messages.Commande{},
+		"requete-lecture.json": &messages.Commande{}, "requete-invite.json": &messages.Commande{}, "requete-commande.json": &messages.Commande{},
 		"reponse-relayee.json": &messages.Reponse{},
 	} {
 		brut, err := os.ReadFile("../../testdata/messages/" + fichier)
