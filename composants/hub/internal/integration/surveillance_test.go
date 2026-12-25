@@ -20,6 +20,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/etats"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/freebox"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/freebox/faux"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/presence"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/secrets"
 )
@@ -184,4 +185,84 @@ func TestAlertesRefus(t *testing.T) {
 			t.Errorf("%s sans jeton : %d", chemin, r.statut)
 		}
 	}
+}
+
+// E03-REQ-31 à 34, 71, 72, 75 et 76. tests/config/supervision.yaml surveille la
+// porte-fenêtre deCONZ : alerte à 3 s, rappels à 6 et 9 s.
+func TestOuvertureOubliee(t *testing.T) {
+	const capteur = "01a29939-765e-7abe-8cb3-ada53d70f694"
+	ouvrir := func(ouvert bool) {
+		controlerDeconz(t, "/sensors/4", map[string]any{"state": map[string]any{"open": ouvert}})
+	}
+	// La plus récente alerte d'ouverture oubliée de ce capteur.
+	oubli := func(condition func(map[string]any) bool) func(map[string]any) bool {
+		return func(m map[string]any) bool {
+			for _, v := range m["alertes"].([]any) {
+				v := v.(map[string]any)
+				if c, ok := v["cible"].(map[string]any); ok && v["type"] == alertes.OuvertureOubliee && c["id"] == capteur {
+					return condition(v)
+				}
+			}
+			return false
+		}
+	}
+	derniere := func(m map[string]any) map[string]any {
+		var a map[string]any
+		oubli(func(v map[string]any) bool { a = v; return true })(m)
+		return a
+	}
+	etat := func(voulu string, rappels float64) func(map[string]any) bool {
+		return oubli(func(a map[string]any) bool {
+			return a["etat"] == voulu && a["rappels"].(map[string]any)["nombre"].(float64) >= rappels
+		})
+	}
+	t.Cleanup(func() { ouvrir(false) })
+	ouvrir(false)
+	ouvrir(true)
+	a := derniere(attendre(t, "/api/v1/alertes?etat=ouverte", etat(alertes.Ouverte, 0)))
+	if a["gravite"] != alertes.Alarme || a["depuis"] == nil {
+		t.Fatalf("%v", a)
+	}
+	chemin := "/api/v1/alertes/" + a["id"].(string) + "/rappels"
+	arret := map[string]any{"valeur": "arretes"}
+	attendre(t, "/api/v1/alertes?etat=ouverte", etat(alertes.Ouverte, 1))
+	// /maison rend la même alerte.
+	if r := appeler(t, "GET", "/api/v1/maison", nil, jetonOK); !strings.Contains(string(r.corps), a["id"].(string)) {
+		t.Errorf("/maison : %s", r.corps)
+	}
+
+	refus := func(chemin string, corps any, j string, statut int, motif string) {
+		t.Helper()
+		r := appeler(t, "PUT", chemin, corps, j)
+		if r.statut != statut || (motif != "" && r.json(t)["motif"] != motif) {
+			t.Errorf("%s %v : %d %s, %d %s attendu", chemin, corps, r.statut, r.corps, statut, motif)
+		}
+	}
+	enfant, err := emetteur.Emettre(jeton.Demande{Sujet: "enfant-test", Role: jeton.RoleEnfant, Appareil: "tests-integration"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	refus(chemin, arret, "", http.StatusUnauthorized, "")
+	refus(chemin, arret, enfant, http.StatusForbidden, "role_insuffisant")
+	refus(chemin, map[string]any{"valeur": "actifs"}, jetonOK, http.StatusUnprocessableEntity, "valeur_invalide")
+	refus(chemin, "arretes", jetonOK, http.StatusBadRequest, "requete_invalide")
+	refus(chemin, map[string]any{"valeur": strings.Repeat("a", 5000)}, jetonOK, http.StatusRequestEntityTooLarge, "corps_trop_grand")
+	refus("/api/v1/alertes/01a29939-0000-7000-8000-000000000000/rappels", arret, jetonOK, http.StatusNotFound, "introuvable")
+
+	premier := appeler(t, "PUT", chemin, arret, jetonOK)
+	second := appeler(t, "PUT", chemin, arret, jetonOK)
+	if premier.statut != http.StatusOK || second.statut != http.StatusOK {
+		t.Fatalf("%d %s / %d %s", premier.statut, premier.corps, second.statut, second.corps)
+	}
+	le := premier.json(t)["rappels"].(map[string]any)["arretesLe"]
+	if le == nil || second.json(t)["rappels"].(map[string]any)["arretesLe"] != le {
+		t.Errorf("arretesLe : %s puis %s", premier.corps, second.corps)
+	}
+	if r := appeler(t, "GET", "/api/v1/journal?limite=500", nil, jetonOK); !strings.Contains(string(r.corps), "laisser_ouvert") {
+		t.Errorf("journal sans « laisser_ouvert » : %s", r.corps)
+	}
+
+	ouvrir(false)
+	attendre(t, "/api/v1/alertes?limite=200", oubli(func(v map[string]any) bool { return v["etat"] == alertes.Resolue }))
+	refus(chemin, arret, jetonOK, http.StatusConflict, "alerte_resolue")
 }

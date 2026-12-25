@@ -1,5 +1,6 @@
 // Le cadran, ses textes et les mesures des pièces (E06 AD-51 à AD-57).
-import type { Equipement, LimitesConsigne, Piece, Scenario } from './types';
+import type { Scenario } from './scenarios';
+import type { Equipement, LimitesConsigne, Piece } from './types';
 
 const nombre = (n: number) => n.toLocaleString('fr-FR');
 export const degres = (n: number) => `${nombre(n)}°`;

@@ -14,9 +14,10 @@ import { ecranLarge } from '../src/ui/ecran';
 import * as stockage from '../src/donnees/stockage';
 import { accents, c, phases } from '../src/theme';
 import { Bouton, Feuille, Icone, s, type NomIcone } from '../src/ui/base';
+import { PanneauInjoignable } from '../src/ui/Injoignable';
 import { Plan } from '../src/ui/Plan';
 import { ReglageLumiere, ReglageVolet } from '../src/ui/Reglage';
-import { PanneauInjoignable, Surcouches } from '../src/ui/Surcouches';
+import { Surcouches } from '../src/ui/Surcouches';
 import { Tuile } from '../src/ui/Tuile';
 
 // La pièce ouverte, dans son cadre.

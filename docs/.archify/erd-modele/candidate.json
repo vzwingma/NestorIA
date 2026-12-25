@@ -62,11 +62,13 @@
       "attributes": [
         { "name": "id", "type": "uuid", "key": "pk" },
         { "name": "type", "type": "enum" },
-        { "name": "cible", "type": "mesure.cle?" },
+        { "name": "cible", "type": "mesure.cle | uuid?" },
         { "name": "etat", "type": "enum" },
         { "name": "message", "type": "texte" },
         { "name": "ouverteLe", "type": "date" },
         { "name": "resolueLe", "type": "date?" },
+        { "name": "depuis", "type": "date?" },
+        { "name": "rappels", "type": "objet?" },
         { "name": "gravite (déduite)", "type": "enum" }
       ]
     },
@@ -116,6 +118,7 @@
     { "dot": "amber", "title": "Lecture du schéma", "items": ["Pas de base SQL : ce sont des fichiers YAML validés au démarrage.", "groupe.membres est une liste ; sa table est une vue logique.", "Un groupe ne peut pas se contenir lui-même."] },
     { "dot": "emerald", "title": "Volets (story 2.1)", "items": ["type volet, protocole tydom, adresse.endpoint ; famille de groupe volets.", "Alerte tydom_non_autorisee, mesure tydom.", "etats.json garde aussi la position mémorisée de chaque volet."] },
     { "dot": "emerald", "title": "Chauffage (story 2.2)", "items": ["type thermostat, protocole tydom, adresse.endpoint ; aucune famille de groupe.", "Capacités consigne, temperature, regime (normal, hors_gel, arret).", "Seule la consigne se commande (10 à 30 °C) ; demande en attente jamais conservée.", "limites de la consigne (min, max, pas, horsGel) publiées par l'API, non enregistrées (E06 AD-54)."] },
+    { "dot": "emerald", "title": "Ouvertures (story 3.3)", "items": ["supervision.yaml : ouvertures (equipementId d'un capteur_ouverture, alerteSecondes, rappelsSecondes).", "Alerte ouverture_oubliee : depuis, rappels (nombre, dernierLe, prochainLe, arretesLe)."] },
     { "dot": "amber", "title": "Bouton (story 4.1)", "items": ["quand accepte bouton (UUID d'un équipement bouton) avec appui : simple ou double.", "marche, niveau et inverser s'excluent : une action en porte un seul."] }
   ]
 }

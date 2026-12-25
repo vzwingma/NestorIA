@@ -139,6 +139,7 @@ func (s *Serveur) Routes() []Route {
 		{"PUT", "/api/v1/scenarios/{id}/etat", ouverte, s.choisirEtatScenario},
 		{"GET", "/api/v1/mesures-techniques", ouverte, s.listerMesuresTechniques},
 		{"GET", "/api/v1/alertes", ouverte, s.listerAlertes},
+		{"PUT", "/api/v1/alertes/{id}/rappels", ouverte, s.arreterRappels},
 		{"GET", "/api/v1/supervision/zigbee", fermee, s.lireCarte},
 		{"POST", "/api/v1/supervision/zigbee/maillage", fermee, s.demanderMaillage},
 		{"GET", "/api/v1/configuration", fermee, s.lireConfiguration},

@@ -405,6 +405,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/alertes/{id}/rappels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * « Laisser ouvert » : arrête les rappels d'une ouverture oubliée (E03-REQ-33)
+         * @description Rôle admin seulement. Chaque demande est journalisée, refus compris. Aucun
+         *     équipement n'est commandé ; l'alerte reste ouverte jusqu'à la fermeture.
+         *     Un second appel répond 200 sans changer « arretesLe ».
+         */
+        put: operations["arreterRappels"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/supervision/zigbee": {
         parameters: {
             query?: never;
@@ -743,7 +765,7 @@ export interface components {
              * @description hors_perimetre_distant, expiree et reponse_trop_grande n'existent qu'à distance
              * @enum {string}
              */
-            motif: "non_authentifie" | "requete_invalide" | "introuvable" | "capacite_absente" | "valeur_invalide" | "injoignable" | "sans_accuse" | "annulee" | "remplacee" | "methode_non_prevue" | "corps_trop_grand" | "journal_indisponible" | "releve_en_cours" | "role_insuffisant" | "hors_perimetre_distant" | "expiree" | "reponse_trop_grande" | "erreur_interne";
+            motif: "non_authentifie" | "requete_invalide" | "introuvable" | "capacite_absente" | "valeur_invalide" | "injoignable" | "sans_accuse" | "annulee" | "remplacee" | "methode_non_prevue" | "corps_trop_grand" | "journal_indisponible" | "releve_en_cours" | "role_insuffisant" | "hors_perimetre_distant" | "expiree" | "reponse_trop_grande" | "alerte_resolue" | "sans_rappel" | "erreur_interne";
             detail: string;
         };
         /**
@@ -864,7 +886,7 @@ export interface components {
         Alerte: {
             id: components["schemas"]["Uuid"];
             /** @enum {string} */
-            type: "internet_coupe" | "freebox_muette" | "freebox_non_autorisee" | "horloge_non_synchronisee" | "equipement_muet" | "equipement_injoignable" | "pile_faible" | "lien_faible" | "passerelle_muette" | "pi_memoire" | "pi_processeur" | "pi_temperature" | "pi_disque" | "nas_injoignable" | "acces_distant_coupe" | "sauvegarde_en_echec" | "tydom_non_autorisee";
+            type: "internet_coupe" | "freebox_muette" | "freebox_non_autorisee" | "horloge_non_synchronisee" | "equipement_muet" | "equipement_injoignable" | "pile_faible" | "lien_faible" | "passerelle_muette" | "pi_memoire" | "pi_processeur" | "pi_temperature" | "pi_disque" | "nas_injoignable" | "acces_distant_coupe" | "sauvegarde_en_echec" | "tydom_non_autorisee" | "ouverture_oubliee";
             /** @description Objet concerné ; absent si l'alerte concerne le hub */
             cible?: {
                 /** @enum {string} */
@@ -884,6 +906,28 @@ export interface components {
             ouverteLe: string;
             /** Format: date-time */
             resolueLe?: string;
+            /**
+             * Format: date-time
+             * @description ouverture_oubliee seulement : heure de l'ouverture
+             */
+            depuis?: string;
+            /** @description ouverture_oubliee seulement (E03 AD-42) */
+            rappels?: {
+                /** @description Rappels déjà émis */
+                nombre: number;
+                /** Format: date-time */
+                dernierLe?: string;
+                /**
+                 * Format: date-time
+                 * @description Absent s'il n'y en a plus
+                 */
+                prochainLe?: string;
+                /**
+                 * Format: date-time
+                 * @description Heure de « laisser ouvert »
+                 */
+                arretesLe?: string;
+            };
         };
     };
     responses: {
@@ -1671,6 +1715,91 @@ export interface operations {
             };
             400: components["responses"]["Probleme"];
             401: components["responses"]["NonAuthentifie"];
+        };
+    };
+    arreterRappels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    valeur: "arretes";
+                };
+            };
+        };
+        responses: {
+            /** @description L'alerte, rappels arrêtés */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alerte"];
+                };
+            };
+            400: components["responses"]["Probleme"];
+            401: components["responses"]["NonAuthentifie"];
+            /** @description Rôle autre que admin (motif role_insuffisant) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Alerte inconnue (motif introuvable) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Alerte déjà résolue (motif alerte_resolue) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Alerte sans rappel (motif sans_rappel) ou valeur inconnue (motif valeur_invalide) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Journal impossible à écrire, les rappels continuent (motif journal_indisponible) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
         };
     };
     lireCarteZigbee: {

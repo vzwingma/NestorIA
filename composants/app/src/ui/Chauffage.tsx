@@ -75,7 +75,7 @@ export function Chauffage({ thermostat: e }: Readonly<{ thermostat: Equipement }
   const horsGel = !!limites && vu.valeur === limites.horsGel;
   // « Actif » seulement quand le thermostat l'a confirmé (AD-53).
   const horsGelActif = horsGel && vu.titre === 'Consigne';
-  const prochain = prochainReglage(scenarios.isError ? [] : (scenarios.data ?? []), e.id);
+  const prochain = prochainReglage(scenarios.isError ? [] : (scenarios.data?.scenarios ?? []), e.id);
   const mesure = e.etat.temperature;
   let phrase = vu.phrase;
   if (injoignable) phrase = 'Injoignable';

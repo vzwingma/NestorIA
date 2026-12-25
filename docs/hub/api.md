@@ -128,14 +128,16 @@ Seule la consigne se commande : `{ "capacite": "consigne", "valeur": 19.5 }`, de
 |---|---|---|
 | 400 | `requete_invalide` | corps illisible ou suivi d'autres données, capacité inconnue, paramètre hors bornes |
 | 401 | `non_authentifie` | jeton absent, expiré, `kid` inconnu, algorithme autre qu'EdDSA |
-| 403 | `role_insuffisant` | jeton valide, rôle autre que `admin`, sur le mode, l'Été ou un scénario ; journalisé |
+| 403 | `role_insuffisant` | jeton valide, rôle autre que `admin`, sur le mode, l'Été, un scénario ou « laisser ouvert » ; journalisé |
 | 404 | `introuvable` | équipement ou route inconnus |
 | 405 | `methode_non_prevue` | route existante, méthode non prévue ; non journalisé |
+| 409 | `alerte_resolue` | « laisser ouvert » sur une ouverture refermée entre-temps |
 | 409 | `releve_en_cours` | un relevé du maillage est déjà en cours |
 | 409 | `remplacee` | une commande plus récente sur le même équipement a remplacé celle-ci |
 | 413 | `corps_trop_grand` | corps de commande ou de réglage de plus de 4 096 octets |
 | 422 | `capacite_absente` | l'équipement n'a pas cette capacité, ou elle est en lecture seule |
 | 422 | `valeur_invalide` | valeur hors de ses valeurs possibles |
+| 422 | `sans_rappel` | « laisser ouvert » sur une alerte d'un autre type |
 | 503 | `injoignable` | équipement hors ligne, broker MQTT ou flux deCONZ perdus, erreur renvoyée par deCONZ, box Tydom perdue ou qui refuse la commande |
 | 503 | `journal_indisponible` | le journal ne peut pas être écrit (fichier, moins de 1 Mio libre, entrée précédente en échec) ; rien n'est envoyé à l'équipement, et ce refus n'est que dans les logs du conteneur (AD-14) |
 | 503 | `annulee` | le client a abandonné la requête avant l'accusé |
@@ -171,11 +173,12 @@ Champs du fichier et règles : [modele-donnees.md](modele-donnees.md#scénarios-
 
 ## Présence, mesures techniques et alertes
 
-Lecture seule ; les valeurs possibles sont dans [modele-donnees.md](modele-donnees.md#présence-mesures-techniques-et-alertes).
+En lecture, sauf « laisser ouvert » (plus bas) ; les valeurs possibles sont dans [modele-donnees.md](modele-donnees.md#présence-mesures-techniques-et-alertes).
 
 - `GET /api/v1/statuts` → `{ "statuts": [{ "cle": "presence", "nom": "Présence", "valeur": "presents", "depuis": "…", "misAJour": "…", "telephones": { "declares": 2, "connectes": 1 } }, { "cle": "mode", "nom": "Mode", "valeur": "normal" }, { "cle": "ete", "nom": "Été", "valeur": "inactif" }, { "cle": "phase", "nom": "Phase", "valeur": "soiree", "depuis": "…", "misAJour": "…", "prochaine": { "valeur": "nuit", "prevueLe": "…" } }] }`. Jamais quels téléphones. `depuis` est absent pour un mode ou un Été jamais choisi ; `prochaine` est absente quand la phase vaut `inconnue`.
 - `GET /api/v1/mesures-techniques` → `{ "mesures": [{ "cle": "freebox", "nom": "Freebox", "etat": "normale", "connexion": "up", "versionApi": "16.1", "depuis": "…", "misAJour": "…" }, …] }` ; `etat` et `misAJour` absents si jamais lue.
-- `GET /api/v1/alertes?etat=ouverte|resolue&limite=1..200` (50 par défaut) → `{ "alertes": [{ "id", "type", "cible": { "genre": "mesure", "id": "freebox" }, "etat", "message", "ouverteLe", "resolueLe", "gravite" }] }`, la plus récente d'abord ; `gravite` vaut `erreur` (quelque chose ne marche plus) ou `alerte` (à surveiller), déduite du `type` ; `cible` absente si l'alerte concerne le hub ; `genre` vaut `mesure` ou `equipement` (l'`id` est alors l'UUID de l'équipement).
+- `GET /api/v1/alertes?etat=ouverte|resolue&limite=1..200` (50 par défaut) → `{ "alertes": [{ "id", "type", "cible": { "genre": "mesure", "id": "freebox" }, "etat", "message", "ouverteLe", "resolueLe", "gravite" }] }`, la plus récente d'abord ; `gravite` vaut `erreur` (quelque chose ne marche plus) ou `alerte` (à surveiller), déduite du `type` ; `cible` absente si l'alerte concerne le hub ; `genre` vaut `mesure` ou `equipement` (l'`id` est alors l'UUID de l'équipement). Une `ouverture_oubliee` porte en plus `depuis` (heure de l'ouverture ; `ouverteLe` reste celle de l'alerte) et `rappels` : `{ "nombre", "dernierLe", "prochainLe", "arretesLe" }`.
+- `PUT /api/v1/alertes/{id}/rappels` avec `{ "valeur": "arretes" }` : « laisser ouvert » (rôle `admin`, ouverte à distance). Répond 200 et l'alerte, qui reste ouverte jusqu'à la fermeture, sans plus de rappel ; un second appel ne change pas `arretesLe`. Refus : 400, 403, 404, 409 `alerte_resolue`, 413, 422 `sans_rappel` ou `valeur_invalide`. Chaque demande est journalisée (`action` `laisser_ouvert`), refus compris ; journal non inscriptible : 503, les rappels continuent.
 - `statuts` porte aussi `{ "cle": "equipements_connectes", "valeur": "14", "equipements": { "declares": 17, "connectes": 14, "coupesAuMur": 3 } }`.
 - `mesures-techniques` rend dans l'ordre `freebox`, les appareils de `mesures.yaml` (`player`, `nas`), `deconz` (`normale`, `injoignable`, si un équipement l'utilise), `tydom`, `mosquitto`, `zigbee2mqtt` (mêmes valeurs, même condition) puis `raspberry_pi` (`normale`, `degradee`), avec `"pi": { "memoirePct": 50, "memoireDisponibleMo": 461, "memoireDisponibleMinMo": 440, "processeurPct": 12, "temperatureC": 48.3, "disquePct": 42 }`. `acces_distant` (`normale`, `injoignable`) vient en dernier, si l'accès distant est réglé. La mesure `nas` porte `sauvegardeLe`, la dernière sauvegarde réussie, dès qu'il y en a une.
 
@@ -217,7 +220,7 @@ Ouvert à distance (`x-distante: true` dans `openapi.yaml`, comparé par un test
 | Ouvert | Fermé |
 |---|---|
 | Lire `maison`, `hub`, `profil`, `pieces`, `equipements`, `groupes`, `statuts`, `scenarios`, `mesures-techniques`, `alertes`, jours fériés | `configuration`, `journal`, `equipements/hors-inventaire`, `supervision/zigbee` et son maillage, `openapi.yaml` |
-| Commander équipements et groupes, volets compris ; régler mode, Été, état d'un scénario | |
+| Commander équipements et groupes, volets compris ; régler mode, Été, état d'un scénario ; « laisser ouvert » | |
 
 L'identité vient du message (`sujet` Cognito, rôle `admin`), jamais d'un en-tête ; le journal porte l'origine `distante` et le `commandeId` d'AWS. Le hub accepte encore les commandes de lumière de la version 1.
 

@@ -10,7 +10,8 @@ import { Chauffage } from '../src/ui/Chauffage';
 import { ecranLarge } from '../src/ui/ecran';
 import { Mesure } from '../src/ui/Mesure';
 import { Plan } from '../src/ui/Plan';
-import { PanneauInjoignable, Surcouches } from '../src/ui/Surcouches';
+import { PanneauInjoignable } from '../src/ui/Injoignable';
+import { Surcouches } from '../src/ui/Surcouches';
 
 export default function EcranTemperatures() {
   const m = useMaison();
@@ -36,7 +37,7 @@ export default function EcranTemperatures() {
     <View style={{ flex: 1, paddingTop: marge.top }}>
       {ecranLarge(fenetre) ? (
         <View style={st.colonnes}>
-          <View testID="plan-mesures" style={st.gauche} onLayout={(e) => setZone(e.nativeEvent.layout)}>
+          <View style={st.gauche} onLayout={(e) => setZone(e.nativeEvent.layout)}>
             <ScrollView>
               <Plan maison={maison} injoignable={m.injoignable} hauteur={hauteurPlan} mesures />
             </ScrollView>

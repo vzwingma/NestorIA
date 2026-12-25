@@ -9,8 +9,9 @@ import {
 } from '../api/client';
 import { attendUnGeste, causeDe, choisirVoie, INACTIVITE, rythme, type Cause, type Distant, type Voie } from '../domaine/acces';
 import { coupeesAuMur } from '../domaine/affichage';
+import type { ListeScenarios } from '../domaine/scenarios';
 import { PHRASE_PERDUE, phraseDeRefus, PHRASES_CAUSE } from '../domaine/refus';
-import type { Alerte, Capacite, CarteZigbee, Couleur, Equipement, Groupe, Maison, MaisonRecue, ResultatGroupe, Scenario, Statut } from '../domaine/types';
+import type { Alerte, Capacite, CarteZigbee, Couleur, Equipement, Groupe, Maison, MaisonRecue, MesureTechnique, ResultatGroupe, Statut } from '../domaine/types';
 import * as connexion from './connexion';
 import { chargerDistant } from './distant';
 import { suivreLaCouleur } from './icone';
@@ -45,7 +46,11 @@ export interface Valeur {
   commanderGroupe: (g: Groupe, capacite: Capacite, valeur: boolean | number) => Promise<void>;
   regler: (cle: 'mode' | 'ete', valeur: string) => Promise<void>;
   lireResolues: () => Promise<Alerte[]>;
-  lireScenarios: () => Promise<Scenario[]>;
+  lireMesures: () => Promise<MesureTechnique[]>;
+  lireScenarios: () => Promise<ListeScenarios>;
+  choisirEtat: (id: string, valeur: 'actif' | 'inactif') => Promise<void>;
+  /** Délai avant la lecture suivante des scénarios (E06 AD-34). */
+  periodeScenarios: () => number;
   relire: () => void;
   /** Délai avant la lecture suivante. */
   periode: () => number;
@@ -414,9 +419,26 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     [lireRoute],
   );
 
-  const lireScenarios = useCallback(
-    async () => (await lireRoute<{ scenarios: Scenario[] }>('/scenarios')).scenarios,
+  const lireMesures = useCallback(
+    async () => (await lireRoute<{ mesures: MesureTechnique[] }>('/mesures-techniques')).mesures,
     [lireRoute],
+  );
+
+  const lireScenarios = useCallback(() => lireRoute<ListeScenarios>('/scenarios'), [lireRoute]);
+
+  const choisirEtat = useCallback(
+    async (id: string, valeur: 'actif' | 'inactif') => {
+      await client.cancelQueries({ queryKey: ['scenarios'] });
+      await ecrire(id, `/scenarios/${id}/etat`, 'PUT', { valeur }, 3000);
+      // Confirmé ou non, l'état affiché est celui que le hub relit.
+      await client.invalidateQueries({ queryKey: ['scenarios'] });
+    },
+    [client, ecrire],
+  );
+
+  const periodeScenarios = useCallback(
+    () => (voie === 'distante' && Date.now() - dernierGeste.current >= INACTIVITE ? 60_000 : 30_000),
+    [voie],
   );
 
   const carte = zigbee.data;
@@ -429,12 +451,12 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     () => ({
       acces, actif, reseauInterdit, maison, coupees, injoignable, voie, cause: motif, distantPossible: !!distant, accesMaison: !!jeton,
       google, erreurGoogle, couleur, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
-      regler, lireResolues, lireScenarios, relire, periode, geste, connecterGoogle, deconnecterGoogle,
+      regler, lireResolues, lireMesures, lireScenarios, choisirEtat, periodeScenarios, relire, periode, geste, connecterGoogle, deconnecterGoogle,
     }),
     [
       acces, actif, reseauInterdit, maison, coupees, injoignable, voie, motif, distant, jeton,
       google, erreurGoogle, couleur, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
-      regler, lireResolues, lireScenarios, relire, periode, geste, connecterGoogle, deconnecterGoogle,
+      regler, lireResolues, lireMesures, lireScenarios, choisirEtat, periodeScenarios, relire, periode, geste, connecterGoogle, deconnecterGoogle,
     ],
   );
 

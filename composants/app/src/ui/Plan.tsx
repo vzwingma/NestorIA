@@ -1,4 +1,5 @@
 // Plan de l'appartement, d'après la place des pièces donnée par le hub (E06 AD-11).
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { resumePiece, statut, type Fait } from '../domaine/affichage';
 import { releve } from '../domaine/chauffage';
@@ -19,6 +20,46 @@ function Ligne({ fait, encre }: Readonly<{ fait: Fait; encre: string }>) {
   );
 }
 
+/** Les pièces à leur place, dans le contour de l'appartement ; celles sans place, dessous. */
+export function Disposition({
+  pieces, rendre, contour, pointille = false, hauteur, repere = 'plan',
+}: Readonly<{
+  pieces: Piece[];
+  rendre: (p: Piece, place: object) => ReactNode;
+  contour: string;
+  pointille?: boolean;
+  /** Sur écran large ; sinon la hauteur suit la largeur de la fenêtre. */
+  hauteur?: number;
+  /** Pour les tests : deux onglets restent montés. */
+  repere?: string;
+}>) {
+  const largeur = useWindowDimensions().width;
+  const places = pieces.filter((p) => p.plan);
+  return (
+    <View style={s.tout}>
+      {places.length > 0 && (
+        <View
+          testID={repere}
+          style={[s.contour, { borderColor: contour, borderStyle: pointille ? 'dashed' : 'solid', height: hauteur ?? Math.min(largeur, 520) * 0.72 }]}
+        >
+          <View style={s.interieur}>
+            {places.map((p) =>
+              rendre(p, {
+                position: 'absolute',
+                left: `${p.plan!.x}%`,
+                top: `${p.plan!.y}%`,
+                width: `${p.plan!.largeur}%`,
+                height: `${p.plan!.hauteur}%`,
+              }),
+            )}
+          </View>
+        </View>
+      )}
+      {pieces.filter((p) => !p.plan).map((p) => rendre(p, { minHeight: 64 }))}
+    </View>
+  );
+}
+
 export function Plan({
   maison, choisie, choisir, accent, injoignable, hauteur, mesures = false,
 }: Readonly<{
@@ -29,17 +70,13 @@ export function Plan({
   /** Onglet « Températures » : les mesures seules, sans appui (E06 AD-51). */
   mesures?: boolean;
   injoignable: boolean;
-  /** Sur écran large ; sinon la hauteur suit la largeur de la fenêtre. */
   hauteur?: number;
 }>) {
-  const largeur = useWindowDimensions().width;
   const presence = statut(maison.statuts, 'presence')?.valeur;
   const absents = !injoignable && presence === 'absents';
-  const places = maison.pieces.filter((p) => p.plan);
-  const autres = maison.pieces.filter((p) => !p.plan);
   let contour = c.absents;
   if (!injoignable && presence === 'presents') contour = c.presents;
-  const mesure = (p: Piece, place?: object) => {
+  const mesure = (p: Piece, place: object) => {
     const r = releve(p, maison.equipements);
     return (
       <View key={p.id} accessible accessibilityLabel={[p.nom, r?.temperature, r?.humidite, r?.ancienne].filter(Boolean).join(', ')} style={[s.case, place]}>
@@ -50,7 +87,7 @@ export function Plan({
       </View>
     );
   };
-  const piece = (p: Piece, place?: object) => {
+  const piece = (p: Piece, place: object) => {
     if (mesures) return mesure(p, place);
     const lignes = resumePiece(p, maison.equipements);
     const allumee = lignes.some((l) => l.genre === 'lumieres');
@@ -85,30 +122,8 @@ export function Plan({
     );
   };
 
-  return (
-    <View style={s.tout}>
-      {/* La présence se lit sur le contour, et en texte dans le bandeau. */}
-      {places.length > 0 && (
-        <View
-          testID="plan"
-          style={[s.contour, { borderColor: contour, borderStyle: absents ? 'dashed' : 'solid', height: hauteur ?? Math.min(largeur, 520) * 0.72 }]}
-        >
-          <View style={s.interieur}>
-            {places.map((p) =>
-              piece(p, {
-                position: 'absolute',
-                left: `${p.plan!.x}%`,
-                top: `${p.plan!.y}%`,
-                width: `${p.plan!.largeur}%`,
-                height: `${p.plan!.hauteur}%`,
-              }),
-            )}
-          </View>
-        </View>
-      )}
-      {autres.map((p) => piece(p, { minHeight: 64 }))}
-    </View>
-  );
+  // La présence se lit sur le contour, et en texte dans le bandeau.
+  return <Disposition repere={mesures ? 'plan-mesures' : 'plan'} pieces={maison.pieces} rendre={piece} contour={contour} pointille={absents} hauteur={hauteur} />;
 }
 
 const s = StyleSheet.create({

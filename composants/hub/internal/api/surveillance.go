@@ -1,11 +1,14 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 )
 
@@ -61,6 +64,78 @@ func vuesAlertes(liste []alertes.Alerte) []vueAlerte {
 		vues[i] = vueAlerte{a, alertes.Gravite(a.Type)}
 	}
 	return vues
+}
+
+// actionLaisserOuvert : la demande d'arrêt des rappels, au journal (AD-45).
+const actionLaisserOuvert = "laisser_ouvert"
+
+// arreterRappels : « laisser ouvert ». Mêmes règles que le mode (E03 AD-45) ;
+// chaque demande est journalisée, refus compris, et aucun équipement n'est
+// commandé.
+func (s *Serveur) arreterRappels(w http.ResponseWriter, r *http.Request, rev *jeton.Revendications) {
+	recu, _ := r.Context().Value(cleRecu{}).(time.Time)
+	entree := journal.Entree{
+		Heure: recu, Type: "commande", Auteur: &journal.Auteur{Sujet: rev.Subject, Role: rev.Role},
+		Origine: origine(r, rev), Nature: journal.NatureHumain, Action: actionLaisserOuvert, CommandeID: commandeDe(r),
+	}
+	id := r.PathValue("id")
+	a, connue := s.Alertes.Lire(id)
+	if connue && a.Cible != nil && a.Cible.Genre == alertes.GenreEquipement {
+		entree.EquipementID = a.Cible.ID
+	}
+	refuser := s.refus(w, &entree)
+	if rev.Role != jeton.RoleAdmin {
+		refuser(http.StatusForbidden, "role_insuffisant", "Seul un administrateur laisse une ouverture ouverte.")
+		return
+	}
+	var d demandeValeur
+	err := lireObjet(w, r, &d)
+	if err == nil && d.Valeur == nil {
+		err = errors.New("valeur absente")
+	}
+	var tropGrand *http.MaxBytesError
+	if errors.As(err, &tropGrand) {
+		refuser(http.StatusRequestEntityTooLarge, "corps_trop_grand", "Corps de "+strconv.Itoa(corpsMax)+" octets au plus.")
+		return
+	}
+	if err != nil {
+		refuser(http.StatusBadRequest, "requete_invalide", "Corps attendu : {\"valeur\": \"arretes\"}.")
+		return
+	}
+	entree.Valeur = d.Valeur
+	if d.Valeur != "arretes" {
+		refuser(http.StatusUnprocessableEntity, "valeur_invalide", "Valeur attendue : « arretes ».")
+		return
+	}
+	if err := s.Alertes.Arretable(id); err != nil {
+		refuserArret(refuser, err)
+		return
+	}
+	// AD-45 : rien ne change si la demande ne peut pas être journalisée.
+	if err := s.Journal.Pret(); err != nil {
+		s.Log.Error("journal indisponible : les rappels continuent", "alerte", id, "erreur", err)
+		probleme(w, http.StatusServiceUnavailable, "journal_indisponible", "Le journal ne peut pas être écrit ; rien n'est changé.")
+		return
+	}
+	a, err = s.Alertes.Arreter(id)
+	if err != nil {
+		refuserArret(refuser, err)
+		return
+	}
+	entree.Resultat = journal.ResultatSucces
+	s.journaliser(entree)
+	ecrireJSON(w, http.StatusOK, vuesAlertes([]alertes.Alerte{a})[0])
+}
+
+func refuserArret(refuser func(int, string, string), err error) {
+	switch {
+	case errors.Is(err, alertes.ErrInconnue):
+		refuser(http.StatusNotFound, "introuvable", "Alerte inconnue.")
+	case errors.Is(err, alertes.ErrResolue):
+		refuser(http.StatusConflict, "alerte_resolue", "L'ouverture s'est refermée : l'alerte est résolue.")
+	default:
+		refuser(http.StatusUnprocessableEntity, "sans_rappel", "Cette alerte n'a pas de rappel.")
+	}
 }
 
 // vueAlerte : l'alerte et sa gravité, déduite et jamais enregistrée (E06 AD-12).

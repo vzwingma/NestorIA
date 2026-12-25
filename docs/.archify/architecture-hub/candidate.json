@@ -7,7 +7,7 @@
     "output": "docs/.archify/architecture-hub/architecture-hub.html",
     "quality_profile": "showcase",
     "parentHref": "architecture-globale.html",
-    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "0a1acbcbbdf6784529d57a71e02a07d180c1e9d3" }
+    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "b22a102ad01d76e47e9da1e2757f754d5442751f" }
   },
   "layout": { "mode": "auto" },
   "components": [
@@ -46,6 +46,7 @@
     { "id": "deconz", "type": "backend", "label": "Adaptateur deCONZ", "sublabel": "REST + WebSocket", "sources": [{ "path": "composants/hub/internal/deconz/deconz.go" }] },
     { "id": "passerelle", "type": "external", "label": "Passerelle deCONZ", "sublabel": "équipements Zigbee" },
     {"id": "logs", "type": "backend", "label": "Logs", "sublabel": "une ligne lisible, branché par cmd/", "sources": [{"path": "composants/hub/internal/logs/logs.go"}]},
+    { "id": "ouvertures", "type": "backend", "label": "Ouvertures", "sublabel": "oublis : alerte et rappels", "sources": [{ "path": "composants/hub/internal/ouvertures/ouvertures.go" }] },
     { "id": "alertes", "type": "backend", "label": "Alertes", "sublabel": "une par condition", "sources": [{ "path": "composants/hub/internal/alertes/alertes.go" }] },
     { "id": "etats", "type": "database", "label": "États", "sublabel": "etats.json", "sources": [{ "path": "composants/hub/internal/etats/etats.go" }] },
     { "id": "jeton", "type": "security", "label": "Jetons JWT", "sublabel": "authentifier chaque route", "sources": [{ "path": "composants/hub/internal/jeton/jeton.go" }] },
@@ -117,6 +118,8 @@
     { "id": "etatsec", "from": "etats", "to": "secrets", "label": "Écriture atomique" },
     { "id": "etatal", "from": "etats", "to": "alertes", "label": "Alertes gardées" },
     { "id": "etatmod", "from": "etats", "to": "modele", "label": "États" },
+    { "id": "ouval", "from": "ouvertures", "to": "alertes", "label": "Ouvre, rappelle, résout" },
+    { "id": "ouvmod", "from": "ouvertures", "to": "modele", "label": "Délais, capteurs" },
     { "id": "horal", "from": "horloge", "to": "alertes", "label": "Ouvre, résout" },
     { "id": "fbxbox", "from": "freebox", "to": "box", "label": "HTTPS local" },
     { "id": "lecture", "from": "config", "to": "yaml", "label": "Lit et valide" },
