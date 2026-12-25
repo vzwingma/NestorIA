@@ -48,9 +48,9 @@ func configurerDistant(log *slog.Logger) (reglagesDistant, error) {
 	return r, nil
 }
 
-// demarrerDistant ouvre la liaison si elle est réglée ; arreter la ferme après
+// demarrer ouvre la liaison si elle est réglée ; arreter la ferme après
 // la dernière commande reçue.
-func demarrerDistant(o *options, cfg *config.Config, r reglagesDistant, pilote *pilotage.Multi,
+func (r reglagesDistant) demarrer(o *options, cfg *config.Config, pilote *pilotage.Multi,
 	jl *journal.Journal, registre *alertes.Registre, srv *api.Serveur, log *slog.Logger) *distant.Liaison {
 	if r.liaison == nil {
 		return nil

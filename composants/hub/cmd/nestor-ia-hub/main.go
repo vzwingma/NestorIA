@@ -329,7 +329,7 @@ func servir(o *options) error {
 		a.SurAppui(moteur.Appui)
 	}
 	// Fermée après la dernière commande et avant les passerelles (AD-4).
-	if l := demarrerDistant(o, cfg, dist, pilote, jl, registre, srv, log); l != nil {
+	if l := dist.demarrer(o, cfg, pilote, jl, registre, srv, log); l != nil {
 		defer l.Arreter()
 	} else {
 		// Accès coupé : une alerte conservée ne resterait pas ouverte.

@@ -83,7 +83,7 @@ jobs:
           DISTANT=$(jq -n --arg api "$(sortie AdresseApi)" --arg connexion "$(sortie PageDeConnexion)" \
             --arg client "$(sortie Client)" '{api: $api, connexion: $connexion, client: $client}')
           export DISTANT
-          node composants/app/outils/preparer-web.mjs dist
+          (cd dist && node ../composants/app/outils/preparer-web.mjs)
           # Les fichiers au nom unique d'abord, la page qui les demande ensuite.
           for dossier in _expo assets; do
             aws s3 cp "dist/$dossier" "s3://$stockage/site/$dossier" --recursive --only-show-errors \

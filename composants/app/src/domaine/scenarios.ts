@@ -28,7 +28,7 @@ const DE_LA: Record<string, string> = {
 const LA: Record<string, string> = {
   petit_matin: 'le Petit matin', reveil: 'le Réveil', journee: 'la Journée', soiree: 'la Soirée', nuit: 'la Nuit',
 };
-const JOUR = 24 * 3600_000;
+const JOUR = 24 * 3_600_000;
 
 const DECLENCHEURS = new Set(['bouton', 'appui', 'phase', 'heure', 'presence', 'lever']);
 const CONDITIONS = new Set(['presence', 'mode', 'ete', 'phases', 'avant']);
@@ -86,7 +86,7 @@ export function placeDe(s: Scenario, phases: Phase[]): Place {
   if (!t) return { rang: 0 };
   const rang = depuis(t);
   // Dernière phase commencée à cette heure du cycle.
-  const phase = d.phase ?? phases.filter((p) => depuis(hhmm(new Date(p.debut))) <= rang).at(-1)?.valeur;
+  const phase = d.phase ?? phases.findLast((p) => depuis(hhmm(new Date(p.debut))) <= rang)?.valeur;
   return { phase, heure: horloge(t), rang };
 }
 
