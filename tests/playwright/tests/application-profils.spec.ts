@@ -50,8 +50,8 @@ async function verifierLInvite(page: Page) {
   await verifierLeProfil(page, 'Invité');
   await expect(onglet(page, 'Alertes')).toHaveCount(0);
   await expect(onglet(page, 'État')).toHaveCount(0);
-  await expect(page.getByTestId('modes')).toContainText(/Mode : (Normal|Vacances)/);
-  await expect(page.getByTestId('modes')).toContainText(/Été : (Oui|Non)/);
+  await expect(page.getByTestId('modes').getByLabel(/^Mode : (Normal|Vacances)$/)).toBeVisible();
+  await expect(page.getByTestId('modes').getByLabel(/^Été : (Oui|Non)$/)).toBeVisible();
   await expect(page.getByTestId('modes').getByRole('button')).toHaveCount(0);
   await expect(page.getByTestId('notifications')).toHaveCount(0);
   await onglet(page, 'Scénarios').click();

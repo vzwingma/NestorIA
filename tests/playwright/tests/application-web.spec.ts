@@ -232,6 +232,8 @@ test('sur une tablette, les vues Technique, Zigbee et la configuration se lisent
   await relier(page, false);
   await onglet(page, 'État').click();
   const vues = page.getByTestId('vues');
+  const largeurs = await Promise.all([/^Maison/, /^Technique/, /^Zigbee/].map(async (nom) => (await vues.getByRole('button', { name: nom }).boundingBox())!.width));
+  expect(Math.max(...largeurs) - Math.min(...largeurs)).toBeLessThan(2);
   await vues.getByRole('button', { name: /^Technique/ }).click();
   await expect(page.getByTestId('composant-hub')).toContainText('Hub NestorIA');
   await expect(page.getByTestId('composant-deconz')).toContainText('équipements Zigbee sur');

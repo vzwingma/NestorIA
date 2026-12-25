@@ -34,6 +34,10 @@ test('alertes à gauche, journal à droite, avec la commande qui vient de partir
   expect(gauche!.x + gauche!.width).toBeLessThanOrEqual(droite!.x);
   expect(recus.join('')).not.toMatch(/"(sujet|adresse|appareil)"/);
 
+  const filtres = page.getByTestId('filtres-journal').getByRole('button');
+  const largeurs = await filtres.evaluateAll((b) => b.map((x) => x.getBoundingClientRect().width));
+  expect(largeurs).toHaveLength(3);
+  expect(Math.max(...largeurs) - Math.min(...largeurs)).toBeLessThan(2);
   await page.getByTestId('journal').getByRole('button', { name: 'Commandes' }).click();
   await expect(lignes(page).filter({ hasText: 'Vous · à distance' })).toHaveCount(0);
 });
