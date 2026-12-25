@@ -67,7 +67,7 @@ func ecrireConfiguration(t *testing.T, protocoleEtAdresse string) string {
 		"phases.yaml":    phasesTest(t),
 		"scenarios.yaml": "scenarios: []\n",
 		"supervision.yaml": "zigbee: { pileFaiblePct: 20, lienFaibleLqi: 100, silenceClimatHeures: 24, silenceOuvertureHeures: 168, lumiereHorsReseauHeures: 24 }\n" +
-			"raspberryPi: { memoirePct: 90, processeurPct: 90, temperatureC: 75, disquePct: 85 }\nsauvegarde: { heureUtc: \"03:00\" }\n",
+			"raspberryPi: { memoirePct: 90, processeurPct: 90, temperatureC: 75, disquePct: 85 }\nsauvegarde: { heureUtc: \"03:00\" }\nouvertures: []\n",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, nom), []byte(contenu), 0o600); err != nil {
 			t.Fatal(err)

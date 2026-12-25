@@ -1,6 +1,7 @@
 package config
 
-// supervision.yaml : seuils de supervision et heure de sauvegarde (AD-41).
+// supervision.yaml : seuils de supervision, heure de sauvegarde (AD-41) et
+// ouvertures surveillées (E03 AD-40).
 
 import (
 	"errors"
@@ -12,6 +13,8 @@ import (
 	"time"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 )
 
 // FichierSupervision est le cinquième fichier obligatoire.
@@ -109,7 +112,12 @@ func chargerSupervision(dir string, cfg *Config, h hash.Hash) error {
 		}
 		return nil
 	}
-	return objet(doc.Content[0], "supervision", []string{"zigbee", "raspberryPi", "sauvegarde"}, func(section string, n *yaml.Node) error {
+	return objet(doc.Content[0], "supervision", []string{"zigbee", "raspberryPi", "sauvegarde", "ouvertures"}, func(section string, n *yaml.Node) error {
+		if section == "ouvertures" {
+			var err error
+			s.Ouvertures, err = lireOuvertures(chemin, n, cfg.Equipements, objet)
+			return err
+		}
 		champs, ok := sections[section]
 		if !ok {
 			return errors.New("champ inconnu")
@@ -126,4 +134,80 @@ func chargerSupervision(dir string, cfg *Config, h hash.Hash) error {
 			return lire(v.Value)
 		})
 	})
+}
+
+// Bornes d'une ouverture surveillée (E03 AD-40).
+const (
+	delaiOuvertureMax = 86400 // secondes
+	rappelsMax        = 5
+)
+
+// lireOuvertures contrôle la liste des ouvertures surveillées : chaque erreur
+// nomme sa ligne (E03-REQ-77).
+func lireOuvertures(chemin string, liste *yaml.Node, equipements []modele.Equipement,
+	objet func(*yaml.Node, string, []string, func(string, *yaml.Node) error) error,
+) ([]modele.Ouverture, error) {
+	if liste.Kind != yaml.SequenceNode {
+		return nil, &Erreur{chemin, liste.Line, errors.New("ouvertures : liste attendue ([] si aucune)")}
+	}
+	types := map[string]modele.Type{}
+	for _, e := range equipements {
+		types[e.ID] = e.Type
+	}
+	vues := map[string]bool{}
+	var ouvertures []modele.Ouverture
+	secondes := func(v *yaml.Node, mini int) (time.Duration, error) {
+		n, err := strconv.Atoi(v.Value)
+		if err != nil || n < mini || n > delaiOuvertureMax {
+			return 0, fmt.Errorf("entier de %d à %d attendu", mini, delaiOuvertureMax)
+		}
+		return time.Duration(n) * time.Second, nil
+	}
+	for _, n := range liste.Content {
+		var o modele.Ouverture
+		var rappels *yaml.Node
+		err := objet(n, "ouvertures", []string{"equipementId", "alerteSecondes", "rappelsSecondes"}, func(cle string, v *yaml.Node) error {
+			switch cle {
+			case "equipementId":
+				t, connu := types[v.Value]
+				switch {
+				case !connu:
+					return fmt.Errorf("équipement %q inconnu", v.Value)
+				case t != modele.CapteurOuverture:
+					return fmt.Errorf("équipement %q : type %q, %q attendu", v.Value, t, modele.CapteurOuverture)
+				case vues[v.Value]:
+					return fmt.Errorf("équipement %q déclaré deux fois", v.Value)
+				}
+				vues[v.Value], o.EquipementID = true, v.Value
+			case "alerteSecondes":
+				var err error
+				o.Alerte, err = secondes(v, 1)
+				return err
+			case "rappelsSecondes":
+				rappels = v
+			default:
+				return errors.New("champ inconnu")
+			}
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
+		if rappels.Kind != yaml.SequenceNode || len(rappels.Content) > rappelsMax {
+			return nil, &Erreur{chemin, rappels.Line, fmt.Errorf("ouvertures.rappelsSecondes : liste de 0 à %d valeurs attendue", rappelsMax)}
+		}
+		precedent := o.Alerte
+		for _, v := range rappels.Content {
+			d, err := secondes(v, 1)
+			if err == nil && d <= precedent {
+				err = errors.New("les rappels sont croissants et suivent l'alerte")
+			}
+			if err != nil {
+				return nil, &Erreur{chemin, v.Line, fmt.Errorf("ouvertures.rappelsSecondes : %w", err)}
+			}
+			o.Rappels, precedent = append(o.Rappels, d), d
+		}
+		ouvertures = append(ouvertures, o)
+	}
+	return ouvertures, nil
 }

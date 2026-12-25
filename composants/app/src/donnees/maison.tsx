@@ -10,7 +10,7 @@ import {
 import { attendUnGeste, causeDe, choisirVoie, INACTIVITE, rythme, type Cause, type Distant, type Voie } from '../domaine/acces';
 import { coupeesAuMur } from '../domaine/affichage';
 import { PHRASE_PERDUE, phraseDeRefus, PHRASES_CAUSE } from '../domaine/refus';
-import type { Alerte, Capacite, CarteZigbee, Couleur, Equipement, Groupe, Maison, MaisonRecue, ResultatGroupe, Statut } from '../domaine/types';
+import type { Alerte, Capacite, CarteZigbee, Couleur, Equipement, Groupe, Maison, MaisonRecue, MesureTechnique, ResultatGroupe, Statut } from '../domaine/types';
 import * as connexion from './connexion';
 import { chargerDistant } from './distant';
 import { suivreLaCouleur } from './icone';
@@ -45,6 +45,7 @@ export interface Valeur {
   commanderGroupe: (g: Groupe, capacite: Capacite, valeur: boolean | number) => Promise<void>;
   regler: (cle: 'mode' | 'ete', valeur: string) => Promise<void>;
   lireResolues: () => Promise<Alerte[]>;
+  lireMesures: () => Promise<MesureTechnique[]>;
   relire: () => void;
   /** Délai avant la lecture suivante. */
   periode: () => number;
@@ -413,6 +414,11 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     [lireRoute],
   );
 
+  const lireMesures = useCallback(
+    async () => (await lireRoute<{ mesures: MesureTechnique[] }>('/mesures-techniques')).mesures,
+    [lireRoute],
+  );
+
   const carte = zigbee.data;
   const coupees = useMemo(
     () => new Set(voie === 'distante' ? maison?.coupeesAuMur : coupeesAuMur(carte)),
@@ -423,12 +429,12 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     () => ({
       acces, actif, reseauInterdit, maison, coupees, injoignable, voie, cause: motif, distantPossible: !!distant, accesMaison: !!jeton,
       google, erreurGoogle, couleur, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
-      regler, lireResolues, relire, periode, geste, connecterGoogle, deconnecterGoogle,
+      regler, lireResolues, lireMesures, relire, periode, geste, connecterGoogle, deconnecterGoogle,
     }),
     [
       acces, actif, reseauInterdit, maison, coupees, injoignable, voie, motif, distant, jeton,
       google, erreurGoogle, couleur, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
-      regler, lireResolues, relire, periode, geste, connecterGoogle, deconnecterGoogle,
+      regler, lireResolues, lireMesures, relire, periode, geste, connecterGoogle, deconnecterGoogle,
     ],
   );
 
