@@ -86,7 +86,7 @@ Supervision :
 - **E06-REQ-47 — Bilan en tête :** L'application shall afficher en tête de chaque synoptique le nombre de pannes et de points à surveiller.
 - **E06-REQ-48 — Une seule cause :** WHILE une passerelle est injoignable, l'application shall signaler cette panne une fois et montrer ses équipements « Sans nouvelles ».
 - **E06-REQ-49 — Relevé à la demande :** WHEN un administrateur demande un relevé du maillage, l'application shall le demander au hub et afficher son heure.
-- **E06-REQ-50 — Écrans techniques :** WHILE l'accès local ou l'accès distant technique est actif, la version web sur tablette ou ordinateur shall proposer Technique, Zigbee et Configuration.
+- **E06-REQ-50 — Écrans techniques :** WHILE l'accès local ou l'accès distant technique est actif, la version web sur tablette ou ordinateur shall proposer à l'administrateur Technique, Zigbee et Configuration.
 - **E06-REQ-51 — Interrupteur :** WHERE l'accès distant aux écrans techniques est désactivé, le hub shall refuser à distance la carte Zigbee, le relevé du maillage et la configuration.
 - **E06-REQ-52 — Rien de sensible par AWS :** WHEN la carte Zigbee ou la configuration est lue à distance, le hub shall ne renvoyer ni adresse matérielle ni identifiant de compte.
 

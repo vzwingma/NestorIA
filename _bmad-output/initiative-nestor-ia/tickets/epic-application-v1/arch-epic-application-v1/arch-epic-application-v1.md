@@ -461,6 +461,7 @@ flowchart LR
 - **Prevents:** des écrans que personne ne peut ouvrir avant l'étape C de la story 3, ou un accès à distance qu'on ne saurait pas refermer.
 - **Rule:** `GET /supervision/zigbee`, `POST /supervision/zigbee/maillage` et `GET /configuration` sont ouverts à distance quand l'interrupteur est activé, fermés sinon (AD-29). `journal` et `equipements/hors-inventaire` restent fermés.
 - **Rule:** `GET /mesures-techniques` reste ouverte à distance, comme aujourd'hui.
+- **Rule:** Technique, Zigbee et Configuration sont réservées à l'administrateur, à la maison comme à distance (VinZ & Caro, 25/12/2026). C'est le hub qui le contrôle, pas seulement l'application. Les profils (administrateur, utilisateur, invité) et leur contrôle font l'objet d'une conception à part ; le lot 2 s'appuie dessus.
 - **Rule:** Les mêmes écrans et les mêmes routes servent à la maison et à distance. Interrupteur coupé, rien n'est à retirer du code.
 - **Remplace :** la règle « écrans techniques seulement sur le Wi-Fi » (VinZ & Caro, 25/12/2026, matin), à leur demande le même jour.
 

@@ -37,7 +37,7 @@ Sur le plan, une pièce montre son nom, sa température, ses lumières allumées
 
 Un onglet de plus, « État » ; sa place est fixée avec celle des autres onglets (E06 AD-57). Alertes dit ce qui s'est passé, dans l'ordre du temps ; État dit où se trouve le problème et ce qui marche encore. Aucune commande de la maison n'y est possible.
 
-**Qui voit quoi** (VinZ & Caro, 25/12/2026) : le téléphone ne montre que la vue Maison, sans boutons de vue. Technique, Zigbee et Configuration n'apparaissent que sur la tablette et l'ordinateur (version web), à la maison comme à distance tant que l'interrupteur du hub est activé (E06 AD-29). Interrupteur coupé, à distance : la vue Maison seule, sans message. À distance, les adresses et identifiants de la configuration s'affichent « masqué ».
+**Qui voit quoi** (VinZ & Caro, 25/12/2026) : le téléphone ne montre que la vue Maison, sans boutons de vue. Technique, Zigbee et Configuration n'apparaissent que sur la tablette et l'ordinateur (version web), à la maison comme à distance tant que l'interrupteur du hub est activé (E06 AD-29). Ces trois vues sont réservées à l'administrateur ; les profils sont conçus à part. Interrupteur coupé, à distance : la vue Maison seule, sans message. À distance, les adresses et identifiants de la configuration s'affichent « masqué ».
 
 | Vue | Contenu, de haut en bas | Image |
 | --- | --- | --- |

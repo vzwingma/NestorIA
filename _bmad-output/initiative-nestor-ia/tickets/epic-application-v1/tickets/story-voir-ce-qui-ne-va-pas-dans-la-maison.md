@@ -30,7 +30,7 @@ Un administrateur ouvre l'onglet « État » et sait en un coup d'œil ce qui es
 - **E06-REQ-47 — Bilan en tête :** L'application shall afficher en tête de chaque synoptique le nombre de pannes et de points à surveiller.
 - **E06-REQ-48 — Une seule cause :** WHILE une passerelle est injoignable, l'application shall signaler cette panne une fois et montrer ses équipements « Sans nouvelles ».
 - **E06-REQ-49 — Relevé à la demande :** WHEN un administrateur demande un relevé du maillage, l'application shall le demander au hub et afficher son heure.
-- **E06-REQ-50 — Écrans techniques :** WHILE l'accès local ou l'accès distant technique est actif, la version web sur tablette ou ordinateur shall proposer Technique, Zigbee et Configuration.
+- **E06-REQ-50 — Écrans techniques :** WHILE l'accès local ou l'accès distant technique est actif, la version web sur tablette ou ordinateur shall proposer à l'administrateur Technique, Zigbee et Configuration.
 - **E06-REQ-51 — Interrupteur :** WHERE l'accès distant aux écrans techniques est désactivé, le hub shall refuser à distance la carte Zigbee, le relevé du maillage et la configuration.
 - **E06-REQ-52 — Rien de sensible par AWS :** WHEN la carte Zigbee ou la configuration est lue à distance, le hub shall ne renvoyer ni adresse matérielle ni identifiant de compte.
 
@@ -73,4 +73,5 @@ Verify: un équipement simulé rendu muet et un NAS éteint apparaissent en pann
 - Decision: 2026-12-25 (VinZ & Caro) — place de chaque équipement sur la carte Zigbee, dans la configuration du hub (AD-25) ; Mosquitto dans la vue Technique (AD-24) ; « Bébé » devient « A », dans une PR à part.
 - Assumption: un navigateur de téléphone suit la règle du téléphone : écran dont le plus petit côté fait moins de 600 px.
 - Decision: 2026-12-25 (VinZ & Caro) — vues techniques sur tablette et ordinateur seulement, visibles aussi à distance pour l'instant, avec un interrupteur et sans code mort.
+- Decision: 2026-12-25 (VinZ & Caro) — vues techniques et configuration réservées à l'administrateur, contrôle par le hub ; profils conçus à part (AD-26).
 - Assumption (à confirmer) : interrupteur en variable Portainer, ouvert par défaut (AD-29) ; adresses et identifiants masqués à distance (AD-30).
