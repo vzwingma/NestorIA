@@ -106,7 +106,7 @@ function Ligne({ libelle, lignes }: Readonly<{ libelle: string; lignes: string[]
     <View style={st.ligne}>
       <Text style={[s.doux, st.libelle]}>{libelle}</Text>
       <View style={{ flex: 1 }}>
-        {lignes.map((t, i) => <Text key={i} style={s.texte}>{t}</Text>)}
+        {lignes.map((t) => <Text key={t} style={s.texte}>{t}</Text>)}
       </View>
     </View>
   );
@@ -170,7 +170,11 @@ export default function EcranScenarios() {
         {m.injoignable && (
           <View style={[s.carte, { backgroundColor: c.panne }]}>
             <Text style={[s.texte, { color: c.panneEncre }]}>
-              {`La maison ne répond pas.${m.cause ? ` ${PHRASES_CAUSE[m.cause]}` : ''}${m.maison ? ` Dernier état connu à ${heure(m.maison.luLe)}.` : ''}`}
+              {[
+                'La maison ne répond pas.',
+                m.cause && PHRASES_CAUSE[m.cause],
+                m.maison && `Dernier état connu à ${heure(m.maison.luLe)}.`,
+              ].filter(Boolean).join(' ')}
             </Text>
             {m.cause === 'google_requis' && <Bouton titre="Se connecter avec Google" onPress={() => void m.connecterGoogle()} />}
             <Bouton titre="Réessayer maintenant" onPress={m.relire} />

@@ -84,6 +84,7 @@ test('une réponse d’une autre demande est refusée', async ({ page }) => {
 
 test('hub à mettre à jour : une phrase, aucune lecture automatique', async ({ page }) => { // E05-REQ-43
   let lectures = 0;
+  await page.clock.install();
   await page.route('**/api/v1/maison', (route) => {
     lectures++;
     return route.fulfill({ status: 503, contentType: 'application/problem+json', body: '{"motif":"hub_a_mettre_a_jour"}' });
@@ -91,7 +92,7 @@ test('hub à mettre à jour : une phrase, aucune lecture automatique', async ({ 
   await page.goto('/');
   await google(page).click();
   await expect(page.getByText("Le hub doit être mis à jour pour l'accès à distance.")).toBeVisible();
-  await page.waitForTimeout(12_000);
+  await page.clock.runFor(60_000); // deux fois la période de lecture à distance
   expect(lectures).toBe(1);
   await page.unroute('**/api/v1/maison');
   await page.getByRole('button', { name: 'Réessayer maintenant' }).click();

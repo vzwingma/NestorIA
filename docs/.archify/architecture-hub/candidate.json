@@ -139,6 +139,18 @@
     { "id": "relbox", "from": "relaistls", "to": "boxtydom", "label": "TLS 1.2, clé de 512 bits", "variant": "security" },
     { "id": "simtydom", "from": "sim", "to": "boxtydom", "label": "Fausse box en test", "variant": "dashed" },
     { "id": "simtydproto", "from": "sim", "to": "tydom", "label": "Protocole déclaré", "variant": "dashed" },
+    { "id": "apiconfig", "from": "api", "to": "config", "label": "Pièces, groupes, réglages" },
+    { "id": "deconzmod", "from": "deconz", "to": "modele", "label": "États, capacités" },
+    { "id": "distjeton", "from": "distant", "to": "jeton", "label": "Rôle de l'auteur" },
+    { "id": "distjournal", "from": "distant", "to": "journal", "label": "Refus journalisés" },
+    { "id": "distmod", "from": "distant", "to": "modele", "label": "Équipements, états" },
+    { "id": "pilmod", "from": "pilotage", "to": "modele", "label": "Ordres, groupes" },
+    { "id": "z2mmod", "from": "z2m", "to": "modele", "label": "États, capacités" },
+    { "id": "simconfig", "from": "sim", "to": "config", "label": "Lit la maison simulée", "variant": "dashed" },
+    { "id": "simdeconzproto", "from": "sim", "to": "deconz", "label": "Faux deCONZ", "variant": "dashed" },
+    { "id": "simdistproto", "from": "sim", "to": "distant", "label": "Messages déclarés", "variant": "dashed" },
+    { "id": "simsec", "from": "sim", "to": "secrets", "label": "Clé de test", "variant": "dashed" },
+    { "id": "simz2mproto", "from": "sim", "to": "z2m", "label": "Protocole déclaré", "variant": "dashed" },
     { "id": "apinot", "from": "api", "to": "distant", "label": "Essai" }
   ],
   "cards": [

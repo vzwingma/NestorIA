@@ -2,7 +2,7 @@ import { test, expect, APIRequestContext } from '@playwright/test';
 
 // Story 3.3 « Être alerté d'une ouverture oubliée » (E03-REQ-31 à 34, 72) : la
 // porte-fenêtre du faux deCONZ est laissée ouverte. tests/config/supervision.yaml
-// la surveille : alerte à 3 s, rappels à 6 et 9 s. INV-1 : pile sans internet.
+// la surveille : alerte à 3 s, rappels à 6 et 30 s. INV-1 : pile sans internet.
 
 const CAPTEUR = '01a29939-765e-7abe-8cb3-ada53d70f694';
 
