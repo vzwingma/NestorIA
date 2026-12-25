@@ -1,0 +1,28 @@
+meta {
+  name: Nouveau code pour un invité
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/invites/{{inviteId}}/code
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  {}
+}
+
+vars:post-response {
+  codeInvite: res.body.code
+}
+
+assert {
+  res.status: eq 200
+  res.body.code: isDefined
+}

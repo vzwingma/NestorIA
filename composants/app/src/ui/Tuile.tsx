@@ -1,8 +1,8 @@
 import * as Haptics from 'expo-haptics';
-import type { ComponentProps } from 'react';
+import { type ComponentProps, useContext } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { c } from '../theme';
-import { Icone, relief, type NomIcone } from './base';
+import { Accent, Icone, relief, vise, type NomIcone } from './base';
 import { IconeVolet } from './IconeVolet';
 
 // Hachures d'une tuile coupée au mur : rien à signaler, mais rien à commander.
@@ -24,6 +24,9 @@ export function Tuile({
   onPress: () => void;
   onLongPress?: () => void;
 }>) {
+  const accent = useContext(Accent);
+  // Sur une tuile déjà à la couleur du profil, le contour visé est blanc.
+  const contour = fond === accent.fond ? c.blanc : accent.fond;
   return (
     <Pressable
       accessibilityRole="button"
@@ -38,7 +41,10 @@ export function Tuile({
         onPress();
       }}
       onLongPress={onLongPress}
-      style={[s.tuile, coupee ? s.coupee : [relief, { backgroundColor: fond }]]}
+      style={(e) => [
+        s.tuile, coupee ? s.coupee : [relief, { backgroundColor: fond }],
+        !bloquee && vise(e) && [s.visee, { borderColor: contour }],
+      ]}
     >
       {coupee && (
         <View testID="hachures" pointerEvents="none" style={s.hachures}>
@@ -59,6 +65,7 @@ export function Tuile({
 const s = StyleSheet.create({
   // Même largeur et même hauteur pour toutes (nom sur deux lignes au plus).
   tuile: { width: '31.5%', minHeight: 136, borderRadius: 14, padding: 10, gap: 4 },
+  visee: { borderWidth: 2, padding: 9, elevation: 8 },
   nom: { fontSize: 14, lineHeight: 18, fontWeight: '600', minHeight: 36 },
   etat: { fontSize: 13 },
   coupee: { backgroundColor: 'transparent', borderWidth: 1, borderStyle: 'dashed', borderColor: c.encreDouce, overflow: 'hidden' },

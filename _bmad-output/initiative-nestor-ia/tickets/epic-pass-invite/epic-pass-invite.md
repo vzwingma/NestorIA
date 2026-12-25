@@ -12,13 +12,13 @@ sources:
 companions:
   - arch-epic-pass-invite/arch-epic-pass-invite.md
 after: []
-refined: false
+refined: true
 risk: high
 ---
 
 # Un invité pilote la maison depuis son téléphone, sans rien installer
 
-> **À valider par VinZ & Caro.** Rien n'est construit.
+> **Conception validée par VinZ & Caro le 25/12/2026 : QR code seul.** La story 2 (Google) se construira à leur demande.
 
 ## Description
 
@@ -77,4 +77,4 @@ Un invité allume une lampe moins d'une minute après la demande, sans applicati
 - Decision: 2026-12-25 (VinZ & Caro) — la création et l'enrôlement d'un invité se font sur le web ou la tablette, depuis un profil administrateur, qui affiche un QR code. L'invité le scanne avec l'appareil photo de son téléphone, et une page web s'ouvre avec le profil invité, commandes comprises.
 - Decision: 2026-12-25 (VinZ & Caro) — en bonus, proposer aux invités réguliers d'enregistrer leur compte Google.
 - Assumption: le périmètre choisi par invité, prévu au PRD, est abandonné : VinZ & Caro demandent « le profil invité ». À confirmer par la validation.
-- Assumption: durées, présence et invité régulier : proposés dans la conception (AD-5, AD-6, AD-8), à valider.
+- Assumption: durées, présence et invité régulier : proposés dans la conception (AD-5, AD-6, AD-8) ; validés le 25/12/2026.

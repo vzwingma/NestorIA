@@ -8,6 +8,7 @@ import {
   appeler, DELAI_COMMANDE, DELAI_COMMANDE_DISTANTE, DELAI_LECTURE_DISTANTE, type Options, type Reponse,
 } from '../api/client';
 import { attendUnGeste, causeDe, choisirVoie, INACTIVITE, rythme, type Cause, type Distant, type Voie } from '../domaine/acces';
+import { echecDEchange } from '../domaine/invites';
 import type { ListeScenarios } from '../domaine/scenarios';
 import { lireRole, type Role } from '../domaine/role';
 import { PHRASE_PERDUE, phraseDeRefus, PHRASES_CAUSE } from '../domaine/refus';
@@ -15,6 +16,7 @@ import type { Alerte, Capacite, CarteZigbee, Couleur, EntreeJournal, Equipement,
 import * as connexion from './connexion';
 import { chargerDistant } from './distant';
 import { suivreLaCouleur } from './icone';
+import { invitationDePage } from './navigateur';
 import { accesReseauLocal, HUB, hubReconnu } from './reseau';
 import * as stockage from './stockage';
 
@@ -37,6 +39,15 @@ export interface Valeur {
   /** Adresse du compte Google connecté, si elle est connue. */
   courriel: string | null;
   erreurGoogle: string | null;
+  /** Fin de l'accès, pour un invité relié par un QR code (E07). */
+  finInvite: string | null;
+  /** QR code scanné, pas encore échangé : « remplace » s'il faut d'abord
+   *  accepter de perdre l'accès de ce navigateur (E07 AD-2). */
+  invitation: { remplace: boolean } | null;
+  erreurInvite: string | null;
+  accepterInvitation: () => Promise<void>;
+  refuserInvitation: () => void;
+  quitterInvite: () => Promise<void>;
   couleur: Couleur;
   /** Rôle appliqué par le hub ; null tant qu'il n'est pas lu (E06 AD-65). */
   role: Role | null;
@@ -83,6 +94,7 @@ const ERREURS_GOOGLE: Record<connexion.Resultat, string | null> = {
   compte_inconnu: PHRASES_CAUSE.compte_inconnu,
   echec: "La connexion n'a pas abouti. Réessayez.",
 };
+const PASS_TERMINE = 'Votre accès invité est terminé.';
 const CONNEXION_PERDUE = 'Votre connexion Google a expiré. Connectez-vous à nouveau.';
 
 /** Requête qui n'a pas quitté l'application (statut 0). */
@@ -107,6 +119,10 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     void stockage.lireSecret('courriel').then((v) => setCourriel(google ? v : null));
   }, [google]);
   const [erreurGoogle, setErreurGoogle] = useState<string | null>(null);
+  const [pass, setPass] = useState('');
+  const [finInvite, setFinInvite] = useState<string | null>(null);
+  const [invitation, setInvitation] = useState<{ code: string; remplace: boolean } | null>(null);
+  const [erreurInvite, setErreurInvite] = useState<string | null>(null);
   const [voie, setVoie] = useState<Voie | null>(null);
   const [cause, setCause] = useState<Cause | null>(null);
   const [jeton, setJeton] = useState('');
@@ -128,7 +144,59 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
 
   let acces: Acces = refuse ? 'refuse' : 'aucun';
   if (!pret) acces = 'chargement';
-  else if (jeton || google) acces = 'ok';
+  else if (invitation) acces = 'aucun';
+  else if (jeton || google || pass) acces = 'ok';
+
+  const oublierRole = useCallback(() => {
+    setRole(null);
+    setAlias('');
+    stockage.effacer('role');
+  }, []);
+
+  /** Plus rien de la maison ne reste dans ce navigateur. */
+  const oublierMaison = useCallback(() => {
+    setCache(null);
+    oublierRole();
+    client.clear();
+    stockage.effacer('maison');
+  }, [client, oublierRole]);
+
+  /** Fin de l'accès d'un invité : retiré, terminé, ou quitté. */
+  const perdrePass = useCallback(async (raison: string | null) => {
+    setPass('');
+    setFinInvite(null);
+    setErreurInvite(raison);
+    oublierMaison();
+    stockage.effacer('finInvite');
+    await stockage.effacerSecret('invite');
+  }, [oublierMaison]);
+
+  /** Échange le code du QR code contre un pass (E07 AD-2), qui remplace tout
+   *  autre accès de ce navigateur. */
+  const echanger = useCallback(async (d: Distant, code: string) => {
+    setErreurInvite(null);
+    const r = await appeler<{ pass: string; finLe: string }>(`${d.api}/invite`, '', '/invites/echange',
+      { methode: 'POST', corps: { code }, delai: DELAI_COMMANDE_DISTANTE });
+    if (r?.statut !== 200) {
+      const { phrase, encore } = echecDEchange(r);
+      setErreurInvite(phrase);
+      setInvitation(encore ? { code, remplace: false } : null);
+      return;
+    }
+    oublierMaison();
+    await stockage.garderSecret('invite', r.corps.pass);
+    stockage.garder('finInvite', r.corps.finLe);
+    await stockage.effacerSecret('jeton');
+    await connexion.oublier(d);
+    setJeton('');
+    setGoogle(false);
+    setErreurGoogle(null);
+    setRefuse(false);
+    setCause(null);
+    setPass(r.corps.pass);
+    setFinInvite(r.corps.finLe);
+    setInvitation(null);
+  }, [oublierMaison]);
 
   useEffect(() => {
     void (async () => {
@@ -137,31 +205,39 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
       setRole(lireRole(await stockage.lire('role')));
       setDelais((await stockage.lire<number[]>('delais')) ?? []);
       setReseauInterdit(!(await accesReseauLocal()));
-      setJeton((await stockage.lireSecret('jeton')) ?? '');
+      const jetonGarde = (await stockage.lireSecret('jeton')) ?? '';
+      setJeton(jetonGarde);
+      const code = invitationDePage();
       const d = await chargerDistant();
       setDistant(d);
       if (d) {
         const retour = await connexion.reprendre(d);
         if (retour) setErreurGoogle(ERREURS_GOOGLE[retour]);
-        setGoogle(!!(await stockage.lireSecret('google')));
+        // Un compte remplace le pass d'un invité.
+        if (retour === 'ok') await perdrePass(null);
+        const googleGarde = !!(await stockage.lireSecret('google'));
+        const passGarde = (await stockage.lireSecret('invite')) ?? '';
+        setGoogle(googleGarde);
+        setPass(passGarde);
+        setFinInvite(await stockage.lire<string>('finInvite'));
+        if (code) {
+          const remplace = !!jetonGarde || googleGarde || !!passGarde;
+          setInvitation({ code, remplace });
+          if (!remplace) await echanger(d, code);
+        }
       }
       setPret(true);
     })();
     const abonnement = AppState.addEventListener('change', (s) => setAuPremierPlan(s === 'active'));
     return () => abonnement.remove();
-  }, []);
+    // Une seule fois, à l'ouverture.
+  }, [echanger, perdrePass]);
 
   useEffect(() => {
     if (!message) return;
     const t = setTimeout(() => setMessage(null), 6000);
     return () => clearTimeout(t);
   }, [message]);
-
-  const oublierRole = useCallback(() => {
-    setRole(null);
-    setAlias('');
-    stockage.effacer('role');
-  }, []);
 
   /** Après un 401 : plus aucune requête avant un nouveau code (E06-REQ-14). */
   const perdreAcces = useCallback(async () => {
@@ -178,8 +254,8 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     const numero = ++sonde.current;
     const reconnu = !!jeton && (await hubReconnu(!!distant));
     // Seule la dernière demande compte.
-    if (numero === sonde.current) setVoie(choisirVoie({ hubReconnu: reconnu, jeton: !!jeton, google }));
-  }, [jeton, distant, google]);
+    if (numero === sonde.current) setVoie(choisirVoie({ hubReconnu: reconnu, jeton: !!jeton, google: google || !!pass }));
+  }, [jeton, distant, google, pass]);
 
   // Un nouveau chemin repart sans les échecs de l'ancien.
   useEffect(() => {
@@ -196,18 +272,23 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
         return r;
       }
       if (voie !== 'distante' || !distant) return jamaisPartie('sans_reseau');
+      const delai = options.methode ? DELAI_COMMANDE_DISTANTE : DELAI_LECTURE_DISTANTE;
+      if (pass) {
+        const r = await appeler<T>(`${distant.api}/invite`, pass, chemin, { ...options, delai });
+        if (r?.statut === 401) await perdrePass(PASS_TERMINE);
+        return r;
+      }
       const acces = await connexion.jetonAcces(distant);
       if (acces.motif === 'google_requis') {
         setGoogle(false);
         setErreurGoogle(CONNEXION_PERDUE);
       }
       if (acces.motif) return jamaisPartie(acces.motif);
-      const delai = options.methode ? DELAI_COMMANDE_DISTANTE : DELAI_LECTURE_DISTANTE;
       const r = await appeler<T>(distant.api, acces.jeton, chemin, { ...options, delai });
       if (r?.statut === 401) connexion.oublierAcces();
       return r;
     },
-    [voie, distant, jeton, perdreAcces],
+    [voie, distant, jeton, pass, perdreAcces, perdrePass],
   );
 
   const lireRoute = useCallback(
@@ -286,9 +367,9 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     gcTime: 0,
     enabled: lisible,
     retry: false,
-    // Plus souvent pendant un mouvement de volet.
+    // Plus souvent pendant un mouvement de volet ou une consigne à confirmer.
     refetchInterval: (q) =>
-      rythme(voie, !!q.state.data?.equipements.some((e) => e.mouvement), Date.now() - dernierGeste.current),
+      rythme(voie, !!q.state.data?.equipements.some((e) => e.mouvement || e.demande), Date.now() - dernierGeste.current),
   });
   const maison = cache;
   const lu = !!lecture.data;
@@ -354,18 +435,24 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     setGoogle(true);
   }, [distant]);
 
+  const accepterInvitation = useCallback(async () => {
+    if (distant && invitation) await echanger(distant, invitation.code);
+  }, [distant, invitation, echanger]);
+
+  const refuserInvitation = useCallback(() => {
+    setInvitation(null);
+    setErreurInvite(null);
+  }, []);
+
+  const quitterInvite = useCallback(() => perdrePass(null), [perdrePass]);
+
   /** L'accès à la maison, lui, reste. */
   const deconnecterGoogle = useCallback(async () => {
     if (!distant) return;
     setGoogle(false);
-    if (!jeton) {
-      setCache(null);
-      oublierRole();
-      client.clear();
-      stockage.effacer('maison');
-    }
+    if (!jeton) oublierMaison();
     await connexion.deconnecter(distant);
-  }, [client, distant, jeton, oublierRole]);
+  }, [distant, jeton, oublierMaison]);
 
   /** Une écriture : attente affichée, lectures en cours écartées, puis relecture. */
   const ecrire = useCallback(
@@ -474,16 +561,16 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
   );
 
   const coupees = useMemo(() => new Set(maison?.coupeesAuMur), [maison]);
-  const motif = voie === 'aucune' && distant && !google ? 'google_requis' : cause;
+  const motif = voie === 'aucune' && distant && !google && !pass ? 'google_requis' : cause;
   const valeur = useMemo<Valeur>(
     () => ({
       acces, actif, reseauInterdit, maison, coupees, injoignable, voie, cause: motif, distantPossible: !!distant, accesMaison: !!jeton,
-      google, courriel, erreurGoogle, couleur, role, alias, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
+      google, courriel, erreurGoogle, finInvite, invitation, erreurInvite, accepterInvitation, refuserInvitation, quitterInvite, couleur, role, alias, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
       regler, laisserOuvert, lireResolues, lireMesures, lireJournal, lireCarte, lireConfiguration, demanderMaillage, lireScenarios, choisirEtat, periodeScenarios, relire, requete, periode, geste, connecterGoogle, deconnecterGoogle,
     }),
     [
       acces, actif, reseauInterdit, maison, coupees, injoignable, voie, motif, distant, jeton,
-      google, courriel, erreurGoogle, couleur, role, alias, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
+      google, courriel, erreurGoogle, finInvite, invitation, erreurInvite, accepterInvitation, refuserInvitation, quitterInvite, couleur, role, alias, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
       regler, laisserOuvert, lireResolues, lireMesures, lireJournal, lireCarte, lireConfiguration, demanderMaillage, lireScenarios, choisirEtat, periodeScenarios, relire, requete, periode, geste, connecterGoogle, deconnecterGoogle,
     ],
   );

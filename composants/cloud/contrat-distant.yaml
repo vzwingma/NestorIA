@@ -3,7 +3,7 @@
 openapi: 3.1.0
 info:
   title: NestorIA, API distante
-  version: 2.0.0
+  version: 2.1.0
   description: >-
     Relais de l'API locale du hub depuis l'extérieur, par AWS (E05 AD-19). Mêmes
     chemins, mêmes corps, mêmes statuts : voir composants/hub/internal/api/openapi.yaml.
@@ -35,7 +35,7 @@ paths:
     post:
       operationId: commanderADistance
       summary: Commander un équipement ou un groupe
-      requestBody:
+      requestBody: &corps
         required: false
         description: Le corps attendu par l'API locale, 4096 octets au plus ; absent pour une commande sans contenu.
         content:
@@ -57,8 +57,33 @@ paths:
       responses:
         <<: *reponses
         "413": { $ref: "#/components/responses/Probleme" }
+  # Mêmes requêtes pour un invité, sans compte (E07 AD-3) : son pass, ou le code
+  # du QR code sur invites/echange, est contrôlé ici puis par le hub.
+  /invite/api/v1/{chemin}:
+    parameters:
+      - { name: chemin, in: path, required: true, schema: { type: string, maxLength: 512 } }
+    get:
+      operationId: lireInvite
+      summary: Lire la maison avec un pass d'invité
+      security: [{ pass: [] }]
+      responses: &reponsesInvite
+        <<: *reponses
+        "401": { $ref: "#/components/responses/Probleme" }
+    post:
+      operationId: commanderInvite
+      summary: Commander un équipement, ou échanger un code contre un pass
+      security: [{ pass: [] }, {}]
+      requestBody: *corps
+      responses:
+        <<: *reponsesInvite
+        "207": { $ref: "#/components/responses/Relayee" }
+        "413": { $ref: "#/components/responses/Probleme" }
 components:
   securitySchemes:
+    pass:
+      type: http
+      scheme: bearer
+      description: Pass signé par le hub, avec date de fin
     cognito:
       type: oauth2
       flows:
@@ -100,5 +125,6 @@ components:
             Motif de l'API locale (docs/hub/api.md), ou motif propre au canal :
             requete_invalide, role_insuffisant, corps_trop_grand, erreur_interne,
             hub_injoignable, hub_a_mettre_a_jour, sans_reponse,
-            hors_perimetre_distant, expiree, reponse_trop_grande.
+            hors_perimetre_distant, expiree, reponse_trop_grande,
+            code_invalide, pass_termine.
           type: string

@@ -28,26 +28,34 @@ export interface Contexte {
 
 const MOTIFS: Record<string, string> = {
   annulee: 'interrompu',
+  code_invalide: 'code déjà utilisé ou terminé',
   capacite_absente: 'commande impossible pour cet équipement',
   conditions_non_remplies: 'conditions non remplies',
   corps_trop_grand: 'demande invalide',
   coupee_au_mur: 'coupée au mur',
+  horloge_non_synchronisee: 'hub pas à l’heure',
   hors_perimetre_distant: 'fermé à distance',
   injoignable: 'injoignable',
   introuvable: 'inconnu du hub',
   journal_indisponible: 'journal du hub indisponible',
   manque: 'manqué, hub arrêté ou en retard',
   membres_en_echec: 'un équipement au moins n’a pas suivi',
+  pass_termine: 'accès invité terminé',
   releve_en_cours: 'un relevé est déjà en cours',
   remplacee: 'remplacée par une commande plus récente',
   requete_invalide: 'demande invalide',
   role_insuffisant: 'profil insuffisant',
   sans_accuse: 'pas de réponse',
   thermostat_arrete: 'chauffage arrêté',
+  trop_d_invites: 'trop d’invités',
   valeur_invalide: 'valeur refusée',
 };
 const CANAUX: Record<string, string> = { locale: 'à la maison', distante: 'à distance', ia: 'par l’IA', signal: 'par Signal' };
 const MODES: Record<string, string> = { normal: 'Normal', vacances: 'Vacances' };
+
+const INVITES: Record<string, string> = {
+  invite_cree: 'créé', invite_code: 'nouveau code', invite_relie: 'utilisé', invite_retire: 'retiré',
+};
 
 const motifDe = (e: EntreeJournal) => (e.motif ? (MOTIFS[e.motif] ?? e.motif) : '');
 const texteDe = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v) ?? '');
@@ -90,13 +98,14 @@ function sujetDe(e: EntreeJournal, c: Contexte): { quoi: string; demande: string
     case 'releve_maillage':
       return { quoi: 'Relevé Zigbee', demande: 'demandé' };
     default:
+      if (INVITES[e.action]) return { quoi: 'Accès invité', demande: INVITES[e.action] };
       if (e.action.startsWith('requete_refusee ')) return { quoi: 'Demande refusée', demande: e.action.slice(16) };
       return { quoi: e.action, demande: valeurDe(e) };
   }
 }
 
 function filtreDe(e: EntreeJournal): FiltreJournal {
-  if (e.type === 'securite' || e.resultat === 'refus') return 'refus';
+  if (e.resultat === 'refus') return 'refus';
   return e.type === 'scenario' || e.nature === 'regle' ? 'scenarios' : 'commandes';
 }
 

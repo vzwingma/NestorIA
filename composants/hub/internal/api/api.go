@@ -23,6 +23,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/commandes"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/invites"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
@@ -107,6 +108,7 @@ type Serveur struct {
 	Notifications Notifications
 	Machine       Machine
 	Sauvegarde    Sauvegarde
+	Invites       *invites.Registre
 
 	// TechniqueADistance ouvre à distance les routes « selon le réglage » :
 	// carte Zigbee, maillage et configuration (E06 AD-29).
@@ -169,6 +171,12 @@ func (s *Serveur) Routes() []Route {
 		{"POST", "/api/v1/supervision/zigbee/maillage", SelonReglage, modele.Administrateur, s.demanderMaillage},
 		{"GET", "/api/v1/configuration", SelonReglage, modele.Administrateur, s.lireConfiguration},
 		{"GET", "/api/v1/configuration/jours-feries", Ouverte, modele.Invite, s.listerJoursFeries},
+		{"GET", "/api/v1/invites", Ouverte, modele.Administrateur, s.listerInvites},
+		{"POST", "/api/v1/invites", Ouverte, modele.Administrateur, s.creerInvite},
+		{"POST", "/api/v1/invites/{id}/code", Ouverte, modele.Administrateur, s.renouvelerCode},
+		{"PUT", "/api/v1/invites/{id}/etat", Ouverte, modele.Administrateur, s.retirerInvite},
+		{"POST", cheminEchange, Ouverte, modele.Invite, s.echangerCode},
+		{"GET", cheminCle, Ouverte, modele.Invite, s.lireCle},
 		{"GET", "/api/v1/journal", SelonReglage, modele.Administrateur, s.lireJournal},
 		{"GET", "/api/v1/openapi.yaml", Fermee, modele.Administrateur, s.lireOpenAPI},
 	}

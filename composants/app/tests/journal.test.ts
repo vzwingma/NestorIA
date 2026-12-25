@@ -31,6 +31,8 @@ test('E06-REQ-98 : chaque demande est une phrase avec les noms de la maison', ()
     [{ action: 'etat_scenario', scenarioId: 's1', valeur: 'inactif' }, 'Lampes du soir : désactivé'],
     [{ action: 'laisser_ouvert', equipementId: 'f1', valeur: 'arretes' }, 'Fenêtre A : rappels arrêtés'],
     [{ action: 'notifications', valeur: false }, 'Notifications d’un téléphone : coupées'],
+    [{ type: 'securite', action: 'invite_cree', valeur: 'i1' }, 'Accès invité : créé'],
+    [{ type: 'securite', action: 'invite_relie', auteur: { role: 'invite' } }, 'Accès invité : utilisé'],
     [{ action: 'releve_maillage' }, 'Relevé Zigbee : demandé'],
   ];
   for (const [plus, attendu] of titres) assert.equal(ligne(plus).titre, attendu);
@@ -72,6 +74,7 @@ test('E06-REQ-98 : scénarios, refus et auteurs', () => {
   assert.equal(refus.titre, 'Demande refusée');
   assert.equal(refus.detail, 'Inconnu · à distance · fermé à distance · GET /api/v1/x');
   assert.equal(refus.filtre, 'refus');
+  assert.equal(ligne({ type: 'securite', action: 'invite_retire' }).filtre, 'commandes');
   assert.equal(ligne({ auteur: { alias: 'adulte-c', role: 'utilisateur' }, equipementId: 'l1' }).detail, 'adulte-c · à distance');
   assert.equal(ligne({ auteur: { role: 'invite' }, equipementId: 'l1' }).auteur, 'autre');
   assert.equal(ligne({ auteur: { role: 'admin' } }, { ...contexte, alias: '' }).auteur, 'autre');

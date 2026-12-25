@@ -57,7 +57,7 @@ export function Journal({ visible }: Readonly<{ visible: boolean }>) {
             return (
               <Pressable key={cle} accessibilityRole="button" accessibilityState={{ selected: coche }} aria-pressed={coche}
                 onPress={() => setCoches((avant) => (coche ? avant.filter((x) => x !== cle) : [...avant, cle]))}
-                style={(e) => [st.filtre, relief, coche && { backgroundColor: accent.fond }, vise(e) && s.survol]}>
+                style={(e) => [st.filtre, relief, coche && { backgroundColor: accent.fond }, vise(e) && [s.survol, { borderColor: coche ? c.blanc : accent.fond }]]}>
                 <Text style={[s.texte, { fontWeight: '700', color: coche ? accent.encre : c.encre }]}>{nom}</Text>
               </Pressable>
             );

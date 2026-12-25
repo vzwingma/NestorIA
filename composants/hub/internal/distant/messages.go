@@ -20,7 +20,8 @@ func SujetCommandes(hubID string) string { return "nestor-ia/" + hubID + "/comma
 // SujetReponses est le préfixe des réponses du hub.
 func SujetReponses(hubID string) string { return "nestor-ia/" + hubID + "/reponses/" }
 
-// Auteur d'une demande, tiré par AWS du jeton Cognito.
+// Auteur d'une demande, tiré par AWS du jeton Cognito ; pour un invité, le
+// rôle « invite » et aucun sujet : c'est le pass qui l'identifie (E07 AD-3).
 type Auteur struct {
 	Sujet string `json:"sujet"`
 	Role  string `json:"role"`
@@ -37,6 +38,8 @@ type Requete struct {
 	Methode    string          `json:"methode"`
 	Chemin     string          `json:"chemin"`
 	Corps      json.RawMessage `json:"corps,omitempty"`
+	// Pass d'un invité, vérifié par l'API locale ; jamais journalisé.
+	Pass string `json:"pass,omitempty"`
 }
 
 // ReponseRequete, version 2 : statut et corps de l'API locale, tels quels.

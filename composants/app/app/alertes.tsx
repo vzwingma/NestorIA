@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Redirect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { filtrer, jourEtHeure, pluriel, type Filtre } from '../src/domaine/affichage';
 import { suffit } from '../src/domaine/role';
@@ -11,6 +11,7 @@ import { useTechnique } from '../src/donnees/technique';
 import { accents, c } from '../src/theme';
 import { Icone, s, type NomIcone } from '../src/ui/base';
 import { ecranLarge } from '../src/ui/ecran';
+import { useFenetre } from '../src/ui/fenetre';
 import { Journal } from '../src/ui/Journal';
 import { Rappels } from '../src/ui/Rappels';
 import { Annonce } from '../src/ui/Surcouches';
@@ -43,7 +44,7 @@ function Alertes() {
   const enCours = m.maison?.alertes.length ?? 0;
   const accent = accents[m.couleur];
   // Le journal à droite, pour l'administrateur sur grand écran (E06 AD-71).
-  const large = ecranLarge(useWindowDimensions());
+  const large = ecranLarge(useFenetre());
   const journal = useTechnique() && large;
   // Ouvert depuis une notification : l'alerte en tête, mise en évidence.
   const { alerte: appelee, texte } = useLocalSearchParams<{ alerte?: string; texte?: string }>();

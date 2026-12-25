@@ -1,0 +1,20 @@
+meta {
+  name: Clé publique des codes et des pass
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/v1/invites/cle
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.kid: isDefined
+}

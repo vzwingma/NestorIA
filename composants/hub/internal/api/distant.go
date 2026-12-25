@@ -23,13 +23,15 @@ const racine = "/api/v1/"
 const canalDistant = "distante"
 
 // Distante est une requête de l'API locale portée par la liaison avec AWS.
-// L'identité vient du message, déjà contrôlée ; aucun jeton du hub ne circule.
+// L'identité vient du message, déjà contrôlée, ou du pass d'un invité, que le
+// hub contrôle ici (E07 AD-3) ; aucun jeton d'appareil ne circule.
 type Distante struct {
 	Methode, Chemin string
 	Corps           []byte
 	Sujet, Role     string
 	CommandeID      string
 	Recu            time.Time
+	Pass            string
 }
 
 type cleDistante struct{}
@@ -38,6 +40,9 @@ type cleDistante struct{}
 // statut et leur corps, sans les transformer.
 func (s *Serveur) ServirDistante(ctx context.Context, d Distante) (int, []byte) {
 	s.routesDistantes.Do(func() { s.distantes = s.handlerDistant() })
+	if d.Role == jeton.RoleInvite {
+		d.Sujet = s.Invites.Identifier(d.Pass)
+	}
 	rep := &reponseDistante{entetes: http.Header{}, statut: http.StatusOK}
 	ctx = context.WithValue(context.WithValue(ctx, cleRecu{}, d.Recu), cleDistante{}, d)
 	u, err := url.ParseRequestURI(d.Chemin)
@@ -71,6 +76,10 @@ func (s *Serveur) handlerDistant() http.Handler {
 			d := distanteDe(req)
 			rev := &jeton.Revendications{Role: d.Role}
 			rev.Subject = d.Sujet
+			if rev.Subject == "" && !sansPass[r.Chemin] {
+				s.refuserPass(w, req, d)
+				return
+			}
 			servir(w, req, rev)
 		})
 	}

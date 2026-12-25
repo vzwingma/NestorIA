@@ -1,8 +1,9 @@
 import { MaterialCommunityIcons as Icone } from '@expo/vector-icons';
-import type { ComponentProps, ReactNode } from 'react';
+import { type ComponentProps, createContext, type ReactNode, useContext } from 'react';
 import { Modal, Pressable, type PressableStateCallbackType, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { c } from '../theme';
+import { accents, c } from '../theme';
+import { useFenetre } from './fenetre';
 
 export type NomIcone = ComponentProps<typeof Icone>['name'];
 export { MaterialCommunityIcons as Icone } from '@expo/vector-icons';
@@ -13,6 +14,9 @@ export const relief = { borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', e
 /** Survol (souris) ou appui ; react-native-web ajoute « hovered ». */
 export const vise = (e: PressableStateCallbackType) => e.pressed || !!(e as { hovered?: boolean }).hovered;
 
+/** Couleur du profil, pour ce qui est survolé. */
+export const Accent = createContext(accents.jaune);
+
 export function Bouton({
   titre,
   onPress,
@@ -22,16 +26,20 @@ export function Bouton({
   large = false,
   danger = false,
 }: Readonly<{ titre: string; onPress: () => void; fond?: string; encre?: string; desactive?: boolean; large?: boolean; danger?: boolean }>) {
-  const survol = danger ? s.survolDanger : s.survol;
+  const accent = useContext(Accent);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: desactive }}
       disabled={desactive}
       onPress={onPress}
-      style={(e) => [s.bouton, relief, large && s.large, { backgroundColor: fond, opacity: desactive ? 0.45 : 1 }, danger && s.danger, !desactive && vise(e) && survol]}
+      style={(e) => [
+        s.bouton, relief, large && s.large, { backgroundColor: fond, opacity: desactive ? 0.45 : 1 }, danger && s.danger,
+        // Visé, le bouton prend la couleur du profil ; un arrêt garde son rouge.
+        !desactive && vise(e) && (danger ? s.survolDanger : [s.survol, { backgroundColor: accent.fond }]),
+      ]}
     >
-      <Text style={[s.texteBouton, { color: encre }]}>{titre}</Text>
+      {(e) => <Text style={[s.texteBouton, { color: !danger && !desactive && vise(e) ? accent.encre : encre }]}>{titre}</Text>}
     </Pressable>
   );
 }
@@ -40,12 +48,13 @@ export function Bouton({
 export function Feuille({ titre, fermer, children }: Readonly<{ titre: string; fermer: () => void; children: ReactNode }>) {
   // Les boutons de navigation d'Android recouvrent le bas de l'écran.
   const marge = useSafeAreaInsets();
+  const { width } = useFenetre();
   return (
     <Modal transparent animationType="slide" onRequestClose={fermer}>
       <View style={s.fenetre}>
         {/* Le voile est derrière le panneau : il couvre aussi les côtés quand l'écran est large. */}
         <Pressable accessibilityLabel="Fermer le panneau" style={s.voile} onPress={fermer} />
-        <View style={[s.feuille, { paddingBottom: 24 + marge.bottom }]}>
+        <View style={[s.feuille, { maxWidth: Math.min(560, width), paddingBottom: 24 + marge.bottom }]}>
           <Text style={s.titreFeuille}>{titre}</Text>
           {children}
         </View>
@@ -63,7 +72,7 @@ export const s = StyleSheet.create({
   texteBouton: { fontSize: 15, fontWeight: '700' },
   fenetre: { flex: 1, justifyContent: 'flex-end' },
   voile: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.55)' },
-  feuille: { backgroundColor: c.bandeau, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 24, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  feuille: { backgroundColor: c.bandeau, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 24, gap: 14, width: '100%', alignSelf: 'center' },
   titreFeuille: { color: c.encre, fontSize: 22, fontWeight: '700' },
   texte: { color: c.encre, fontSize: 15 },
   doux: { color: c.encreDouce, fontSize: 14 },

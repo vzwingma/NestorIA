@@ -20,6 +20,9 @@ func TestVuesJournal(t *testing.T) {
 		},
 		{Action: "commande", Auteur: &journal.Auteur{Sujet: "compte-2", Role: "invite"}},
 		{Action: "execution"},
+		{Action: "invite_retire", Valeur: "pass-1"},
+		{Action: "requete_refusee POST /api/v1/invites/01a2-pass-2/code"},
+		{Action: "requete_refusee POST /api/v1/invites/echange"},
 	}
 	profils := modele.Profils{{Sujet: "compte-1", Alias: "adulte-v"}}
 	rendre := func(distante bool) string {
@@ -29,7 +32,7 @@ func TestVuesJournal(t *testing.T) {
 		}
 		return string(brut)
 	}
-	prives := []string{"telephone-1", "compte-1", "compte-2", "appareil-1", "192.168.1.20"}
+	prives := []string{"telephone-1", "compte-1", "compte-2", "appareil-1", "pass-1", "pass-2", "192.168.1.20"}
 	local, distant := rendre(false), rendre(true)
 	for _, p := range prives {
 		if !strings.Contains(local, p) {
@@ -40,6 +43,9 @@ func TestVuesJournal(t *testing.T) {
 		}
 	}
 	for _, rendu := range []string{local, distant} {
+		if !strings.Contains(rendu, "/invites/echange") {
+			t.Errorf("chemin sans identifiant masqué : %s", rendu)
+		}
 		if strings.Count(rendu, `"alias"`) != 1 || !strings.Contains(rendu, `"alias":"adulte-v"`) || strings.Count(rendu, `"auteur"`) != 2 {
 			t.Errorf("auteurs : %s", rendu)
 		}

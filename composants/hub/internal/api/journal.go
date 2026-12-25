@@ -5,13 +5,14 @@ package api
 
 import (
 	"regexp"
+	"strings"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 )
 
-// appareilDuChemin : le téléphone visé, dans l'action d'une requête refusée.
-var appareilDuChemin = regexp.MustCompile(`(/notifications/appareils/)[^/\s]+`)
+// viseDuChemin : le téléphone ou l'invité visé, dans l'action d'une requête refusée.
+var viseDuChemin = regexp.MustCompile(`(/notifications/appareils/|/invites/)[0-9a-zA-Z-]*[0-9-][^/\s]*`)
 
 type vueAuteur struct {
 	Sujet string `json:"sujet,omitempty"`
@@ -34,9 +35,13 @@ func vuesJournal(entrees []journal.Entree, profils modele.Profils, distante bool
 		}
 		if distante {
 			v.Origine = journal.Origine{Canal: e.Origine.Canal}
-			v.Action = appareilDuChemin.ReplaceAllString(e.Action, "${1}"+masque)
+			v.Action = viseDuChemin.ReplaceAllString(e.Action, "${1}"+masque)
 			if v.Auteur != nil {
 				v.Auteur.Sujet = ""
+			}
+			// La valeur est l'identifiant du pass, donc le sujet de l'invité.
+			if strings.HasPrefix(e.Action, "invite_") {
+				v.Valeur = nil
 			}
 		}
 		vues[i] = v
