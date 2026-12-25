@@ -1,9 +1,9 @@
 ---
-title: "Conception technique de l'epic E03 : scénarios, mode et présence (stories 3.1 à 3.4)"
+title: "Conception technique de l'epic E03 : scénarios, mode et présence (stories 3.1 à 3.5)"
 template: arch-epic
 status: accepted
 created: "2026-12-22"
-updated: "2026-12-24"
+updated: "2026-12-25"
 sources:
   - _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/epic-scenarios-mode-presence.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/tickets/story-connaitre-la-phase-de-la-journee-et-le-mode-du-domicile.md
@@ -22,6 +22,7 @@ sources:
 - **[Story 3.2](../tickets/story-eclairer-la-maison-selon-la-phase-et-la-presence.md), éclairage et moteur de scénarios : relue par VinZ & Caro le 23/12/2026, corrections intégrées ; la fusion de la PR 86 vaut validation.** Elle a sa propre section, [Story 2](#story-2--éclairage-et-moteur-de-scénarios).
 - **[Story 3.4](../tickets/story-piloter-les-volets-et-le-chauffage-selon-la-phase-le-mode-et-la-presence.md), volets et chauffage : proposée le 23/12/2026 ; la fusion de la PR 105 vaut validation.** Elle a sa propre section, [Story 4](#story-4--volets-et-chauffage).
 - **[Story 3.3](../tickets/story-etre-alerte-d-une-ouverture-oubliee.md), ouvertures oubliées : proposée le 24/12/2026 ; la fusion de sa PR vaut validation.** Elle a sa propre section, [Story 3](#story-3--ouvertures-oubliées).
+- **[Story 3.5](../tickets/story-etre-prevenu-d-une-ouverture-quand-la-maison-est-vide.md), ouvertures maison vide : proposée le 25/12/2026, à valider par VinZ & Caro ; aucun code avant.** Elle a sa propre section, [Story 5](#story-5--ouvertures-maison-vide).
 
 ## Table of Contents
 
@@ -37,6 +38,7 @@ sources:
 - [Story 2 : éclairage et moteur de scénarios](#story-2--éclairage-et-moteur-de-scénarios) : options, `scenarios.yaml`, routes, journal, AD-9 à AD-18, passage de Domoticz à NestorIA
 - [Story 3 : ouvertures oubliées](#story-3--ouvertures-oubliées) : délais, options, alerte et rappels, route « laisser ouvert », AD-40 à AD-46
 - [Story 4 : volets et chauffage](#story-4--volets-et-chauffage) : valeurs, choix faits, `scenarios.yaml` étendu, AD-19 à AD-25, passage de Domoticz à NestorIA
+- [Story 5 : ouvertures maison vide](#story-5--ouvertures-maison-vide) : attente de retour, alerte, notification, AD-47 à AD-50
 - [Spine impact and deferred](#spine-impact-and-deferred)
 - [Assumptions](#assumptions)
 - [Open questions](#open-questions)
@@ -1187,6 +1189,185 @@ Dans le dépôt [domotique](https://github.com/vzwingma/domotique), sur une bran
 - Changer une valeur depuis l'application, notifier un échec : E06. Changer de mode à distance avant de rentrer, pour préchauffer : E05 et E06.
 - Ne pas fermer un volet du salon quand la porte du balcon est ouverte : idée pour plus tard. Domoticz ne le fait pas.
 
+## Story 5 : ouvertures maison vide
+
+**Proposée le 25/12/2026, à valider par VinZ & Caro ; aucun code avant.** Exigences : E03-REQ-30 et 79 à 84. [Fiche de la story](../tickets/story-etre-prevenu-d-une-ouverture-quand-la-maison-est-vide.md).
+
+**En bref.** Quand la présence est Absents, l'ouverture d'un balcon ou de la fenêtre de la chambre prévient les téléphones aussitôt, et sa fermeture aussi. Pour la porte, le hub attend d'abord 1 minute : si un téléphone retrouve le Wi-Fi, c'est un retour, et rien ne part. Aucune route, aucun écran, aucun APK de plus ; aucun équipement n'est commandé.
+
+### Ce que recevront les téléphones
+
+| Situation | Résultat |
+| --- | --- |
+| Maison vide, Balcon G s'ouvre | Notification sonore en quelques secondes : « Balcon G ouvert », « À 14:02. » |
+| Il se referme, maison toujours vide | La même notification devient « Balcon G refermé », « Ouvert à 14:02, refermé à 14:10. », avec son |
+| Il se referme après un retour | Même texte, sans son |
+| Vous rentrez : la porte s'ouvre, un téléphone retrouve le Wi-Fi en moins de 1 min | Rien |
+| Maison vide, la porte s'ouvre et personne ne revient sur le Wi-Fi | Notification 1 min après l'ouverture |
+| La porte s'ouvre et se referme pendant cette minute | Une seule notification, avec les deux heures |
+| Vous partez : la porte s'ouvre et se ferme avant le passage en Absents | Rien |
+| Un balcon laissé ouvert au départ se referme maison vide | « Balcon G refermé », avec son |
+| Un invité déclaré « reste à la maison » est seul | Rien : la présence reste Présents (E07 AD-6) |
+| Présence inconnue | Rien ; les ouvertures oubliées préviennent toujours |
+| Internet coupé | La notification part au retour d'internet, même si tout est refermé |
+
+L'ouverture oubliée (story 3) ne change pas. Maison vide, une porte restée ouverte prévient donc à 30 s, puis comme passage à 1 min.
+
+### Choix à faire pour la story 5
+
+La décision « A + C » du 25/12/2026 dit que chaque ouverture et fermeture prévient. Le retour à la maison pose une question qu'elle ne tranche pas : la porte s'ouvre souvent avant que le téléphone ait retrouvé le Wi-Fi.
+
+| Option | Pour | Contre |
+| --- | --- | --- |
+| **A. La porte attend 1 min, les fenêtres préviennent aussitôt (recommandée)** | Pas de notification à chaque retour | Une intrusion par la porte est signalée 1 min plus tard |
+| B. Tout prévient aussitôt | Aucun délai | Les téléphones sonnent à presque chaque retour, comme avec Domoticz |
+| C. Tout attend 1 min | Une seule règle | Délai inutile : personne ne rentre par un balcon |
+
+La valeur de 1 min est une hypothèse, à ajuster à la recette. Elle se change dans la configuration ; `0` donne l'option B.
+
+### Constats dans l'existant de la story 5
+
+| Constat | Source | Conséquence |
+| --- | --- | --- |
+| Domoticz envoie un message à chaque ouverture et fermeture, sans regarder la présence | `Devices_Ouvertures.lua` (commit `e75b536`) | La condition d'absence est nouvelle ; présents, le message n'est pas repris (décision du 25/12/2026) |
+| Le hub lit la Freebox toutes les 10 s : Présents dès le premier relevé qui voit un téléphone, Absents après deux relevés sans téléphone | E01 AD-24 | 15 s au plus après la connexion au Wi-Fi ; 1 min laisse environ 45 s au téléphone |
+| Les notifications envoient seulement les alertes encore ouvertes ; une résolution donne « Terminé », sans son | `internal/notifications` | À étendre pour ce type : un passage bref doit prévenir (AD-49) |
+| Le texte passe par Google, et ne doit dire ni nom ni présence | ADR-0019, E06 AD-45 | Titre neutre (E03-REQ-83) |
+| L'application affiche le message d'une alerte dont elle ne connaît pas le type | `composants/app` | L'APK installé suffit |
+
+### Options pour porter l'information
+
+| Option | Pour | Contre |
+| --- | --- | --- |
+| **A. Une alerte de plus, `ouverture_maison_vide` (recommandée)** | Réutilise le registre, l'écran Alertes, l'historique et l'envoi après une coupure | Partage la limite des 200 alertes résolues |
+| B. Un événement à part, avec sa route et son écran | Sépare les faits des problèmes | Stockage, route, droits et écran à ajouter |
+| C. Une notification sans trace | Très petit | Rien à relire ; perdue si le hub redémarre avant l'envoi |
+
+### Modèle de données de la story 5
+
+**`config/supervision.yaml`** : un champ facultatif par ouverture surveillée.
+
+```yaml
+ouvertures:
+  - equipementId: 01a29939-23c8-7d27-863c-ed51cc726657    # Porte
+    alerteSecondes: 30
+    rappelsSecondes: [300, 1800]
+    attenteRetourSecondes: 60                             # maison vide : laisse un téléphone retrouver le Wi-Fi
+```
+
+| Champ | Valeurs possibles |
+| --- | --- |
+| `attenteRetourSecondes` | 0 à 600 ; absent = 0, prévenir aussitôt. Toute autre valeur refuse le démarrage, avec le fichier et la ligne (E03-REQ-77) |
+
+**Alerte** : type `ouverture_maison_vide`, gravité `alerte`, cible le capteur.
+
+| Champ | Sens pour ce type |
+| --- | --- |
+| `message` | « Balcon G : ouvert, maison vide. » ou, pour une fermeture seule, « Balcon G : refermé, maison vide. » Lu dans l'application, jamais envoyé à Google |
+| `depuis` | Heure de l'ouverture ; absent pour une fermeture seule |
+| `ouverteLe` | Heure du signalement, après l'attente de retour |
+| `resolueLe` | Heure de la fermeture, ou du signalement si l'ouverture s'est refermée pendant l'attente |
+| `refermeeLe` | **Nouveau champ**, ce type seulement : heure réelle de la fermeture |
+| `rappels` | Toujours absent : « laisser ouvert » répond 422 `sans_rappel` |
+
+Aucune migration. Retour arrière : l'ancienne version affiche une alerte de ce type restée ouverte jusqu'au retour de la nouvelle.
+
+### API de la story 5
+
+Aucune route ajoutée. `GET /api/v1/alertes` et `/api/v1/maison` gagnent le type et le champ `refermeeLe` ; droits inchangés, un invité ne lit pas les alertes.
+
+```json
+{ "id": "…", "type": "ouverture_maison_vide", "gravite": "alerte", "etat": "resolue",
+  "cible": { "genre": "equipement", "id": "01a29939-20e4-7b72-b7af-df34bbb2ee9d" },
+  "message": "Balcon G : ouvert, maison vide.",
+  "depuis": "2027-01-05T13:02:00Z", "ouverteLe": "2027-01-05T13:02:01Z",
+  "refermeeLe": "2027-01-05T13:10:00Z", "resolueLe": "2027-01-05T13:10:00Z" }
+```
+
+### Déroulement de la story 5
+
+```mermaid
+sequenceDiagram
+  participant C as Porte
+  participant O as Ouvertures
+  participant P as Présence
+  participant R as Registre des alertes
+  participant T as Téléphones
+  C-->>O: ouverte, présence Absents
+  Note over O: attente de retour, 1 min
+  alt un téléphone retrouve le Wi-Fi
+    P-->>O: Présents
+    Note over O: retour, rien ne part
+  else toujours Absents
+    O->>R: ouvrir ouverture_maison_vide
+    R->>T: « Porte ouverte », avec son
+    C-->>O: fermée
+    O->>R: résoudre
+    R->>T: « Porte refermée », même notification
+  end
+```
+
+### Décisions de la story 5
+
+#### AD-47 — Un passage se juge à la présence du moment
+- **Binds:** E03-REQ-79, 84, INV-1, INV-11
+- **Prevents:** un message à chaque départ, ou une maison crue vide parce que la Freebox ne répond pas.
+- **Rule:** Le paquet `ouvertures` compare chaque seconde l'état du capteur au précédent. Un changement avec la présence `absents` est un passage. `presents` et `inconnue` ne signalent rien.
+- **Rule:** `cmd/` lui donne la présence par une fonction. Le paquet n'importe toujours que `modele` et `alertes`, et ne peut commander aucun équipement.
+- **Rule:** La première lecture après un démarrage sert de référence. Au retour d'un capteur muet, un état différent du dernier connu est un passage.
+- **Limite:** une ouverture pendant l'arrêt du hub n'est pas signalée comme passage. Si elle dure, l'ouverture oubliée prévient.
+- **Limite:** des téléphones à la maison mais hors du Wi-Fi font croire à une absence : les ouvertures préviennent alors à tort. À l'inverse, un téléphone laissé à la maison empêche tout signalement.
+- **Limite:** Freebox muette, la présence garde sa dernière valeur ; le hub signale donc si elle était Absents.
+
+#### AD-48 — La porte attend un retour
+- **Binds:** E03-REQ-79, 80, 82
+- **Prevents:** deux téléphones qui sonnent à chaque retour, jusqu'à ce que plus personne ne lise ces messages.
+- **Rule:** `attenteRetourSecondes` court depuis le premier changement, avec l'horloge monotone. Présents pendant l'attente : le passage est oublié. Sinon, le hub signale à la fin, avec les heures réelles.
+- **Rule:** Une fermeture pendant l'attente ne la relance pas. Plusieurs passages pendant l'attente donnent un seul signalement : première ouverture, dernière fermeture.
+- **Rule:** L'attente ne retarde pas l'ouverture oubliée.
+- **Limite:** un hub redémarré pendant l'attente perd ce passage.
+
+#### AD-49 — La notification dit le fait, pas l'absence
+- **Binds:** E03-REQ-81, 82, 83, E06 AD-42, AD-43, AD-45
+- **Prevents:** « maison vide » écrit sur un écran verrouillé ou chez Google, ou une intrusion brève passée sous silence.
+- **Rule:** Famille `ouvertures`, celle de l'ouverture oubliée : même canal Android, donc pas de nouvel APK. Titre : nom et état ; corps : les heures. Le hub compose ce texte et n'envoie pas `message`.
+- **Rule:** Exception à E06 AD-43 pour ce type : une alerte déjà résolue part quand même, une fois, si elle a moins de 24 h.
+- **Rule:** La fermeture remplace la notification. Elle sonne si la présence est encore Absents à l'envoi, sinon non.
+- **Rule:** Le reste d'E06 s'applique : un envoi par téléphone inscrit, pas de doublon au redémarrage, nouvel essai après un échec, pas de limite d'une par 24 h pour cette famille.
+- **À savoir:** recevoir ce message laisse deviner une absence à qui connaît la règle. Le texte ne le dit pas.
+
+#### AD-50 — Domoticz cède les ouvertures
+- **Binds:** E03-REQ-30, AD-46, E06 AD-44
+- **Prevents:** des messages en double, ou aucun message.
+- **Rule:** À la mise en service, une personne désactive `Devices_Ouvertures.lua` en entier, seulement après une notification reçue sur chaque téléphone.
+- **Rule:** Ce script relance aussi la lecture de la Freebox par Domoticz, 20 s après la fermeture de la porte. Sans lui, Domoticz garde sa lecture périodique ; la présence de NestorIA n'en dépend pas.
+- **Conséquence:** présents, plus aucun message à chaque ouverture, conformément à la décision du 25/12/2026.
+
+### Mise en service et recette de la story 5
+
+Déployer l'image suffit ; aucune variable, aucune étape dans Portainer, aucun changement dans AWS. Condition : les notifications de la story 6.5 arrivent sur les téléphones. Présence sur place nécessaire.
+
+| Vérification | Attendu |
+| --- | --- |
+| Wi-Fi coupé sur les téléphones, Absents affiché, un balcon ouvert puis fermé | Deux notifications sonores, reçues par le réseau mobile |
+| Même situation, porte ouverte puis fermée | Une notification 1 min après l'ouverture |
+| Cinq vrais retours à la maison | Aucune notification ; relever dans les logs le temps entre l'ouverture et Présents, puis ajuster `attenteRetourSecondes` |
+| Trois vrais départs | Aucune notification |
+| Famille présente, porte ouverte 20 s | Rien |
+| Texte sur l'écran verrouillé | Ni « maison vide », ni absence |
+
+### Vérification de conception de la story 5
+
+- Archify, `architecture-hub` : aucun module ni lien nouveau. Présence → ouvertures passe par `cmd/`, comme pour les scénarios. `erd-modele`, au build : `attenteRetourSecondes` et `refermeeLe`.
+- Au build aussi : `openapi.yaml` et types de l'application, [api.md](../../../../../docs/hub/api.md), [modele-donnees.md](../../../../../docs/hub/modele-donnees.md), Bruno et Playwright sur `GET /alertes`, page Exploitation du wiki, correctif Domoticz préparé pour VinZ.
+- Le contrôle d'écart n'a pas été lancé : aucun code n'est modifié. Pas d'ADR : ces choix se défont sans migration, et l'ADR-0019 est respecté.
+
+### Hors de la story 5
+
+- Alerte en quittant la maison avec une ouverture ouverte : idée pour plus tard.
+- Sirène, caméra, appel ou mode alarme : NestorIA prévient, ce n'est pas un système d'alarme.
+- Notifications sur le web et la tablette (E06 AD-47), Signal (E11).
+
 ## Spine impact and deferred
 
 Pas d'`arch-spine`. Story 3.1 : pas d'ADR, car ces choix se défont sans migration. Story 3.2 : [ADR-0011](../../../../../docs/architecture/adr/0011-scenarios-declares-dans-la-configuration.md), proposé, car le format des scénarios engage les stories suivantes et l'IA (E10). Au build, la story 3.1 a mis à jour `openapi.yaml`, [docs/hub/api.md](../../../../../docs/hub/api.md), [docs/hub/modele-donnees.md](../../../../../docs/hub/modele-donnees.md), la pile `deploy/pi/docker-compose.yml` et, dans le wiki, la page Déploiement.
@@ -1195,7 +1376,7 @@ Laissé à `bmad-build` : noms des fichiers et fonctions, valeurs de référence
 
 Laissé aux stories suivantes : actions sur les équipements, rejeu de la phase, lever du soleil + 30 min, paramètres des scénarios (OQ-2), notifications.
 
-Story 3.4 : pas d'ADR, elle applique l'ADR-0011. Story 3.3 : pas d'ADR.
+Story 3.4 : pas d'ADR, elle applique l'ADR-0011. Story 3.3 : pas d'ADR. Story 3.5 : pas d'ADR.
 
 ## Assumptions
 
@@ -1205,4 +1386,4 @@ Story 3.4 : pas d'ADR, elle applique l'ADR-0011. Story 3.3 : pas d'ADR.
 
 ## Open questions
 
-Aucune pour la story 3.1. Aucune pour la story 3.2 : voir [Points tranchés](#points-tranchés). Aucune pour la story 3.4 : voir [Choix de VinZ & Caro](#choix-de-vinz--caro). Aucune pour la story 3.3 : voir [Décisions de VinZ & Caro](#décisions-de-vinz--caro).
+Aucune pour la story 3.1. Aucune pour la story 3.2 : voir [Points tranchés](#points-tranchés). Aucune pour la story 3.4 : voir [Choix de VinZ & Caro](#choix-de-vinz--caro). Aucune pour la story 3.3 : voir [Décisions de VinZ & Caro](#décisions-de-vinz--caro). Story 3.5 : l'attente de retour de la porte, voir [Choix à faire](#choix-à-faire-pour-la-story-5).
