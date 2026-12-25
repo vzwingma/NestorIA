@@ -96,6 +96,11 @@ Téléphones à la maison :
 - **E05-REQ-31 — Heure incertaine :** WHILE l'horloge n'est pas synchronisée, le hub shall refuser d'émettre un jeton ou un code d'appairage.
 - **E05-REQ-41 — Code demandé depuis un écran :** WHEN un administrateur ajoute un téléphone depuis l'interface web ou la tablette, le hub shall fournir le code d'appairage à afficher en QR code.
 - **E05-REQ-42 — Compte Google associé :** WHEN un administrateur associe un compte Google après l'appairage, NestorIA shall lui ouvrir l'accès distant sous la même identité.
+- **E05-REQ-50 — Personne du téléphone :** WHEN un administrateur demande un code pour une personne, le hub shall donner au téléphone les droits de cette personne.
+- **E05-REQ-51 — Jeton jamais en clair :** IF le jeton d'un téléphone arrive en HTTP, THEN le hub shall refuser la requête.
+- **E05-REQ-52 — Renouvellement interrompu :** IF la réponse d'un renouvellement se perd, THEN le hub shall continuer d'accepter le téléphone.
+- **E05-REQ-53 — Compte sans profil :** IF un compte sans profil ni association commande à distance, THEN le hub shall refuser la requête.
+- **E05-REQ-54 — Liste des appareils :** WHEN un administrateur consulte les appareils, le hub shall donner leur personne, leur état et leur dernier usage.
 
 Révocation :
 
@@ -117,7 +122,7 @@ Historique :
 | **S1** | Commander une lumière à distance, de l'API AWS à l'ampoule et retour, avec un premier compte administrateur | E05-REQ-01 à 19 | INV-1, INV-2, INV-3, INV-6, INV-7 | OKR-3 |
 | **S2** | Se connecter avec son compte Google, pour les deux administrateurs | E05-REQ-20 à 22 | INV-3, INV-6 | — |
 | **S3** | Consulter et piloter toute la maison à distance | E05-REQ-23 à 25, 39, 40, 43 | INV-1, INV-3, INV-6 | OKR-3 |
-| **S4** | Appairer un téléphone au hub, en local et en HTTPS | E05-REQ-26 à 31, 41, 42 | INV-1, INV-3 | — |
+| **S4** | Appairer un téléphone au hub, en local et en HTTPS | E05-REQ-26 à 31, 41, 42, 50 à 54 | INV-1, INV-3, INV-6 | — |
 | **S5** | Révoquer un téléphone perdu, même de loin | E05-REQ-32 à 35 | INV-3, INV-6 | — |
 | **S6** | Conserver l'historique des mesures dans le cloud | E05-REQ-36 à 38 | INV-1 | — |
 
@@ -156,12 +161,7 @@ Historique :
 - Decision: 2026-12-23 (VinZ & Caro) — l'appairage doit être ergonomique : l'interface web ou la tablette affiche un QR code, puis propose d'associer un compte Google pour l'accès distant (E05-REQ-41, 42, story 4).
 - Decision: 2026-12-23 (VinZ & Caro) — le second compte administrateur n'est pas créé à la main en story 2 : la story 4 l'enrôle par QR code et connexion Google. À sa conception, revoir le rattachement manuel (AD-13).
 - Decision: partage avec E06 — S4 livre le code, son état, les routes du hub et du cloud, et l'association du compte Google ; les écrans, le parcours et les textes sont dans la story 4 d'E06, construite après.
-- Open question: à trancher à la conception de S4 :
-  - Qui peut associer un compte Google depuis l'écran, et comment un administrateur confirme ? Cela remplacerait le rattachement à la main de S2 (E05 AD-13), qui n'autorise aucune fonction à le faire.
-  - Le web passe par AWS : peut-on demander un code d'appairage à distance ? L'ADR-0005 prévoit un administrateur déjà appairé. Le nouveau téléphone échangerait toujours le code sur le Wi-Fi.
-  - Comment l'écran sait-il que le code a servi, a expiré ou a été refusé ?
-  - L'association doit pouvoir être passée, puis faite plus tard : la maison marche sans Google.
-  - À qui appartient l'accès d'une tablette partagée, et quel auteur apparaît au journal ?
+- Decision: 2026-12-25 (VinZ & Caro) — conception de S4 validée, compte Google associé depuis le téléphone (AD-50 à AD-57, ADR-0023). Elle répond aux questions laissées ici : association du compte Google, code demandé à distance, état du code, tablette partagée.
 - Assumption: S2 à S6 restent des entrées courtes. Chacune reçoit sa fiche et sa conception avant d'être construite.
 - Assumption: S1 à S3 n'attendent aucune autre story d'E01 à l'état planifié. S6 profite des mesures de la supervision (1.4) si elles existent.
 - Parked: reports d'E01 vers E05 (décision du 20/12/2026). Repris ici : jetons sans révocation (S5), API locale en HTTP (S4). Proposés ailleurs : authentification de Mosquitto, retiré du Pi jusqu'à la bascule Zigbee (E04) ; rotation du journal, avec son déplacement (E12) ; images publiées identiques aux images testées, fusion automatique Dependabot et sonde de santé (E12) ; rôle `enfant` sans effet, avec les écrans (E06). À valider.
