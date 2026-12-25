@@ -1,8 +1,8 @@
 import { MaterialCommunityIcons as Icone } from '@expo/vector-icons';
-import type { ComponentProps, ReactNode } from 'react';
+import { type ComponentProps, createContext, type ReactNode, useContext } from 'react';
 import { Modal, Pressable, type PressableStateCallbackType, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { c } from '../theme';
+import { accents, c } from '../theme';
 
 export type NomIcone = ComponentProps<typeof Icone>['name'];
 export { MaterialCommunityIcons as Icone } from '@expo/vector-icons';
@@ -13,6 +13,9 @@ export const relief = { borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', e
 /** Survol (souris) ou appui ; react-native-web ajoute « hovered ». */
 export const vise = (e: PressableStateCallbackType) => e.pressed || !!(e as { hovered?: boolean }).hovered;
 
+/** Couleur du profil, pour ce qui est survolé. */
+export const Accent = createContext(accents.jaune);
+
 export function Bouton({
   titre,
   onPress,
@@ -22,16 +25,20 @@ export function Bouton({
   large = false,
   danger = false,
 }: Readonly<{ titre: string; onPress: () => void; fond?: string; encre?: string; desactive?: boolean; large?: boolean; danger?: boolean }>) {
-  const survol = danger ? s.survolDanger : s.survol;
+  const accent = useContext(Accent);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: desactive }}
       disabled={desactive}
       onPress={onPress}
-      style={(e) => [s.bouton, relief, large && s.large, { backgroundColor: fond, opacity: desactive ? 0.45 : 1 }, danger && s.danger, !desactive && vise(e) && survol]}
+      style={(e) => [
+        s.bouton, relief, large && s.large, { backgroundColor: fond, opacity: desactive ? 0.45 : 1 }, danger && s.danger,
+        // Visé, le bouton prend la couleur du profil ; un arrêt garde son rouge.
+        !desactive && vise(e) && (danger ? s.survolDanger : [s.survol, { backgroundColor: accent.fond }]),
+      ]}
     >
-      <Text style={[s.texteBouton, { color: encre }]}>{titre}</Text>
+      {(e) => <Text style={[s.texteBouton, { color: !danger && !desactive && vise(e) ? accent.encre : encre }]}>{titre}</Text>}
     </Pressable>
   );
 }

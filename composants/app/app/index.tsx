@@ -177,13 +177,13 @@ export default function EcranMaison() {
     <View testID="raccourcis" style={s.ligne}>
       {toutes && (
         <Bouton large titre="Tout éteindre" fond={large ? undefined : bandeau.bouton} encre={large ? undefined : bandeau.boutonEncre}
-          desactive={m.injoignable || m.attente.has(toutes.id)}
-          onPress={() => { if (lumieres.length) void m.commanderGroupe(toutes, 'marche', false); }} />
+          desactive={m.injoignable || m.attente.has(toutes.id) || lumieres.length === 0}
+          onPress={() => void m.commanderGroupe(toutes, 'marche', false)} />
       )}
       {tousVolets && (
         <Bouton large titre="Fermer les volets" fond={large ? undefined : bandeau.bouton} encre={large ? undefined : bandeau.boutonEncre}
-          desactive={m.injoignable || m.attente.has(tousVolets.id)}
-          onPress={() => { if (voletsOuverts.length) setConfirmation(true); }} />
+          desactive={m.injoignable || m.attente.has(tousVolets.id) || voletsOuverts.length === 0}
+          onPress={() => setConfirmation(true)} />
       )}
     </View>
   );
@@ -320,9 +320,9 @@ export default function EcranMaison() {
           <Text style={s.texte}>
             {voletsOuverts.length > 1 ? `${voletsOuverts.length} volets sont ouverts.` : '1 volet est ouvert.'} Vérifiez que personne n'est sur le balcon.
           </Text>
-          <View style={s.ligne}>
-            <Bouton titre="Annuler" onPress={() => setConfirmation(false)} />
-            <Bouton titre="Fermer" fond={accent.fond} encre={accent.encre} onPress={() => {
+          <View testID="choix" style={[s.ligne, { flexWrap: 'nowrap' }]}>
+            <Bouton large titre="Annuler" onPress={() => setConfirmation(false)} />
+            <Bouton large titre="Fermer" fond={accent.fond} encre={accent.encre} onPress={() => {
               setConfirmation(false);
               void m.commanderGroupe(tousVolets, 'ouvert', false);
             }} />

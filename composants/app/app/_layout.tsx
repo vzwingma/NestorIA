@@ -7,7 +7,7 @@ import { FournisseurMaison, useMaison } from '../src/donnees/maison';
 import { FournisseurNotifications } from '../src/donnees/notifications';
 import { suffit } from '../src/domaine/role';
 import { accents, c } from '../src/theme';
-import { Icone, type NomIcone } from '../src/ui/base';
+import { Accent, Icone, type NomIcone } from '../src/ui/base';
 import { Connexion } from '../src/ui/Connexion';
 
 // À la maison, le hub est sur le Wi-Fi : les lectures ne dépendent pas d'internet (E06 AD-7).
@@ -69,11 +69,13 @@ function Ecrans() {
 }
 
 function Cadre() {
-  const { geste } = useMaison();
+  const { geste, couleur } = useMaison();
   return (
     <View style={{ flex: 1, backgroundColor: c.fond }} onTouchStart={geste} onPointerDown={geste}>
       <StatusBar style="light" />
-      <Ecrans />
+      <Accent.Provider value={accents[couleur]}>
+        <Ecrans />
+      </Accent.Provider>
     </View>
   );
 }

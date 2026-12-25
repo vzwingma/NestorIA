@@ -182,7 +182,7 @@ export default function EcranEtat() {
     return (
       <Pressable key={cle} accessibilityRole="button" accessibilityState={{ selected: ici }}
         accessibilityLabel={nombre ? `${nom}, ${nombre} à voir` : nom} onPress={() => setVueChoisie(cle)}
-        style={(e) => [st.vue, relief, ici && { backgroundColor: accent.fond }, vise(e) && s.survol]}>
+        style={(e) => [st.vue, relief, ici && { backgroundColor: accent.fond }, vise(e) && [s.survol, { borderColor: ici ? c.blanc : accent.fond }]]}>
         <Text style={[s.texte, { fontWeight: '700', color: ici ? accent.encre : c.encre }]}>{nom}</Text>
         {nombre > 0 && <Text style={st.nombre}>{nombre}</Text>}
       </Pressable>
