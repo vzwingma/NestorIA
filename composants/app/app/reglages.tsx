@@ -28,12 +28,48 @@ export default function EcranReglages() {
   const statuts = m.maison?.statuts ?? [];
   const mode = statut(statuts, 'mode')?.valeur;
   const ete = statut(statuts, 'ete')?.valeur;
-  const tries = [...m.delais].sort((a, b) => a - b);
-  const p95 = tries[Math.ceil(tries.length * 0.95) - 1];
 
   const choix = (cle: 'mode' | 'ete', valeur: string, titre: string, actuelle: unknown) => (
     <Bouton large titre={titre} desactive={m.injoignable || m.attente.has(cle)} onPress={() => void m.regler(cle, valeur)}
       fond={actuelle === valeur ? accent.fond : c.controle} encre={actuelle === valeur ? accent.encre : c.encre} />
+  );
+
+  // Ce que cet appareil a enregistré pour entrer : dans « Ce téléphone », ou en
+  // colonne sur un grand écran.
+  const acces = (
+    <>
+      {(Platform.OS !== 'web' || m.accesMaison) && (
+        <Text style={s.texte}>{`À la maison : ${m.accesMaison ? 'enregistré' : 'non enregistré'}`}</Text>
+      )}
+      {!!m.finInvite && (
+        <>
+          <Text style={s.texte}>{`Accès invité jusqu'au ${dateDeFin(m.finInvite)}`}</Text>
+          <Bouton danger titre="Oublier mon accès" onPress={() => void m.quitterInvite()} />
+        </>
+      )}
+      {m.distantPossible && !m.finInvite && (
+        <>
+          <Text style={s.texte}>
+            Compte Google : <Text style={[r.etatCompte, { color: m.google ? c.presents : c.attention }]}>{m.google ? 'connecté' : 'non connecté'}</Text>
+          </Text>
+          {m.google && !!m.courriel && <Text style={s.doux}>{m.courriel}</Text>}
+          {!!m.erreurGoogle && <Text style={s.texte}>{m.erreurGoogle}</Text>}
+          <View style={s.enBas}>
+            {m.google
+              ? <Bouton danger titre="Se déconnecter" onPress={() => void m.deconnecterGoogle()} />
+              : <Bouton titre="Se connecter avec Google" onPress={() => void m.connecterGoogle()} />}
+          </View>
+        </>
+      )}
+    </>
+  );
+
+  const titreAppareil = Platform.OS === 'web' ? 'Cet appareil' : 'Ce téléphone';
+  const appareil = (
+    <>
+      <Text style={s.doux}>{`Application ${Constants.expoConfig?.version ?? ''}`}</Text>
+      <LigneNotifications />
+    </>
   );
 
   const inviter = Platform.OS === 'web' && m.distantPossible && suffit(m.role, 'admin');
@@ -64,12 +100,12 @@ export default function EcranReglages() {
             {!!reponse && <Text style={s.doux}>{reponse}</Text>}
           </View>
         </View>
-        <View testID="appareil" style={[r.colonne, large && r.moitie, { gap: 8 }, large ? r.separeGauche : r.separeHaut]}>
-          <Text style={s.rubrique}>{Platform.OS === 'web' ? 'Cet appareil' : 'Ce téléphone'}</Text>
-          <LigneNotifications />
-          <Text style={s.doux}>{`Application ${Constants.expoConfig?.version ?? ''}`}</Text>
-          {p95 !== undefined && <Text style={s.doux}>{`Délai ressenti : ${p95} ms`}</Text>}
-        </View>
+        {large && (
+          <View testID="appareil" style={[r.colonne, r.moitie, r.separeGauche, { gap: 8 }]}>
+            <Text style={s.rubrique}>{titreAppareil}</Text>
+            {appareil}
+          </View>
+        )}
       </View>
 
       <View style={large ? r.rangee : r.bloc}>
@@ -100,34 +136,12 @@ export default function EcranReglages() {
             </View>
           </View>
 
-          <View style={[r.bloc, large && r.moitie]}>
-            <Text style={s.rubrique}>Accès</Text>
-            <View testID="acces" style={[s.carte, s.remplit]}>
-              {(Platform.OS !== 'web' || m.accesMaison) && (
-                <Text style={s.texte}>{`À la maison : ${m.accesMaison ? 'enregistré' : 'non enregistré'}`}</Text>
-              )}
-              {!!m.finInvite && (
-                <>
-                  <Text style={s.texte}>{`Accès invité jusqu'au ${dateDeFin(m.finInvite)}`}</Text>
-                  <Bouton danger titre="Oublier mon accès" onPress={() => void m.quitterInvite()} />
-                </>
-              )}
-              {m.distantPossible && !m.finInvite && (
-                <>
-                  <Text style={s.texte}>
-                    Compte Google : <Text style={[r.etatCompte, { color: m.google ? c.presents : c.attention }]}>{m.google ? 'connecté' : 'non connecté'}</Text>
-                  </Text>
-                  {m.google && !!m.courriel && <Text style={s.doux}>{m.courriel}</Text>}
-                  {!!m.erreurGoogle && <Text style={s.texte}>{m.erreurGoogle}</Text>}
-                  <View style={s.enBas}>
-                    {m.google
-                      ? <Bouton danger titre="Se déconnecter" onPress={() => void m.deconnecterGoogle()} />
-                      : <Bouton titre="Se connecter avec Google" onPress={() => void m.connecterGoogle()} />}
-                  </View>
-                </>
-              )}
+          {large && (
+            <View style={[r.bloc, r.moitie]}>
+              <Text style={s.rubrique}>Accès</Text>
+              <View testID="acces" style={[s.carte, s.remplit]}>{acces}</View>
             </View>
-          </View>
+          )}
         </View>
         {inviter && (
           <View style={[r.bloc, large && r.moitie]}>
@@ -135,6 +149,19 @@ export default function EcranReglages() {
           </View>
         )}
       </View>
+
+      {!large && (
+        <View style={r.bloc}>
+          <Text style={s.rubrique}>{titreAppareil}</Text>
+          <View testID="appareil" style={s.carte}>
+            {appareil}
+            <View testID="acces" style={r.sousBloc}>
+              <Text style={s.section}>Accès</Text>
+              {acces}
+            </View>
+          </View>
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -150,6 +177,6 @@ const r = StyleSheet.create({
   rangee: { flexDirection: 'row', gap: 16 },
   jumeaux: { flexDirection: 'row', gap: 16, alignSelf: 'flex-start', flexGrow: 2, flexShrink: 1, flexBasis: 16 },
   separeGauche: { borderLeftWidth: 1, borderLeftColor: c.trait, paddingLeft: 16 },
-  separeHaut: { borderTopWidth: 1, borderTopColor: c.trait, paddingTop: 10 },
+  sousBloc: { gap: 8, borderTopWidth: 1, borderTopColor: c.trait, paddingTop: 10, marginTop: 4 },
   etatCompte: { fontWeight: '700', fontSize: 16 },
 });

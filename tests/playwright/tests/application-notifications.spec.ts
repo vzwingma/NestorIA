@@ -34,11 +34,11 @@ test('activer depuis la carte, envoyer un essai, puis couper dans les Réglages'
 
   await page.getByRole('tab', { name: 'Réglages' }).click();
   const ligne = page.getByTestId('notifications');
-  await expect(ligne).toContainText('Notifications : activées');
+  await expect(ligne).toContainText('État : activées');
   await ligne.getByRole('button', { name: 'Envoyer un essai' }).click();
   await expect(ligne).toContainText('Notification d’essai envoyée.');
   await ligne.getByRole('button', { name: 'Couper les notifications' }).click();
-  await expect(ligne).toContainText('Notifications : coupées');
+  await expect(ligne).toContainText('État : coupées');
   await expect.poll(() => actifs(page)).not.toContain(true);
 });
 
