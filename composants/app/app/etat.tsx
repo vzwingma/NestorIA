@@ -2,9 +2,9 @@
 // techniques sont pour la tablette et l'ordinateur (E06 AD-21, AD-26). Aucune
 // commande de la maison ici.
 import { useQuery } from '@tanstack/react-query';
-import { useIsFocused } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Dimensions, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Dimensions, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { heure, jourEtHeure, versionLisible } from '../src/domaine/affichage';
 import { detailPasserelle, etatMaison, etatPiece, etatPlayer, lignesDePiece, texteBilan } from '../src/domaine/etat';
@@ -13,9 +13,10 @@ import { etatTechnique, vuesTechniques } from '../src/domaine/technique';
 import type { Equipement, Piece } from '../src/domaine/types';
 import { useMaison } from '../src/donnees/maison';
 import { accents, c } from '../src/theme';
-import { Icone, relief, s, type NomIcone } from '../src/ui/base';
+import { Icone, relief, s, vise, type NomIcone } from '../src/ui/base';
 import { Configuration } from '../src/ui/Configuration';
 import { ecranLarge } from '../src/ui/ecran';
+import { useFenetre } from '../src/ui/fenetre';
 import { APPARENCE, Ligne, st as cadre } from '../src/ui/Etat';
 import { PanneauInjoignable, Voile } from '../src/ui/Injoignable';
 import { Disposition } from '../src/ui/Plan';
@@ -40,13 +41,20 @@ const ICONES: Record<Equipement['type'], NomIcone> = {
 export default function EcranEtat() {
   const m = useMaison();
   const marge = useSafeAreaInsets();
-  const fenetre = useWindowDimensions();
+  const fenetre = useFenetre();
   const [choisie, setChoisie] = useState('');
   // Les mesures ne sont demandées que quand l'onglet est à l'écran (AD-27). Une
   // seule clé pour les deux voies : maison injoignable, les dernières restent.
   const visible = useIsFocused();
   const lisible = m.actif && !m.injoignable && visible && !!m.maison;
   const [vueChoisie, setVueChoisie] = useState<Vue>('maison');
+  // Réglages renvoie ici vers la configuration du hub.
+  const { vue: demandee } = useLocalSearchParams<{ vue?: string }>();
+  useEffect(() => {
+    if (demandee !== 'configuration') return;
+    setVueChoisie('configuration');
+    router.setParams({ vue: undefined });
+  }, [demandee]);
   // Page cachée ou bascule vers AWS : tant que le rôle, la voie ou le réglage ne sont pas
   // lus, les vues restent comme elles étaient.
   const offertes = vuesTechniques(m.role, Platform.OS === 'web', Dimensions.get('screen'), m.voie, m.maison?.techniqueADistance);
@@ -140,16 +148,18 @@ export default function EcranEtat() {
   const autres = etat.soucis.filter((x) => !etat.passerelles.includes(x));
   const detail = piece ? (
     <View testID="piece-etat" style={cadre.cadre}>
-      <Text style={[s.section, { paddingHorizontal: 8 }]}>{piece.nom}</Text>
+      <Text style={[s.rubrique, { paddingHorizontal: 8 }]}>{piece.nom}</Text>
       {lignesDePiece(piece.id, maison.equipements, etat).map(({ constat, type }) => (
         <Ligne key={`${constat.id}-${constat.texte}`} constat={constat} icone={ICONES[type]} />
       ))}
     </View>
   ) : (
     <View testID="soucis" style={{ gap: 10 }}>
-      <Text style={s.section}>Ce qui ne va pas</Text>
+      <Text style={s.rubrique}>Ce qui ne va pas</Text>
       {autres.length === 0 ? (
-        <Text style={s.doux}>{etat.passerelles.length ? 'Rien d’autre.' : 'Rien à signaler.'}</Text>
+        <View style={cadre.cadre}>
+          <Text style={[s.doux, cadre.vide]}>{etat.passerelles.length ? 'Rien d’autre.' : 'Rien à signaler.'}</Text>
+        </View>
       ) : (
         <View style={cadre.cadre}>
           {autres.map((x) => {
@@ -162,7 +172,7 @@ export default function EcranEtat() {
   );
   const tele = player && (
     <View testID="television" style={{ gap: 10 }}>
-      <Text style={s.section}>Télévision</Text>
+      <Text style={s.rubrique}>Télévision</Text>
       <View style={cadre.cadre}><Ligne constat={player} icone="television" /></View>
     </View>
   );
@@ -173,7 +183,7 @@ export default function EcranEtat() {
     return (
       <Pressable key={cle} accessibilityRole="button" accessibilityState={{ selected: ici }}
         accessibilityLabel={nombre ? `${nom}, ${nombre} à voir` : nom} onPress={() => setVueChoisie(cle)}
-        style={[st.vue, relief, ici && { backgroundColor: accent.fond }]}>
+        style={(e) => [st.vue, relief, ici && { backgroundColor: accent.fond }, vise(e) && s.survol]}>
         <Text style={[s.texte, { fontWeight: '700', color: ici ? accent.encre : c.encre }]}>{nom}</Text>
         {nombre > 0 && <Text style={st.nombre}>{nombre}</Text>}
       </Pressable>

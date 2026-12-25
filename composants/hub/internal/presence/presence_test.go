@@ -235,3 +235,20 @@ func TestNas(t *testing.T) {
 	Nouveau(o)
 	b.ouvertes(alertes.FreeboxMuette)
 }
+
+// E07-REQ-11, INV-10 : un invité présent empêche le passage en Absents ; à la
+// fin de son accès, la présence est réévaluée.
+func TestInvitePresent(t *testing.T) {
+	b := nouveau(t, "")
+	invite := true
+	b.m.o.Invite = func() bool { return invite }
+	for range 3 {
+		b.releve(false, "up", true)
+		b.presence(Presents)
+	}
+	invite = false
+	b.releve(false, "up", true)
+	b.presence(Presents)
+	b.releve(false, "up", true)
+	b.presence(Absents)
+}

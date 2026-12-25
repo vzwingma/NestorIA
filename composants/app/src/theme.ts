@@ -11,8 +11,6 @@ export const c = {
   encreDouce: '#AEB6C2',
   voletOuvert: '#56647F',
   blanc: '#FFFFFF',
-  barreOuverte: '#BFE6F8',
-  barreFermee: '#465069',
   presents: '#7FD6A4',
   absents: '#7D879A',
   attention: '#F5C727',

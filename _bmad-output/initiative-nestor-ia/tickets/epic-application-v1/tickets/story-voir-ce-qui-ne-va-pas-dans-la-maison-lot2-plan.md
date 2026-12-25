@@ -72,6 +72,8 @@ context: [_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epi
 
 ## Plan Change Log
 
+- 2026-12-25, retours après essai (demandés directement) : liens Zigbee en liste séparée ; cadre et titres en couleur ; Réglages en blocs, adresse du compte Google (scope `email` ajouté au client Cognito), accès à la configuration du hub avec les mêmes droits que la vue Technique ; boutons avec survol, rouge pour se déconnecter, désactiver et couper.
+
 ## Review Triage Log
 
 | Constat | Verdict | Preuve et suite |

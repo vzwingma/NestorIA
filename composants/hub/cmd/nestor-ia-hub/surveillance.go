@@ -187,7 +187,7 @@ func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, f
 		Source:     &freebox.Acces{Client: fbx.client, Cle: fbx.cle, Chemin: filepath.Join(o.donnees, freebox.FichierJeton)},
 		Telephones: fbx.telephones, Mesures: cfg.Mesures, Alertes: registre, Depot: depot,
 		Log: logs.Pour(log, logs.Freebox), LogPresence: logs.Pour(log, logs.Presence),
-		Periode: fbx.periode,
+		Periode: fbx.periode, Invite: o.invites.UnPresent,
 	})
 	passerelles := map[string]supervision.Passerelle{}
 	for protocole, p := range pilote.Passerelles() {

@@ -1,11 +1,17 @@
 import Constants from 'expo-constants';
-import { Image, Platform, ScrollView, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Dimensions, Image, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { heure, statut, versionLisible } from '../src/domaine/affichage';
+import { dateDeFin } from '../src/domaine/invites';
 import { NOMS_ROLES, suffit } from '../src/domaine/role';
+import { vuesTechniques } from '../src/domaine/technique';
 import { useMaison } from '../src/donnees/maison';
 import { accents, c } from '../src/theme';
 import { Bouton, s } from '../src/ui/base';
+import { ecranLarge } from '../src/ui/ecran';
+import { useFenetre } from '../src/ui/fenetre';
+import { Invites } from '../src/ui/Invites';
 import { LigneNotifications } from '../src/ui/Notifications';
 import { portraits } from '../src/ui/portraits';
 
@@ -15,6 +21,9 @@ const lue = (v: unknown, noms: Record<string, string>) => noms[String(v)] ?? 'in
 export default function EcranReglages() {
   const m = useMaison();
   const marge = useSafeAreaInsets();
+  const large = ecranLarge(useFenetre());
+  // Mêmes droits que la vue Technique : administrateur, tablette ou ordinateur.
+  const configuration = vuesTechniques(m.role, Platform.OS === 'web', Dimensions.get('screen'), m.voie, m.maison?.techniqueADistance);
   const accent = accents[m.couleur];
   const statuts = m.maison?.statuts ?? [];
   const mode = statut(statuts, 'mode')?.valeur;
@@ -37,63 +46,95 @@ export default function EcranReglages() {
   return (
     <ScrollView style={{ marginTop: marge.top }} contentContainerStyle={s.ecran}>
       <Text style={s.titre}>Réglages</Text>
-      <View testID="synthese" style={[s.carte, s.ligne, { flexWrap: 'nowrap' }]}>
-        <Image accessibilityLabel={`NestorIA, gilet ${m.couleur}`} source={portraits[m.couleur]}
-          style={{ width: 56, height: 56, borderRadius: 28, opacity: m.injoignable ? 0.4 : 1 }} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[s.section, { color: m.injoignable ? c.horsLigneEncre : c.enLigneEncre }]}>{etat}</Text>
-          {m.role && <Text style={s.doux}>{NOMS_ROLES[m.role]}</Text>}
-          {!!m.versionHub && <Text style={s.doux}>{versionLisible(m.versionHub)}</Text>}
-          {!!reponse && <Text style={s.doux}>{reponse}</Text>}
+      <View style={[s.carte, large && r.cote]}>
+        <View testID="synthese" style={[s.ligne, r.colonne, large && r.moitie, { flexWrap: 'nowrap' }]}>
+          <Image accessibilityLabel={`NestorIA, gilet ${m.couleur}`} source={portraits[m.couleur]}
+            style={{ width: 56, height: 56, borderRadius: 28, opacity: m.injoignable ? 0.4 : 1 }} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[s.section, { color: m.injoignable ? c.horsLigneEncre : c.enLigneEncre }]}>{etat}</Text>
+            {m.role && <Text style={s.doux}>{NOMS_ROLES[m.role]}</Text>}
+            {!!m.versionHub && <Text style={s.doux}>{versionLisible(m.versionHub)}</Text>}
+            {!!reponse && <Text style={s.doux}>{reponse}</Text>}
+          </View>
+        </View>
+        <View testID="appareil" style={[r.colonne, large && r.moitie, { gap: 8 }, large ? r.separeGauche : r.separeHaut]}>
+          <Text style={s.rubrique}>{Platform.OS === 'web' ? 'Cet appareil' : 'Ce téléphone'}</Text>
+          <LigneNotifications />
+          <Text style={s.doux}>{`Application ${Constants.expoConfig?.version ?? ''}`}</Text>
+          {p95 !== undefined && <Text style={s.doux}>{`Délai ressenti : ${p95} ms`}</Text>}
         </View>
       </View>
 
-      <Text style={s.section}>Maison</Text>
-      <View testID="modes" style={[s.carte, { opacity: m.injoignable ? 0.5 : 1 }]}>
-        {suffit(m.role, 'utilisateur') ? (
-          <>
-            <Text style={s.texte}>Mode</Text>
-            <View style={s.ligne}>
-              {choix('mode', 'normal', 'Normal', mode)}
-              {choix('mode', 'vacances', 'Vacances', mode)}
-            </View>
-            <Text style={s.texte}>Été</Text>
-            <View style={s.ligne}>
-              {choix('ete', 'inactif', 'Non', ete)}
-              {choix('ete', 'actif', 'Oui', ete)}
-            </View>
-          </>
-        ) : (
-          <>
-            <Text style={s.texte}>{`Mode : ${lue(mode, { normal: 'Normal', vacances: 'Vacances' })}`}</Text>
-            <Text style={s.texte}>{`Été : ${lue(ete, { inactif: 'Non', actif: 'Oui' })}`}</Text>
-          </>
-        )}
-        {!!m.message && <Text style={s.texte}>{m.message}</Text>}
-      </View>
+      <View style={large ? r.cote : { gap: 14 }}>
+        <View style={[r.bloc, large && r.colonneBloc]}>
+          <Text style={s.rubrique}>Maison</Text>
+          <View testID="modes" style={[s.carte, { opacity: m.injoignable ? 0.5 : 1 }]}>
+            {suffit(m.role, 'utilisateur') ? (
+              <>
+                <Text style={s.texte}>Mode</Text>
+                <View style={s.ligne}>
+                  {choix('mode', 'normal', 'Normal', mode)}
+                  {choix('mode', 'vacances', 'Vacances', mode)}
+                </View>
+                <Text style={s.texte}>Été</Text>
+                <View style={s.ligne}>
+                  {choix('ete', 'inactif', 'Non', ete)}
+                  {choix('ete', 'actif', 'Oui', ete)}
+                </View>
+              </>
+            ) : (
+              <>
+                <Text style={s.texte}>{`Mode : ${lue(mode, { normal: 'Normal', vacances: 'Vacances' })}`}</Text>
+                <Text style={s.texte}>{`Été : ${lue(ete, { inactif: 'Non', actif: 'Oui' })}`}</Text>
+              </>
+            )}
+            {!!m.message && <Text style={s.texte}>{m.message}</Text>}
+          </View>
+        </View>
 
-      <Text style={s.section}>Accès</Text>
-      <View testID="acces" style={s.carte}>
-        {(Platform.OS !== 'web' || m.accesMaison) && (
-          <Text style={s.texte}>{`À la maison : ${m.accesMaison ? 'enregistré' : 'non enregistré'}`}</Text>
-        )}
-        {m.distantPossible && (
-          <>
-            <Text style={s.texte}>{`Compte Google : ${m.google ? 'connecté' : 'non connecté'}`}</Text>
-            {!!m.erreurGoogle && <Text style={s.texte}>{m.erreurGoogle}</Text>}
-            {m.google
-              ? <Bouton titre="Se déconnecter" onPress={() => void m.deconnecterGoogle()} />
-              : <Bouton titre="Se connecter avec Google" onPress={() => void m.connecterGoogle()} />}
-          </>
-        )}
-      </View>
-
-      <Text style={s.section}>{Platform.OS === 'web' ? 'Cet appareil' : 'Ce téléphone'}</Text>
-      <View style={s.carte}>
-        <LigneNotifications />
-        <Text style={s.doux}>{`Application ${Constants.expoConfig?.version ?? ''}`}</Text>
-        {p95 !== undefined && <Text style={s.doux}>{`Délai ressenti : ${p95} ms`}</Text>}
+        <View style={[r.bloc, large && r.colonneBloc]}>
+          <Text style={s.rubrique}>Accès</Text>
+          <View testID="acces" style={s.carte}>
+            {(Platform.OS !== 'web' || m.accesMaison) && (
+              <Text style={s.texte}>{`À la maison : ${m.accesMaison ? 'enregistré' : 'non enregistré'}`}</Text>
+            )}
+            {!!m.finInvite && (
+              <>
+                <Text style={s.texte}>{`Accès invité jusqu'au ${dateDeFin(m.finInvite)}`}</Text>
+                <Bouton danger titre="Oublier mon accès" onPress={() => void m.quitterInvite()} />
+              </>
+            )}
+            {m.distantPossible && !m.finInvite && (
+              <>
+                <Text style={s.texte}>
+                  Compte Google : <Text style={[r.etatCompte, { color: m.google ? c.presents : c.attention }]}>{m.google ? 'connecté' : 'non connecté'}</Text>
+                </Text>
+                {m.google && !!m.courriel && <Text style={s.doux}>{m.courriel}</Text>}
+                {!!m.erreurGoogle && <Text style={s.texte}>{m.erreurGoogle}</Text>}
+                {m.google
+                  ? <Bouton danger titre="Se déconnecter" onPress={() => void m.deconnecterGoogle()} />
+                  : <Bouton titre="Se connecter avec Google" onPress={() => void m.connecterGoogle()} />}
+              </>
+            )}
+          </View>
+          {Platform.OS === 'web' && m.distantPossible && suffit(m.role, 'admin') && <Invites />}
+          {configuration && (
+            <Bouton titre="Configuration du hub" onPress={() => router.navigate({ pathname: '/etat', params: { vue: 'configuration' } })} />
+          )}
+        </View>
       </View>
     </ScrollView>
   );
 }
+
+const r = StyleSheet.create({
+  cote: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
+  colonne: { minWidth: 0 },
+  moitie: { flex: 1 },
+  // Ni les modes ni le compte n'ont besoin de toute la largeur.
+  bloc: { gap: 14 },
+  colonneBloc: { flex: 1, maxWidth: 480 },
+  separeGauche: { borderLeftWidth: 1, borderLeftColor: c.trait, paddingLeft: 16 },
+  separeHaut: { borderTopWidth: 1, borderTopColor: c.trait, paddingTop: 10 },
+  etatCompte: { fontWeight: '700', fontSize: 16 },
+});

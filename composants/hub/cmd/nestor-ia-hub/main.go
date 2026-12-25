@@ -44,6 +44,8 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/distant"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/etats"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/freebox"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/horloge"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/invites"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/logs"
@@ -100,6 +102,8 @@ type options struct {
 	cleChiffrement secrets.Cle
 	// nas : destination de la sauvegarde, nil si elle n'est pas réglée.
 	nas *sauvegarde.NAS
+	// invites de la maison (E07).
+	invites *invites.Registre
 }
 
 // Délai d'accusé : borne exclue (E01-REQ-67), et marge laissée à l'arrêt pour
@@ -302,6 +306,10 @@ func servir(o *options) error {
 	if err != nil {
 		return err
 	}
+	jetons := &jeton.Emetteur{HubID: o.hubID, Cle: cle}
+	o.invites = invites.Ouvrir(invites.Options{
+		Chemin: filepath.Join(o.donnees, invites.Fichier), Jetons: jetons, Synchronisee: horloge.Synchronisee, Log: log,
+	})
 	jl, err := journal.Ouvrir(filepath.Join(o.donnees, fichierJournal), 1000)
 	if err != nil {
 		return err
@@ -320,7 +328,7 @@ func servir(o *options) error {
 
 	srv := &api.Serveur{
 		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Config: cfg, Pilote: pilote,
-		Jetons: &jeton.Emetteur{HubID: o.hubID, Cle: cle}, Journal: jl, Log: log, Version: version,
+		Jetons: jetons, Invites: o.invites, Journal: jl, Log: log, Version: version,
 		LogCommandes: logs.Pour(log, logs.Commande), Noms: noms,
 		TechniqueADistance: techniqueADistance(log),
 		Maison:             maison, Phases: calendrier, Alertes: registre, Supervision: superviseur, Machine: releveur, Sauvegarde: quotidienne,

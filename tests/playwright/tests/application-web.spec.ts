@@ -76,6 +76,8 @@ test('tout éteindre et fermer les volets commandent les groupes', async ({ page
   await commander(page, '01a29b0c-9000-7000-8000-000000000001', 'position', 100);
   await expect(tuile(page, 'Volet du salon')).toHaveAccessibleName('Volet du salon, Ouvert', { timeout: 25000 });
   await expect(tuile(page, 'Volet du salon').getByTestId('volet-lattes-0')).toBeVisible();
+  // Le plan montre la même icône.
+  await expect(page.getByRole('button', { name: /^Salon,/ }).getByTestId('volet-lattes-0').first()).toBeVisible();
   await page.getByRole('button', { name: 'Fermer les volets' }).click();
   await expect(page.getByText('Fermer tous les volets ?')).toBeVisible();
   await page.getByRole('button', { name: 'Fermer', exact: true }).click();
@@ -255,6 +257,15 @@ test('sur une tablette, un NAS éteint se voit en panne dans la vue Technique', 
   await page.getByTestId('vues').getByRole('button', { name: /^Technique/ }).click();
   await expect(page.getByTestId('composant-nas')).toContainText('Injoignable');
   await expect(page.getByTestId('soucis-techniques')).toContainText('NAS ne répond plus');
+});
+
+test('sur une tablette, Réglages mène à la configuration du hub', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await relier(page, false);
+  await onglet(page, 'Réglages').click();
+  await page.getByRole('button', { name: 'Configuration du hub' }).click();
+  await page.getByRole('button', { name: /supervision\.yaml/ }).click();
+  await expect(page.getByTestId('contenu')).toContainText('coordinateur');
 });
 
 // Story 6.8 : l'écran des scénarios. « Extinction de 1 h » est désactivé puis

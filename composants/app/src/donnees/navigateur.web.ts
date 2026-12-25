@@ -1,9 +1,20 @@
 // Page de connexion Google : dans la même page, qui se recharge au retour.
+import { codeDeLAdresse } from '../domaine/invites';
 import type { Demande } from './navigateur';
 
 const CLE = 'nestor-ia.demande';
 
-export const RETOUR = `${globalThis.location.origin}/connexion`;
+export const SITE = globalThis.location.origin;
+export const RETOUR = `${SITE}/connexion`;
+
+/** Code d'un invité, lu une fois : il ne reste ni dans l'adresse, ni dans
+ *  l'historique (E07 AD-1). */
+export function invitationDePage(): string | null {
+  const { pathname, hash } = globalThis.location;
+  const code = codeDeLAdresse(pathname, hash);
+  if (pathname === '/invitation') globalThis.history.replaceState(null, '', '/invitation');
+  return code;
+}
 
 export function ouvrir(url: string, demande?: Demande): Promise<string | null> {
   if (demande) sessionStorage.setItem(CLE, JSON.stringify(demande));

@@ -2,7 +2,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { heure, nomPhase, pluriel, statut } from '../src/domaine/affichage';
 import { PHRASES_CAUSE } from '../src/domaine/refus';
@@ -15,6 +15,7 @@ import { useMaison } from '../src/donnees/maison';
 import { c, phases as couleurs } from '../src/theme';
 import { Bouton, Feuille, Icone, relief, s, type NomIcone } from '../src/ui/base';
 import { ecranLarge } from '../src/ui/ecran';
+import { useFenetre } from '../src/ui/fenetre';
 
 const SUSPENDUS = 'Le hub ne connaît pas encore l’heure : les horaires sont suspendus.';
 // Les phases autres que l'actuelle sont estompées, sauf un échec.
@@ -120,7 +121,7 @@ export default function EcranScenarios() {
   const [ouvert, setOuvert] = useState('');
   // Le bouton reste bloqué jusqu'à ce que l'état ait été relu.
   const [envoi, setEnvoi] = useState(false);
-  const fenetre = useWindowDimensions();
+  const fenetre = useFenetre();
   const large = ecranLarge(fenetre);
   const lecture = useQuery({
     queryKey: ['scenarios', m.voie],
@@ -245,6 +246,7 @@ export default function EcranScenarios() {
             {modifiable && (
               <Bouton
                 titre={inactif ? 'Réactiver' : 'Désactiver'}
+                danger={!inactif}
                 desactive={attente || m.injoignable}
                 onPress={() => void choisir(choisi.id, inactif ? 'actif' : 'inactif')}
               />

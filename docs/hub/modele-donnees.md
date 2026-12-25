@@ -37,6 +37,22 @@ Fichier obligatoire : la couleur d'accent de l'application et le rôle de chaque
 
 Une personne sans profil est un invité. Dans les jetons, l'API et le journal, `administrateur` s'écrit `admin`. Droits par route : [api.md](api.md#rôles).
 
+## Invités (`invites.json`)
+
+Tenus par le hub dans son volume, hors du dépôt ; écrits seulement à la création, à l'échange d'un code et au retrait. 20 invités en cours au plus ; un invité terminé ou retiré quitte la liste après 30 jours.
+
+| Champ | Type | Obligatoire | Valeurs possibles |
+|---|---|---|---|
+| `id` | UUID | oui | sujet du pass et auteur au journal |
+| `repere` | texte | non | 30 caractères, sans nom de personne |
+| `creePar`, `creeLe` | texte, date | oui | sujet de l'administrateur |
+| `finLe` | date | oui | création plus 1, 3, 7 ou 30 jours ; ne se prolonge pas |
+| `present` | booléen | oui | vrai : la maison reste en Présents tant que l'invité est actif (INV-10) |
+| `relieLe`, `retireLe` | date | non | premier échange, retrait |
+| `code`, `codeFinLe` | texte, date | non | identifiant du code en attente, 5 minutes ; effacé dès qu'il a servi |
+
+L'état se déduit des dates : `attendu` (pas encore relié), `actif`, `termine`, `retire`.
+
 ## Équipement (`equipements.yaml`)
 
 | Champ | Type | Obligatoire | Valeurs possibles |
@@ -323,7 +339,7 @@ Relevé chaque minute, sans privilège. Une mesure illisible est absente et ne c
 
 ## Sauvegarde sur le NAS
 
-Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée, puis toutes les heures après un échec), le hub envoie une archive `tar.gz` chiffrée (AES-256-GCM) : `config/*.yaml`, `etats.json`, `journal.jsonl`, `freebox.jeton`, `tydom.acces`, et `zigbee2mqtt.zip` si un équipement utilise Zigbee2MQTT (base, réseau et configuration, clé réseau comprise). Sans cette dernière, le reste est déposé pour le jour (jamais à la place de l'archive du mois), `sauvegarde_en_echec` s'ouvre et le hub réessaie une heure plus tard. Elle est déposée sous `nestor-ia-en-cours.tmp`, relue, comparée puis renommée.
+Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée, puis toutes les heures après un échec), le hub envoie une archive `tar.gz` chiffrée (AES-256-GCM) : `config/*.yaml`, `etats.json`, `journal.jsonl`, `freebox.jeton`, `tydom.acces`, `invites.json`, et `zigbee2mqtt.zip` si un équipement utilise Zigbee2MQTT (base, réseau et configuration, clé réseau comprise). Sans cette dernière, le reste est déposé pour le jour (jamais à la place de l'archive du mois), `sauvegarde_en_echec` s'ouvre et le hub réessaie une heure plus tard. Elle est déposée sous `nestor-ia-en-cours.tmp`, relue, comparée puis renommée.
 
 | Fichier sur le NAS | Conservation |
 | --- | --- |
@@ -341,6 +357,7 @@ Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée,
 | `tydom.acces` | Identifiant, mot de passe et empreinte du certificat de la box Tydom, chiffrés avec la même clé ; créé par `tydom autoriser` |
 | `distant.cle` | Clé privée de la liaison AWS (P-256), créée par `distant preparer`, chiffrée avec la même clé ; non sauvegardée |
 | `etats.json` | Présence, mesures, alertes, phase, mode, Été, état et dernier déclenchement des scénarios, et dernière sauvegarde (à chaque changement) et états des équipements (au plus une fois par minute et à l'arrêt) ; illisible, il est renommé `etats.json.illisible` |
+| `invites.json` | [Invités](#invités-invitesjson) ; illisible, il est renommé `invites.json.illisible` et les invités sont à recréer ; après une restauration, un nouveau code relie chaque téléphone |
 | `notifications.json` | Téléphones inscrits aux notifications (identifiant, adresse d'envoi Firebase, `actives`, sujet du jeton, dates) et ce qui leur a été envoyé ; droits 0600, hors de la sauvegarde du NAS : chaque téléphone se réinscrit |
 
 Au redémarrage, un équipement reprend son dernier état (niveau mémorisé compris) sans qu'aucune commande soit envoyée.

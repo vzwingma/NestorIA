@@ -54,7 +54,14 @@ type Handler struct {
 	Log    *slog.Logger
 	// Attente remplace le délai d'attente dans les tests.
 	Attente time.Duration
+	cles    cles
 }
+
+// Rôles envoyés au hub, qui applique le profil ou le pass.
+const (
+	roleCompte = "admin"
+	roleInvite = "invite"
+)
 
 // statuts HTTP des refus de l'API distante. Ceux du hub arrivent avec sa réponse.
 var statuts = map[string]int{
@@ -65,38 +72,47 @@ var statuts = map[string]int{
 	"hub_injoignable":     http.StatusServiceUnavailable,
 	"hub_a_mettre_a_jour": http.StatusServiceUnavailable,
 	"sans_reponse":        http.StatusGatewayTimeout,
+	"code_invalide":       http.StatusUnauthorized,
+	"pass_termine":        http.StatusUnauthorized,
 }
 
 // refus d'une requête : motif et explication.
 type refus struct{ motif, detail string }
 
-// Traiter relaie au hub GET, POST et PUT sous /api/v1/.
+// Traiter relaie au hub GET, POST et PUT sous /api/v1/, pour un compte, et sous
+// /invite/api/v1/, pour un invité.
 func (h *Handler) Traiter(ctx context.Context, req events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error) {
 	debut := time.Now()
-	sujet, groupes := auteur(req)
-	if sujet == "" || !slices.Contains(groupes, h.Groupe) {
-		return h.refuser("", refus{"role_insuffisant", "Ce compte ne peut pas commander la maison."}), nil
+	attente := h.Attente
+	if attente == 0 {
+		attente = Attente
+	}
+	ctx, annuler := context.WithTimeout(ctx, attente)
+	defer annuler()
+	chemin, invite := strings.CutPrefix(req.RawPath, prefixeInvite+racine)
+	if invite {
+		req.RawPath = racine + chemin
+	}
+	c := messages.Commande{Auteur: messages.Auteur{Role: roleInvite}}
+	if !invite {
+		sujet, groupes := auteur(req)
+		if sujet == "" || !slices.Contains(groupes, h.Groupe) {
+			return h.refuser("", refus{"role_insuffisant", "Ce compte ne peut pas commander la maison."}), nil
+		}
+		c.Auteur = messages.Auteur{Sujet: sujet, Role: roleCompte}
 	}
 	methode := req.RequestContext.HTTP.Method
-	chemin, corps, r := lire(methode, req)
-	if r != nil {
+	var r *refus
+	if c.Chemin, c.Corps, r = lire(methode, req); r != nil {
 		return h.refuser("", *r), nil
 	}
-	id, err := uuid.NewV7()
-	if err != nil {
-		return h.refuser("", refus{"erreur_interne", "Identifiant de commande impossible."}), nil
+	c.Methode = methode
+	if invite {
+		if c.Pass, r = h.invite(ctx, req, c.Chemin, c.Corps); r != nil {
+			return h.refuser("", *r), nil
+		}
 	}
-	commandeID := id.String()
-	emise := debut.UTC()
-	message, err := json.Marshal(messages.Commande{
-		Version: messages.Version, CommandeID: commandeID, EmiseLe: emise, ExpireLe: emise.Add(Echeance),
-		Auteur: messages.Auteur{Sujet: sujet, Role: "admin"}, Nature: "humain",
-		Methode: methode, Chemin: chemin, Corps: corps,
-	})
-	if err != nil {
-		return h.refuser(commandeID, refus{"requete_invalide", "Corps illisible."}), nil
-	}
-	rep, r := h.envoyer(ctx, commandeID, message)
+	rep, commandeID, r := h.demander(ctx, c)
 	// Ni chemin, ni corps au journal (AD-19). Les échecs les plus lents comptent
 	// aussi dans le délai (E05-REQ-13).
 	log := h.Log.With("commandeId", commandeID, "methode", methode, "delaiMs", millisecondes(time.Since(debut)))
@@ -114,16 +130,27 @@ func (h *Handler) Traiter(ctx context.Context, req events.APIGatewayV2HTTPReques
 	}, nil
 }
 
-// envoyer porte la requête au hub et lit sa réponse, dans le délai d'attente.
+// demander complète la requête, la porte au hub et rend sa réponse.
+func (h *Handler) demander(ctx context.Context, c messages.Commande) (messages.Reponse, string, *refus) {
+	id, err := uuid.NewV7()
+	if err != nil {
+		return messages.Reponse{}, "", &refus{"erreur_interne", "Identifiant de commande impossible."}
+	}
+	c.Version, c.CommandeID, c.Nature = messages.Version, id.String(), "humain"
+	c.EmiseLe = time.Now().UTC()
+	c.ExpireLe = c.EmiseLe.Add(Echeance)
+	message, err := json.Marshal(c)
+	if err != nil {
+		return messages.Reponse{}, c.CommandeID, &refus{"requete_invalide", "Corps illisible."}
+	}
+	rep, r := h.envoyer(ctx, c.CommandeID, message)
+	return rep, c.CommandeID, r
+}
+
+// envoyer porte la requête au hub et lit sa réponse, dans le délai de ctx.
 func (h *Handler) envoyer(ctx context.Context, commandeID string, message []byte) (messages.Reponse, *refus) {
 	var rep messages.Reponse
-	attente := h.Attente
-	if attente == 0 {
-		attente = Attente
-	}
-	c, annuler := context.WithTimeout(ctx, attente)
-	defer annuler()
-	brut, err := h.Canal.Commander(c, commandeID, message)
+	brut, err := h.Canal.Commander(ctx, commandeID, message)
 	switch {
 	case errors.Is(err, ErrHubAbsent):
 		return rep, &refus{"hub_injoignable", "La maison n'est pas connectée."}
@@ -171,7 +198,9 @@ func lire(methode string, req events.APIGatewayV2HTTPRequest) (string, json.RawM
 	if len(corps) > corpsMax {
 		return "", nil, &refus{"corps_trop_grand", "Corps de 4096 octets au plus."}
 	}
-	if methode == http.MethodGet {
+	// Des commandes sans contenu existent (essai de notification, relevé du
+	// maillage) : le hub refuse lui-même un corps qui lui manque.
+	if methode == http.MethodGet || (methode == http.MethodPost && len(corps) == 0) {
 		return chemin, nil, nil
 	}
 	var objet map[string]json.RawMessage

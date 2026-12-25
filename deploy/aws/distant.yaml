@@ -158,7 +158,8 @@ Resources:
       GenerateSecret: false
       AllowedOAuthFlowsUserPoolClient: true
       AllowedOAuthFlows: [code]
-      AllowedOAuthScopes: [openid, nestor-ia/commander]
+      # « email » : l'application montre le compte connecté.
+      AllowedOAuthScopes: [openid, email, nestor-ia/commander]
       # Google seul une fois réglé (AD-15). Le Ref fait aussi attendre le
       # fournisseur avant le client.
       SupportedIdentityProviders: !If [GoogleActif, [!Ref Google], [COGNITO]]
@@ -209,6 +210,14 @@ Resources:
       DefaultRouteSettings:
         ThrottlingRateLimit: 5
         ThrottlingBurstLimit: 10
+      # Limite propre aux invités : une attaque ne gêne pas la famille (E07 AD-3).
+      RouteSettings:
+        "GET /invite/api/v1/{proxy+}":
+          ThrottlingRateLimit: 2
+          ThrottlingBurstLimit: 5
+        "POST /invite/api/v1/{proxy+}":
+          ThrottlingRateLimit: 2
+          ThrottlingBurstLimit: 5
       Tags:
         projet: nestor-ia
 
@@ -304,6 +313,20 @@ Resources:
             Auth:
               Authorizer: Cognito
               AuthorizationScopes: [nestor-ia/commander]
+        # Invités (E07 AD-3) : sans compte ; la fonction contrôle leur code ou
+        # leur pass, signé par le hub, avant tout envoi à la maison.
+        LireInvite:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Method: GET
+            Path: /invite/api/v1/{proxy+}
+        CommanderInvite:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Method: POST
+            Path: /invite/api/v1/{proxy+}
 
   # Portier de l'annuaire : il n'écrit que ses journaux (AD-14).
   JournauxPortier:
