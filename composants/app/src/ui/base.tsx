@@ -69,7 +69,7 @@ export const s = StyleSheet.create({
   survol: { borderColor: c.blanc, elevation: 8 },
   danger: { borderColor: c.panneTrait },
   survolDanger: { backgroundColor: c.horsLigne, borderColor: c.panneIcone },
-  texteBouton: { fontSize: 15, fontWeight: '700' },
+  texteBouton: { fontSize: 15, fontWeight: '700', textAlign: 'center' },
   fenetre: { flex: 1, justifyContent: 'flex-end' },
   voile: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.55)' },
   feuille: { backgroundColor: c.bandeau, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 24, gap: 14, width: '100%', alignSelf: 'center' },
@@ -81,6 +81,9 @@ export const s = StyleSheet.create({
   rubrique: { color: c.aVenir, fontSize: 19, fontWeight: '700' },
   titre: { color: c.encre, fontSize: 27, fontWeight: '700' },
   carte: { backgroundColor: c.surface, borderRadius: 20, padding: 14, gap: 10 },
+  /** Une carte prend la hauteur de sa voisine, son dernier bouton reste en bas. */
+  remplit: { flexGrow: 1 },
+  enBas: { marginTop: 'auto' },
   ligne: { flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' },
   ecran: { padding: 16, gap: 14 },
 });

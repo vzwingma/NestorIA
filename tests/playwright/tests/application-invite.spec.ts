@@ -42,6 +42,30 @@ async function retirer(page: Page, repere: string) {
   await expect(invites(page).getByTestId('invite').filter({ hasText: repere })).toContainText('Retiré');
 }
 
+const cadre = async (page: Page, repere: string) => (await page.getByTestId(repere).boundingBox())!;
+
+test('Réglages occupe la largeur, à hauteurs égales, et oublie un invité retiré', async ({ page }) => {
+  await administrer(page);
+  const [modes, acces, liste] = [await cadre(page, 'modes'), await cadre(page, 'acces'), await cadre(page, 'invites')];
+  expect(acces.height).toBeCloseTo(modes.height, 0);
+  expect(liste.height).toBeGreaterThanOrEqual(modes.height - 1);
+  expect(liste.width).toBeCloseTo(modes.width, 0);
+  expect(liste.x + liste.width).toBeGreaterThan(GRAND.width - 40);
+
+  await inviter(page, 'Éphémère');
+  await page.getByRole('button', { name: 'Fermer', exact: true }).click();
+  const invite = invites(page).getByTestId('invite').filter({ hasText: 'Éphémère' });
+  const nouveau = (await invite.getByRole('button', { name: 'Nouveau code' }).boundingBox())!;
+  const retrait = (await invite.getByRole('button', { name: 'Retirer' }).boundingBox())!;
+  expect(retrait.width).toBeCloseTo(nouveau.width, 0);
+  expect((await cadre(page, 'acces')).height).toBeCloseTo(modes.height, 0);
+  await retirer(page, 'Éphémère');
+  await page.reload();
+  await page.getByRole('tab', { name: 'Réglages' }).click();
+  await expect(invites(page).getByRole('button', { name: 'Inviter', exact: true })).toBeEnabled();
+  await expect(invite).toHaveCount(0);
+});
+
 test('un invité scanne le code, allume une lampe, puis perd son accès', async ({ page, browser }) => { // E07-REQ-01 à 04, 07
   test.slow();
   await administrer(page);

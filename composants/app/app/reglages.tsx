@@ -36,6 +36,8 @@ export default function EcranReglages() {
       fond={actuelle === valeur ? accent.fond : c.controle} encre={actuelle === valeur ? accent.encre : c.encre} />
   );
 
+  const inviter = Platform.OS === 'web' && m.distantPossible && suffit(m.role, 'admin');
+
   let etat = m.voie === 'distante' ? 'En ligne, à distance' : 'En ligne';
   if (m.injoignable) etat = 'Hors ligne';
 
@@ -45,7 +47,12 @@ export default function EcranReglages() {
 
   return (
     <ScrollView style={{ marginTop: marge.top }} contentContainerStyle={s.ecran}>
-      <Text style={s.titre}>Réglages</Text>
+      <View style={[s.ligne, r.entete]}>
+        <Text style={s.titre}>Réglages</Text>
+        {configuration && (
+          <Bouton titre="Configuration du hub" onPress={() => router.navigate({ pathname: '/etat', params: { vue: 'configuration' } })} />
+        )}
+      </View>
       <View style={[s.carte, large && r.cote]}>
         <View testID="synthese" style={[s.ligne, r.colonne, large && r.moitie, { flexWrap: 'nowrap' }]}>
           <Image accessibilityLabel={`NestorIA, gilet ${m.couleur}`} source={portraits[m.couleur]}
@@ -65,63 +72,68 @@ export default function EcranReglages() {
         </View>
       </View>
 
-      <View style={large ? r.cote : { gap: 14 }}>
-        <View style={[r.bloc, large && r.colonneBloc]}>
-          <Text style={s.rubrique}>Maison</Text>
-          <View testID="modes" style={[s.carte, { opacity: m.injoignable ? 0.5 : 1 }]}>
-            {suffit(m.role, 'utilisateur') ? (
-              <>
-                <Text style={s.texte}>Mode</Text>
-                <View style={s.ligne}>
-                  {choix('mode', 'normal', 'Normal', mode)}
-                  {choix('mode', 'vacances', 'Vacances', mode)}
-                </View>
-                <Text style={s.texte}>Été</Text>
-                <View style={s.ligne}>
-                  {choix('ete', 'inactif', 'Non', ete)}
-                  {choix('ete', 'actif', 'Oui', ete)}
-                </View>
-              </>
-            ) : (
-              <>
-                <Text style={s.texte}>{`Mode : ${lue(mode, { normal: 'Normal', vacances: 'Vacances' })}`}</Text>
-                <Text style={s.texte}>{`Été : ${lue(ete, { inactif: 'Non', actif: 'Oui' })}`}</Text>
-              </>
-            )}
-            {!!m.message && <Text style={s.texte}>{m.message}</Text>}
+      <View style={large ? r.rangee : r.bloc}>
+        <View style={large ? r.jumeaux : r.bloc}>
+          <View style={[r.bloc, large && r.moitie]}>
+            <Text style={s.rubrique}>Maison</Text>
+            <View testID="modes" style={[s.carte, s.remplit, { opacity: m.injoignable ? 0.5 : 1 }]}>
+              {suffit(m.role, 'utilisateur') ? (
+                <>
+                  <Text style={s.texte}>Mode</Text>
+                  <View style={s.ligne}>
+                    {choix('mode', 'normal', 'Normal', mode)}
+                    {choix('mode', 'vacances', 'Vacances', mode)}
+                  </View>
+                  <Text style={s.texte}>Été</Text>
+                  <View style={s.ligne}>
+                    {choix('ete', 'inactif', 'Non', ete)}
+                    {choix('ete', 'actif', 'Oui', ete)}
+                  </View>
+                </>
+              ) : (
+                <>
+                  <Text style={s.texte}>{`Mode : ${lue(mode, { normal: 'Normal', vacances: 'Vacances' })}`}</Text>
+                  <Text style={s.texte}>{`Été : ${lue(ete, { inactif: 'Non', actif: 'Oui' })}`}</Text>
+                </>
+              )}
+              {!!m.message && <Text style={s.texte}>{m.message}</Text>}
+            </View>
           </View>
-        </View>
 
-        <View style={[r.bloc, large && r.colonneBloc]}>
-          <Text style={s.rubrique}>Accès</Text>
-          <View testID="acces" style={s.carte}>
-            {(Platform.OS !== 'web' || m.accesMaison) && (
-              <Text style={s.texte}>{`À la maison : ${m.accesMaison ? 'enregistré' : 'non enregistré'}`}</Text>
-            )}
-            {!!m.finInvite && (
-              <>
-                <Text style={s.texte}>{`Accès invité jusqu'au ${dateDeFin(m.finInvite)}`}</Text>
-                <Bouton danger titre="Oublier mon accès" onPress={() => void m.quitterInvite()} />
-              </>
-            )}
-            {m.distantPossible && !m.finInvite && (
-              <>
-                <Text style={s.texte}>
-                  Compte Google : <Text style={[r.etatCompte, { color: m.google ? c.presents : c.attention }]}>{m.google ? 'connecté' : 'non connecté'}</Text>
-                </Text>
-                {m.google && !!m.courriel && <Text style={s.doux}>{m.courriel}</Text>}
-                {!!m.erreurGoogle && <Text style={s.texte}>{m.erreurGoogle}</Text>}
-                {m.google
-                  ? <Bouton danger titre="Se déconnecter" onPress={() => void m.deconnecterGoogle()} />
-                  : <Bouton titre="Se connecter avec Google" onPress={() => void m.connecterGoogle()} />}
-              </>
-            )}
+          <View style={[r.bloc, large && r.moitie]}>
+            <Text style={s.rubrique}>Accès</Text>
+            <View testID="acces" style={[s.carte, s.remplit]}>
+              {(Platform.OS !== 'web' || m.accesMaison) && (
+                <Text style={s.texte}>{`À la maison : ${m.accesMaison ? 'enregistré' : 'non enregistré'}`}</Text>
+              )}
+              {!!m.finInvite && (
+                <>
+                  <Text style={s.texte}>{`Accès invité jusqu'au ${dateDeFin(m.finInvite)}`}</Text>
+                  <Bouton danger titre="Oublier mon accès" onPress={() => void m.quitterInvite()} />
+                </>
+              )}
+              {m.distantPossible && !m.finInvite && (
+                <>
+                  <Text style={s.texte}>
+                    Compte Google : <Text style={[r.etatCompte, { color: m.google ? c.presents : c.attention }]}>{m.google ? 'connecté' : 'non connecté'}</Text>
+                  </Text>
+                  {m.google && !!m.courriel && <Text style={s.doux}>{m.courriel}</Text>}
+                  {!!m.erreurGoogle && <Text style={s.texte}>{m.erreurGoogle}</Text>}
+                  <View style={s.enBas}>
+                    {m.google
+                      ? <Bouton danger titre="Se déconnecter" onPress={() => void m.deconnecterGoogle()} />
+                      : <Bouton titre="Se connecter avec Google" onPress={() => void m.connecterGoogle()} />}
+                  </View>
+                </>
+              )}
+            </View>
           </View>
-          {Platform.OS === 'web' && m.distantPossible && suffit(m.role, 'admin') && <Invites />}
-          {configuration && (
-            <Bouton titre="Configuration du hub" onPress={() => router.navigate({ pathname: '/etat', params: { vue: 'configuration' } })} />
-          )}
         </View>
+        {inviter && (
+          <View style={[r.bloc, large && r.moitie]}>
+            <Invites />
+          </View>
+        )}
       </View>
     </ScrollView>
   );
@@ -129,11 +141,14 @@ export default function EcranReglages() {
 
 const r = StyleSheet.create({
   cote: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
+  entete: { justifyContent: 'space-between' },
   colonne: { minWidth: 0 },
   moitie: { flex: 1 },
-  // Ni les modes ni le compte n'ont besoin de toute la largeur.
   bloc: { gap: 14 },
-  colonneBloc: { flex: 1, maxWidth: 480 },
+  // Trois colonnes égales. « Maison » et « Accès » ont la même hauteur ;
+  // « Invités » a au moins la leur, et grandit seul avec sa liste.
+  rangee: { flexDirection: 'row', gap: 16 },
+  jumeaux: { flexDirection: 'row', gap: 16, alignSelf: 'flex-start', flexGrow: 2, flexShrink: 1, flexBasis: 16 },
   separeGauche: { borderLeftWidth: 1, borderLeftColor: c.trait, paddingLeft: 16 },
   separeHaut: { borderTopWidth: 1, borderTopColor: c.trait, paddingTop: 10 },
   etatCompte: { fontWeight: '700', fontSize: 16 },

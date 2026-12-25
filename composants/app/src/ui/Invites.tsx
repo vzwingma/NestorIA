@@ -1,11 +1,12 @@
 // Inviter quelqu'un par QR code, suivre et retirer les invités (E07 AD-7).
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsFocused } from 'expo-router';
 import qrcode from 'qrcode-generator';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import {
-  DUREES, enCours, etatInvite, lienInvitation, nomInvite, presentParDefaut, REPERE_MAX, reste, type Invite, type InviteEtCode, type Jours,
+  aMontrer, DUREES, enCours, etatInvite, lienInvitation, nomInvite, presentParDefaut, REPERE_MAX, reste, type Invite, type InviteEtCode, type Jours,
 } from '../domaine/invites';
 import { PHRASE_PERDUE, phraseDeRefus } from '../domaine/refus';
 import { useMaison } from '../donnees/maison';
@@ -116,8 +117,13 @@ export function Invites() {
   const [ouvert, setOuvert] = useState(false);
   const [donne, setDonne] = useState<InviteEtCode | null>(null);
   const [aRetirer, setARetirer] = useState<Invite | null>(null);
+  const [retires, setRetires] = useState<ReadonlySet<string>>(new Set());
   const [attente, setAttente] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const visible = useIsFocused();
+  useEffect(() => {
+    if (!visible) setRetires(new Set());
+  }, [visible]);
   const lecture = useQuery({
     queryKey: ['invites'],
     queryFn: async () => {
@@ -154,29 +160,33 @@ export function Invites() {
   const nouveauCode = (i: Invite) => void montrer(`/invites/${i.id}/code`, {});
   const retirer = async (i: Invite) => {
     setARetirer(null);
+    setRetires((deja) => new Set(deja).add(i.id));
     await ecrire(`/invites/${i.id}/etat`, 'PUT', { etat: 'retire' });
   };
+  const montres = aMontrer(invites, retires);
   const bloque = attente || m.injoignable;
 
   return (
     <>
       <Text style={s.rubrique}>Invités</Text>
-      <View testID="invites" style={s.carte}>
-        {invites.length === 0 && <Text style={s.doux}>Un invité scanne un QR code et pilote la maison depuis son téléphone, sans compte.</Text>}
-        {invites.map((i) => (
+      <View testID="invites" style={[s.carte, s.remplit]}>
+        {montres.length === 0 && <Text style={s.doux}>Un invité scanne un QR code et pilote la maison depuis son téléphone, sans compte.</Text>}
+        {montres.map((i) => (
           <View key={i.id} testID="invite" style={{ gap: 6 }}>
             <Text style={enCours(i) ? s.texte : s.doux}>{nomInvite(i)}</Text>
             <Text style={s.doux}>{etatInvite(i)}</Text>
             {enCours(i) && (
               <View style={s.ligne}>
-                <Bouton titre="Nouveau code" desactive={bloque} onPress={() => nouveauCode(i)} />
-                <Bouton danger titre="Retirer" desactive={bloque} onPress={() => setARetirer(i)} />
+                <Bouton large titre="Nouveau code" desactive={bloque} onPress={() => nouveauCode(i)} />
+                <Bouton large danger titre="Retirer" desactive={bloque} onPress={() => setARetirer(i)} />
               </View>
             )}
           </View>
         ))}
         {!!erreur && !ouvert && <Text accessibilityLiveRegion="polite" style={[s.texte, { color: c.panneEncre }]}>{erreur}</Text>}
-        <Bouton titre="Inviter" desactive={bloque} onPress={() => { setErreur(null); setOuvert(true); }} />
+        <View style={s.enBas}>
+          <Bouton titre="Inviter" desactive={bloque} onPress={() => { setErreur(null); setOuvert(true); }} />
+        </View>
       </View>
       {ouvert && (
         <Inviter attente={bloque} erreur={erreur} fermer={() => setOuvert(false)} creer={(corps) => void montrer('/invites', corps)} />

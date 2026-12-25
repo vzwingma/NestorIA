@@ -17,8 +17,8 @@ const NOMS: Record<string, string> = {
 };
 
 export function Configuration({
-  lue, large, retour, accent,
-}: Readonly<{ lue: Lue | undefined; large: boolean; retour: () => void; accent: { fond: string; encre: string } }>) {
+  lue, large, origine, retour, accent,
+}: Readonly<{ lue: Lue | undefined; large: boolean; origine: string; retour: () => void; accent: { fond: string; encre: string } }>) {
   const [choisi, setChoisi] = useState('');
   const fichier = lue?.fichiers.find((f) => f.nom === choisi);
   const liste = (
@@ -53,7 +53,7 @@ export function Configuration({
     <ScrollView contentContainerStyle={s.ecran}>
       <Pressable accessibilityRole="button" onPress={retour} style={g.retour}>
         <Icone name="chevron-left" size={24} color={accent.fond} />
-        <Text style={[s.texte, { color: accent.fond, fontWeight: '700' }]}>Technique</Text>
+        <Text style={[s.texte, { color: accent.fond, fontWeight: '700' }]}>{origine}</Text>
       </Pressable>
       <Text accessibilityRole="header" style={s.titre}>Configuration du hub</Text>
       <Text style={s.doux}>{lue ? `Lecture seule. Empreinte ${lue.empreinte.slice(0, 8)}.` : 'Pas encore lu'}</Text>
