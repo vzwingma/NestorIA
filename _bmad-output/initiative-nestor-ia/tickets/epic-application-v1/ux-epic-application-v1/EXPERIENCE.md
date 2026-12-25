@@ -142,6 +142,21 @@ Onglet « Scénarios », juste avant Réglages, dans la version web. Ordre des o
 - Les phases reprennent les couleurs `phase-…` de [DESIGN.md](DESIGN.md), réservées jusqu'ici au bandeau : ici aussi, elles désignent une phase.
 - Une carte se lit d'un bloc par un lecteur d'écran : « 1 h 00, Extinction de 1 h, désactivé, bouton ».
 
+## Ce que voit chaque profil (story 9)
+
+Le rôle vient du hub (E06 AD-61). Un écran interdit n'apparaît pas : ni onglet grisé, ni message.
+
+| Écran | Administrateur | Utilisateur | Invité |
+| --- | --- | --- | --- |
+| Maison | Complet | Complet | Complet, sans « Laisser ouvert » ni rappel d'ouverture oubliée ; une ouverture ouverte reste visible |
+| Températures | Mesures et cadran | Mesures et cadran | Mesures et cadran |
+| Alertes | Oui | Oui | Pas d'onglet |
+| État | Maison ; Technique, Zigbee et Configuration sur tablette et ordinateur | Maison | Maison : « Répond », « Ne répond pas », « Coupée au mur » ; ni pile faible, ni message d'alerte |
+| Scénarios (tablette et ordinateur) | Suivre, activer, désactiver | Suivre, activer, désactiver | Suivre ; l'état est écrit, sans bouton |
+| Réglages | Mode et Été réglables ; notifications | Mode et Été réglables ; notifications | Mode et Été écrits, sans bouton ; pas de notifications |
+
+Réglages affiche aussi le profil de la personne, sous l'état de NestorIA : « Administrateur », « Utilisateur » ou « Invité ».
+
 ## Voice and Tone
 
 | Écrire | Ne pas écrire |
