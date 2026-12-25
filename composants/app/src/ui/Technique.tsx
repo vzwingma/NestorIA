@@ -1,0 +1,153 @@
+// Vue « Technique » : le schéma des composants à leurs places (E06 AD-24).
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { jourEtHeure } from '../domaine/affichage';
+import { texteBilan } from '../domaine/etat';
+import { DROITE, HAUT, PI, type Composant, type EtatTechnique } from '../domaine/technique';
+import { c } from '../theme';
+import { Icone, relief, s } from './base';
+import { APPARENCE, Ligne, st } from './Etat';
+
+function plusDe(composant: Composant | undefined): string[] {
+  const m = composant?.mesure;
+  const out: string[] = [];
+  if (m?.sauvegardeLe) out.push(`Dernière sauvegarde : ${jourEtHeure(m.sauvegardeLe)}`);
+  if (m?.pi?.processeurPct !== undefined) out.push(`Processeur ${m.pi.processeurPct} %`);
+  if (m?.pi?.disquePct !== undefined) out.push(`Disque ${m.pi.disquePct} %`);
+  if (m?.pi?.memoireDisponibleMo !== undefined) out.push(`${m.pi.memoireDisponibleMo} Mo de mémoire disponible`);
+  return out;
+}
+
+export function Technique({
+  etat, large, titre, configuration, lu,
+}: Readonly<{ etat: EtatTechnique; large: boolean; titre: React.ReactNode; configuration: () => void; lu: boolean }>) {
+  const [choisi, setChoisi] = useState('');
+
+  const boite = (cle: string, style?: object) => {
+    const composant = etat.composants.get(cle) ?? etat.autres.find((x) => x.id === cle);
+    if (!composant) return null;
+    const a = APPARENCE[composant.niveau];
+    const ici = choisi === cle;
+    let bord: string = a.trait === 'transparent' ? d.boite.borderColor : a.trait;
+    if (ici) bord = c.blanc;
+    return (
+      <Pressable
+        key={cle}
+        testID={`composant-${cle}`}
+        accessibilityRole="button"
+        accessibilityState={{ selected: ici }}
+        accessibilityLabel={[composant.nom, composant.resume, ici ? 'choisi' : ''].filter(Boolean).join(', ')}
+        onPress={() => setChoisi(ici ? '' : cle)}
+        style={[d.boite, relief, style, { backgroundColor: a.fond, borderColor: bord, borderStyle: composant.niveau === 'sans' ? 'dashed' : 'solid' }]}
+      >
+        <View style={d.titre}>
+          <Icone name={a.icone} size={17} color={a.marque} />
+          <Text style={[s.texte, { fontWeight: '700', color: a.encre, flexShrink: 1 }]}>{composant.nom}</Text>
+        </View>
+        <Text style={[s.doux, composant.niveau === 'panne' && { color: c.panneEncre }]}>{composant.resume}</Text>
+      </Pressable>
+    );
+  };
+
+  /** Trait entre deux places ; en pointillés quand ce qu'il mène ne répond pas. */
+  const trait = (cles: string[]) => {
+    const casse = cles.some((k) => etat.composants.get(k)?.niveau === 'panne');
+    return <View style={[d.trait, { borderColor: casse ? c.panneIcone : c.presents, borderStyle: casse ? 'dashed' : 'solid' }]} />;
+  };
+
+  const presents = (cles: string[]) => cles.filter((k) => etat.composants.has(k));
+  const schema = (
+    <View testID="schema" style={{ gap: 0 }}>
+      {presents(HAUT).length > 0 && (
+        <>
+          <View style={d.rangee}>{presents(HAUT).map((k) => boite(k, { flex: 1, maxWidth: 320 }))}</View>
+          {trait(presents(HAUT))}
+        </>
+      )}
+      {boite('freebox')}
+      <View style={[d.rangee, { justifyContent: 'space-around', height: 40 }]}>
+        {trait([])}
+        {trait(['nas'])}
+      </View>
+      <View style={[d.rangee, { alignItems: 'flex-start', justifyContent: 'space-between' }]}>
+        <View style={d.pi}>{presents(PI).map((k) => boite(k))}</View>
+        <View style={{ flex: 1, gap: 14 }}>
+          {presents(DROITE).map((k) => (
+            <View key={k}>
+              {/* La box Tydom est menée par le hub, pas seulement par le réseau. */}
+              {k === 'tydom' && <View style={[d.liaison, { borderColor: etat.composants.get(k)?.niveau === 'panne' ? c.panneIcone : c.presents }]} />}
+              {boite(k)}
+            </View>
+          ))}
+        </View>
+      </View>
+      {etat.autres.length > 0 && (
+        <View testID="autres" style={{ gap: 10, marginTop: 14 }}>
+          <Text style={s.section}>Autres composants</Text>
+          {etat.autres.map((x) => boite(x.id))}
+        </View>
+      )}
+    </View>
+  );
+
+  const detail = choisi ? (etat.composants.get(choisi) ?? etat.autres.find((x) => x.id === choisi)) : undefined;
+  const lignes = choisi ? etat.soucis.filter((x) => x.id === choisi) : etat.soucis;
+  const panneau = (
+    <>
+      <View testID="soucis-techniques" style={{ gap: 10 }}>
+        <Text style={s.section}>{detail ? detail.nom : 'Ce qui ne va pas'}</Text>
+        {!lu && <Text style={s.doux}>Pas encore lu</Text>}
+        {lu && lignes.length === 0 && (
+          detail
+            ? <View style={st.cadre}><Ligne constat={detail} plus={plusDe(detail)} /></View>
+            : <Text style={s.doux}>Rien à signaler.</Text>
+        )}
+        {lignes.length > 0 && (
+          <View style={st.cadre}>
+            {lignes.map((x) => (
+              <Ligne key={`${x.id}-${x.texte}`} constat={x} plus={plusDe(etat.composants.get(x.id))} />
+            ))}
+          </View>
+        )}
+      </View>
+      <Pressable accessibilityRole="button" onPress={configuration} style={[d.configuration, relief]}>
+        <Icone name="file-document-outline" size={20} color={c.encre} />
+        <Text style={[s.texte, { fontWeight: '700', flex: 1 }]}>Configuration du hub</Text>
+        <Icone name="chevron-right" size={22} color={c.encre} />
+      </Pressable>
+    </>
+  );
+
+  const bilan = <Text testID="bilan-technique" accessibilityRole="header" style={s.titre}>{lu ? texteBilan(etat.bilan) : 'Lecture…'}</Text>;
+  if (!large) {
+    return (
+      <ScrollView contentContainerStyle={s.ecran}>
+        {titre}
+        {bilan}
+        {schema}
+        {panneau}
+      </ScrollView>
+    );
+  }
+  return (
+    <View style={[s.ecran, { flex: 1 }]}>
+      {titre}
+      {bilan}
+      <View style={d.colonnes}>
+        <ScrollView style={{ flex: 2 }}>{schema}</ScrollView>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 14 }}>{panneau}</ScrollView>
+      </View>
+    </View>
+  );
+}
+
+const d = StyleSheet.create({
+  colonnes: { flex: 1, flexDirection: 'row', gap: 16 },
+  rangee: { flexDirection: 'row', gap: 14, justifyContent: 'center' },
+  boite: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', borderRadius: 10, padding: 10, gap: 4, minHeight: 56, backgroundColor: c.surface },
+  titre: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  trait: { width: 2, height: 28, alignSelf: 'center', borderLeftWidth: 2 },
+  liaison: { position: 'absolute', right: '100%', top: '50%', width: 14, borderTopWidth: 2 },
+  pi: { flex: 1, gap: 14, borderWidth: 1, borderColor: c.trait, backgroundColor: c.bandeau, borderRadius: 14, padding: 14 },
+  configuration: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.controle, borderRadius: 14, padding: 16 },
+});

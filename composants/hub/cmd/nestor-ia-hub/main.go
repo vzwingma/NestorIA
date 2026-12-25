@@ -322,7 +322,8 @@ func servir(o *options) error {
 		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Config: cfg, Pilote: pilote,
 		Jetons: &jeton.Emetteur{HubID: o.hubID, Cle: cle}, Journal: jl, Log: log, Version: version,
 		LogCommandes: logs.Pour(log, logs.Commande), Noms: noms,
-		Maison: maison, Phases: calendrier, Alertes: registre, Supervision: superviseur, Machine: releveur, Sauvegarde: quotidienne,
+		TechniqueADistance: techniqueADistance(log),
+		Maison:             maison, Phases: calendrier, Alertes: registre, Supervision: superviseur, Machine: releveur, Sauvegarde: quotidienne,
 	}
 	envois, arreterNotifications := demarrerNotifications(o, compte, registre, cfg.Calendrier.Fuseau, log)
 	defer arreterNotifications()

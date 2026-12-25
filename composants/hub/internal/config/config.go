@@ -146,7 +146,24 @@ type fichierEquipements struct {
 		Protocole string            `yaml:"protocole"`
 		Adresse   map[string]string `yaml:"adresse"`
 		Murale    bool              `yaml:"murale"`
+		Plan      *pointYAML        `yaml:"plan"`
 	} `yaml:"equipements"`
+}
+
+type pointYAML struct {
+	X *int `yaml:"x"`
+	Y *int `yaml:"y"`
+}
+
+// lirePoint contrôle une place sur la carte Zigbee (E06 AD-25).
+func lirePoint(p *pointYAML) (*modele.Point, error) {
+	if p == nil {
+		return nil, nil
+	}
+	if p.X == nil || p.Y == nil || *p.X < 0 || *p.X > 100 || *p.Y < 0 || *p.Y > 100 {
+		return nil, errors.New("plan : « x » et « y » de 0 à 100 attendus")
+	}
+	return &modele.Point{X: *p.X, Y: *p.Y}, nil
 }
 
 // Charger lit et valide la configuration du dossier dir.
@@ -233,10 +250,14 @@ func Charger(dir string) (*Config, error) {
 		if e.Murale && modele.Type(e.Type) != modele.Lumiere && modele.Type(e.Type) != modele.LumiereSwitch {
 			return nil, ko("« murale » ne s'applique qu'aux lumières")
 		}
+		plan, err := lirePoint(e.Plan)
+		if err != nil {
+			return nil, ko("%v", err)
+		}
 		adresses[cleUnique] = true
 		cfg.Equipements = append(cfg.Equipements, modele.Equipement{
 			ID: e.ID, Alias: e.Alias, Nom: e.Nom, PieceID: e.PieceID, Type: modele.Type(e.Type),
-			Protocole: e.Protocole, Adresse: adr, Murale: e.Murale, Capacites: caps,
+			Protocole: e.Protocole, Adresse: adr, Murale: e.Murale, Capacites: caps, Plan: plan,
 		})
 	}
 	if err := chargerGroupes(dir, cfg, h, pieces, ids, alias); err != nil {

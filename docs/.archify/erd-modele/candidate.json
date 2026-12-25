@@ -29,7 +29,8 @@
         { "name": "type", "type": "enum" },
         { "name": "protocole", "type": "enum" },
         { "name": "adresse", "type": "objet" },
-        { "name": "murale", "type": "booleen?" }
+        { "name": "murale", "type": "booleen?" },
+        { "name": "plan", "type": "objet?" }
       ]
     },
     {
@@ -121,6 +122,7 @@
     { "dot": "emerald", "title": "Volets (story 2.1)", "items": ["type volet, protocole tydom, adresse.endpoint ; famille de groupe volets.", "Alerte tydom_non_autorisee, mesure tydom.", "etats.json garde aussi la position mémorisée de chaque volet."] },
     { "dot": "emerald", "title": "Chauffage (story 2.2)", "items": ["type thermostat, protocole tydom, adresse.endpoint ; aucune famille de groupe.", "Capacités consigne, temperature, regime (normal, hors_gel, arret).", "Seule la consigne se commande (10 à 30 °C) ; demande en attente jamais conservée.", "limites de la consigne (min, max, pas, horsGel) publiées par l'API, non enregistrées (E06 AD-54)."] },
     { "dot": "emerald", "title": "Ouvertures (story 3.3)", "items": ["supervision.yaml : ouvertures (equipementId d'un capteur_ouverture, alerteSecondes, rappelsSecondes).", "Alerte ouverture_oubliee : depuis, rappels (nombre, dernierLe, prochainLe, arretesLe)."] },
-    { "dot": "amber", "title": "Bouton (story 4.1)", "items": ["quand accepte bouton (UUID d'un équipement bouton) avec appui : simple ou double.", "marche, niveau et inverser s'excluent : une action en porte un seul."] }
+    { "dot": "amber", "title": "Bouton (story 4.1)", "items": ["quand accepte bouton (UUID d'un équipement bouton) avec appui : simple ou double.", "marche, niveau et inverser s'excluent : une action en porte un seul."] },
+    { "dot": "cyan", "title": "Carte Zigbee (story 6.2)", "items": ["equipements.yaml : plan {x, y} facultatif, en % de la pièce.", "supervision.yaml : zigbee.coordinateur {pieceId, plan} facultatif, place de la ConBee."] }
   ]
 }

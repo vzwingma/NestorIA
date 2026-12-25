@@ -11,7 +11,7 @@ import { attendUnGeste, causeDe, choisirVoie, INACTIVITE, rythme, type Cause, ty
 import { coupeesAuMur } from '../domaine/affichage';
 import type { ListeScenarios } from '../domaine/scenarios';
 import { PHRASE_PERDUE, phraseDeRefus, PHRASES_CAUSE } from '../domaine/refus';
-import type { Alerte, Capacite, CarteZigbee, Couleur, Equipement, Groupe, Maison, MaisonRecue, MesureTechnique, ResultatGroupe, Statut } from '../domaine/types';
+import type { Alerte, Capacite, CarteZigbee, Couleur, Equipement, Groupe, Maison, MaisonRecue, MesureTechnique, ResultatGroupe, Statut, Configuration } from '../domaine/types';
 import * as connexion from './connexion';
 import { chargerDistant } from './distant';
 import { suivreLaCouleur } from './icone';
@@ -49,6 +49,11 @@ export interface Valeur {
   laisserOuvert: (a: Alerte) => Promise<void>;
   lireResolues: () => Promise<Alerte[]>;
   lireMesures: () => Promise<MesureTechnique[]>;
+  /** Les trois lectures des vues techniques (E06 AD-27). */
+  lireCarte: () => Promise<CarteZigbee>;
+  lireConfiguration: () => Promise<Configuration>;
+  /** Statut de la demande de relevé : 202 si le hub l'a prise. */
+  demanderMaillage: () => Promise<number>;
   lireScenarios: () => Promise<ListeScenarios>;
   choisirEtat: (id: string, valeur: 'actif' | 'inactif') => Promise<void>;
   /** Délai avant la lecture suivante des scénarios (E06 AD-34). */
@@ -192,6 +197,8 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     [requete],
   );
 
+  const lireCarte = useCallback(() => lireRoute<CarteZigbee>('/supervision/zigbee'), [lireRoute]);
+
   const actif = acces === 'ok' && auPremierPlan;
 
   // En quittant l'écran, le chemin est oublié : au retour, aucun jeton ne part
@@ -239,7 +246,8 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     setCause(null);
     setVersionHub(r.corps.version);
     const { pieces, equipements, groupes, statuts, alertes } = r.corps;
-    return { pieces, equipements, groupes, statuts, alertes, coupeesAuMur: r.corps.coupeesAuMur ?? [] };
+    return { pieces, equipements, groupes, statuts, alertes, coupeesAuMur: r.corps.coupeesAuMur ?? [],
+      techniqueADistance: r.corps.techniqueADistance === true };
   }, [requete]);
 
   /** « signal » : lecture écartée par une commande, un changement de chemin ou
@@ -279,7 +287,7 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
 
   const zigbee = useQuery({
     queryKey: ['zigbee'],
-    queryFn: () => lireRoute<CarteZigbee>('/supervision/zigbee'),
+    queryFn: lireCarte,
     // Seulement quand le hub a accepté l'accès ; fermée à distance.
     enabled: lisible && voie === 'locale' && lu,
     retry: false,
@@ -435,6 +443,12 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     [lireRoute],
   );
 
+  const lireConfiguration = useCallback(() => lireRoute<Configuration>('/configuration'), [lireRoute]);
+  const demanderMaillage = useCallback(
+    async () => (await requete('/supervision/zigbee/maillage', { methode: 'POST' }))?.statut ?? 0,
+    [requete],
+  );
+
   const lireScenarios = useCallback(() => lireRoute<ListeScenarios>('/scenarios'), [lireRoute]);
 
   const choisirEtat = useCallback(
@@ -462,12 +476,12 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     () => ({
       acces, actif, reseauInterdit, maison, coupees, injoignable, voie, cause: motif, distantPossible: !!distant, accesMaison: !!jeton,
       google, erreurGoogle, couleur, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
-      regler, laisserOuvert, lireResolues, lireMesures, lireScenarios, choisirEtat, periodeScenarios, relire, requete, periode, geste, connecterGoogle, deconnecterGoogle,
+      regler, laisserOuvert, lireResolues, lireMesures, lireCarte, lireConfiguration, demanderMaillage, lireScenarios, choisirEtat, periodeScenarios, relire, requete, periode, geste, connecterGoogle, deconnecterGoogle,
     }),
     [
       acces, actif, reseauInterdit, maison, coupees, injoignable, voie, motif, distant, jeton,
       google, erreurGoogle, couleur, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
-      regler, laisserOuvert, lireResolues, lireMesures, lireScenarios, choisirEtat, periodeScenarios, relire, requete, periode, geste, connecterGoogle, deconnecterGoogle,
+      regler, laisserOuvert, lireResolues, lireMesures, lireCarte, lireConfiguration, demanderMaillage, lireScenarios, choisirEtat, periodeScenarios, relire, requete, periode, geste, connecterGoogle, deconnecterGoogle,
     ],
   );
 

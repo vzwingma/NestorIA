@@ -72,24 +72,32 @@ func TestRoutesOuvertesADistance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fermees := map[string]bool{}
+	fermees, reglage := map[string]bool{}, map[string]bool{}
+	marques := map[api.Ouverture]any{api.Fermee: nil, api.Ouverte: true, api.SelonReglage: "reglage"}
 	for _, r := range (&api.Serveur{}).Routes() {
-		if marque := doc.Paths.Value(r.Chemin).GetOperation(r.Methode).Extensions["x-distante"] == true; marque != r.Distante {
-			t.Errorf("%s %s : ouverte %t dans le hub, %t dans openapi.yaml", r.Methode, r.Chemin, r.Distante, marque)
+		if marque := doc.Paths.Value(r.Chemin).GetOperation(r.Methode).Extensions["x-distante"]; marque != marques[r.Distante] {
+			t.Errorf("%s %s : %v dans openapi.yaml, %v attendu", r.Methode, r.Chemin, marque, marques[r.Distante])
 		}
-		if !r.Distante {
+		switch r.Distante {
+		case api.Fermee:
 			fermees[r.Chemin] = true
+		case api.SelonReglage:
+			reglage[r.Chemin] = true
 		}
 	}
-	// Adresses matérielles, journal et relevés ne sortent pas (E05-REQ-12).
-	for _, c := range []string{"configuration", "journal", "equipements/hors-inventaire", "supervision/zigbee",
-		"supervision/zigbee/maillage", "openapi.yaml"} {
+	// Le journal et les relevés ne sortent jamais (E05-REQ-12).
+	for _, c := range []string{"journal", "equipements/hors-inventaire", "openapi.yaml"} {
 		if !fermees["/api/v1/"+c] {
 			t.Errorf("%s est ouverte à distance", c)
 		}
 	}
-	if len(fermees) != 6 {
-		t.Errorf("routes fermées : %v", fermees)
+	for _, c := range []string{"configuration", "supervision/zigbee", "supervision/zigbee/maillage"} {
+		if !reglage["/api/v1/"+c] {
+			t.Errorf("%s ne suit pas le réglage", c)
+		}
+	}
+	if len(fermees) != 3 || len(reglage) != 3 {
+		t.Errorf("routes fermées : %v ; selon le réglage : %v", fermees, reglage)
 	}
 }
 
@@ -100,7 +108,7 @@ func TestRouteFermeeADistance(t *testing.T) {
 		distante("GET", "/api/v1/journal?limite=5", ""),
 	}
 	for _, r := range s.Routes() {
-		if !r.Distante {
+		if r.Distante != api.Ouverte {
 			appels = append(appels, distante(r.Methode, r.Chemin, ""))
 		}
 	}
@@ -162,5 +170,19 @@ func TestLeJetonResteExigeEnLocal(t *testing.T) {
 	defer r.Body.Close()
 	if corps, _ := io.ReadAll(r.Body); r.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("sans jeton : %d %s", r.StatusCode, corps)
+	}
+}
+
+// E06-REQ-51 : les trois routes suivent le réglage.
+func TestReglageTechniqueADistance(t *testing.T) {
+	s, _ := monter(t)
+	s.TechniqueADistance = true
+	statut, corps := s.ServirDistante(context.Background(), distante("GET", "/api/v1/configuration", ""))
+	if statut != http.StatusOK {
+		t.Errorf("ouverte : %d %s", statut, corps)
+	}
+	statut, corps = s.ServirDistante(context.Background(), distante("GET", "/api/v1/journal", ""))
+	if statut != http.StatusForbidden {
+		t.Errorf("journal : %d %s", statut, corps)
 	}
 }

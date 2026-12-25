@@ -108,6 +108,10 @@ type Serveur struct {
 	Machine       Machine
 	Sauvegarde    Sauvegarde
 
+	// TechniqueADistance ouvre à distance les routes « selon le réglage » :
+	// carte Zigbee, maillage et configuration (E06 AD-29).
+	TechniqueADistance bool
+
 	routesDistantes sync.Once
 	distantes       http.Handler
 }
@@ -117,15 +121,19 @@ type Route struct {
 	Methode string
 	Chemin  string
 	// Distante : ouverte aux requêtes venues d'AWS (E05 AD-20).
-	Distante bool
+	Distante Ouverture
 	h        func(http.ResponseWriter, *http.Request, *jeton.Revendications)
 }
 
-// À distance, une route est ouverte ou fermée ; openapi.yaml le dit aussi
-// (x-distante), et un test compare les deux.
+// Ouverture d'une route à distance ; openapi.yaml le dit aussi (x-distante),
+// et un test compare les deux.
+type Ouverture int
+
 const (
-	ouverte = true
-	fermee  = false
+	Fermee Ouverture = iota
+	Ouverte
+	// SelonReglage : ouverte si TechniqueADistance (E06 AD-29).
+	SelonReglage
 )
 
 // Routes renvoie la table des routes ; elle sert à l'enregistrement et aux
@@ -133,34 +141,34 @@ const (
 // dans les tests d'intégration).
 func (s *Serveur) Routes() []Route {
 	return []Route{
-		{"GET", "/api/v1/hub", ouverte, s.lireHub},
-		{"GET", "/api/v1/profil", ouverte, s.lireProfil},
-		{"GET", "/api/v1/maison", ouverte, s.lireMaison},
-		{"GET", "/api/v1/pieces", ouverte, s.listerPieces},
-		{"GET", "/api/v1/equipements", ouverte, s.listerEquipements},
-		{"GET", "/api/v1/equipements/hors-inventaire", fermee, s.listerHorsInventaire},
-		{"GET", "/api/v1/equipements/{id}", ouverte, s.lireEquipement},
-		{"POST", "/api/v1/equipements/{id}/commandes", ouverte, s.commander},
-		{"GET", "/api/v1/groupes", ouverte, s.listerGroupes},
-		{"GET", "/api/v1/groupes/{id}", ouverte, s.lireGroupe},
-		{"POST", "/api/v1/groupes/{id}/commandes", ouverte, s.commanderGroupe},
-		{"GET", "/api/v1/statuts", ouverte, s.listerStatuts},
-		{"PUT", "/api/v1/statuts/mode", ouverte, s.choisirMode},
-		{"PUT", "/api/v1/statuts/ete", ouverte, s.choisirEte},
-		{"GET", "/api/v1/scenarios", ouverte, s.listerScenarios},
-		{"PUT", "/api/v1/scenarios/{id}/etat", ouverte, s.choisirEtatScenario},
-		{"GET", "/api/v1/mesures-techniques", ouverte, s.listerMesuresTechniques},
-		{"GET", "/api/v1/alertes", ouverte, s.listerAlertes},
-		{"GET", "/api/v1/notifications", ouverte, s.lireNotifications},
-		{"PUT", "/api/v1/notifications/appareils/{id}", ouverte, s.inscrireAppareil},
-		{"POST", "/api/v1/notifications/appareils/{id}/essai", ouverte, s.essayerNotification},
-		{"PUT", "/api/v1/alertes/{id}/rappels", ouverte, s.arreterRappels},
-		{"GET", "/api/v1/supervision/zigbee", fermee, s.lireCarte},
-		{"POST", "/api/v1/supervision/zigbee/maillage", fermee, s.demanderMaillage},
-		{"GET", "/api/v1/configuration", fermee, s.lireConfiguration},
-		{"GET", "/api/v1/configuration/jours-feries", ouverte, s.listerJoursFeries},
-		{"GET", "/api/v1/journal", fermee, s.lireJournal},
-		{"GET", "/api/v1/openapi.yaml", fermee, s.lireOpenAPI},
+		{"GET", "/api/v1/hub", Ouverte, s.lireHub},
+		{"GET", "/api/v1/profil", Ouverte, s.lireProfil},
+		{"GET", "/api/v1/maison", Ouverte, s.lireMaison},
+		{"GET", "/api/v1/pieces", Ouverte, s.listerPieces},
+		{"GET", "/api/v1/equipements", Ouverte, s.listerEquipements},
+		{"GET", "/api/v1/equipements/hors-inventaire", Fermee, s.listerHorsInventaire},
+		{"GET", "/api/v1/equipements/{id}", Ouverte, s.lireEquipement},
+		{"POST", "/api/v1/equipements/{id}/commandes", Ouverte, s.commander},
+		{"GET", "/api/v1/groupes", Ouverte, s.listerGroupes},
+		{"GET", "/api/v1/groupes/{id}", Ouverte, s.lireGroupe},
+		{"POST", "/api/v1/groupes/{id}/commandes", Ouverte, s.commanderGroupe},
+		{"GET", "/api/v1/statuts", Ouverte, s.listerStatuts},
+		{"PUT", "/api/v1/statuts/mode", Ouverte, s.choisirMode},
+		{"PUT", "/api/v1/statuts/ete", Ouverte, s.choisirEte},
+		{"GET", "/api/v1/scenarios", Ouverte, s.listerScenarios},
+		{"PUT", "/api/v1/scenarios/{id}/etat", Ouverte, s.choisirEtatScenario},
+		{"GET", "/api/v1/mesures-techniques", Ouverte, s.listerMesuresTechniques},
+		{"GET", "/api/v1/alertes", Ouverte, s.listerAlertes},
+		{"GET", "/api/v1/notifications", Ouverte, s.lireNotifications},
+		{"PUT", "/api/v1/notifications/appareils/{id}", Ouverte, s.inscrireAppareil},
+		{"POST", "/api/v1/notifications/appareils/{id}/essai", Ouverte, s.essayerNotification},
+		{"PUT", "/api/v1/alertes/{id}/rappels", Ouverte, s.arreterRappels},
+		{"GET", "/api/v1/supervision/zigbee", SelonReglage, s.lireCarte},
+		{"POST", "/api/v1/supervision/zigbee/maillage", SelonReglage, s.demanderMaillage},
+		{"GET", "/api/v1/configuration", SelonReglage, s.lireConfiguration},
+		{"GET", "/api/v1/configuration/jours-feries", Ouverte, s.listerJoursFeries},
+		{"GET", "/api/v1/journal", Fermee, s.lireJournal},
+		{"GET", "/api/v1/openapi.yaml", Fermee, s.lireOpenAPI},
 	}
 }
 
@@ -530,8 +538,12 @@ func (s *Serveur) validerDemande(w http.ResponseWriter, r *http.Request, entree 
 	return d, v, true
 }
 
-func (s *Serveur) lireConfiguration(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
-	ecrireJSON(w, http.StatusOK, map[string]any{"empreinte": s.Config.Empreinte, "fichiers": s.Config.Fichiers})
+func (s *Serveur) lireConfiguration(w http.ResponseWriter, r *http.Request, _ *jeton.Revendications) {
+	fichiers := s.Config.Fichiers
+	if distanteDe(r) != nil {
+		fichiers = masquerFichiers(fichiers)
+	}
+	ecrireJSON(w, http.StatusOK, map[string]any{"empreinte": s.Config.Empreinte, "fichiers": fichiers})
 }
 
 // typesDeJournal que « ?type= » accepte.

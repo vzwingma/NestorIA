@@ -1,6 +1,7 @@
 # Équipements réels de la maison. Modèle et valeurs possibles : docs/hub/modele-donnees.md.
 # Repris de ZIGBEE_DEVICES et ZIGBEE_LUMIERES_MURALES (global_data.lua de Domoticz),
 # pilotés par deCONZ jusqu'à la bascule Zigbee2MQTT (ADR-0006, story 1.5).
+# plan : place sur la carte Zigbee, en % de la pièce (E06 AD-25).
 # adresse.uniqueid : MAC et endpoint deCONZ, sans cluster ; un capteur climat
 # rassemble ses ressources -0402 (température) et -0405 (humidité), la
 # pression (-0403) est ignorée. L'interrupteur de la veilleuse A (type
@@ -11,6 +12,7 @@ equipements:
     alias: lumiere-salon
     nom: Lumière Salon
     pieceId: 01a29939-1dc5-79bf-8293-3be1eb23d8b9
+    plan: { x: 50, y: 51 }
     type: lumiere
     protocole: deconz
     adresse: { uniqueid: "00:17:88:01:09:ae:9a:8c-0b" }
@@ -19,6 +21,7 @@ equipements:
     alias: lumiere-tv-g
     nom: Lumière TV G.
     pieceId: 01a29939-1dc5-79bf-8293-3be1eb23d8b9
+    plan: { x: 17, y: 73 }
     type: lumiere
     protocole: deconz
     adresse: { uniqueid: "00:17:88:01:0b:22:22:6a-0b" }
@@ -26,6 +29,7 @@ equipements:
     alias: prise-lumiere-tv-d
     nom: Prise Lumière TV D.
     pieceId: 01a29939-1dc5-79bf-8293-3be1eb23d8b9
+    plan: { x: 17, y: 42 }
     type: lumiere_switch
     protocole: deconz
     adresse: { uniqueid: "54:ef:44:10:01:17:9d:f0-01" }
@@ -33,6 +37,7 @@ equipements:
     alias: climat-salon
     nom: Temp+H Salon
     pieceId: 01a29939-1dc5-79bf-8293-3be1eb23d8b9
+    plan: { x: 86, y: 80 }
     type: capteur_climat
     protocole: deconz
     adresse: { uniqueid: "00:15:8d:00:07:05:03:ec-01" }
@@ -40,6 +45,7 @@ equipements:
     alias: balcon-d
     nom: Balcon D
     pieceId: 01a29939-1dc5-79bf-8293-3be1eb23d8b9
+    plan: { x: 67, y: 22 }
     type: capteur_ouverture
     protocole: deconz
     adresse: { uniqueid: "00:15:8d:00:06:c3:c5:a7-01" }
@@ -47,6 +53,7 @@ equipements:
     alias: balcon-g
     nom: Balcon G
     pieceId: 01a29939-1dc5-79bf-8293-3be1eb23d8b9
+    plan: { x: 33, y: 22 }
     type: capteur_ouverture
     protocole: deconz
     adresse: { uniqueid: "00:15:8d:00:06:c3:c5:2a-01" }
@@ -54,6 +61,7 @@ equipements:
     alias: lumiere-cuisine
     nom: Lumière Cuisine
     pieceId: 01a29939-1e11-7f20-a6b6-8903bf238a5a
+    plan: { x: 50, y: 41 }
     type: lumiere
     protocole: deconz
     adresse: { uniqueid: "00:17:88:01:09:ad:6a:62-0b" }
@@ -62,6 +70,7 @@ equipements:
     alias: climat-cuisine
     nom: Temp+H Cuisine
     pieceId: 01a29939-1e11-7f20-a6b6-8903bf238a5a
+    plan: { x: 50, y: 79 }
     type: capteur_climat
     protocole: deconz
     adresse: { uniqueid: "00:15:8d:00:07:08:90:07-01" }
@@ -69,6 +78,7 @@ equipements:
     alias: lumiere-nous
     nom: Lumière Nous
     pieceId: 01a29939-1e57-77ff-94b2-04d794e81c5f
+    plan: { x: 50, y: 51 }
     type: lumiere
     protocole: deconz
     adresse: { uniqueid: "00:17:88:01:09:42:66:70-0b" }
@@ -77,6 +87,7 @@ equipements:
     alias: climat-chambre-nous
     nom: Temp+H Chambre Nous
     pieceId: 01a29939-1e57-77ff-94b2-04d794e81c5f
+    plan: { x: 19, y: 83 }
     type: capteur_climat
     protocole: deconz
     adresse: { uniqueid: "00:15:8d:00:8c:7a:7a:c1-01" }
@@ -84,6 +95,7 @@ equipements:
     alias: lumiere-bebe
     nom: Lumière A
     pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57
+    plan: { x: 50, y: 51 }
     type: lumiere
     protocole: deconz
     adresse: { uniqueid: "00:17:88:01:0b:1d:30:2f-0b" }
@@ -91,6 +103,7 @@ equipements:
     alias: prise-veilleuse-bebe
     nom: Prise Veilleuse A
     pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57
+    plan: { x: 20, y: 22 }
     type: lumiere_switch
     protocole: deconz
     adresse: { uniqueid: "54:ef:44:10:00:21:2e:b6-01" }
@@ -98,6 +111,7 @@ equipements:
     alias: climat-chambre-bebe
     nom: Temp+H Chambre A
     pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57
+    plan: { x: 80, y: 22 }
     type: capteur_climat
     protocole: deconz
     adresse: { uniqueid: "00:15:8d:00:07:05:02:c8-01" }
@@ -105,6 +119,7 @@ equipements:
     alias: fenetre-bebe
     nom: Fenêtre A
     pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57
+    plan: { x: 50, y: 22 }
     type: capteur_ouverture
     protocole: deconz
     adresse: { uniqueid: "00:15:8d:00:06:c3:cb:26-01" }
@@ -112,6 +127,7 @@ equipements:
     alias: climat-salle-de-bain
     nom: Temp+H Salle de bain
     pieceId: 01a29939-1ee1-7a2e-80d2-0be8bb12d910
+    plan: { x: 49, y: 51 }
     type: capteur_climat
     protocole: deconz
     adresse: { uniqueid: "00:15:8d:00:8c:84:d5:b8-01" }
@@ -119,6 +135,7 @@ equipements:
     alias: porte-entree
     nom: Porte
     pieceId: 01a29939-1f25-7211-95c1-1ad36116bfb5
+    plan: { x: 50, y: 79 }
     type: capteur_ouverture
     protocole: deconz
     adresse: { uniqueid: "00:15:8d:00:06:c3:cb:a4-01" }
@@ -126,6 +143,7 @@ equipements:
     alias: bouton-veilleuse-bebe
     nom: Interrupteur Veilleuse A
     pieceId: 01a29939-1e9a-78f4-b6d0-ffd1e4e6ea57
+    plan: { x: 80, y: 80 }
     type: bouton
     protocole: deconz
     adresse: { uniqueid: "00:15:8d:00:07:b7:f6:fc-01" }

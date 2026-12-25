@@ -5,6 +5,9 @@ zigbee:
   silenceClimatHeures: 24
   silenceOuvertureHeures: 168
   lumiereHorsReseauHeures: 24
+  coordinateur:              # la ConBee, dans l'Entrée (E06 AD-25)
+    pieceId: 01a29939-1f25-7211-95c1-1ad36116bfb5
+    plan: { x: 15, y: 50 }
 raspberryPi:
   memoirePct: 90
   processeurPct: 90

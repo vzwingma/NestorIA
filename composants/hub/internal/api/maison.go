@@ -13,7 +13,7 @@ func (s *Serveur) lireMaison(w http.ResponseWriter, _ *http.Request, _ *jeton.Re
 	ecrireJSON(w, http.StatusOK, map[string]any{
 		"version": s.Version, "statuts": s.statuts(), "pieces": s.vuesPieces(), "equipements": s.vuesEquipements(""),
 		"groupes": s.vuesGroupes(), "alertes": vuesAlertes(s.Alertes.Lister(alertes.Ouverte, alertesParDefaut)),
-		"coupeesAuMur": s.coupeesAuMur(),
+		"coupeesAuMur": s.coupeesAuMur(), "techniqueADistance": s.TechniqueADistance,
 	})
 }
 

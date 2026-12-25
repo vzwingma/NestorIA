@@ -202,7 +202,8 @@ func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, f
 	}
 	superviseur := supervision.Nouveau(supervision.Options{
 		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Seuils: cfg.Supervision.Zigbee,
-		Passerelles: passerelles, Pilote: pilote, Alertes: registre, Depot: depot, Log: logs.Pour(log, logs.Zigbee),
+		Coordinateur: cfg.Supervision.Coordinateur,
+		Passerelles:  passerelles, Pilote: pilote, Alertes: registre, Depot: depot, Log: logs.Pour(log, logs.Zigbee),
 		Logs: map[string]*slog.Logger{tydom.Protocole: logs.Pour(log, logs.Tydom)},
 	})
 	releveur := machine.Nouveau(machine.Options{

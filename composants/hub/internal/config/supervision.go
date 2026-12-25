@@ -9,6 +9,7 @@ import (
 	"hash"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"time"
 
@@ -112,6 +113,28 @@ func chargerSupervision(dir string, cfg *Config, h hash.Hash) error {
 		}
 		return nil
 	}
+	// « zigbee.coordinateur » est facultatif (E06 AD-25) : il est lu à part.
+	coordinateur := func(v *yaml.Node) error {
+		var lu struct {
+			PieceID string     `yaml:"pieceId"`
+			Plan    *pointYAML `yaml:"plan"`
+		}
+		if err := v.Decode(&lu); err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(cfg.Pieces, func(p modele.Piece) bool { return p.ID == lu.PieceID }) {
+			return fmt.Errorf("pieceId %q ne renvoie à aucune pièce", lu.PieceID)
+		}
+		point, err := lirePoint(lu.Plan)
+		if err == nil && point == nil {
+			err = errors.New("plan attendu")
+		}
+		if err != nil {
+			return err
+		}
+		s.Coordinateur = &modele.Coordinateur{PieceID: lu.PieceID, Plan: *point}
+		return nil
+	}
 	return objet(doc.Content[0], "supervision", []string{"zigbee", "raspberryPi", "sauvegarde", "ouvertures"}, func(section string, n *yaml.Node) error {
 		if section == "ouvertures" {
 			var err error
@@ -127,6 +150,9 @@ func chargerSupervision(dir string, cfg *Config, h hash.Hash) error {
 			noms = append(noms, c)
 		}
 		return objet(n, section, noms, func(cle string, v *yaml.Node) error {
+			if section == "zigbee" && cle == "coordinateur" {
+				return coordinateur(v)
+			}
 			lire, ok := champs[cle]
 			if !ok {
 				return errors.New("champ inconnu")
