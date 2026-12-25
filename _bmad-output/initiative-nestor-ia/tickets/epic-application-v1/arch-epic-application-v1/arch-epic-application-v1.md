@@ -301,7 +301,7 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 - **Binds:** E06-REQ-17, 44
 - **Prevents:** une version du hub devinée ou recopiée à la main dans l'application.
 - **Rule:** `GET /api/v1/hub` renvoie `{ "version": "0.1.0-20261223-a0f63a65" }`, la version de l'image en service. La route demande un accès, comme les autres.
-- **Rule:** L'application l'affiche sous la forme « Hub 0.1.0 du 23/12/2026 ». Une version d'une autre forme, comme `dev`, s'affiche telle quelle.
+- **Rule:** L'application l'affiche sous la forme « Hub 0.1.0 du 23/12/2026 ». Sur le web, l'administrateur voit en plus le commit de l'image, « (a0f63a65) », pour distinguer deux images du même jour (VinZ & Caro, 25/12/2026). Une version d'une autre forme, comme `dev`, s'affiche telle quelle.
 - **Rule:** « En ligne » ou « Hors ligne » vient des lectures de l'application (AD-3), jamais d'un champ du hub. La durée affichée est celle de la dernière lecture réussie.
 
 ### AD-14 — L'icône suit le profil (validé par VinZ & Caro le 23/12/2026)

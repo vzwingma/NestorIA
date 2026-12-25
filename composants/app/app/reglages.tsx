@@ -53,7 +53,7 @@ export default function EcranReglages() {
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={[s.section, { color: m.injoignable ? c.horsLigneEncre : c.enLigneEncre }]}>{etat}</Text>
             {m.role && <Text style={s.doux}>{NOMS_ROLES[m.role]}</Text>}
-            {!!m.versionHub && <Text style={s.doux}>{versionLisible(m.versionHub)}</Text>}
+            {!!m.versionHub && <Text style={s.doux}>{versionLisible(m.versionHub, Platform.OS === 'web' && suffit(m.role, 'admin'))}</Text>}
             {!!reponse && <Text style={s.doux}>{reponse}</Text>}
           </View>
         </View>

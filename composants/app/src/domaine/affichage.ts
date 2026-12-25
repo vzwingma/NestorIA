@@ -115,10 +115,13 @@ export function suiteRappels(a: Alerte): { bouton: true } | { texte: string } | 
   return a.rappels.prochainLe ? { bouton: true } : { texte: 'Dernier rappel envoyé' };
 }
 
-/** « Hub 0.1.0 du 23/12/2026 » ; une version d'une autre forme telle quelle. */
-export function versionLisible(v: string): string {
-  const m = /^(\d+\.\d+\.\d+)-(\d{4})(\d{2})(\d{2})-/.exec(v);
-  return m ? `Hub ${m[1]} du ${m[4]}/${m[3]}/${m[2]}` : `Hub ${v}`;
+/** « Hub 0.1.0 du 23/12/2026 », avec « (a0f63a65) » si demandé ; une version d'une autre forme telle quelle. */
+export function versionLisible(v: string, commit = false): string {
+  const m = /^(\d+\.\d+\.\d+)-(\d{4})(\d{2})(\d{2})-(.+)$/.exec(v);
+  if (!m) return `Hub ${v}`;
+  const [, version, annee, mois, jour, sha] = m;
+  const suffixe = commit ? ' (' + sha + ')' : '';
+  return `Hub ${version} du ${jour}/${mois}/${annee}${suffixe}`;
 }
 
 export const heure = (iso: string) =>
