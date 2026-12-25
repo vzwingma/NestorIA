@@ -37,14 +37,14 @@ Sur le plan, une pièce montre son nom, sa température, ses lumières allumées
 
 Un onglet de plus, « État » ; sa place est fixée avec celle des autres onglets (E06 AD-57). Alertes dit ce qui s'est passé, dans l'ordre du temps ; État dit où se trouve le problème et ce qui marche encore. Aucune commande de la maison n'y est possible.
 
-**Qui voit quoi** (VinZ & Caro, 25/12/2026) : pour l'instant, le téléphone ne montre que la vue Maison, sans boutons de vue. Technique, Zigbee et Configuration n'apparaissent que sur le web et la tablette, sur le Wi-Fi de la maison ; à distance, ils ne montrent eux aussi que la vue Maison.
+**Qui voit quoi** (VinZ & Caro, 25/12/2026) : le téléphone ne montre que la vue Maison, sans boutons de vue. Technique, Zigbee et Configuration n'apparaissent que sur la tablette et l'ordinateur (version web), à la maison comme à distance tant que l'interrupteur du hub est activé (E06 AD-29). Interrupteur coupé, à distance : la vue Maison seule, sans message. À distance, les adresses et identifiants de la configuration s'affichent « masqué ».
 
 | Vue | Contenu, de haut en bas | Image |
 | --- | --- | --- |
 | Maison, à l'ouverture, partout | Bilan ; plan, chaque pièce avec son état ; « Ce qui ne va pas », ou les équipements de la pièce touchée ; télévision (Player Freebox) | [plan](mockups/etat-maison.png), [écran large](mockups/etat-maison-large.png), [pièce](mockups/etat-piece.png), [passerelle en panne](mockups/etat-passerelle.png) |
-| Technique (web et tablette, Wi-Fi) | Bilan ; schéma des composants et de leurs liaisons ; « Ce qui ne va pas », ou le détail du composant touché ; « Configuration du hub » | [schéma](mockups/etat-technique.png), [avec Mosquitto](mockups/etat-technique-mosquitto.png) |
-| Zigbee (web et tablette, Wi-Fi) | Nombre d'équipements qui répondent ; plan avec les équipements et leurs liens ; détail de la pièce touchée ; heure du relevé, « Refaire le relevé » | [carte](mockups/etat-zigbee-large.png) |
-| Configuration du hub (web et tablette, Wi-Fi) | Un fichier par ligne à gauche, avec un nom clair ; un appui montre son texte à droite ; aucune modification | [configuration](mockups/etat-configuration.png) |
+| Technique (web et tablette) | Bilan ; schéma des composants et de leurs liaisons ; « Ce qui ne va pas », ou le détail du composant touché ; « Configuration du hub » | [schéma](mockups/etat-technique.png), [avec Mosquitto](mockups/etat-technique-mosquitto.png) |
+| Zigbee (web et tablette) | Nombre d'équipements qui répondent ; plan avec les équipements et leurs liens ; détail de la pièce touchée ; heure du relevé, « Refaire le relevé » | [carte](mockups/etat-zigbee-large.png) |
+| Configuration du hub (web et tablette) | Un fichier par ligne à gauche, avec un nom clair ; un appui montre son texte à droite ; aucune modification | [configuration](mockups/etat-configuration.png) |
 
 | État d'un équipement ou d'un composant | Affichage | Compté |
 | --- | --- | --- |
