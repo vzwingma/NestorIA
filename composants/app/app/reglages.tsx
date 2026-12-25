@@ -36,9 +36,6 @@ export default function EcranReglages() {
       fond={actuelle === valeur ? accent.fond : c.controle} encre={actuelle === valeur ? accent.encre : c.encre} />
   );
 
-  const versConfiguration = configuration && (
-    <Bouton titre="Configuration du hub" onPress={() => router.navigate({ pathname: '/etat', params: { vue: 'configuration' } })} />
-  );
   const inviter = Platform.OS === 'web' && m.distantPossible && suffit(m.role, 'admin');
 
   let etat = m.voie === 'distante' ? 'En ligne, à distance' : 'En ligne';
@@ -50,7 +47,12 @@ export default function EcranReglages() {
 
   return (
     <ScrollView style={{ marginTop: marge.top }} contentContainerStyle={s.ecran}>
-      <Text style={s.titre}>Réglages</Text>
+      <View style={[s.ligne, r.entete]}>
+        <Text style={s.titre}>Réglages</Text>
+        {configuration && (
+          <Bouton titre="Configuration du hub" onPress={() => router.navigate({ pathname: '/etat', params: { vue: 'configuration' } })} />
+        )}
+      </View>
       <View style={[s.carte, large && r.cote]}>
         <View testID="synthese" style={[s.ligne, r.colonne, large && r.moitie, { flexWrap: 'nowrap' }]}>
           <Image accessibilityLabel={`NestorIA, gilet ${m.couleur}`} source={portraits[m.couleur]}
@@ -61,9 +63,7 @@ export default function EcranReglages() {
             {!!m.versionHub && <Text style={s.doux}>{versionLisible(m.versionHub)}</Text>}
             {!!reponse && <Text style={s.doux}>{reponse}</Text>}
           </View>
-          {large && versConfiguration}
         </View>
-        {!large && versConfiguration}
         <View testID="appareil" style={[r.colonne, large && r.moitie, { gap: 8 }, large ? r.separeGauche : r.separeHaut]}>
           <Text style={s.rubrique}>{Platform.OS === 'web' ? 'Cet appareil' : 'Ce téléphone'}</Text>
           <LigneNotifications />
@@ -141,6 +141,7 @@ export default function EcranReglages() {
 
 const r = StyleSheet.create({
   cote: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
+  entete: { justifyContent: 'space-between' },
   colonne: { minWidth: 0 },
   moitie: { flex: 1 },
   bloc: { gap: 14 },
