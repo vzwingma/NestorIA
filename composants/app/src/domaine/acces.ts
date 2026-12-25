@@ -28,10 +28,10 @@ export function choisirVoie(a: { hubReconnu: boolean; jeton: boolean; google: bo
 export const INACTIVITE = 10 * 60_000;
 
 /** Délai avant la lecture suivante, en millisecondes (AD-16). */
-export function rythme(voie: Voie | null, enRoute: boolean, sansGeste: number): number {
-  if (voie !== 'distante') return enRoute ? 1000 : 5000;
+export function rythme(voie: Voie | null, volet: boolean, sansGeste: number): number {
+  if (voie !== 'distante') return volet ? 1000 : 5000;
   if (sansGeste >= INACTIVITE) return 60_000;
-  return enRoute ? 2000 : 10_000;
+  return volet ? 2000 : 10_000;
 }
 
 /** Pourquoi la maison ne répond pas (E06-REQ-46, AD-20). */

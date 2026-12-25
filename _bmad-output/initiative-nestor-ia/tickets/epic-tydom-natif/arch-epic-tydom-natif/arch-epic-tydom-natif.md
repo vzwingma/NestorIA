@@ -537,7 +537,7 @@ Tests automatiques : fausse box avec un thermostat (consigne, régime, valeur p�
 - **Prevents:** une consigne annoncée comme appliquée alors que le thermostat ne l'a pas reçue.
 - **Rule:** Une commande réussit quand la box répond 2xx en 5 s au plus. L'API répond 202 avec `demande` ; `etat` garde les valeurs reçues.
 - **Rule:** La demande s'efface quand la box publie toutes les valeurs envoyées. IF 5 min passent, THEN le hub l'efface et écrit une ligne de log.
-- **Rule:** Sans confirmation, le hub demande `refresh/all` après 3, 10, 20, 40 et 90 s (délais raccourcis le 25/12/2026 après l'essai réel ; avant : une fois, à 1 min).
+- **Rule:** Après 1 min sans confirmation, le hub demande une fois `refresh/all`.
 - **Rule:** Une nouvelle commande remplace la demande. `mouvement` reste réservé aux volets.
 - **Limite:** une demande non confirmée n'ouvre pas d'alerte : Domoticz n'en a pas. Délais à ajuster à la recette.
 

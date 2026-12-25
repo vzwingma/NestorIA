@@ -26,7 +26,7 @@ type thermostat struct {
 
 	envoi    sync.Mutex // garde l'ordre des commandes jusqu'à la box
 	demande  *modele.Demande
-	relances int        // « refresh/all » dus pour la demande et déjà demandés
+	relancee bool       // « refresh/all » déjà demandé pour la demande
 	attente  *attenteTh // commande qui attend la réponse de la box
 	derniere *attenteTh // dernière commande envoyée, même sans réponse
 }
@@ -123,20 +123,14 @@ func (a *Adaptateur) echoirDemande(t *thermostat, maintenant time.Time) bool {
 	case age >= a.d.demande:
 		t.demande = nil
 		a.log.Warn(t.equipement.Nom+" : consigne non confirmée par le thermostat", "consigne", d.Valeur)
-	default:
-		// Plusieurs relances dues d'un coup n'en font qu'une.
-		dues := t.relances
-		for dues < len(a.d.relances) && age >= a.d.relances[dues] {
-			dues++
-		}
-		relancer := dues > t.relances
-		t.relances = dues
-		return relancer
+	case age >= a.d.relance && !t.relancee:
+		t.relancee = true
+		return true
 	}
 	return false
 }
 
-// relancer demande à la box de réinterroger ses équipements ; la
+// relancer demande une fois à la box de réinterroger ses équipements ; la
 // réponse arrive par la boucle de lecture.
 func (a *Adaptateur) relancer(ctx context.Context, l *liaison) {
 	ctx, annuler := context.WithTimeout(ctx, a.d.accuse)
@@ -218,7 +212,7 @@ func (a *Adaptateur) accepterConsigne(t *thermostat, at *attenteTh, statut int) 
 		return fmt.Errorf("%w : la box répond %d", modele.ErrInjoignable, statut)
 	}
 	if t.derniere == at {
-		t.demande, t.relances = nil, 0
+		t.demande, t.relancee = nil, false
 		if !at.confirmee {
 			t.demande = &modele.Demande{Capacite: modele.Consigne, Valeur: at.cible, Depuis: time.Now().UTC()}
 		}

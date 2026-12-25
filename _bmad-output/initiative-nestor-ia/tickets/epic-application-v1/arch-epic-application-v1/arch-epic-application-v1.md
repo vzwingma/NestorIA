@@ -94,7 +94,7 @@ L'application ne parle qu'au hub. Elle ne contient ni règle de la maison, ni li
 | Route | Quand | Délai au plus |
 | --- | --- | --- |
 | `GET /equipements`, `/groupes`, `/pieces`, `/statuts`, `/alertes?etat=ouverte` | Ouverture, puis toutes les 5 s à l'écran | 3 s |
-| `GET /equipements` | Chaque seconde pendant un `mouvement` de volet ou une `demande` du thermostat | 3 s |
+| `GET /equipements` | Chaque seconde pendant un `mouvement` de volet | 3 s |
 | `GET /profil` | Ouverture | 3 s |
 | `GET /hub` | Ouverture, puis à chaque retour en ligne | 3 s |
 | `GET /supervision/zigbee` | Ouverture, puis toutes les 30 s | 3 s |
@@ -575,7 +575,7 @@ flowchart TB
 | | À la maison | À distance |
 | --- | --- | --- |
 | Lecture normale | 5 s | 10 s |
-| Volet en mouvement, consigne à confirmer | 1 s | 2 s |
+| Volet en mouvement | 1 s | 2 s |
 | Après 10 minutes sans geste | 5 s | 60 s |
 | Écran éteint, onglet caché | Aucune | Aucune |
 
