@@ -1,5 +1,5 @@
 // La carte qui propose les notifications et leur ligne des Réglages (E06 AD-47).
-import { Linking, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import { CANAUX, etatDesNotifications } from '../domaine/notifications';
 import { useNotifications } from '../donnees/notifications';
 import * as telephone from '../donnees/telephone';
@@ -30,8 +30,9 @@ export function LigneNotifications() {
   const actives = n.inscription?.choix === 'activees';
   const refusees = actives && n.permission !== 'accordee';
   return (
-    <View testID="notifications" style={{ gap: 8 }}>
-      <Text style={s.texte}>{`Notifications : ${etatDesNotifications(n.inscription, n.permission)}`}</Text>
+    <View testID="notifications" style={styles.sousBloc}>
+      <Text style={s.section}>Notifications</Text>
+      <Text style={s.texte}>{`État : ${etatDesNotifications(n.inscription, n.permission)}`}</Text>
       {refusees && <Bouton titre="Ouvrir les réglages Android" onPress={() => void Linking.openSettings()} />}
       <Bouton titre={actives ? 'Couper les notifications' : 'Activer les notifications'} danger={actives} desactive={injoignable}
         onPress={() => void (actives ? n.couper() : n.activer())} />
@@ -40,7 +41,7 @@ export function LigneNotifications() {
           <Bouton titre="Envoyer un essai" desactive={injoignable} onPress={() => void n.essayer()} />
           <Text style={[s.doux, { color: c.encreDouce }]}>Son et vibration, réglés par Android :</Text>
           <View style={s.ligne}>
-            {CANAUX.map((k) => <Bouton key={k.id} titre={k.nom} onPress={() => void telephone.reglerLeCanal(k.id)} />)}
+            {CANAUX.map((k) => <Bouton large serre key={k.id} titre={k.nom} onPress={() => void telephone.reglerLeCanal(k.id)} />)}
           </View>
         </>
       )}
@@ -48,3 +49,7 @@ export function LigneNotifications() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  sousBloc: { gap: 8, borderTopWidth: 1, borderTopColor: c.trait, paddingTop: 10, marginTop: 4 },
+});
