@@ -3,7 +3,7 @@ title: "Être prévenu d'une alerte sur son téléphone"
 type: feature
 ticket: '5'
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: '82e5f51'
 route: full
 route_source: auto
@@ -70,6 +70,7 @@ La table « Verification » de la fiche 5 fait foi.
 
 - Étape 1 : PR 134, fusionnée et déployée le 25/12 ; alarme `nestor-ia-maison-muette` à l'état OK et courriel confirmé.
 - Étape 2 : testée avec un faux Firebase seulement. Restent à vérifier avec le vrai service et un téléphone : réception, appui qui ouvre l'alerte, icône.
+- 25/12/2026 : essai reçu sur un téléphone avec le vrai service Firebase, validé par VinZ & Caro ; l'appui qui ouvre l'alerte et l'icône n'ont pas été confirmés séparément.
 - L'icône de notification (silhouette tirée de NestorIA) est validée par VinZ & Caro le 25/12.
 
 ## Plan Change Log
