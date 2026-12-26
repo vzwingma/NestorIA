@@ -692,14 +692,14 @@ Voir [Story 4](#story-4--volets-et-chauffage). Le moteur, le journal et les rout
 | Phase | Volets | Consigne |
 | --- | --- | --- |
 | Petit matin | — | Consigne du jour, sauf avec l'Été actif |
-| Réveil | Les deux chambres à 5 %, présents et hors Vacances ; un volet plus ouvert ne bouge pas | — |
+| Réveil | Les deux chambres à 10 %, présents et hors Vacances ; un volet plus ouvert ne bouge pas | — |
 | Journée | Tous au niveau du jour | — |
 | Soirée | Tous au niveau du soir ; aucun ne se rouvre | — |
 | Nuit | — | Consigne du soir |
 
 | Valeur | Présents | Absents | Vacances et absents | Été actif |
 | --- | --- | --- | --- | --- |
-| Volets, Réveil | 5 % | — | — | 5 %, présents et hors Vacances |
+| Volets, Réveil | 10 % | — | — | 10 %, présents et hors Vacances |
 | Volets, Journée | 100 % | 100 % | 20 % | 10 % dans tous les cas |
 | Volets, Soirée | 0 % | 0 % | 0 % | 10 % dans tous les cas |
 | Consigne du jour | 21 °C | 17 °C | 10 °C | Non modifiée |
@@ -716,6 +716,7 @@ Réponses du 23/12/2026.
 | Retour à la maison pendant la Soirée | 19 °C, comme Domoticz : « on va se coucher rapidement ». Sans départ, la consigne du jour reste jusqu'à la Nuit |
 | Simple absence, hors Vacances | 17 °C ; 10 °C seulement en Vacances, maison vide |
 | Vacances ou Été activé en cours de phase | Effet immédiat, dans les deux sens. Écart voulu avec Domoticz, où seul le retour en Normal agit tout de suite |
+| Entrouverture du Réveil | 10 % au lieu des 5 % de Domoticz (VinZ & Caro, 26/12/2026) |
 
 ### Constats dans Domoticz
 
@@ -741,7 +742,7 @@ Ajouts à `config/scenarios.yaml` ; les six scénarios d'éclairage ne changent 
     rejeu: [reveil]
     si: { presence: presents, mode: normal }
     actions:
-      - { groupeId: 01a29b0c-8aab-7019-9df6-c777206a00ab, position: 5, sansRefermer: true }  # Volets Chambres
+      - { groupeId: 01a29b0c-8aab-7019-9df6-c777206a00ab, position: 10, sansRefermer: true }  # Volets Chambres
   - id: 01a2a47b-1b6b-7e50-8a0e-a85b2d3b8d6b
     alias: volets-du-jour
     nom: Volets du jour
@@ -943,7 +944,7 @@ Dans le dépôt [domotique](https://github.com/vzwingma/domotique), sur une bran
 | Été activé puis désactivé en Journée | 10 %, puis 100 % |
 | Vacances activées, départ, retour | 20 % et 10 °C, puis 100 % et 21 °C |
 | Redémarrage du hub en Soirée | Aucune commande au journal |
-| 10 h un jour de repos, Domoticz allumé | Les volets des chambres atteignent 5 % |
+| 10 h un jour de repos, Domoticz allumé | Les volets des chambres atteignent 10 % |
 | Internet coupé une journée | Rien ne change |
 | Une semaine | Au moins 99 % de lignes `scenario` à l'heure et réussies (OKR-2) |
 

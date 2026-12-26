@@ -107,8 +107,8 @@ func TestScenesLuaUneJournee(t *testing.T) {
 		reveil, journee, soir int
 		matin, nuit           float64
 	}{
-		{"presents", "normal", "inactif", 5, 100, 0, 21, 19},
-		{"presents", "normal", "actif", 5, 10, 10, 15, 19},
+		{"presents", "normal", "inactif", 10, 100, 0, 21, 19},
+		{"presents", "normal", "actif", 10, 10, 10, 15, 19},
 		{"presents", "vacances", "inactif", 0, 100, 0, 21, 19},
 		{"presents", "vacances", "actif", 0, 10, 10, 15, 19},
 		{"absents", "normal", "inactif", 0, 100, 0, 17, 17},
@@ -144,7 +144,7 @@ func TestSceneReveilLuaSansRefermer(t *testing.T) {
 	chambres := b.chambres()
 	b.placer(chambres[1], 40)
 	b.jusqua(le(12, 22, 7, 46))
-	if e := b.envois(); len(e) != 1 || e[0].id != chambres[0] || e[0].valeur != 5 {
+	if e := b.envois(); len(e) != 1 || e[0].id != chambres[0] || e[0].valeur != 10 {
 		t.Fatalf("envois : %+v", e)
 	}
 }

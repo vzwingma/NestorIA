@@ -55,7 +55,7 @@ scenarios:
     rejeu: [reveil]
     si: { presence: presents, mode: normal }
     actions:
-      - { groupeId: 01a29b0c-8aab-7019-9df6-c777206a00ab, position: 5, sansRefermer: true } # Volets Chambres
+      - { groupeId: 01a29b0c-8aab-7019-9df6-c777206a00ab, position: 10, sansRefermer: true } # Volets Chambres
   - id: 01a2a47b-1b6b-7e50-8a0e-a85b2d3b8d6b
     alias: volets-du-jour
     nom: Volets du jour
