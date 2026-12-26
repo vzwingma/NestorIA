@@ -29,7 +29,7 @@ func TestAdresse(t *testing.T) {
 	}
 	for _, a := range []string{
 		"nestoria.abc.mongodb.net", "https://" + compte + "nestoria.mongodb.net", "mongodb+srv://hub@nestoria.mongodb.net",
-		"mongodb+srv://hub:<secret>@nestoria.mongodb.net", "mongodb+srv://nestoria.mongodb.net", "mongodb+srv://hub:se%zzcret@nestoria.mongodb.net",
+		"mongodb+srv://" + strings.Replace(compte, "secret", "<secret>", 1) + "nestoria.mongodb.net", "mongodb+srv://nestoria.mongodb.net", "mongodb+srv://" + strings.Replace(compte, "secret", "se%zzcret", 1) + "nestoria.mongodb.net",
 		"mongodb://" + compte + "nestoria.mongodb.net:27017/", "mongodb://" + compte + "192.0.2.1:27017/",
 		"mongodb+srv://" + compte + "nestoria.mongodb.net:27017/", "mongodb+srv://" + compte + "nestoria.mongodb.net/?w=-3",
 	} {
