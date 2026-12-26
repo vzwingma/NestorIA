@@ -236,6 +236,8 @@ test('sur une tablette, les vues Technique, Zigbee et la configuration se lisent
   expect(Math.max(...largeurs) - Math.min(...largeurs)).toBeLessThan(2);
   await vues.getByRole('button', { name: /^Technique/ }).click();
   await expect(page.getByTestId('composant-hub')).toContainText('Hub NestorIA');
+  await expect(page.getByTestId('composant-hub')).toContainText('Docker');
+  await expect(page.getByTestId('composant-historique')).toContainText('MongoDB Atlas');
   await expect(page.getByTestId('composant-deconz')).toContainText('équipements Zigbee sur');
 
   await page.getByRole('button', { name: 'Configuration du hub' }).click();

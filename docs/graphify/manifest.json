@@ -426,9 +426,9 @@
     "semantic_hash": ""
   },
   "composants/app/src/ui/Technique.tsx": {
-    "mtime": 1798236489.1791072,
-    "seen": 1798247003.4269686,
-    "ast_hash": "139fd40d53600f55d322292b087ab5fb",
+    "mtime": 1798277525.6480448,
+    "seen": 1798277554.2312422,
+    "ast_hash": "da6ecff2fb78056a38ae992d5a9036a7",
     "semantic_hash": ""
   },
   "composants/app/src/ui/Tuile.tsx": {
@@ -2166,9 +2166,9 @@
     "semantic_hash": ""
   },
   "tests/playwright/tests/application-web.spec.ts": {
-    "mtime": 1798246304.0927095,
-    "seen": 1798247003.4272313,
-    "ast_hash": "4c37f8df90f2ef5d535581e456488baf",
+    "mtime": 1798277470.0196092,
+    "seen": 1798277554.2315319,
+    "ast_hash": "d41d412559941de0c6ba92aaa45fb4e7",
     "semantic_hash": ""
   },
   "tests/playwright/tests/application.spec.ts": {
@@ -2262,9 +2262,9 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/deferred-work.md": {
-    "mtime": 1798236489.1405795,
-    "seen": 1798247003.427246,
-    "ast_hash": "a3069e1235311d79735886f69d47e384",
+    "mtime": 1798275458.9390118,
+    "seen": 1798277554.2315466,
+    "ast_hash": "9f5be0689a25725bf6cc41169833be80",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/initiative-nestor-ia.md": {
@@ -2346,21 +2346,21 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/.memlog.md": {
-    "mtime": 1798236489.1413682,
-    "seen": 1798247003.4272628,
-    "ast_hash": "e9980d89f1eb3099b4819f1f456df09e",
+    "mtime": 1798275458.887012,
+    "seen": 1798277554.2315915,
+    "ast_hash": "e35d031242695e4fdbc9ea45bedc3c55",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md": {
-    "mtime": 1798236489.1417143,
-    "seen": 1798247003.4272637,
-    "ast_hash": "1925d1cf4aa0d0ca81334b6ca44887c7",
+    "mtime": 1798277470.0260432,
+    "seen": 1798277554.2315924,
+    "ast_hash": "1e55e8e4b70952b1f0b6210ecece6160",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md": {
-    "mtime": 1798236489.1417143,
-    "seen": 1798247003.4272645,
-    "ast_hash": "c614fa9a229cce8435dcddebd43aa3e2",
+    "mtime": 1798275458.887012,
+    "seen": 1798277554.2315931,
+    "ast_hash": "670058d6178acd468b621e6961af8ecd",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/tickets/story-etre-prevenu-d-une-alerte-sur-son-telephone-plan.md": {
@@ -2454,9 +2454,9 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/tickets/story-voir-et-piloter-la-maison-sur-le-wifi-plan.md": {
-    "mtime": 1798236489.1423833,
-    "seen": 1798247003.4272785,
-    "ast_hash": "8bcadc512429cd92f5a731ec8f946d8e",
+    "mtime": 1798275458.887012,
+    "seen": 1798277554.2316124,
+    "ast_hash": "3d79e9bc5334a8aa651819a88b949c8a",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/tickets/story-voir-et-piloter-la-maison-sur-le-wifi.md": {
@@ -2466,21 +2466,21 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/DESIGN.md": {
-    "mtime": 1798236489.1423833,
-    "seen": 1798247003.4272804,
-    "ast_hash": "c5ab67750015c7a01917639c898a5850",
+    "mtime": 1798275458.887012,
+    "seen": 1798277554.231615,
+    "ast_hash": "ede5f93311c88518fc64918b8e84d7c7",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/EXPERIENCE.md": {
-    "mtime": 1798246304.0727096,
-    "seen": 1798247003.4272811,
-    "ast_hash": "2e4b53cb645e0ae9237e8618ad58fb26",
+    "mtime": 1798275458.887012,
+    "seen": 1798277554.2316163,
+    "ast_hash": "923d89105614fde0ffbc4781c67822f7",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/ux-epic-application-v1.md": {
-    "mtime": 1798236489.1647515,
-    "seen": 1798247003.4272819,
-    "ast_hash": "d0ef9705317ac91b21f2e03b5e4b7046",
+    "mtime": 1798275458.891012,
+    "seen": 1798277554.2316175,
+    "ast_hash": "a66d716e7d8db78238508c0ca5f93fdb",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-bascule-zigbee2mqtt/.memlog.md": {
@@ -2766,9 +2766,9 @@
     "semantic_hash": ""
   },
   "composants/app/README.md": {
-    "mtime": 1798236489.1737704,
-    "seen": 1798247003.4273262,
-    "ast_hash": "6a1bbe6168034737a208c73d652f594e",
+    "mtime": 1798277562.6289103,
+    "seen": 1798277565.1079142,
+    "ast_hash": "53beb2d348c13f2c4c50d4b3dd1cc494",
     "semantic_hash": ""
   },
   "composants/app/public/index.html": {
@@ -3216,9 +3216,9 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/tickets/story-conserver-l-historique-des-mesures-dans-le-cloud-plan.md": {
-    "mtime": 1798247704.6624026,
-    "seen": 1798247707.3682604,
-    "ast_hash": "0f033fd91d2cc5ebc1551d9cffd5284f",
+    "mtime": 1798277549.6499813,
+    "seen": 1798277554.2315826,
+    "ast_hash": "0ffb5d7cc10d59e491931a73ef291301",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/tickets/story-conserver-l-historique-des-mesures-dans-le-cloud.md": {
@@ -3249,6 +3249,36 @@
     "mtime": 1798237433.4579647,
     "seen": 1798247003.4273455,
     "ast_hash": "c4ebac3ae53f0d4d044015633183ce3b",
+    "semantic_hash": ""
+  },
+  "composants/app/src/ui/composants.ts": {
+    "mtime": 1798277562.630393,
+    "seen": 1798277565.107517,
+    "ast_hash": "542d821fa18de0f286e2d9e1950c9bc9",
+    "semantic_hash": ""
+  },
+  "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/tickets/story-consulter-l-historique-des-mesures-en-graphes.md": {
+    "mtime": 1798275458.887012,
+    "seen": 1798277554.2315946,
+    "ast_hash": "cc1409cef874b3884f8289deabfa3b8a",
+    "semantic_hash": ""
+  },
+  "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/mockups/historique-maison.png": {
+    "mtime": 1798275458.887012,
+    "seen": 1798277554.2317135,
+    "ast_hash": "fe2fda3e2a1b6de41190d30e8d75ffdb",
+    "semantic_hash": ""
+  },
+  "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/mockups/historique-piece.png": {
+    "mtime": 1798275458.891012,
+    "seen": 1798277554.2317145,
+    "ast_hash": "f2ef982fad9ba4384cc0ac1cbcf13a4c",
+    "semantic_hash": ""
+  },
+  "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/mockups/historique-semaine-et-mois.png": {
+    "mtime": 1798275458.891012,
+    "seen": 1798277554.2317157,
+    "ast_hash": "efd8b01741c0ac5363cfa92eaf6853d9",
     "semantic_hash": ""
   },
   "composants/app/package-lock.json": {

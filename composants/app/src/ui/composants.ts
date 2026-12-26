@@ -1,0 +1,34 @@
+// Technique et marque de chaque composant de la vue « Technique » (E06 AD-24).
+// La couleur dit de quoi il s'agit, jamais l'état : jaune et vert d'état exclus.
+import type { ComponentProps } from 'react';
+import { c } from '../theme';
+import type { Icone } from './base';
+
+export interface Marque {
+  icone: ComponentProps<typeof Icone>['name'];
+  /** Icône prise dans les logos de FontAwesome : ici, la framboise. */
+  logo?: boolean;
+  couleur: string;
+  /** Ce qui fait tourner le composant ; absent pour une clé inconnue. */
+  technique?: string;
+}
+
+const MARQUES: Record<string, Marque> = {
+  acces_distant: { icone: 'aws', couleur: '#FF9900', technique: 'AWS IoT Core' },
+  api_distante: { icone: 'aws', couleur: '#FF9900', technique: 'AWS Lambda' },
+  comptes_distants: { icone: 'aws', couleur: '#FF9900', technique: 'AWS Cognito' },
+  freebox: { icone: 'router-wireless', couleur: '#FF5F5F', technique: 'Box internet et Wi-Fi' },
+  nas: { icone: 'nas', couleur: '#8AB4F8', technique: 'Asustor' },
+  raspberry_pi: { icone: 'raspberry-pi', logo: true, couleur: '#F0628F', technique: 'Modèle 3' },
+  hub: { icone: 'docker', couleur: '#4DB1F5', technique: 'Docker, en Go' },
+  mosquitto: { icone: 'access-point-network', couleur: '#B79CF2', technique: 'Broker MQTT' },
+  zigbee2mqtt: { icone: 'zigbee', couleur: '#FF8A65', technique: 'Clé ConBee III' },
+  deconz: { icone: 'zigbee', couleur: '#FF8A65', technique: 'Clé ConBee III' },
+  tydom: { icone: 'window-shutter', couleur: '#4FD0D6', technique: 'Box Delta Dore' },
+  notifications: { icone: 'firebase', couleur: '#FF9F45', technique: 'Firebase' },
+  historique: { icone: 'leaf', couleur: '#4FBF4A', technique: 'MongoDB Atlas' },
+};
+
+const INCONNUE: Marque = { icone: 'puzzle-outline', couleur: c.neutre };
+
+export const marqueDe = (cle: string): Marque => MARQUES[cle] ?? INCONNUE;

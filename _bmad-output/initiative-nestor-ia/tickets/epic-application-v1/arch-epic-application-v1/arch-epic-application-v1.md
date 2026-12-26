@@ -437,6 +437,7 @@ flowchart LR
 - **Prevents:** un composant ajouté au hub mais invisible dans l'application installée.
 - **Rule:** L'application connaît la place de chaque clé : accès distant en haut, Freebox, puis Raspberry Pi avec le hub et les passerelles Zigbee, le NAS, la box Tydom. Une mesure absente n'est pas dessinée.
 - **Rule:** Une clé inconnue s'affiche sous le schéma, dans « Autres composants », avec son nom et son état.
+- **Rule:** Chaque composant connu porte sa technique (MongoDB Atlas, AWS IoT Core, Docker…), son icône et une couleur proche de sa marque (VinZ & Caro, 26/12/2026). La couleur ne dit jamais l'état : il reste donné par l'icône à droite, le fond et le texte.
 - **Rule:** Le composant « Hub NestorIA » vient de la version du hub et des alertes sans cible. S'il ne répond pas, tout l'onglet suit la règle « maison injoignable ».
 - **Rule:** Mosquitto a sa place dans le cadre du Raspberry Pi, entre le hub et Zigbee2MQTT (VinZ & Caro, 25/12/2026). Le hub donne déjà la mesure `mosquitto`, mais seulement si un équipement passe par Zigbee2MQTT. Mosquitto apparaît donc le jour de la bascule (E04), quand Zigbee2MQTT remplace deCONZ, sans nouvelle version de l'application.
 - **Rule:** Les places de `zigbee2mqtt`, `api_distante` et `comptes_distants` sont prévues dès maintenant. Le contrat n'est pas modifié pour elles.
