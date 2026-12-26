@@ -64,7 +64,7 @@ Un onglet de plus, « État » ; sa place est fixée avec celle des autres ongle
 - Sur la carte Zigbee, un trait relie chaque équipement à son meilleur lien. Toucher un équipement, sur le plan ou dans la liste de sa pièce, montre tous ses liens et leur qualité sur 255.
 - La carte dit « liens relevés », jamais « chemin suivi » : le hub ne connaît pas le trajet des messages.
 - Un capteur à pile peut n'avoir aucun lien relevé tout en marchant. C'est écrit « Aucun lien relevé », sans couleur de panne.
-- Sur un téléphone ou à distance, une panne du NAS ou du Raspberry Pi se lit dans Alertes. Une passerelle en panne reste visible dans la vue Maison.
+- Sur téléphone, pas d'onglet Alertes : la liste et ses filtres sont sous le plan, et le bilan compte toutes les alertes, NAS et Raspberry Pi compris (E06 AD-91). À distance sur tablette, interrupteur coupé, une panne du NAS ou du Raspberry Pi se lit dans Alertes. Une passerelle en panne reste visible dans la vue Maison.
 - Écran large : plan ou schéma aux deux tiers à gauche, détail à droite, comme l'accueil.
 - Maison injoignable : même voile et même panneau que l'accueil, avec les dernières valeurs lues.
 - TalkBack lit le plan et le schéma comme une liste : « Chambre A, 1 panne, 1 à surveiller, bouton », « NAS, injoignable depuis 21 h 35, bouton ».
@@ -141,7 +141,7 @@ Un lecteur d'écran lit « Température du Salon, jeudi 24 décembre, minimum 18
 
 > Validé par VinZ & Caro le 25/12/2026. Exigences E06-REQ-32, 38, 39 et 57 à 59.
 
-Onglet « Scénarios », juste avant Réglages, sur le web et, depuis le 25/12/2026, dans l'application du téléphone ; les phases y sont l'une sous l'autre. Ordre des onglets : celui d’E06 AD-57, Maison, Températures, Alertes, État, Scénarios, Réglages.
+Onglet « Scénarios », juste avant Réglages, sur le web et, depuis le 25/12/2026, dans l'application du téléphone ; les phases y sont l'une sous l'autre. Ordre des onglets : celui d’E06 AD-57, Maison, Températures, Scénarios, État, Alertes, Réglages ; sur téléphone, Alertes est réuni à État (AD-91).
 
 | Zone | Contenu |
 | --- | --- |
@@ -175,7 +175,7 @@ Le rôle vient du hub (E06 AD-61). Un écran interdit n'apparaît pas : ni ongle
 | --- | --- | --- | --- |
 | Maison | Complet | Complet | Complet, sans « Laisser ouvert » ni rappel d'ouverture oubliée ; une ouverture ouverte reste visible |
 | Températures | Mesures et cadran | Mesures et cadran | Mesures et cadran |
-| Alertes | Oui | Oui | Pas d'onglet |
+| Alertes | Oui ; sur téléphone, dans État | Oui ; sur téléphone, dans État | Pas d'onglet |
 | État | Maison ; Technique, Zigbee et Configuration sur tablette et ordinateur | Maison | Pas d'onglet |
 | Scénarios | Suivre, activer, désactiver | Suivre, activer, désactiver | Suivre la phase en cours et la suivante ; l'état est écrit, sans bouton |
 | Réglages | Mode et Été réglables ; notifications | Mode et Été réglables ; notifications | Mode et Été écrits, sans bouton ; pas de notifications |

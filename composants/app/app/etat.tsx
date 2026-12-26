@@ -1,26 +1,28 @@
 // Onglet État : où est le problème et ce qui marche encore. Les vues
 // techniques sont pour la tablette et l'ordinateur (E06 AD-21, AD-26). Aucune
-// commande de la maison ici.
+// commande de la maison ici, sauf « Laisser ouvert » sur téléphone (AD-91).
 import { useQuery } from '@tanstack/react-query';
-import { Redirect, router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { heure, jourEtHeure, versionLisible } from '../src/domaine/affichage';
-import { detailPasserelle, etatMaison, etatPiece, etatPlayer, lignesDePiece, texteBilan } from '../src/domaine/etat';
+import { bilanAvecAlertes, detailPasserelle, etatMaison, etatPiece, etatPlayer, lignesDePiece, texteBilan } from '../src/domaine/etat';
 import { suffit } from '../src/domaine/role';
 import { etatTechnique } from '../src/domaine/technique';
-import type { Equipement, Piece } from '../src/domaine/types';
+import type { Alerte, Equipement, Piece } from '../src/domaine/types';
 import { useMaison } from '../src/donnees/maison';
 import { useTechnique } from '../src/donnees/technique';
 import { accents, c } from '../src/theme';
+import { ListeAlertes } from '../src/ui/Alertes';
 import { Icone, relief, s, vise, type NomIcone } from '../src/ui/base';
 import { Configuration } from '../src/ui/Configuration';
-import { ecranLarge } from '../src/ui/ecran';
+import { ecranLarge, telephone } from '../src/ui/ecran';
 import { useFenetre } from '../src/ui/fenetre';
 import { APPARENCE, Ligne, st as cadre } from '../src/ui/Etat';
 import { PanneauInjoignable, Voile } from '../src/ui/Injoignable';
 import { Disposition } from '../src/ui/Plan';
+import { Annonce } from '../src/ui/Surcouches';
 import { Technique } from '../src/ui/Technique';
 import { Zigbee } from '../src/ui/Zigbee';
 
@@ -58,7 +60,12 @@ function VuesDeLEtat() {
   const [vueChoisie, setVueChoisie] = useState<Vue>('maison');
   // Réglages renvoie ici vers la configuration du hub.
   const [depuisReglages, setDepuisReglages] = useState(false);
-  const { vue: demandee } = useLocalSearchParams<{ vue?: string }>();
+  const { vue: demandee, alerte: appelee, texte } = useLocalSearchParams<{ vue?: string; alerte?: string; texte?: string }>();
+  // Sur téléphone, les alertes sont ici (AD-91) ; celle d'une notification
+  // reste en évidence jusqu'à ce qu'on quitte l'onglet.
+  const avecAlertes = telephone();
+  const navigation = useNavigation();
+  useEffect(() => navigation.addListener('blur', () => navigation.setParams({ alerte: undefined, texte: undefined } as never)), [navigation]);
   useEffect(() => {
     if (demandee !== 'configuration') return;
     setVueChoisie('configuration');
@@ -121,6 +128,7 @@ function VuesDeLEtat() {
   if (!maison) {
     return (
       <View style={[s.ecran, { flex: 1, paddingTop: marge.top + 16 }]}>
+        {avecAlertes && !!texte && <Text testID="annonce" style={[s.carte, s.texte]}>{`Notification reçue : ${texte}`}</Text>}
         {m.injoignable ? <PanneauInjoignable /> : <Text style={s.doux}>Lecture de la maison…</Text>}
       </View>
     );
@@ -150,7 +158,10 @@ function VuesDeLEtat() {
     );
   };
 
-  const causes = etat.passerelles.map((p) => (
+  // Une passerelle dont l'alerte est ouverte est dite dans la liste des alertes.
+  const passerelleDe = (a: Alerte) => etat.passerelles.find((p) => a.cible?.genre === 'mesure' && a.cible.id === p.id);
+  const dites = new Set(avecAlertes ? maison.alertes.map((a) => passerelleDe(a)?.id) : []);
+  const causes = etat.passerelles.filter((p) => !dites.has(p.id)).map((p) => (
     <View key={p.id} testID="passerelle" accessible style={[s.carte, { backgroundColor: c.panne }]}>
       <Text style={[s.section, { color: c.panneEncre }]}>{`${p.nom} ne répond plus`}</Text>
       {p.texte !== `${p.nom} ne répond plus` && <Text style={[s.texte, { color: c.panneEncre }]}>{p.texte}</Text>}
@@ -158,15 +169,17 @@ function VuesDeLEtat() {
       {!!p.depuis && <Text style={[s.doux, { color: c.panneEncre }]}>{`Depuis le ${jourEtHeure(p.depuis)}`}</Text>}
     </View>
   ));
-  const autres = etat.soucis.filter((x) => !etat.passerelles.includes(x));
-  const detail = piece ? (
+  // Avec les alertes à l'écran, ne restent ici que les pannes sans alerte, donc sans heure.
+  const autres = etat.soucis.filter((x) => !etat.passerelles.includes(x) && !(avecAlertes && x.depuis));
+  const detail = piece && (
     <View testID="piece-etat" style={cadre.cadre}>
       <Text style={[s.rubrique, { paddingHorizontal: 8 }]}>{piece.nom}</Text>
       {lignesDePiece(piece.id, maison.equipements, etat).map(({ constat, type }) => (
         <Ligne key={`${constat.id}-${constat.texte}`} constat={constat} icone={ICONES[type]} />
       ))}
     </View>
-  ) : (
+  );
+  const soucis = (
     <View testID="soucis" style={{ gap: 10 }}>
       <Text style={s.rubrique}>Ce qui ne va pas</Text>
       {autres.length === 0 ? (
@@ -181,6 +194,14 @@ function VuesDeLEtat() {
           })}
         </View>
       )}
+    </View>
+  );
+  const alertes = (
+    <View testID="alertes" style={{ gap: 14 }}>
+      <Text style={s.rubrique}>Alertes</Text>
+      {autres.length > 0 && soucis}
+      <ListeAlertes appelee={appelee} texte={texte}
+        precision={(a) => (a.etat !== 'resolue' && passerelleDe(a) ? detailPasserelle(passerelleDe(a)!.id, maison.equipements) : '')} />
     </View>
   );
   const tele = player && (
@@ -209,7 +230,7 @@ function VuesDeLEtat() {
       {bouton('zigbee', 'Zigbee', 0)}
     </View>
   );
-  const titre = <Text testID="bilan" accessibilityRole="header" style={s.titre}>{texteBilan(etat.bilan)}</Text>;
+  const titre = <Text testID="bilan" accessibilityRole="header" style={s.titre}>{texteBilan(avecAlertes ? bilanAvecAlertes(etat, maison.alertes) : etat.bilan)}</Text>;
   const plan = <Disposition repere="plan-etat" pieces={maison.pieces} rendre={case_} contour={c.trait} hauteur={large ? Math.min(fenetre.height * 0.68, 600) : undefined} />;
 
   const vueMaison = large ? (
@@ -222,7 +243,8 @@ function VuesDeLEtat() {
               {plan}
             </ScrollView>
             <ScrollView testID="panneau" style={{ flex: 1 }} contentContainerStyle={{ gap: 14 }}>
-              {detail}
+              {detail || (!avecAlertes && soucis)}
+              {avecAlertes && alertes}
               {tele}
             </ScrollView>
           </View>
@@ -231,9 +253,11 @@ function VuesDeLEtat() {
         <ScrollView contentContainerStyle={s.ecran} refreshControl={<RefreshControl refreshing={false} onRefresh={m.relire} />}>
           {vues}
           {titre}
+          {avecAlertes && !!appelee && alertes}
           {causes}
           {plan}
-          {detail}
+          {detail || (!avecAlertes && soucis)}
+          {avecAlertes && !appelee && alertes}
           {tele}
         </ScrollView>
       );
@@ -262,6 +286,7 @@ function VuesDeLEtat() {
           <PanneauInjoignable depuis={heure(maison.luLe)} />
         </>
       )}
+      <Annonce />
     </View>
   );
 }
