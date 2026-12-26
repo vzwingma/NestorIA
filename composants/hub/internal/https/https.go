@@ -18,7 +18,6 @@ import (
 	"math/big"
 	"net"
 	"net/netip"
-	"os"
 	"sync"
 	"time"
 

@@ -1,17 +1,17 @@
 # Graph Report - nestoria  (2026-12-26)
 
 ## Corpus Check
-- 513 files · ~473,143 words
+- 513 files · ~473,142 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 106 file(s) not represented in the graph (top: .bru 87, (none) 8, .toml 8)
 
 ## Summary
-- 6031 nodes · 17585 edges · 329 communities (309 shown, 20 thin omitted)
+- 6031 nodes · 17584 edges · 329 communities (309 shown, 20 thin omitted)
 - Extraction: 87% EXTRACTED · 13% INFERRED · 0% AMBIGUOUS · INFERRED: 2350 edges (avg confidence: 0.85)
 - Token cost: 415,041 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c6712087`
+- Built from commit: `1406e0b2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -351,8 +351,6 @@
 10. `useMaison()` - 46 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `AD-17 — Clé des jetons écrite puis mise en place` --references--> `Generer()`  [INFERRED]
-  _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/arch-epic-socle-du-hub/arch-epic-socle-du-hub.md → composants/hub/internal/jeton/jeton.go
 - `Codebase grounding` --references--> `Instantane`  [INFERRED]
   _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/arch-epic-socle-du-hub/arch-epic-socle-du-hub.md → composants/hub/internal/modele/modele.go
 - `AD-51 — Un jeton que le hub connaît, et rien d'autre` --references--> `appareil`  [INFERRED]
@@ -361,6 +359,8 @@
   docs/architecture/adr/0005-jetons-identite-emis-par-le-hub.md → composants/hub/internal/simulateur/simulateur.go
 - `Constats dans l'existant` --references--> `Service`  [INFERRED]
   _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence.md → composants/hub/internal/commandes/commandes.go
+- `Tasks & Acceptance` --references--> `faux`  [INFERRED]
+  _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-connaitre-la-presence-et-la-connexion-par-la-freebox-plan.md → composants/cloud/internal/iot/iot_test.go
 
 ## Import Cycles
 - 2-file cycle: `composants/hub/internal/api/distant_test.go -> composants/hub/internal/api/roles_test.go -> composants/hub/internal/api/distant_test.go`
@@ -1619,16 +1619,16 @@ Nodes (6): tydom, cap_drop, command, image, read_only, security_opt
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Code Map` connect `appeler` to `etat.ts`, `Adaptateur`, `Equipement`, `story-fiabiliser-la-confirmation-des-commandes-deconz-plan.md`?**
-  _High betweenness centrality (0.066) - this node is a cross-community bridge._
+  _High betweenness centrality (0.061) - this node is a cross-community bridge._
 - **What connects `github.com/vzwingma/NestorIA/composants/cloud`, `github.com/vzwingma/NestorIA/composants/hub`, `expo/tsconfig.base` to the rest of the system?**
   _4 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `go_pkg_time` be split into smaller, more focused modules?**
-  _Cohesion score 0.0671986140494078 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06718195598940548 - nodes in this community are weakly interconnected._
 - **Why does `Niveau` connect `etat.ts` to `Zigbee.tsx`, `etat.tsx`, `appeler`?**
-  _High betweenness centrality (0.056) - this node is a cross-community bridge._
+  _High betweenness centrality (0.053) - this node is a cross-community bridge._
 - **Should `index.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.051577152600170505 - nodes in this community are weakly interconnected._
-- **Why does `Conception technique de l'epic E05 : accès distant` connect `Conception technique de l'epic E05 : accès distant` to `Story 3 : consulter et piloter toute la maison à distance`, `Story 2 : se connecter avec son compte Google`, `adr/README.md`, `Invariants and decisions`, `Story 4 : appairer un téléphone au hub, en local et en HTTPS`, `Story 5 : révoquer un téléphone perdu, même à distance`, `Story 6 : conserver l'historique des mesures`, `Serveur`, `Story seam contracts`?**
-  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+- **Why does `Code Map` connect `probleme` to `etat.tsx`, `story-voir-ce-qui-ne-va-pas-dans-la-maison-lot2-plan.md`, `Serveur`?**
+  _High betweenness centrality (0.053) - this node is a cross-community bridge._
 - **Should `invites/invites_test.go` be split into smaller, more focused modules?**
   _Cohesion score 0.06997929606625258 - nodes in this community are weakly interconnected._
