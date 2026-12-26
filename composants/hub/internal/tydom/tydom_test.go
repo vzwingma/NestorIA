@@ -291,6 +291,26 @@ func TestTelecommandeTydomVoletsGetPositionLua(t *testing.T) {
 	b.memoire(t, salon, 30)
 }
 
+// Des volets ouverts en grand s'arrêtent à 99 % : c'est 100 % (AD-7).
+func TestOuvertEnGrandA99(t *testing.T) {
+	b := monter(t, func(o *Options, _ *Acces) {
+		o.Initial = map[string]modele.Instantane{salon: {Etat: modele.Etat{modele.Ouvert: false, modele.Position: 0}, PositionMemorisee: ptr(99)}}
+	}).pret(t)
+	b.box.ReglerVolet(adrSalon, faux.ReglagesVolet{Position: ptr(98)})
+	b.arrive(t, salon, 98)
+	b.box.ReglerVolet(adrSalon, faux.ReglagesVolet{Position: ptr(99)})
+	b.arrive(t, salon, 100)
+	// Déjà ouvert en grand : rien ne part vers la box.
+	b.commander(t, salon, modele.Position, 100)
+	b.commander(t, salon, modele.Ouvert, false)
+	b.arrive(t, salon, 0)
+	b.commander(t, salon, modele.Ouvert, true)
+	b.arrive(t, salon, 100)
+	if e := positionsEnvoyees(b.box, adrSalon); fmt.Sprint(e) != "[0 100]" {
+		t.Fatalf("positions envoyées %v", e)
+	}
+}
+
 // E02-REQ-06, AD-6 : volet bloqué, le mouvement s'efface au bout du délai.
 func TestVoletNonArrive(t *testing.T) {
 	b := monter(t, func(o *Options, _ *Acces) { o.durees.mouvement = 300 * time.Millisecond }).pret(t)

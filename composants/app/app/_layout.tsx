@@ -9,6 +9,7 @@ import { suffit } from '../src/domaine/role';
 import { accents, c } from '../src/theme';
 import { Accent, Icone, type NomIcone } from '../src/ui/base';
 import { Connexion } from '../src/ui/Connexion';
+import { telephone } from '../src/ui/ecran';
 import { LARGEUR_INVITE, useFenetre } from '../src/ui/fenetre';
 
 // À la maison, le hub est sur le Wi-Fi : les lectures ne dépendent pas d'internet (E06 AD-7).
@@ -19,9 +20,9 @@ const client = new QueryClient({
 const ONGLETS: [string, string, NomIcone][] = [
   ['index', 'Maison', 'home-outline'],
   ['temperatures', 'Températures', 'thermometer'],
-  ['alertes', 'Alertes', 'bell-outline'],
-  ['etat', 'État', 'pulse'],
   ['scenarios', 'Scénarios', 'calendar-clock'],
+  ['etat', 'État', 'pulse'],
+  ['alertes', 'Alertes', 'bell-outline'],
   ['reglages', 'Réglages', 'cog-outline'],
 ];
 
@@ -44,7 +45,9 @@ function Ecrans() {
   const m = useMaison();
   const { width, fontScale } = useFenetre();
   // L'invité n'a ni alertes, ni état de la maison (E06 AD-64).
-  const caches = suffit(m.role, 'utilisateur') ? [] : ['alertes', 'etat'];
+  // Sur téléphone, les alertes se lisent dans l'onglet État (E06 AD-91).
+  let caches: string[] = telephone() ? ['alertes'] : [];
+  if (!suffit(m.role, 'utilisateur')) caches = ['alertes', 'etat'];
   const visibles = onglets.length - caches.length;
   const serre = width / (visibles * fontScale) < LARGEUR_ONGLET;
   if (m.acces === 'chargement') return null;

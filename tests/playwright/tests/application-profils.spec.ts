@@ -85,6 +85,8 @@ test('un utilisateur garde alertes et réglages, sans vue technique', async ({ p
   await page.setViewportSize(LARGE);
   await relier(page, 'Utilisateur');
   await verifierLeProfil(page, 'Utilisateur');
+  const noms = (await page.getByRole('tab').allInnerTexts()).map((t) => t.split('\n').pop());
+  expect(noms).toEqual(['Maison', 'Températures', 'Scénarios', 'État', 'Alertes', 'Réglages']); // E06 AD-57
   await expect(page.getByRole('button', { name: 'Vacances' })).toBeEnabled();
   await expect(page.getByTestId('notifications')).toBeVisible();
   await onglet(page, 'Alertes').click();

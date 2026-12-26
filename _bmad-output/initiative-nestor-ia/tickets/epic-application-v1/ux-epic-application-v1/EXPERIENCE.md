@@ -27,7 +27,7 @@ Boutons (25/12/2026) : survolé ou appuyé, un bouton prend la couleur du profil
 | --- | --- | --- |
 | Maison | Onglet, ouverture | Bandeau de la phase : phase, résumé, « Tout éteindre », « Fermer les volets » ; plan de l'appartement avec son contour de présence ; pièce choisie, ses tuiles et ses groupes ; les autres groupes de la maison dans un cadre |
 | Réglage d'une lumière | Appui long | Nom, état, curseur d'intensité si la lumière en a une, Éteindre, Allumer |
-| Réglage d'un volet | Appui long | Nom, position, curseur, Fermer, 5 %, Ouvrir |
+| Réglage d'un volet | Appui long | Nom, position, volet dessiné à tirer, puis Fermer, Entrouvrir (10 %), Ouvrir à largeur égale |
 | Températures (story 6) | Onglet, ou appui sur la tuile du thermostat | Cadran de l'application actuelle : arc et curseur à glisser, consigne au centre, boutons − et + d'un demi-degré ; mesure ; état de la demande ; « Hors gel, 10° » ; bornes de 10 à 30 °C (story 2.2) ; puis température et humidité de chaque pièce |
 | Alertes | Onglet | Nombre d'alertes en cours, sans sous-titre ; trois filtres à cocher ensemble, « erreurs », « alertes », « terminées », le nombre en grand au-dessus du nom ; au départ erreurs et alertes ; les terminées, estompées. Pour l'administrateur sur écran large, le journal du hub à droite ([maquette](mockups/alertes-et-journal.png)) : une phrase par demande, son auteur, trois filtres « Commandes », « Scénarios », « Refus » (story 10) |
 | Réglages | Onglet | Synthèse de NestorIA : en ligne ou hors ligne, version du hub, durée de la dernière réponse ; puis des catégories, chacune avec son titre et sa carte : « Maison » (mode, Été), « Ce téléphone », en dernier sur le téléphone (version de l’application, puis notifications, puis accès). Une nouvelle catégorie s'ajoute à la suite. Sur grand écran, les catégories se partagent toute la largeur : « Maison » et « Accès » à la même hauteur, « Invités » au moins aussi haute, qui grandit avec sa liste ; un invité retiré n'y reste que le temps de confirmer le geste ; filtres du journal et vues de l'État de même largeur ; pour un invité, Mode et Été sur deux lignes alignées, avec une icône et la valeur à droite |
@@ -64,7 +64,7 @@ Un onglet de plus, « État » ; sa place est fixée avec celle des autres ongle
 - Sur la carte Zigbee, un trait relie chaque équipement à son meilleur lien. Toucher un équipement, sur le plan ou dans la liste de sa pièce, montre tous ses liens et leur qualité sur 255.
 - La carte dit « liens relevés », jamais « chemin suivi » : le hub ne connaît pas le trajet des messages.
 - Un capteur à pile peut n'avoir aucun lien relevé tout en marchant. C'est écrit « Aucun lien relevé », sans couleur de panne.
-- Sur un téléphone ou à distance, une panne du NAS ou du Raspberry Pi se lit dans Alertes. Une passerelle en panne reste visible dans la vue Maison.
+- Sur téléphone, pas d'onglet Alertes : la liste et ses filtres sont sous le plan, et le bilan compte toutes les alertes, NAS et Raspberry Pi compris (E06 AD-91). À distance sur tablette, interrupteur coupé, une panne du NAS ou du Raspberry Pi se lit dans Alertes. Une passerelle en panne reste visible dans la vue Maison.
 - Écran large : plan ou schéma aux deux tiers à gauche, détail à droite, comme l'accueil.
 - Maison injoignable : même voile et même panneau que l'accueil, avec les dernières valeurs lues.
 - TalkBack lit le plan et le schéma comme une liste : « Chambre A, 1 panne, 1 à surveiller, bouton », « NAS, injoignable depuis 21 h 35, bouton ».
@@ -141,7 +141,7 @@ Un lecteur d'écran lit « Température du Salon, jeudi 24 décembre, minimum 18
 
 > Validé par VinZ & Caro le 25/12/2026. Exigences E06-REQ-32, 38, 39 et 57 à 59.
 
-Onglet « Scénarios », juste avant Réglages, sur le web et, depuis le 25/12/2026, dans l'application du téléphone ; les phases y sont l'une sous l'autre. Ordre des onglets : celui d’E06 AD-57, Maison, Températures, Alertes, État, Scénarios, Réglages.
+Onglet « Scénarios », juste avant Réglages, sur le web et, depuis le 25/12/2026, dans l'application du téléphone ; les phases y sont l'une sous l'autre. Ordre des onglets : celui d’E06 AD-57, Maison, Températures, Scénarios, État, Alertes, Réglages ; sur téléphone, Alertes est réuni à État (AD-91).
 
 | Zone | Contenu |
 | --- | --- |
@@ -175,7 +175,7 @@ Le rôle vient du hub (E06 AD-61). Un écran interdit n'apparaît pas : ni ongle
 | --- | --- | --- | --- |
 | Maison | Complet | Complet | Complet, sans « Laisser ouvert » ni rappel d'ouverture oubliée ; une ouverture ouverte reste visible |
 | Températures | Mesures et cadran | Mesures et cadran | Mesures et cadran |
-| Alertes | Oui | Oui | Pas d'onglet |
+| Alertes | Oui ; sur téléphone, dans État | Oui ; sur téléphone, dans État | Pas d'onglet |
 | État | Maison ; Technique, Zigbee et Configuration sur tablette et ordinateur | Maison | Pas d'onglet |
 | Scénarios | Suivre, activer, désactiver | Suivre, activer, désactiver | Suivre la phase en cours et la suivante ; l'état est écrit, sans bouton |
 | Réglages | Mode et Été réglables ; notifications | Mode et Été réglables ; notifications | Mode et Été écrits, sans bouton ; pas de notifications |
@@ -208,7 +208,7 @@ Les noms des pièces, équipements et groupes viennent du hub, sans être modifi
 | Tout éteindre | Commande le groupe `toutes-lumieres`. Pas de confirmation. Sans lumière allumée, un appui ne fait rien. |
 | Fermer les volets | Commande le groupe `tous-volets`. Demande confirmation : « Fermer tous les volets ? », « 2 volets sont ouverts. Vérifiez que personne n'est sur le balcon. », Annuler, Fermer. Volets tous fermés : aucune question, aucune commande. |
 | Curseur | La commande part quand le doigt se lève, pas pendant le geste. |
-| Curseur de volet | Paliers 0, 10, 50 et 100 %, à distance égale, comme dans l'application actuelle. |
+| Volet dessiné | Volet sombre, jour clair derrière, barre à la couleur du profil. Le dessin est à l'échelle ; on le tire depuis n'importe quel point, un appui sans bouger ne change rien. Sous 25 %, il avance deux fois moins vite que le doigt et se règle au pour cent près ; au-dessus, il s'arrête tous les 5 %. |
 | Bandeau | Sa couleur suit la phase publiée par le hub, jamais l'heure du téléphone. Il nomme la phase en cours, sans fil des phases : elle est calculée et ne se change pas ici. |
 | Accent | Jaune ou bleu, selon le profil de la personne dans le hub. L'application ne propose pas d'en changer. Sans profil : jaune. |
 | Bouton absent | Si le groupe n'existe pas dans la configuration, le bouton n'apparaît pas. |
