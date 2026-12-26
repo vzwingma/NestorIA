@@ -26,7 +26,7 @@ Boutons (25/12/2026) : survolé ou appuyé, un bouton prend la couleur du profil
 | Écran | Accès | Contenu, de haut en bas |
 | --- | --- | --- |
 | Maison | Onglet, ouverture | Bandeau de la phase : phase, résumé, « Tout éteindre », « Fermer les volets » ; plan de l'appartement avec son contour de présence ; pièce choisie, ses tuiles et ses groupes ; les autres groupes de la maison dans un cadre |
-| Réglage d'une lumière | Appui long | Nom, état, curseur d'intensité si la lumière en a une, Éteindre, Allumer |
+| Réglage d'une lumière | Appui long | Nom, état ; si la lumière a une intensité, une ampoule qui se remplit (tirée ou touchée à la hauteur voulue, grise quand la lumière est éteinte) et les raccourcis 10, 50 et 100 % ; Éteindre, Allumer |
 | Réglage d'un volet | Appui long | Nom, position, volet dessiné à tirer, puis Fermer, Entrouvrir (10 %), Ouvrir à largeur égale |
 | Températures (story 6) | Onglet, ou appui sur la tuile du thermostat | Cadran de l'application actuelle : arc et curseur à glisser, consigne au centre, boutons − et + d'un demi-degré ; mesure ; état de la demande ; « Hors gel, 10° » ; bornes de 10 à 30 °C (story 2.2) ; puis température et humidité de chaque pièce |
 | Alertes | Onglet | Nombre d'alertes en cours, sans sous-titre ; trois filtres à cocher ensemble, « erreurs », « alertes », « terminées », le nombre en grand au-dessus du nom ; au départ erreurs et alertes ; les terminées, estompées. Pour l'administrateur sur écran large, le journal du hub à droite ([maquette](mockups/alertes-et-journal.png)) : une phrase par demande, son auteur, trois filtres « Commandes », « Scénarios », « Refus » (story 10) |
@@ -202,7 +202,7 @@ Les noms des pièces, équipements et groupes viennent du hub, sans être modifi
 | Pièce du plan | Fond à la couleur d'accent si une lumière y est allumée. Une barre en haut, côté fenêtre, par volet : claire pour la part ouverte, grise pour la part fermée. La pièce choisie a un contour blanc, doublé d'un trait sombre. La température est mise en avant ; les pannes ne sont pas écrites sur le plan. |
 | Contour de présence | Vert et continu : présents. Gris, pointillé, avec le mot « Absents » : maison vide. Gris et continu : maison injoignable. |
 | Filtre des alertes | Un seul choix à la fois, « Toutes » à l'ouverture. Le filtre choisi prend la couleur d'accent. Une erreur a une carte rouge sombre, une alerte une carte bleu nuit à icône jaune ; l'icône et le texte disent toujours le problème sans la couleur (E06 AD-12). |
-| Tuile de lumière | Un appui allume ou éteint. Un appui long ouvre le réglage, avec un curseur seulement si la lumière a un `niveau`. |
+| Tuile de lumière | Un appui allume ou éteint. Un appui long ouvre le réglage, avec l'ampoule à régler seulement si la lumière a un `niveau`. |
 | Tuile de volet | Un appui ouvre un volet fermé, ou ferme un volet ouvert. Pendant un mouvement, un appui ouvre le réglage. |
 | Tuile de groupe | Même règle que son type. État mixte : un appui éteint ou ferme. |
 | Tout éteindre | Commande le groupe `toutes-lumieres`. Pas de confirmation. Sans lumière allumée, un appui ne fait rien. |
