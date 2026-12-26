@@ -1,10 +1,8 @@
 // Inviter quelqu'un par QR code, suivre et retirer les invités (E07 AD-7).
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
-import qrcode from 'qrcode-generator';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 import {
   aMontrer, DUREES, enCours, etatInvite, lienInvitation, nomInvite, presentParDefaut, REPERE_MAX, reste, type Invite, type InviteEtCode, type Jours,
 } from '../domaine/invites';
@@ -13,33 +11,13 @@ import { useMaison } from '../donnees/maison';
 import { SITE } from '../donnees/navigateur';
 import { accents, c } from '../theme';
 import { Bouton, Feuille, s } from './base';
+import { QRCode } from './QRCode';
 
 /** Pendant l'affichage d'un QR code : savoir vite que l'invité est entré. */
 const PERIODE_CODE = 3000;
 const PERIODE = 60_000;
-const COTE = 288;
 
-function QRCode({ contenu }: Readonly<{ contenu: string }>) {
-  const { cote, trace } = useMemo(() => {
-    const qr = qrcode(0, 'L');
-    qr.addData(contenu);
-    qr.make();
-    const n = qr.getModuleCount();
-    let d = '';
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
-    return { cote: n, trace: d };
-  }, [contenu]);
-  return (
-    <View testID="qr-code" accessibilityRole="image" accessibilityLabel="QR code de l'invité" style={st.qr}>
-      {/* Marge blanche de quatre modules, exigée par les appareils photo. */}
-      <Svg width={COTE} height={COTE} viewBox={`-4 -4 ${cote + 8} ${cote + 8}`}>
-        <Path d={trace} fill="#000000" />
-      </Svg>
-    </View>
-  );
-}
-
-function useMaintenant(): number {
+export function useMaintenant(): number {
   const [t, setT] = useState(Date.now());
   useEffect(() => {
     const m = setInterval(() => setT(Date.now()), 1000);
@@ -65,7 +43,7 @@ function AfficherCode({ donne, relie, nouveau, fermer }: Readonly<{
     <Feuille titre="Faites scanner ce code" fermer={fermer}>
       {temps ? (
         <>
-          <QRCode contenu={lienInvitation(SITE, donne.code)} />
+          <QRCode libelle="QR code de l'invité" contenu={lienInvitation(SITE, donne.code)} />
           <Text style={s.texte}>{`Avec l'appareil photo du téléphone de l'invité. Il sert une seule fois, encore ${temps}.`}</Text>
         </>
       ) : (
@@ -204,6 +182,5 @@ export function Invites() {
 }
 
 const st = StyleSheet.create({
-  qr: { backgroundColor: c.blanc, borderRadius: 14, alignSelf: 'center' },
   saisie: { minHeight: 48, borderRadius: 14, paddingHorizontal: 14, backgroundColor: c.surface, color: c.encre },
 });

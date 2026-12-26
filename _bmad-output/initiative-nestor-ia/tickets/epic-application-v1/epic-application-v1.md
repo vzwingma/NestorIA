@@ -181,7 +181,8 @@ Journal :
 | **S1** | Voir et piloter la maison depuis son téléphone, sur le Wi-Fi | E06-REQ-01 à 18, 35, 40, 43, 44, 45 | INV-1, INV-3, INV-6 | OKR-3, OKR-4 |
 | **S2** | Voir ce qui ne va pas : synoptiques, cartes Zigbee, configuration | E06-REQ-19 à 22, 47 à 50 | INV-3 | OKR-5 |
 | **S3** | Piloter la maison de l'extérieur, sur téléphone et sur le web | E06-REQ-23 à 25, 41, 42, 46 | INV-2, INV-3, INV-6 | OKR-3 |
-| **S4** | Appairer son téléphone et révoquer un téléphone perdu | E06-REQ-26, 27, 36, 37 | INV-1, INV-3 | — |
+| **S4** | Appairer son téléphone et voir les téléphones autorisés | E06-REQ-26, 27 (liste), 36, 37 | INV-1, INV-3 | — |
+| **S11** | Révoquer un téléphone perdu et fermer l'accès provisoire (après la story 5.5) | E06-REQ-27 (révocation) | INV-1, INV-3 | — |
 | **S8** | Suivre les scénarios et les activer ou désactiver | E06-REQ-32, 38, 39, 57 à 59 | INV-3, INV-6 | OKR-4 |
 | **S5** | Être prévenu d'une alerte sur son téléphone | E06-REQ-28 à 30, 67 à 75 | INV-1, INV-2, INV-3, INV-6 | OKR-5 |
 | **S6** | Régler le chauffage et faire taire une ouverture oubliée | E06-REQ-31, 33, 77 à 86 | INV-1, INV-6 | OKR-4 |

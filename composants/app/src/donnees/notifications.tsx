@@ -65,6 +65,12 @@ export function FournisseurNotifications({ children }: Readonly<{ children: Reac
     stockage.garder('notifications', i);
   }, []);
 
+  // Un téléphone appairé s'inscrit sous son identifiant au registre (E05
+  // AD-60). Le hub retire l'ancienne inscription de la même adresse.
+  useEffect(() => {
+    if (m.appareilId && inscription && inscription.id !== m.appareilId) garder({ id: m.appareilId, choix: inscription.choix, adresse: inscription.adresse });
+  }, [m.appareilId, inscription, garder]);
+
   /** Envoie au hub l'adresse et le choix ; dit pourquoi en cas d'échec. */
   const inscrire = useCallback(
     async (i: Inscription, adresse: string, actives: boolean) => {

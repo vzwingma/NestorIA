@@ -3,10 +3,13 @@
 // du chemin, par le Wi-Fi ou par AWS (AD-15).
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import {
   appeler, DELAI_COMMANDE, DELAI_COMMANDE_DISTANTE, DELAI_LECTURE_DISTANTE, type Options, type Reponse,
 } from '../api/client';
+import {
+  aDemander, appareilDeJeton, echecDAppairage, echecDAssociation, estTelephone, nomDeModele, PHRASE_CERTIFICAT, PHRASE_HORS_WIFI, PHRASE_SANS_AUTORITE,
+} from '../domaine/appairage';
 import { attendUnGeste, causeDe, choisirVoie, INACTIVITE, rythme, type Cause, type Distant, type Voie } from '../domaine/acces';
 import { echecDEchange } from '../domaine/invites';
 import type { ListeScenarios } from '../domaine/scenarios';
@@ -17,7 +20,7 @@ import * as connexion from './connexion';
 import { chargerDistant } from './distant';
 import { suivreLaCouleur } from './icone';
 import { invitationDePage } from './navigateur';
-import { accesReseauLocal, HUB, hubReconnu } from './reseau';
+import { accesReseauLocal, baseDe, HUB, HUB_HTTPS, hubReconnu } from './reseau';
 import * as stockage from './stockage';
 
 type Acces = 'chargement' | 'aucun' | 'refuse' | 'ok';
@@ -59,6 +62,19 @@ export interface Valeur {
   message: string | null;
   delais: number[];
   relier: (jeton: string) => Promise<boolean>;
+  /** Cette version sait appairer : elle connaît l'autorité de la maison. */
+  appairable: boolean;
+  /** L'accès à la maison est celui d'un téléphone appairé. */
+  appaire: boolean;
+  /** Identifiant au registre, repris pour les notifications (E05 AD-60). */
+  appareilId: string | null;
+  /** Échange un code d'appairage ; rend la phrase d'un échec, sinon null. */
+  appairer: (code: string) => Promise<string | null>;
+  /** Juste après un appairage : associer un compte Google ? (E06-REQ-37) */
+  proposerGoogle: boolean;
+  plusTard: () => void;
+  /** Associe un compte Google à la personne du téléphone ; phrase d'un échec. */
+  associerGoogle: () => Promise<string | null>;
   commander: (e: Equipement, capacite: Capacite, valeur: boolean | number) => Promise<void>;
   commanderGroupe: (g: Groupe, capacite: Capacite, valeur: boolean | number) => Promise<void>;
   regler: (cle: 'mode' | 'ete', valeur: string) => Promise<void>;
@@ -94,6 +110,13 @@ const ERREURS_GOOGLE: Record<connexion.Resultat, string | null> = {
   compte_inconnu: PHRASES_CAUSE.compte_inconnu,
   echec: "La connexion n'a pas abouti. Réessayez.",
 };
+/** Le compte connecté et le téléphone désignent-ils la même personne ? */
+async function memePersonne(d: Distant, acces: string, jeton: string): Promise<boolean> {
+  const ici = await appeler<{ alias?: string }>(HUB_HTTPS, jeton, '/profil');
+  const dehors = await appeler<{ alias?: string }>(d.api, acces, '/profil', { delai: DELAI_LECTURE_DISTANTE });
+  return ici?.statut === 200 && dehors?.statut === 200 && !!ici.corps.alias && ici.corps.alias === dehors.corps.alias;
+}
+
 const PASS_TERMINE = 'Votre accès invité est terminé.';
 const CONNEXION_PERDUE = 'Votre connexion Google a expiré. Connectez-vous à nouveau.';
 
@@ -126,6 +149,8 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
   const [voie, setVoie] = useState<Voie | null>(null);
   const [cause, setCause] = useState<Cause | null>(null);
   const [jeton, setJeton] = useState('');
+  const [proposerGoogle, setProposerGoogle] = useState(false);
+  const renouvellement = useRef(false);
   const [reseauInterdit, setReseauInterdit] = useState(false);
   const [cache, setCache] = useState<Maison | null>(null);
   const [couleur, setCouleur] = useState<Couleur>('jaune');
@@ -243,16 +268,20 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
   const perdreAcces = useCallback(async () => {
     setRefuse(true);
     setJeton('');
+    setProposerGoogle(false);
     oublierRole();
     await client.cancelQueries();
     client.clear();
+    stockage.effacer('renouvellement');
     await stockage.effacerSecret('jeton');
   }, [client, oublierRole]);
 
   /** Choisit le chemin : la maison si elle répond, sinon AWS (AD-15). */
   const sonder = useCallback(async () => {
     const numero = ++sonde.current;
-    const reconnu = !!jeton && (await hubReconnu(!!distant));
+    // Le hub est cherché là où le jeton partira : en HTTPS pour un téléphone.
+    const base = jeton ? baseDe(jeton) : null;
+    const reconnu = base !== null && (await hubReconnu(!!distant, base));
     // Seule la dernière demande compte.
     if (numero === sonde.current) setVoie(choisirVoie({ hubReconnu: reconnu, jeton: !!jeton, google: google || !!pass }));
   }, [jeton, distant, google, pass]);
@@ -267,7 +296,9 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
   const requete = useCallback(
     async <T,>(chemin: string, options: Options = {}): Promise<Reponse<T> | null> => {
       if (voie === 'locale') {
-        const r = await appeler<T>(HUB, jeton, chemin, options);
+        const base = baseDe(jeton);
+        if (base === null) return jamaisPartie('sans_reseau');
+        const r = await appeler<T>(base, jeton, chemin, options);
         if (r?.statut === 401) await perdreAcces();
         return r;
       }
@@ -394,22 +425,108 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     })();
   }, [lisible, injoignable, lu, voie, requete]);
 
-  /** L'accès n'est gardé qu'après une lecture réussie du hub (E06 AD-5). */
-  const relier = useCallback(
+  const garderAcces = useCallback(
     async (nouveau: string) => {
-      setReseauInterdit(!(await accesReseauLocal()));
-      if (!(await hubReconnu(!!distant))) return false;
-      const r = await appeler(HUB, nouveau, '/statuts');
-      if (r?.statut !== 200) return false;
       await stockage.garderSecret('jeton', nouveau);
+      stockage.effacer('renouvellement');
       setEchecs(0);
       setRefuse(false);
       oublierRole();
       setJeton(nouveau);
+    },
+    [oublierRole],
+  );
+
+  /** L'accès n'est gardé qu'après une lecture réussie du hub (E06 AD-5). */
+  const relier = useCallback(
+    async (nouveau: string) => {
+      setReseauInterdit(!(await accesReseauLocal()));
+      const base = baseDe(nouveau);
+      if (base === null || !(await hubReconnu(!!distant, base))) return false;
+      const r = await appeler(base, nouveau, '/statuts');
+      if (r?.statut !== 200) return false;
+      await garderAcces(nouveau);
       return true;
     },
-    [distant, oublierRole],
+    [distant, garderAcces],
   );
+
+  /** Le code s'échange sur le Wi-Fi, en HTTPS (E05 AD-50). Sans l'autorité,
+   *  rien n'est envoyé. */
+  const appairer = useCallback(
+    async (code: string) => {
+      if (!HUB_HTTPS) return PHRASE_SANS_AUTORITE;
+      setReseauInterdit(!(await accesReseauLocal()));
+      if (!(await hubReconnu(!!distant, HUB_HTTPS))) {
+        // Le hub répond en HTTP mais pas en HTTPS : c'est son certificat.
+        return (await hubReconnu(!!distant, HUB)) ? PHRASE_CERTIFICAT : PHRASE_HORS_WIFI;
+      }
+      const nom = nomDeModele((Platform.constants as { Model?: unknown }).Model);
+      const r = await appeler<{ jeton: string }>(HUB_HTTPS, '', '/appareils/echange',
+        { methode: 'POST', corps: { code, ...(nom && { nom }) }, delai: DELAI_COMMANDE });
+      if (r?.statut !== 200) return echecDAppairage(r);
+      await garderAcces(r.corps.jeton);
+      setProposerGoogle(!!distant && !google);
+      return null;
+    },
+    [distant, google, garderAcces],
+  );
+
+  const plusTard = useCallback(() => setProposerGoogle(false), []);
+
+  /** Ticket du hub sur le Wi-Fi, connexion Google, ticket présenté par AWS
+   *  (E05 AD-55). En échec, l'accès à la maison reste. */
+  const associerGoogle = useCallback(async () => {
+    if (!distant || !HUB_HTTPS || !estTelephone(jeton)) return PHRASE_SANS_AUTORITE;
+    const t = await appeler<{ ticket: string }>(HUB_HTTPS, jeton, '/appareils/moi/association', { methode: 'POST', corps: {} });
+    if (t?.statut === 401) await perdreAcces();
+    if (!t) return PHRASE_HORS_WIFI;
+    if (t.statut !== 201) return echecDAssociation(t);
+    setErreurGoogle(null);
+    const connecte = !google;
+    if (connecte) {
+      const resultat = await connexion.connecter(distant);
+      if (resultat !== 'ok') return ERREURS_GOOGLE[resultat] ?? '';
+    }
+    const acces = await connexion.jetonAcces(distant);
+    const r = acces.motif
+      ? null
+      : await appeler(distant.api, acces.jeton, '/comptes/association',
+        { methode: 'POST', corps: { ticket: t.corps.ticket }, delai: DELAI_COMMANDE_DISTANTE });
+    if (r?.statut !== 201) {
+      // Compte déjà rattaché : gardé s'il est celui de la personne du
+      // téléphone, pour qu'elle soit la même à la maison et dehors (E05 AD-55).
+      const meme = r?.corps.motif === 'compte_deja_rattache' && !acces.motif && await memePersonne(distant, acces.jeton, jeton);
+      if (!meme) {
+        if (connecte) await connexion.oublier(distant);
+        return echecDAssociation(r);
+      }
+    }
+    // Le jeton suivant porte le groupe où AWS vient d'admettre le compte.
+    connexion.oublierAcces();
+    setCause(null);
+    setGoogle(true);
+    setProposerGoogle(false);
+    return null;
+  }, [distant, jeton, google, perdreAcces]);
+
+  // Le jeton d'un téléphone se renouvelle à l'ouverture, une fois par jour au
+  // plus, sur le Wi-Fi ; le hub décide (E05 AD-52).
+  useEffect(() => {
+    if (!actif || voie !== 'locale' || !estTelephone(jeton) || renouvellement.current) return;
+    renouvellement.current = true;
+    void (async () => {
+      if (aDemander(await stockage.lire<number>('renouvellement'), Date.now())) {
+        const r = await requete<{ jeton: string }>('/appareils/moi/jeton', { methode: 'POST', corps: {} });
+        if (r?.statut === 200) {
+          await stockage.garderSecret('jeton', r.corps.jeton);
+          setJeton(r.corps.jeton);
+        }
+        if (r?.statut === 200 || r?.statut === 204) stockage.garder('renouvellement', Date.now());
+      }
+      renouvellement.current = false;
+    })();
+  }, [actif, voie, jeton, requete]);
 
   const relire = useCallback(() => {
     setCause(null);
@@ -565,12 +682,12 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
   const valeur = useMemo<Valeur>(
     () => ({
       acces, actif, reseauInterdit, maison, coupees, injoignable, voie, cause: motif, distantPossible: !!distant, accesMaison: !!jeton,
-      google, courriel, erreurGoogle, finInvite, invitation, erreurInvite, accepterInvitation, refuserInvitation, quitterInvite, couleur, role, alias, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
+      google, courriel, erreurGoogle, finInvite, invitation, erreurInvite, accepterInvitation, refuserInvitation, quitterInvite, couleur, role, alias, versionHub, dureeMs, attente, message, delais, relier, appairable: !!HUB_HTTPS, appaire: estTelephone(jeton), appareilId: appareilDeJeton(jeton), appairer, proposerGoogle, plusTard, associerGoogle, commander, commanderGroupe,
       regler, laisserOuvert, lireResolues, lireMesures, lireJournal, lireCarte, lireConfiguration, demanderMaillage, lireScenarios, choisirEtat, periodeScenarios, relire, requete, periode, geste, connecterGoogle, deconnecterGoogle,
     }),
     [
       acces, actif, reseauInterdit, maison, coupees, injoignable, voie, motif, distant, jeton,
-      google, courriel, erreurGoogle, finInvite, invitation, erreurInvite, accepterInvitation, refuserInvitation, quitterInvite, couleur, role, alias, versionHub, dureeMs, attente, message, delais, relier, commander, commanderGroupe,
+      google, courriel, erreurGoogle, finInvite, invitation, erreurInvite, accepterInvitation, refuserInvitation, quitterInvite, couleur, role, alias, versionHub, dureeMs, attente, message, delais, relier, appairer, proposerGoogle, plusTard, associerGoogle, commander, commanderGroupe,
       regler, laisserOuvert, lireResolues, lireMesures, lireJournal, lireCarte, lireConfiguration, demanderMaillage, lireScenarios, choisirEtat, periodeScenarios, relire, requete, periode, geste, connecterGoogle, deconnecterGoogle,
     ],
   );
