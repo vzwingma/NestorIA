@@ -1,0 +1,127 @@
+package api
+
+// Requêtes reçues d'AWS (E05 AD-19, AD-20) : les mêmes routes qu'en local,
+// pour celles qui sont ouvertes à distance.
+
+import (
+	"bytes"
+	"context"
+	"net/http"
+	"net/url"
+	"path"
+	"strings"
+	"time"
+
+	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
+)
+
+// racine des chemins de l'API.
+const racine = "/api/v1/"
+
+// canalDistant : origine écrite au journal, jamais reçue.
+const canalDistant = "distante"
+
+// Distante est une requête de l'API locale portée par la liaison avec AWS.
+// L'identité vient du message, déjà contrôlée, ou du pass d'un invité, que le
+// hub contrôle ici (E07 AD-3) ; aucun jeton d'appareil ne circule.
+type Distante struct {
+	Methode, Chemin string
+	Corps           []byte
+	Sujet, Role     string
+	CommandeID      string
+	Recu            time.Time
+	Pass            string
+}
+
+type cleDistante struct{}
+
+// ServirDistante fait traiter la requête par les routes locales et rend leur
+// statut et leur corps, sans les transformer.
+func (s *Serveur) ServirDistante(ctx context.Context, d Distante) (int, []byte) {
+	s.routesDistantes.Do(func() { s.distantes = s.handlerDistant() })
+	if d.Role == jeton.RoleInvite {
+		d.Sujet = s.Invites.Identifier(d.Pass)
+	}
+	rep := &reponseDistante{entetes: http.Header{}, statut: http.StatusOK}
+	ctx = context.WithValue(context.WithValue(ctx, cleRecu{}, d.Recu), cleDistante{}, d)
+	u, err := url.ParseRequestURI(d.Chemin)
+	// Un chemin non canonique serait redirigé par ServeMux, pas traité : c'est
+	// une route inconnue.
+	if err != nil || u.Host != "" || !strings.HasPrefix(u.Path, racine) || path.Clean(u.Path) != u.Path {
+		s.refuserDistante(rep, d)
+		return rep.statut, rep.corps.Bytes()
+	}
+	r, err := http.NewRequestWithContext(ctx, d.Methode, u.RequestURI(), bytes.NewReader(d.Corps))
+	if err != nil {
+		s.refuserDistante(rep, d)
+		return rep.statut, rep.corps.Bytes()
+	}
+	s.distantes.ServeHTTP(rep, r)
+	return rep.statut, rep.corps.Bytes()
+}
+
+// handlerDistant n'ouvre que les routes marquées ; tout le reste est refusé,
+// routes ajoutées un jour comprises (AD-20).
+func (s *Serveur) handlerDistant() http.Handler {
+	mux := http.NewServeMux()
+	fermee := func(w http.ResponseWriter, req *http.Request) { s.refuserDistante(w, *distanteDe(req)) }
+	for _, r := range s.Routes() {
+		if r.Distante == Fermee || (r.Distante == SelonReglage && !s.TechniqueADistance) {
+			mux.HandleFunc(r.Methode+" "+r.Chemin, fermee)
+			continue
+		}
+		servir := s.reserver(r)
+		mux.HandleFunc(r.Methode+" "+r.Chemin, func(w http.ResponseWriter, req *http.Request) {
+			d := distanteDe(req)
+			rev := &jeton.Revendications{Role: d.Role}
+			rev.Subject = d.Sujet
+			if rev.Subject == "" && !sansPass[r.Chemin] {
+				s.refuserPass(w, req, d)
+				return
+			}
+			servir(w, req, rev)
+		})
+	}
+	mux.HandleFunc("/", fermee)
+	return mux
+}
+
+func (s *Serveur) refuserDistante(w http.ResponseWriter, d Distante) {
+	chemin, _, _ := strings.Cut(d.Chemin, "?")
+	s.journaliser(journal.Entree{
+		Heure: d.Recu, Type: "securite", Auteur: &journal.Auteur{Sujet: d.Sujet, Role: s.RoleApplique(d.Sujet, d.Role)}, Origine: journal.Origine{Canal: canalDistant},
+		Nature: journal.NatureHumain, Action: "requete_refusee " + d.Methode + " " + chemin,
+		CommandeID: d.CommandeID, Resultat: journal.ResultatRefus, Motif: "hors_perimetre_distant",
+	})
+	probleme(w, http.StatusForbidden, "hors_perimetre_distant", "Cette route n'est pas ouverte à distance.")
+}
+
+// distanteDe rend la requête distante d'origine ; nil en local.
+func distanteDe(r *http.Request) *Distante {
+	d, ok := r.Context().Value(cleDistante{}).(Distante)
+	if !ok {
+		return nil
+	}
+	return &d
+}
+
+// commandeDe : l'identifiant donné par AWS suit la commande jusqu'au journal ;
+// vide en local.
+func commandeDe(r *http.Request) string {
+	if d := distanteDe(r); d != nil {
+		return d.CommandeID
+	}
+	return ""
+}
+
+// reponseDistante garde en mémoire la réponse d'une route.
+type reponseDistante struct {
+	entetes http.Header
+	statut  int
+	corps   bytes.Buffer
+}
+
+func (r *reponseDistante) Header() http.Header         { return r.entetes }
+func (r *reponseDistante) WriteHeader(statut int)      { r.statut = statut }
+func (r *reponseDistante) Write(b []byte) (int, error) { return r.corps.Write(b) }

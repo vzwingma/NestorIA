@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"strings"
 	"testing"
@@ -317,6 +318,12 @@ func TestTydomThermostatHeatGetTempLua(t *testing.T) {
 		})
 	}
 	lire(19.5, 21, "normal")
+	// Limites publiées aux écrans (E06 AD-54).
+	attendre(t, chemin, func(e map[string]any) bool {
+		return reflect.DeepEqual(e["limites"], map[string]any{
+			"consigne": map[string]any{"min": 10.0, "max": 30.0, "pas": 0.5, "horsGel": 10.0},
+		})
+	})
 	controlerTydom(t, "/thermostat", map[string]any{"temperature": 18.4, "consigne": 17, "hvacMode": "STOP"})
 	lire(18.4, 17, "arret")
 	controlerTydom(t, "/thermostat", map[string]any{"temperature": 19.5, "consigne": 21, "hvacMode": "NORMAL"})

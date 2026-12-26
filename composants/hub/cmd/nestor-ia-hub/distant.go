@@ -3,6 +3,7 @@ package main
 // Accès distant par AWS IoT Core (E05, AD-7, AD-8).
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -10,8 +11,10 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/api"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/commandes"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/distant"
@@ -45,10 +48,10 @@ func configurerDistant(log *slog.Logger) (reglagesDistant, error) {
 	return r, nil
 }
 
-// demarrerDistant ouvre la liaison si elle est réglée ; arreter la ferme après
+// demarrer ouvre la liaison si elle est réglée ; arreter la ferme après
 // la dernière commande reçue.
-func demarrerDistant(o *options, cfg *config.Config, r reglagesDistant, pilote *pilotage.Multi,
-	jl *journal.Journal, registre *alertes.Registre, log *slog.Logger) *distant.Liaison {
+func (r reglagesDistant) demarrer(o *options, cfg *config.Config, pilote *pilotage.Multi,
+	jl *journal.Journal, registre *alertes.Registre, srv *api.Serveur, log *slog.Logger) *distant.Liaison {
 	if r.liaison == nil {
 		return nil
 	}
@@ -56,7 +59,16 @@ func demarrerDistant(o *options, cfg *config.Config, r reglagesDistant, pilote *
 		Reglages: *r.liaison, Cle: r.cle, CheminCle: filepath.Join(o.donnees, distant.FichierCle),
 		HubID: o.hubID, Equipements: cfg.Equipements, Alertes: registre, Log: logs.Pour(log, logs.Distant),
 		Commandes: &commandes.Service{Pilote: pilote, Journal: jl, Log: logs.Pour(log, logs.Commande), Noms: nomsDe(cfg)},
+		Role:      srv.RoleApplique,
+		Servir: func(ctx context.Context, q distant.Requete, recu time.Time) (int, []byte) {
+			return srv.ServirDistante(ctx, api.Distante{
+				Methode: q.Methode, Chemin: q.Chemin, Corps: q.Corps,
+				Sujet: q.Auteur.Sujet, Role: q.Auteur.Role, CommandeID: q.CommandeID, Recu: recu, Pass: q.Pass,
+			})
+		},
 	})
+	// Avant la première requête distante, qui peut lire cette mesure.
+	srv.Distant = l
 	l.Demarrer()
 	return l
 }
@@ -85,4 +97,14 @@ func preparerDistant(args []string, sortie, erreurs io.Writer) error {
 	}
 	_, err = sortie.Write(demande)
 	return err
+}
+
+// techniqueADistance lit NESTOR_IA_DISTANT_TECHNIQUE (E06 AD-29) : « oui » seul
+// ouvre les vues techniques à distance.
+func techniqueADistance(log *slog.Logger) bool {
+	v := os.Getenv("NESTOR_IA_DISTANT_TECHNIQUE")
+	if v != "" && v != "oui" && v != "non" {
+		log.Warn("NESTOR_IA_DISTANT_TECHNIQUE illisible : vues techniques fermées à distance", "valeur", v)
+	}
+	return v == "oui"
 }

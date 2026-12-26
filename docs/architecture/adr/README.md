@@ -15,5 +15,11 @@ Chaque décision structurante de NestorIA est consignée ici (format : contexte,
 | [0011](0011-scenarios-declares-dans-la-configuration.md) | Scénarios déclarés dans la configuration, repris à Domoticz story par story | Accepté | 2026-12-23 |
 | [0013](0013-connexion-google-comptes-rattaches.md) | Connexion Google par Cognito, comptes rattachés à l'avance | Accepté | 2026-12-23 |
 | [0014](0014-application-expo-react-native.md) | Application Android et web avec Expo et React Native | Accepté | 2026-12-23 |
+| [0015](0015-api-locale-relayee-a-distance.md) | L'API locale du hub, relayée à distance | Accepté | 2026-12-24 |
+| [0021](0021-role-porte-par-le-profil.md) | Rôle de chaque personne porté par son profil, dans la configuration du hub | Accepté | 2026-12-25 |
+| [0022](0022-pass-invite-verifie-par-le-cloud-et-le-hub.md) | Pass invité signé par le hub, filtré par le cloud, décidé par le hub | Accepté | 2026-12-25 |
+| [0023](0023-appairage-par-code-et-comptes-associes-sur-le-hub.md) | Appairage par un code du hub, comptes Google associés sur le hub | Accepté | 2026-12-25 |
+| [0024](0024-le-hub-refuse-les-sessions-distantes.md) | Le hub refuse les sessions distantes révoquées | Accepté | 2026-12-25 |
+| [0025](0025-historique-mongodb-atlas-tenu-par-le-hub.md) | Historique des mesures dans MongoDB Atlas, écrit et lu par le hub | Accepté | 2026-12-25 |
 
 Référence : [architecture cible](../architecture.md).

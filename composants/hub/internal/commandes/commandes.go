@@ -197,11 +197,15 @@ type Groupe struct {
 // équipement puis une pour le groupe (E01-REQ-12, E01-REQ-15, AD-22).
 func (s *Service) ExecuterGroupe(ctx context.Context, entree *journal.Entree, equipements []modele.Equipement,
 	capacite modele.Capacite, v any, recu time.Time) (Groupe, *Refus) {
-	commandeID, err := uuid.NewV7()
-	if err != nil {
-		return Groupe{}, s.Refuser(entree, ErreurInterne, "Commande impossible.")
+	// À distance, l'identifiant vient d'AWS (E05 AD-19).
+	if entree.CommandeID == "" {
+		commandeID, err := uuid.NewV7()
+		if err != nil {
+			return Groupe{}, s.Refuser(entree, ErreurInterne, "Commande impossible.")
+		}
+		entree.CommandeID = commandeID.String()
 	}
-	entree.CommandeID, entree.Capacite, entree.Valeur = commandeID.String(), string(capacite), v
+	entree.Capacite, entree.Valeur = string(capacite), v
 
 	resultats := pilotage.Diffuser(ctx, s.Pilote, pilotage.Ordres(equipements, capacite, v))
 	g := Groupe{Membres: make([]Membre, 0, len(resultats))}

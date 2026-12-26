@@ -84,6 +84,7 @@ Toute la maison à distance :
 - **E05-REQ-25 — Groupes à distance :** WHEN un administrateur commande un groupe à distance, le hub shall appliquer la commande à chaque membre du périmètre distant.
 - **E05-REQ-39 — État des services AWS :** Le hub shall publier l'état de l'API distante et de la connexion aux comptes comme mesures techniques.
 - **E05-REQ-40 — Service AWS en panne :** IF l'API distante ou la connexion aux comptes est en panne alors que la liaison avec AWS fonctionne, THEN le hub shall ouvrir une alerte.
+- **E05-REQ-43 — Hub trop ancien :** IF le hub ne sait pas traiter une demande distante, THEN l'API distante shall répondre « hub_a_mettre_a_jour » sans rien exécuter.
 
 Téléphones à la maison :
 
@@ -95,19 +96,39 @@ Téléphones à la maison :
 - **E05-REQ-31 — Heure incertaine :** WHILE l'horloge n'est pas synchronisée, le hub shall refuser d'émettre un jeton ou un code d'appairage.
 - **E05-REQ-41 — Code demandé depuis un écran :** WHEN un administrateur ajoute un téléphone depuis l'interface web ou la tablette, le hub shall fournir le code d'appairage à afficher en QR code.
 - **E05-REQ-42 — Compte Google associé :** WHEN un administrateur associe un compte Google après l'appairage, NestorIA shall lui ouvrir l'accès distant sous la même identité.
+- **E05-REQ-50 — Personne du téléphone :** WHEN un administrateur demande un code pour une personne, le hub shall donner au téléphone les droits de cette personne.
+- **E05-REQ-51 — Jeton jamais en clair :** IF le jeton d'un téléphone arrive en HTTP, THEN le hub shall refuser la requête.
+- **E05-REQ-52 — Renouvellement interrompu :** IF la réponse d'un renouvellement se perd, THEN le hub shall continuer d'accepter le téléphone.
+- **E05-REQ-53 — Compte sans profil :** IF un compte sans profil ni association commande à distance, THEN le hub shall refuser la requête.
+- **E05-REQ-54 — Liste des appareils :** WHEN un administrateur consulte les appareils, le hub shall donner leur personne, leur état et leur dernier usage.
 
 Révocation :
 
 - **E05-REQ-32 — Révocation locale :** WHEN un administrateur révoque un téléphone en local, le hub shall refuser aussitôt ses requêtes.
-- **E05-REQ-33 — Révocation distante :** WHEN un administrateur révoque un téléphone à distance, le hub shall appliquer la révocation dès qu'il est connecté.
+- **E05-REQ-33 — Révocation distante :** WHEN un administrateur révoque un téléphone à distance, le hub shall appliquer la révocation aussitôt.
 - **E05-REQ-34 — Compte désactivé :** WHEN un compte est désactivé, le hub shall révoquer tous ses téléphones.
 - **E05-REQ-35 — Jeton rejoué :** IF un ancien jeton renouvelé est présenté, THEN le hub shall révoquer le téléphone et ouvrir une alerte.
+- **E05-REQ-60 — Accès distant du téléphone :** WHEN un administrateur révoque un téléphone, le hub shall refuser aussi ses requêtes distantes, dès la suivante.
+- **E05-REQ-61 — Sessions visibles :** WHEN un administrateur demande les accès, le hub shall lister les sessions distantes, avec leur personne, leur téléphone ou repère et leur dernier passage.
+- **E05-REQ-62 — Session fermée :** WHEN un administrateur ferme une session distante, le hub shall la refuser sans toucher aux autres.
+- **E05-REQ-63 — Notifications coupées :** WHEN un téléphone est révoqué, le hub shall ne plus lui envoyer de notification.
+- **E05-REQ-64 — Révocation, hub hors ligne :** IF le hub n'est pas connecté à AWS, THEN l'API distante shall répondre « hub_injoignable » sans annoncer la révocation.
+- **E05-REQ-65 — Accès rouvert :** WHEN un administrateur rouvre l'accès d'une personne suspendue, le hub shall accepter ses nouvelles connexions, sans rendre les anciennes.
+- **E05-REQ-66 — Journal des révocations :** Le hub shall journaliser chaque révocation, fermeture, suspension et réouverture avec son auteur, et une fois par heure au plus les requêtes d'un accès révoqué.
 
 Historique :
 
 - **E05-REQ-36 — Historique conservé :** WHEN une mesure change, NestorIA shall la conserver dans l'historique du cloud.
-- **E05-REQ-37 — Historique consultable :** WHEN un administrateur demande une période, l'API distante shall renvoyer les mesures de cette période.
-- **E05-REQ-38 — Coupure rattrapée :** WHEN la liaison avec AWS revient, le hub shall envoyer les mesures relevées pendant la coupure.
+- **E05-REQ-37 — Historique consultable :** WHEN un habitant demande une période, à la maison ou à distance, le hub shall renvoyer les mesures de cette période.
+- **E05-REQ-38 — Coupure rattrapée :** WHEN internet revient, le hub shall envoyer les mesures relevées pendant la coupure.
+- **E05-REQ-70 — Trou visible :** IF aucune mesure n'est connue sur un intervalle, THEN NestorIA shall le signaler comme sans donnée.
+- **E05-REQ-71 — Résumé par intervalle :** WHEN un habitant demande une période, NestorIA shall renvoyer la moyenne, le minimum et le maximum de chaque intervalle.
+- **E05-REQ-72 — Droits de lecture :** IF un invité demande l'historique, ou un utilisateur celui des mesures techniques, THEN le hub shall refuser la demande.
+- **E05-REQ-73 — Équipement muet :** WHEN un équipement devient injoignable, le hub shall marquer sa mesure comme inconnue à partir de cette heure.
+- **E05-REQ-74 — Envoi sans doublon :** WHEN le hub renvoie une mesure déjà conservée, NestorIA shall n'en garder qu'une.
+- **E05-REQ-75 — Durée de conservation :** WHEN une mesure atteint 5 ans, NestorIA shall l'effacer.
+- **E05-REQ-76 — Historique injoignable :** IF la base de l'historique est injoignable, THEN le hub shall refuser la lecture avec le motif « historique_injoignable ».
+- **E05-REQ-77 — Retard signalé :** IF des mesures attendent depuis 24 heures alors qu'internet fonctionne, THEN le hub shall ouvrir une alerte.
 
 ## Story Coverage Matrix
 
@@ -115,10 +136,10 @@ Historique :
 | --- | --- | --- | --- | --- |
 | **S1** | Commander une lumière à distance, de l'API AWS à l'ampoule et retour, avec un premier compte administrateur | E05-REQ-01 à 19 | INV-1, INV-2, INV-3, INV-6, INV-7 | OKR-3 |
 | **S2** | Se connecter avec son compte Google, pour les deux administrateurs | E05-REQ-20 à 22 | INV-3, INV-6 | — |
-| **S3** | Consulter et piloter toute la maison à distance | E05-REQ-23 à 25, 39, 40 | INV-1, INV-3, INV-6 | OKR-3 |
-| **S4** | Appairer un téléphone au hub, en local et en HTTPS | E05-REQ-26 à 31, 41, 42 | INV-1, INV-3 | — |
-| **S5** | Révoquer un téléphone perdu, même de loin | E05-REQ-32 à 35 | INV-3, INV-6 | — |
-| **S6** | Conserver l'historique des mesures dans le cloud | E05-REQ-36 à 38 | INV-1 | — |
+| **S3** | Consulter et piloter toute la maison à distance | E05-REQ-23 à 25, 39, 40, 43 | INV-1, INV-3, INV-6 | OKR-3 |
+| **S4** | Appairer un téléphone au hub, en local et en HTTPS | E05-REQ-26 à 31, 41, 42, 50 à 54 | INV-1, INV-3, INV-6 | — |
+| **S5** | Révoquer un téléphone perdu, même de loin | E05-REQ-32 à 35, 60 à 66 | INV-3, INV-6 | — |
+| **S6** | Conserver l'historique des mesures dans le cloud | E05-REQ-36 à 38, 70 à 77 | INV-1, INV-3 | — |
 
 ## Done when
 
@@ -155,15 +176,14 @@ Historique :
 - Decision: 2026-12-23 (VinZ & Caro) — l'appairage doit être ergonomique : l'interface web ou la tablette affiche un QR code, puis propose d'associer un compte Google pour l'accès distant (E05-REQ-41, 42, story 4).
 - Decision: 2026-12-23 (VinZ & Caro) — le second compte administrateur n'est pas créé à la main en story 2 : la story 4 l'enrôle par QR code et connexion Google. À sa conception, revoir le rattachement manuel (AD-13).
 - Decision: partage avec E06 — S4 livre le code, son état, les routes du hub et du cloud, et l'association du compte Google ; les écrans, le parcours et les textes sont dans la story 4 d'E06, construite après.
-- Open question: à trancher à la conception de S4 :
-  - Qui peut associer un compte Google depuis l'écran, et comment un administrateur confirme ? Cela remplacerait le rattachement à la main de S2 (E05 AD-13), qui n'autorise aucune fonction à le faire.
-  - Le web passe par AWS : peut-on demander un code d'appairage à distance ? L'ADR-0005 prévoit un administrateur déjà appairé. Le nouveau téléphone échangerait toujours le code sur le Wi-Fi.
-  - Comment l'écran sait-il que le code a servi, a expiré ou a été refusé ?
-  - L'association doit pouvoir être passée, puis faite plus tard : la maison marche sans Google.
-  - À qui appartient l'accès d'une tablette partagée, et quel auteur apparaît au journal ?
+- Decision: 2026-12-25 (VinZ & Caro) — conception de S4 validée, compte Google associé depuis le téléphone (AD-50 à AD-57, ADR-0023). Elle répond aux questions laissées ici : association du compte Google, code demandé à distance, état du code, tablette partagée.
+- Decision: 2026-12-25 (VinZ & Caro) — conception de S5 validée : E05-REQ-33 ne garde plus la révocation demandée quand la maison est hors ligne (E05-REQ-64, AD-66), et E05-REQ-60 à 66 s'ajoutent.
 - Assumption: S2 à S6 restent des entrées courtes. Chacune reçoit sa fiche et sa conception avant d'être construite.
 - Assumption: S1 à S3 n'attendent aucune autre story d'E01 à l'état planifié. S6 profite des mesures de la supervision (1.4) si elles existent.
 - Parked: reports d'E01 vers E05 (décision du 20/12/2026). Repris ici : jetons sans révocation (S5), API locale en HTTP (S4). Proposés ailleurs : authentification de Mosquitto, retiré du Pi jusqu'à la bascule Zigbee (E04) ; rotation du journal, avec son déplacement (E12) ; images publiées identiques aux images testées, fusion automatique Dependabot et sonde de santé (E12) ; rôle `enfant` sans effet, avec les écrans (E06). À valider.
 - Decision: 2026-12-22 (VinZ & Caro) — les noms d'équipements et de pièces peuvent passer par AWS, ce qui précise OQ-16 du PRD : l'interdiction vise les noms de personnes. S1 n'en envoie aucun ; S3 en a besoin pour afficher la maison.
 - Decision: 2026-12-22 (VinZ & Caro) — la partie AWS se déploie avec le hub, à chaque fusion sur `main`, seulement si elle a changé, sans tag ni approbation. Remplace le déploiement par tag envisagé le même jour.
 - Decision: 2026-12-22 (VinZ & Caro) — les services AWS au-delà de la liaison sont suivis en S3 (E05-REQ-39, 40) ; S1 ne change pas. Ils rejoignent la supervision technique commune et son synoptique (E01 AD-42).
+- Decision: 2026-12-24 (VinZ & Caro) — travail à distance, Pi inaccessible de l'extérieur ; priorité aux applications mobile et web, donc à S3.
+- Decision: 2026-12-24 (VinZ & Caro) — conception de S3 validée : l'API locale est relayée à distance (AD-19, ADR-0015), en trois étapes dont une seule met à jour le hub pendant l'absence (AD-24). E05-REQ-43 ajoutée.
+- Decision: 2026-12-25 (VinZ & Caro) — conception de S6 validée (AD-70 à AD-78, ADR-0025) : historique écrit et lu par le hub, gardé 5 ans dans MongoDB Atlas (choix de VinZ & Caro du 25/12/2026). E05-REQ-70 à 77 ajoutées, E05-REQ-37 élargie à tout habitant.

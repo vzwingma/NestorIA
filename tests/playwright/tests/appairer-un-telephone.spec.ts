@@ -1,0 +1,50 @@
+import { expect, test } from '@playwright/test';
+
+// E05-REQ-27, 28, 51 : sans internet, un code comme celui affiché sur le Pi
+// s'échange en HTTPS contre l'accès d'un téléphone, qui commande une lumière.
+const lumiere = '01a28e1d-9f6a-7b74-b2cd-02d7616c5602';
+const https = process.env.NESTOR_IA_URL_HTTPS;
+const code = process.env.NESTOR_IA_CODE_APPAIRAGE;
+
+// E05-REQ-54 : l'administrateur choisit une personne, crée un code et relit la
+// liste ; un accès provisoire n'a rien à renouveler.
+test('créer un code et lister les appareils', async ({ request }) => {
+  const { profils } = await (await request.get('/api/v1/profils')).json();
+  const soi = profils.find((p: { alias?: string }) => p.alias === 'admin-e2e');
+  const cree = await request.post('/api/v1/appareils', { data: { profilId: soi.id } });
+  expect(cree.status()).toBe(201);
+  const { appareil } = await cree.json();
+  const liste = await (await request.get('/api/v1/appareils')).json();
+  expect(liste.appareils).toContainEqual(expect.objectContaining({ id: appareil.id, etat: 'attendu' }));
+  expect((await request.post('/api/v1/appareils/moi/jeton', { data: {} })).status()).toBe(204);
+});
+
+test('appairer un téléphone en HTTPS puis commander', async ({ playwright, request }) => {
+  test.skip(!https || !code, 'pile de tests seulement');
+  const corps = { code, nom: 'Parcours' };
+  const enHttp = await request.post('/api/v1/appareils/echange', { data: corps });
+  expect(enHttp.status()).toBe(403);
+
+  const sansJeton = await playwright.request.newContext({ baseURL: https, extraHTTPHeaders: {} });
+  const echange = await sansJeton.post('/api/v1/appareils/echange', { data: corps });
+  expect(echange.status()).toBe(200);
+  const { jeton } = await echange.json();
+  expect((await sansJeton.post('/api/v1/appareils/echange', { data: corps })).status()).toBe(401);
+
+  const telephone = await playwright.request.newContext({
+    baseURL: https,
+    extraHTTPHeaders: { Authorization: `Bearer ${jeton}` },
+  });
+  await expect
+    .poll(async () =>
+      (
+        await telephone.post(`/api/v1/equipements/${lumiere}/commandes`, {
+          data: { capacite: 'marche', valeur: true },
+        })
+      ).status(),
+    )
+    .toBe(200);
+  expect((await request.get('/api/v1/maison', { headers: { Authorization: `Bearer ${jeton}` } })).status()).toBe(403);
+  await sansJeton.dispose();
+  await telephone.dispose();
+});

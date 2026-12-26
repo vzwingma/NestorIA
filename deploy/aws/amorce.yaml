@@ -141,6 +141,65 @@ Resources:
                 Resource:
                   - !GetAtt Artefacts.Arn
                   - !Sub ${Artefacts.Arn}/*
+              # Version web de l'application (E06 AD-18).
+              - Sid: StockageWeb
+                Effect: Allow
+                Action: "s3:*"
+                Resource:
+                  - !Sub arn:aws:s3:::nestor-ia-web-${AWS::AccountId}-${AWS::Region}
+                  - !Sub arn:aws:s3:::nestor-ia-web-${AWS::AccountId}-${AWS::Region}/*
+              - Sid: CreerLeSite
+                Effect: Allow
+                Action: cloudfront:CreateDistribution
+                Resource: "*" # NOSONAR : site pas encore créé, étiquette exigée
+                Condition:
+                  StringEquals:
+                    aws:RequestTag/projet: nestor-ia
+              # À la création, le site n'a pas encore d'étiquette ; un site
+              # étiqueté pour un autre projet reste hors de portée.
+              - Sid: EtiqueterLeSite
+                Effect: Allow
+                Action: cloudfront:TagResource
+                Resource: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/*
+                Condition:
+                  StringEquals:
+                    aws:RequestTag/projet: nestor-ia
+                  StringEqualsIfExists:
+                    aws:ResourceTag/projet: nestor-ia
+              - Sid: Site
+                Effect: Allow
+                Action:
+                  - cloudfront:GetDistribution
+                  - cloudfront:GetDistributionConfig
+                  - cloudfront:UpdateDistribution
+                  - cloudfront:DeleteDistribution
+                  - cloudfront:ListTagsForResource
+                  - cloudfront:UntagResource
+                Resource: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/*
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/projet: nestor-ia
+              # Ces deux types n'acceptent pas d'étiquette : le compte les borne.
+              - Sid: ReglagesDuSite
+                Effect: Allow
+                Action:
+                  - cloudfront:CreateOriginAccessControl
+                  - cloudfront:CreateResponseHeadersPolicy
+                Resource: "*" # NOSONAR : actions sans ressource
+              - Sid: SuivreLesReglagesDuSite
+                Effect: Allow
+                Action:
+                  - cloudfront:GetOriginAccessControl
+                  - cloudfront:GetOriginAccessControlConfig
+                  - cloudfront:UpdateOriginAccessControl
+                  - cloudfront:DeleteOriginAccessControl
+                  - cloudfront:GetResponseHeadersPolicy
+                  - cloudfront:GetResponseHeadersPolicyConfig
+                  - cloudfront:UpdateResponseHeadersPolicy
+                  - cloudfront:DeleteResponseHeadersPolicy
+                Resource:
+                  - !Sub arn:aws:cloudfront::${AWS::AccountId}:origin-access-control/*
+                  - !Sub arn:aws:cloudfront::${AWS::AccountId}:response-headers-policy/*
               - Sid: Fonction
                 Effect: Allow
                 Action: "lambda:*"
@@ -288,6 +347,33 @@ Resources:
                 Condition:
                   StringEquals:
                     aws:ResourceTag/projet: nestor-ia
+              # Courriel quand la maison se tait (E06 AD-49). L'abonnement
+              # d'un courriel porte l'adresse du sujet, suivie d'un suffixe.
+              - Sid: AlarmeMaisonMuette
+                Effect: Allow
+                Action:
+                  - cloudwatch:PutMetricAlarm
+                  - cloudwatch:DeleteAlarms
+                  - cloudwatch:DescribeAlarms
+                  - cloudwatch:TagResource
+                  - cloudwatch:UntagResource
+                  - cloudwatch:ListTagsForResource
+                Resource: !Sub arn:aws:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:nestor-ia-*
+              - Sid: SujetMaisonMuette
+                Effect: Allow
+                Action:
+                  - sns:CreateTopic
+                  - sns:DeleteTopic
+                  - sns:GetTopicAttributes
+                  - sns:SetTopicAttributes
+                  - sns:Subscribe
+                  - sns:Unsubscribe
+                  - sns:GetSubscriptionAttributes
+                  - sns:ListSubscriptionsByTopic
+                  - sns:TagResource
+                  - sns:UntagResource
+                  - sns:ListTagsForResource
+                Resource: !Sub arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nestor-ia-*
               - Sid: Budget
                 Effect: Allow
                 Action: ["budgets:ModifyBudget", "budgets:ViewBudget", "budgets:TagResource", "budgets:ListTagsForResource"]

@@ -25,7 +25,51 @@ La pièce peut porter `plan`, sa place sur le plan de l'appartement (application
 
 ## Profils (`profils.yaml`)
 
-Fichier facultatif : la couleur d'accent de l'application pour chaque personne. `id` (UUID), `alias` facultatif, `sujet` (le `--sujet` du jeton de la personne, unique), `couleur` (`jaune` ou `bleu`). Un profil ne donne aucun droit. Le dépôt est public : ni nom, ni courriel.
+Fichier obligatoire : la couleur d'accent de l'application et le rôle de chaque personne. Le dépôt est public : ni nom, ni courriel.
+
+| Champ | Type | Obligatoire | Valeurs possibles |
+|---|---|---|---|
+| `id` | UUID | oui | unique, immuable |
+| `alias` | texte | non | voir Identifiants |
+| `sujet` | texte | oui | le `--sujet` du jeton de la personne, unique |
+| `couleur` | énumération | oui | `jaune`, `bleu` |
+| `role` | énumération | oui | `administrateur` (tout, vues techniques, configuration et journal compris), `utilisateur` (la maison, ses réglages et ses alertes), `invite` (voir et commander, sans alerte ni réglage) ; au moins un administrateur |
+
+Une personne sans profil est un invité. Dans les jetons, l'API et le journal, `administrateur` s'écrit `admin`. Droits par route : [api.md](api.md#rôles).
+
+## Invités (`invites.json`)
+
+Tenus par le hub dans son volume, hors du dépôt ; écrits seulement à la création, à l'échange d'un code et au retrait. 20 invités en cours au plus ; un invité terminé ou retiré quitte la liste après 30 jours.
+
+| Champ | Type | Obligatoire | Valeurs possibles |
+|---|---|---|---|
+| `id` | UUID | oui | sujet du pass et auteur au journal |
+| `repere` | texte | non | 30 caractères, sans nom de personne |
+| `creePar`, `creeLe` | texte, date | oui | sujet de l'administrateur |
+| `finLe` | date | oui | création plus 1, 3, 7 ou 30 jours ; ne se prolonge pas |
+| `present` | booléen | oui | vrai : la maison reste en Présents tant que l'invité est actif (INV-10) |
+| `relieLe`, `retireLe` | date | non | premier échange, retrait |
+| `code`, `codeFinLe` | texte, date | non | identifiant du code en attente, 5 minutes ; effacé dès qu'il a servi |
+
+L'état se déduit des dates : `attendu` (pas encore relié), `actif`, `termine`, `retire`.
+
+## Appareils (`appareils.json`)
+
+Téléphones appairés, tenus par le hub dans son volume ; droits 0600, **hors de la sauvegarde** : restaurer une vieille liste rendrait l'accès à un téléphone retiré. 20 appareils attendus ou reliés au plus. Un code jamais utilisé quitte la liste après 24 heures, un appareil expiré après 30 jours. Illisible, il est renommé `appareils.json.illisible` et les téléphones sont à appairer de nouveau.
+
+| Champ | Type | Obligatoire | Valeurs possibles |
+|---|---|---|---|
+| `id` | UUID | oui | porté par le code puis par le jeton |
+| `sujet` | texte | oui | personne, le `sujet` de son profil |
+| `nom` | texte | non | modèle donné par le téléphone, 40 caractères, jamais un nom de personne |
+| `creePar`, `creeLe` | texte, date | oui | auteur du code (`pi` pour `appareil inviter`) et date |
+| `codeFinLe` | date | non | fin du code en attente, 5 minutes |
+| `relieLe`, `vuLe`, `finLe` | date | non | échange, dernier usage (au jour près), fin du jeton en cours |
+| `generation`, `generationEmise`, `precedenteJusqua` | entier, entier, date | non | dernière génération utilisée, dernière remise, tolérance de l'ancienne |
+| `finEmise` | date | non | fin du jeton remis, pas encore utilisé |
+| `revoqueLe`, `revoquePar` | date, texte | non | réservés à la révocation |
+
+L'état se déduit des dates : `attendu`, `relie`, `expire`.
 
 ## Équipement (`equipements.yaml`)
 
@@ -39,6 +83,7 @@ Fichier facultatif : la couleur d'accent de l'application pour chaque personne. 
 | `protocole` | énumération | oui | `zigbee2mqtt` (story 1.1), `deconz` (story 1.5, transitoire jusqu'à la bascule E04, puis repli, ADR-0006) ; `tydom` (volets en 2.1, thermostat en 2.2, ADR-0007) |
 | `adresse` | objet | oui | dépend du protocole, voir Adresses |
 | `murale` | booléen | non | `true` : lumière commandée aussi par un interrupteur mural, « coupée au mur » sans alerte (E01-REQ-43) ; `lumiere` et `lumiere_switch` seulement ; `false` par défaut |
+| `plan` | objet | non | place sur la carte Zigbee, dans la pièce (E06 AD-25) : `{ x, y }`, 0 à 100, en % de la pièce depuis son coin haut gauche |
 
 Les capacités ne se déclarent pas : elles découlent du type.
 
@@ -64,7 +109,7 @@ equipements:
 | `capteur_ouverture` | `ouvert` (lecture seule) | E01 |
 | `bouton` | aucune : seulement supervisé (pile, lien, silence de 7 jours) | E01 |
 | `volet` | `ouvert`, `position` | E02 |
-| `thermostat` | `consigne`, `temperature`, `regime` ; seule la `consigne` se commande | E02 |
+| `thermostat` | `consigne`, `temperature`, `regime` ; seule la `consigne` se commande. L'API publie ses `limites` (`consigne` : `min` 10, `max` 30, `pas` 0,5, `horsGel` 10), non enregistrées (E06 AD-54) | E02 |
 
 | Capacité | Valeur | Bornes et unité | Commandable | Zigbee2MQTT | deCONZ | Tydom |
 |---|---|---|---|---|---|---|
@@ -94,7 +139,7 @@ Une lumière variable (`marche` + `niveau`) et un volet (`ouvert` + `position`) 
 
 Exemple : volet ouvert à 50 %. « Fermer » : position réelle 0 %, `ouvert: false`, position mémorisée 50. « Ouvrir » : retour à 50 %. « Position 80 » : 80 %, mémorisée.
 
-Volet (E02 AD-7) : `etat.position` est la dernière position reçue, 0 quand il est fermé ; la position mémorisée est gardée à part. Une position au-dessus de 1 % est mémorisée quand elle est la cible atteinte, ou n'a pas changé depuis 10 s (télécommande). Une position de passage n'est donc jamais mémorisée.
+Volet (E02 AD-7) : `etat.position` est la dernière position reçue, 0 quand il est fermé ; la position mémorisée est gardée à part. Une position au-dessus de 1 % est mémorisée quand elle est la cible atteinte, ou n'a pas changé depuis 10 s (télécommande). Une position de passage n'est donc jamais mémorisée. Des volets ouverts en grand s'arrêtent à 99 % : 99 % ou plus vaut 100 %.
 
 Mouvement (E02 AD-6) : après l'accord de la box, `mouvement` porte la `cible` et l'heure `depuis` ; il disparaît à l'arrivée, à 1 % près, ou au bout de 90 s.
 
@@ -200,10 +245,40 @@ La mesure `freebox` est toujours suivie, sans déclaration.
 | Mesures `mosquitto`, `zigbee2mqtt` | `normale`, `injoignable` (muet depuis 5 min) ; absentes si aucun équipement `zigbee2mqtt`. Mosquitto muet, seule son alerte s'ouvre |
 | Mesure `raspberry_pi` | `normale`, `degradee` (une alerte `pi_*` ouverte) ; détail dans `pi` |
 | Mesure `acces_distant` | `normale` (liaison AWS ouverte), `injoignable` (fermée) ; absente sans `NESTOR_IA_DISTANT_URL` |
-| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee`, `equipement_muet`, `equipement_injoignable`, `pile_faible`, `lien_faible`, `passerelle_muette`, `nas_injoignable`, `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque`, `acces_distant_coupe` (liaison AWS fermée 5 min, sauf si `internet_coupe`), `sauvegarde_en_echec` (sans cible : sauvegarde sans l'archive de Zigbee2MQTT, ou aucune réussite depuis 48 h), `tydom_non_autorisee` (accès à la box absent, illisible ou refusé, ou certificat changé ; ouverte aussitôt, remplace `passerelle_muette`) |
+| Mesure `historique` | `normale`, `injoignable` (des mesures attendent leur envoi depuis plus de 15 min) ; absente sans `NESTOR_IA_HISTORIQUE_URL` |
+| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee`, `equipement_muet`, `equipement_injoignable`, `pile_faible`, `lien_faible`, `passerelle_muette`, `nas_injoignable`, `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque`, `acces_distant_coupe` (liaison AWS fermée 5 min, sauf si `internet_coupe`), `notifications_en_echec` (envoi des notifications en échec depuis 1 h, internet marchant), `historique_en_retard` (gravité `alerte` : des mesures attendent leur envoi depuis 24 h, internet marchant), `sauvegarde_en_echec` (sans cible : sauvegarde sans l'archive de Zigbee2MQTT, ou aucune réussite depuis 48 h), `tydom_non_autorisee` (accès à la box absent, illisible ou refusé, ou certificat changé ; ouverte aussitôt, remplace `passerelle_muette`), `ouverture_oubliee` et `ouverture_maison_vide` (gravité `alerte` ; cible : le capteur) |
+| Alerte `refermeeLe` | `ouverture_maison_vide` seulement : heure de la fermeture ; `depuis` y donne l'heure de l'ouverture, absent pour une fermeture seule |
+| Alerte `depuis`, `rappels` | `ouverture_oubliee` : heure de l'ouverture ; `nombre` de rappels émis, `dernierLe`, `prochainLe` (absent s'il n'y en a plus), `arretesLe` (« laisser ouvert ») |
 | Alerte `etat` | `ouverte`, `resolue` ; une seule alerte ouverte par type et cible, 200 résolues gardées |
 
 Relevé toutes les 10 s (AD-24 ; 1 s dans la pile de tests, par `NESTOR_IA_FREEBOX_PERIODE`). Les adresses des téléphones viennent de `NESTOR_IA_TELEPHONES` seulement : jamais dans un fichier, l'API, le journal ou les logs.
+
+## Notifications des téléphones (E06 AD-41 à AD-50)
+
+| Famille (canal Android) | Alertes | Envoi |
+|---|---|---|
+| `ouvertures` | `ouverture_oubliee` (story 3.3) | tout de suite |
+| `ouvertures` | `ouverture_maison_vide` (story 3.5) | tout de suite, même déjà refermée si elle a moins de 24 h ; la fermeture remplace la notification, avec son si la maison est toujours vide |
+| `pannes` | gravité `erreur`, sauf `notifications_en_echec` | après 2 minutes, groupées |
+| `a_surveiller` | gravité `alerte` | un résumé silencieux à 19 h |
+
+Une même condition n'est notifiée qu'une fois par 24 h (sauf les ouvertures). Quand les alertes d'une notification sont résolues, « Terminé » la remplace. Mesure technique `notifications` : `normale` ou `injoignable`, absente sans clé ; l'alerte `notifications_en_echec` s'ouvre après 1 heure d'échec avec internet en marche.
+
+## Historique des mesures (E05 AD-70 à AD-78)
+
+Le hub écrit et relit lui-même MongoDB Atlas ([ADR-0025](../architecture/adr/0025-historique-mongodb-atlas-tenu-par-le-hub.md)) : base `nestor-ia`, collection `mesures`, un document par série et par jour UTC.
+
+| Champ | Contenu |
+| --- | --- |
+| `_id` | `<série>\|AAAA-MM-JJ` : renvoyer un point déjà gardé est sans effet |
+| `jour` | Minuit UTC ; un index efface le document après 5 ans |
+| `p` | Les points du jour : heure en millisecondes → valeur ; `null` = plus de mesure |
+
+Une série est `<uuid>.<capacite>` ou `raspberry_pi.<champ>` (`temperatureC`, `processeurPct`, `memoirePct`, `disquePct`) : ni nom, ni présence, ni auteur.
+
+- Relevé chaque seconde : un point à chaque changement (au plus un par 5 min pour la température, l'humidité et le Raspberry Pi) et toutes les heures sans changement. `null` quand l'équipement est injoignable ou qu'un capteur de climat est muet depuis 3 h. Un volet compte une fois immobile 10 s. Rien avant la première synchronisation de l'horloge depuis le démarrage ; ensuite le relevé continue, même sans internet.
+- Envoi toutes les 5 min ; en échec, nouvel essai après 1 min, puis de plus en plus espacé, 1 h au plus. Un point est gardé jusqu'à sa confirmation, 30 jours au plus.
+- À la lecture, une valeur compte jusqu'au point suivant, 2 h au plus.
 
 ## Phases, mode et Été
 
@@ -280,6 +355,7 @@ Fichier obligatoire. Tous les champs sont requis, aucun autre n'est admis.
 
 | Champ | Valeurs | Rôle |
 |---|---|---|
+| `zigbee.coordinateur` | `{ pieceId, plan: { x, y } }`, facultatif (seule exception à « tous requis ») | place de la ConBee sur la carte Zigbee (E06 AD-25) |
 | `zigbee.pileFaiblePct` | 1 à 99 | alerte sous cette valeur, résolue 5 points au-dessus |
 | `zigbee.lienFaibleLqi` | 1 à 255 | meilleur lien du maillage, dans les deux sens |
 | `zigbee.silenceClimatHeures`, `silenceOuvertureHeures` | 1 à 8760 | capteur muet |
@@ -287,8 +363,21 @@ Fichier obligatoire. Tous les champs sont requis, aucun autre n'est admis.
 | `raspberryPi.memoirePct`, `processeurPct`, `disquePct` | 1 à 99 | seuil du Pi : atteint sur 5 relevés d'une minute, résolu après 5 relevés à 5 points dessous |
 | `raspberryPi.temperatureC` | 40 à 85 | même règle, à 5 °C dessous |
 | `sauvegarde.heureUtc` | `"HH:MM"` | heure UTC de la sauvegarde quotidienne sur le NAS |
+| `ouvertures` | liste, `[]` si aucune | ouvertures surveillées (voir ci-dessous) |
+| `ouvertures[].equipementId` | équipement déclaré, de type `capteur_ouverture`, une seule fois | capteur surveillé |
+| `ouvertures[].alerteSecondes` | 1 à 86400 | durée d'ouverture qui ouvre `ouverture_oubliee` |
+| `ouvertures[].rappelsSecondes` | 0 à 5 valeurs croissantes, supérieures à `alerteSecondes`, 86400 au plus | rappels, comptés depuis l'ouverture |
+| `ouvertures[].attenteRetourSecondes` | 0 à 600, facultatif (0 si absent) | maison vide : temps laissé à un téléphone pour retrouver le Wi-Fi avant de signaler |
 
 Santé vérifiée toutes les 10 min (deCONZ lui-même chaque minute, `passerelle_muette` après 5 min, sans autre alerte pendant ce temps). Un capteur injoignable est signalé après deux contrôles de suite ; une lumière murale hors réseau n'ouvre aucune alerte. Un volet ou un thermostat injoignable suit la règle des capteurs ; un thermostat sans température à jour depuis le seuil d'un capteur climat est muet ; box muette ou non autorisée, aucune alerte par volet. Le maillage est relevé au démarrage, à 3 h UTC et à la demande. Zigbee2MQTT : 3 min d'attente au plus ; sans réponse, la carte précédente est gardée jusqu'à la nuit suivante. Mosquitto et Zigbee2MQTT ont chacun leur mesure et leur `passerelle_muette` ; Mosquitto muet, lui seul est signalé.
+
+### Ouvertures oubliées
+
+Chaque seconde, le hub relit les capteurs déclarés. Une ouverture qui dure ouvre une alerte, rappelée aux délais déclarés, puis plus rien ; « laisser ouvert » arrête les rappels, la fermeture résout l'alerte. Aucun équipement n'est commandé. Un capteur qui n'est pas `disponible` n'ouvre, ne rappelle et ne résout rien. Au redémarrage, une alerte ouverte est reprise ; un seul rappel part si plusieurs sont échus, et pas avant une heure sûre. Une alerte dont l'ouverture n'est plus déclarée se résout.
+
+### Ouvertures maison vide
+
+Quand la présence est Absents, une ouverture surveillée qui s'ouvre ou se ferme ouvre `ouverture_maison_vide` après `attenteRetourSecondes` ; un retour pendant l'attente l'annule. La fermeture résout l'alerte. Plusieurs passages pendant l'attente n'en font qu'un : première ouverture, dernière fermeture. La première lecture après un démarrage sert de référence et ne signale rien. Le texte de la notification ne dit pas que la maison est vide.
 
 ## Raspberry Pi (mesure `raspberry_pi`)
 
@@ -304,7 +393,7 @@ Relevé chaque minute, sans privilège. Une mesure illisible est absente et ne c
 
 ## Sauvegarde sur le NAS
 
-Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée, puis toutes les heures après un échec), le hub envoie une archive `tar.gz` chiffrée (AES-256-GCM) : `config/*.yaml`, `etats.json`, `journal.jsonl`, `freebox.jeton`, `tydom.acces`, et `zigbee2mqtt.zip` si un équipement utilise Zigbee2MQTT (base, réseau et configuration, clé réseau comprise). Sans cette dernière, le reste est déposé pour le jour (jamais à la place de l'archive du mois), `sauvegarde_en_echec` s'ouvre et le hub réessaie une heure plus tard. Elle est déposée sous `nestor-ia-en-cours.tmp`, relue, comparée puis renommée.
+Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée, puis toutes les heures après un échec), le hub envoie une archive `tar.gz` chiffrée (AES-256-GCM) : `config/*.yaml`, `etats.json`, `journal.jsonl`, `freebox.jeton`, `tydom.acces`, `invites.json`, et `zigbee2mqtt.zip` si un équipement utilise Zigbee2MQTT (base, réseau et configuration, clé réseau comprise). Sans cette dernière, le reste est déposé pour le jour (jamais à la place de l'archive du mois), `sauvegarde_en_echec` s'ouvre et le hub réessaie une heure plus tard. Elle est déposée sous `nestor-ia-en-cours.tmp`, relue, comparée puis renommée.
 
 | Fichier sur le NAS | Conservation |
 | --- | --- |
@@ -320,8 +409,14 @@ Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée,
 | `cle-jetons.pem`, `journal.jsonl` | Clé des jetons, journal |
 | `freebox.jeton` | Jeton de la Freebox, chiffré (AES-256-GCM) avec `NESTOR_IA_CHIFFREMENT_CLE` |
 | `tydom.acces` | Identifiant, mot de passe et empreinte du certificat de la box Tydom, chiffrés avec la même clé ; créé par `tydom autoriser` |
+| `appareils.json` | [Appareils](#appareils-appareilsjson) ; hors de la sauvegarde du NAS |
+| `heure.json` | Dernière heure sûre : un jeton de téléphone ne rajeunit pas après un redémarrage sans internet |
+| `autorite.cle`, `autorite.pem` | Autorité HTTPS de la maison (clé et certificat, chiffrés avec `NESTOR_IA_CHIFFREMENT_CLE`, sauvegardés) et son certificat public |
 | `distant.cle` | Clé privée de la liaison AWS (P-256), créée par `distant preparer`, chiffrée avec la même clé ; non sauvegardée |
 | `etats.json` | Présence, mesures, alertes, phase, mode, Été, état et dernier déclenchement des scénarios, et dernière sauvegarde (à chaque changement) et états des équipements (au plus une fois par minute et à l'arrêt) ; illisible, il est renommé `etats.json.illisible` |
+| `historique.jsonl` | Mesures en attente d'envoi depuis plus de 15 minutes, ou à l'arrêt ; droits 0600, effacé une fois tout envoyé, hors de la sauvegarde du NAS |
+| `invites.json` | [Invités](#invités-invitesjson) ; illisible, il est renommé `invites.json.illisible` et les invités sont à recréer ; après une restauration, un nouveau code relie chaque téléphone |
+| `notifications.json` | Téléphones inscrits aux notifications (identifiant, adresse d'envoi Firebase, `actives`, sujet du jeton, dates) et ce qui leur a été envoyé ; droits 0600, hors de la sauvegarde du NAS : chaque téléphone se réinscrit |
 
 Au redémarrage, un équipement reprend son dernier état (niveau mémorisé compris) sans qu'aucune commande soit envoyée.
 

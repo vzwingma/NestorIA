@@ -26,7 +26,7 @@ const prefixeConfig = "config/"
 
 // fichiersDonnees : liste fermée des fichiers du volume sauvegardés (AD-38).
 // Un fichier nouveau n'y entre que par décision ; la clé des jetons jamais.
-var fichiersDonnees = []string{"etats.json", "journal.jsonl", "freebox.jeton", "tydom.acces"}
+var fichiersDonnees = []string{"etats.json", "journal.jsonl", "freebox.jeton", "tydom.acces", "invites.json", "autorite.cle"}
 
 // fichierZigbee : archive de Zigbee2MQTT (E04 AD-10). Elle vient de la
 // passerelle, jamais du volume, où une restauration a pu laisser une ancienne.

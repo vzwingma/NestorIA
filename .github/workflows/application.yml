@@ -4,6 +4,9 @@ name: Application
 # Sur main, à la demande. Sur une PR qui touche à l'application, pour l'essayer avant la fusion.
 # Réglages facultatifs du dépôt :
 # - variable NESTOR_IA_HUB_URL : adresse du hub sur le Wi-Fi, fixée dans l'APK ;
+# - variable NESTOR_IA_WEB_URL : adresse de la version web (sortie « AdresseWeb »
+#   de la pile AWS), où l'APK prend les adresses de l'accès distant (E06 AD-18).
+#   Sans elle, l'application ne marche que sur le Wi-Fi ;
 # - secrets NESTOR_IA_ANDROID_CLES (magasin de clés en base64, alias « nestor-ia »)
 #   et NESTOR_IA_ANDROID_MOT_DE_PASSE. Sans eux, l'APK est signé avec la clé de
 #   test d'Android (voir docs/exploitation/deploiement.md).
@@ -37,6 +40,28 @@ jobs:
       - name: Java 17
         run: echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
       - run: npm ci
+      - name: Accès distant
+        env:
+          WEB_URL: ${{ vars.NESTOR_IA_WEB_URL }}
+        run: |
+          if [ -n "$WEB_URL" ]; then
+            distant=$(curl --fail --silent --show-error --proto '=https' "${WEB_URL%/}/acces.json" | jq -ce '{api, connexion, client} | select(all(. != null))')
+            echo "EXPO_PUBLIC_DISTANT=$distant" >> "$GITHUB_ENV"
+          else
+            echo "::warning::APK sans accès distant : variable NESTOR_IA_WEB_URL absente"
+          fi
+      # Projet Firebase des notifications (E06) : secret facultatif, le fichier
+      # google-services.json tel quel. Sans lui, pas de notifications.
+      - name: Firebase
+        env:
+          SERVICES: ${{ secrets.NESTOR_IA_GOOGLE_SERVICES }}
+        run: |
+          if [ -n "$SERVICES" ]; then
+            printf '%s' "$SERVICES" > "$RUNNER_TEMP/google-services.json"
+            echo "GOOGLE_SERVICES_JSON=$RUNNER_TEMP/google-services.json" >> "$GITHUB_ENV"
+          else
+            echo "::warning::APK sans notifications : secret NESTOR_IA_GOOGLE_SERVICES absent"
+          fi
       - name: Projet Android
         run: npx expo prebuild --platform android --no-install
       - name: Construction

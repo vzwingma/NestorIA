@@ -18,17 +18,19 @@ import (
 
 // Rubriques d'une ligne (AD-45).
 const (
-	Hub      = "Hub"
-	Zigbee   = "Zigbee"
-	Tydom    = "Tydom"
-	Freebox  = "Freebox"
-	Presence = "Présence"
-	Phase    = "Phase"
-	Scenario = "Scénario"
-	Commande = "Commande"
-	Alerte   = "Alerte"
-	Pi       = "Pi"
-	Distant  = "Distant"
+	Hub          = "Hub"
+	Zigbee       = "Zigbee"
+	Tydom        = "Tydom"
+	Freebox      = "Freebox"
+	Presence     = "Présence"
+	Phase        = "Phase"
+	Scenario     = "Scénario"
+	Commande     = "Commande"
+	Alerte       = "Alerte"
+	Pi           = "Pi"
+	Distant      = "Distant"
+	Notification = "Notification"
+	Historique   = "Historique"
 )
 
 const (

@@ -14,7 +14,9 @@ import (
 func TestExemplesDeMessages(t *testing.T) {
 	for fichier, cible := range map[string]any{
 		"commande.json": &distant.Commande{}, "reponse-succes.json": &distant.Reponse{},
-		"reponse-refus.json": &distant.Reponse{},
+		"reponse-refus.json":   &distant.Reponse{},
+		"requete-lecture.json": &distant.Requete{}, "requete-invite.json": &distant.Requete{}, "requete-commande.json": &distant.Requete{},
+		"reponse-relayee.json": &distant.ReponseRequete{},
 	} {
 		brut, err := os.ReadFile("../../../cloud/testdata/messages/" + fichier)
 		if err != nil {

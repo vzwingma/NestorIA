@@ -7,11 +7,12 @@ test.describe.configure({ mode: 'serial' });
 
 const jeton = () => process.env.NESTOR_IA_JETON ?? '';
 
-async function relier(page: Page) {
+async function relier(page: Page, ouvrirSalon = true) {
   await page.goto('/');
   await page.getByLabel("Code d'accès").fill(`nestor-ia:1:${jeton()}`);
   await page.getByRole('button', { name: 'Relier avec ce code' }).click();
   await expect(page.getByTestId('plan')).toBeVisible();
+  if (ouvrirSalon) await page.getByRole('button', { name: /^Salon,/ }).click();
 }
 
 const tuile = (page: Page, nom: string) => page.getByTestId('tuiles').getByRole('button', { name: new RegExp(`^${nom},`) });
@@ -24,6 +25,7 @@ async function commander(page: Page, id: string, capacite: string, valeur: boole
   });
   expect(r.ok()).toBeTruthy();
 }
+const VOLETS = '01a29b0c-9000-7000-8000-000000000001';
 const SALON = '01a28e1d-9f6a-7b74-b2cd-02d7616c5602';
 
 test('un code étranger est refusé, puis le code du hub relie le téléphone', async ({ page }) => {
@@ -31,8 +33,15 @@ test('un code étranger est refusé, puis le code du hub relie le téléphone', 
   await page.getByLabel("Code d'accès").fill('https://exemple.org');
   await page.getByRole('button', { name: 'Relier avec ce code' }).click();
   await expect(page.getByText('Ce code ne vient pas de NestorIA.')).toBeVisible();
-  await relier(page);
-  await expect(page.getByRole('button', { name: /^Salon, .*choisie/ })).toBeVisible();
+  await relier(page, false);
+  // Aucune pièce ouverte au départ ; le second appui referme.
+  await expect(page.getByTestId('piece')).toBeHidden();
+  const salon = page.getByRole('button', { name: /^Salon,/ });
+  await salon.click();
+  await expect(page.getByTestId('piece')).toBeVisible();
+  await expect(salon).toHaveAccessibleName(/choisie/);
+  await salon.click();
+  await expect(page.getByTestId('piece')).toBeHidden();
 });
 
 test('une lumière se commande, se règle, et un changement fait ailleurs se voit', async ({ page }) => {
@@ -57,6 +66,30 @@ test('une lumière se commande, se règle, et un changement fait ailleurs se voi
   await expect(page.getByTestId('etat-reglage')).toHaveText('Éteinte');
 });
 
+test('un volet se tire, finement dans le bas, et s’entrouvre à 10 %', async ({ page }) => {
+  await relier(page);
+  const volet = tuile(page, 'Volet du salon');
+  await commander(page, VOLETS, 'position', 100);
+  await expect(volet).toHaveAccessibleName('Volet du salon, Ouvert', { timeout: 25000 });
+  await volet.click({ delay: 800 });
+  // Les trois boutons se partagent la largeur.
+  const largeurs = await Promise.all(['Fermer', 'Entrouvrir', 'Ouvrir'].map(async (nom) => (await page.getByRole('button', { name: nom, exact: true }).boundingBox())!.width));
+  expect(Math.max(...largeurs) - Math.min(...largeurs)).toBeLessThan(2);
+  await page.getByRole('button', { name: 'Entrouvrir' }).click();
+  await expect(page.getByTestId('etat-reglage')).toHaveText('Ouvert à 10 %', { timeout: 25000 });
+  // 14 px de doigt : 3 % ; la commande part au doigt levé.
+  const dessin = page.getByTestId('volet-a-tirer');
+  const place = (await dessin.boundingBox())!;
+  const x = place.x + place.width / 2;
+  const y = place.y + place.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 14, { steps: 7 });
+  await expect(dessin).toContainText('7 %');
+  await page.mouse.up();
+  await expect(page.getByTestId('etat-reglage')).toHaveText('Ouvert à 7 %', { timeout: 25000 });
+});
+
 test('tout éteindre et fermer les volets commandent les groupes', async ({ page }) => {
   await relier(page);
   await commander(page, SALON, 'marche', true);
@@ -64,12 +97,22 @@ test('tout éteindre et fermer les volets commandent les groupes', async ({ page
   await page.getByRole('button', { name: 'Tout éteindre' }).click();
   await expect(tuile(page, 'Lumière du salon')).toHaveAccessibleName(/Éteinte/);
 
-  await commander(page, '01a29b0c-9000-7000-8000-000000000001', 'ouvert', true);
-  await expect(tuile(page, 'Volet du salon')).toHaveAccessibleName(/Ouvert/, { timeout: 15000 });
+  // « ouvert » rendrait la position mémorisée par un parcours précédent (E02).
+  await commander(page, VOLETS, 'position', 100);
+  await expect(tuile(page, 'Volet du salon')).toHaveAccessibleName('Volet du salon, Ouvert', { timeout: 25000 });
+  await expect(tuile(page, 'Volet du salon').getByTestId('volet-lattes-0')).toBeVisible();
+  // Le plan montre la même icône.
+  await expect(page.getByRole('button', { name: /^Salon,/ }).getByTestId('volet-lattes-0').first()).toBeVisible();
   await page.getByRole('button', { name: 'Fermer les volets' }).click();
   await expect(page.getByText('Fermer tous les volets ?')).toBeVisible();
+  // Les deux choix se partagent la largeur.
+  const [non, oui] = await Promise.all(['Annuler', 'Fermer'].map((nom) => page.getByTestId('choix').getByRole('button', { name: nom }).boundingBox()));
+  expect(Math.abs(non!.width - oui!.width)).toBeLessThan(2);
   await page.getByRole('button', { name: 'Fermer', exact: true }).click();
   await expect(tuile(page, 'Volet du salon')).toHaveAccessibleName(/Fermé/, { timeout: 15000 });
+  await expect(tuile(page, 'Volet du salon').getByTestId('volet-lattes-3')).toBeVisible();
+  // Tout est fermé : le raccourci ne sert plus.
+  await expect(page.getByRole('button', { name: 'Fermer les volets' })).toBeDisabled({ timeout: 15000 });
 });
 
 test('une commande refusée laisse l’ancien état et dit la cause', async ({ page }) => {
@@ -85,15 +128,10 @@ test('une commande refusée laisse l’ancien état et dit la cause', async ({ p
 });
 
 test('un équipement injoignable ou coupé au mur est dit et bloqué', async ({ page }) => {
-  await page.route('**/api/v1/equipements', async (route) => {
+  await page.route('**/api/v1/maison', async (route) => {
     const corps = await (await route.fetch()).json();
     for (const e of corps.equipements) if (e.id === SALON) e.disponibilite = 'injoignable';
-    await route.fulfill({ json: corps });
-  });
-  await page.route('**/api/v1/supervision/zigbee', async (route) => {
-    const corps = await (await route.fetch()).json();
-    for (const p of corps.pieces)
-      for (const e of p.equipements) if (e.equipementId === '01a29939-7590-79cd-85d3-3df55c013a10') e.coupeAuMur = true;
+    corps.coupeesAuMur = ['01a29939-7590-79cd-85d3-3df55c013a10'];
     await route.fulfill({ json: corps });
   });
   await relier(page);
@@ -105,7 +143,10 @@ test('un équipement injoignable ou coupé au mur est dit et bloqué', async ({ 
 
 test('les alertes se filtrent et les réglages montrent le hub et le profil', async ({ page }) => {
   await relier(page);
-  await onglet(page, 'Alertes').click();
+  // Ordre des onglets, et alertes réunies à l'état sur téléphone (E06 AD-57, AD-91).
+  const noms = (await page.getByRole('tab').allInnerTexts()).map((t) => t.split('\n').pop());
+  expect(noms).toEqual(['Maison', 'Températures', 'Scénarios', 'État', 'Réglages']);
+  await onglet(page, 'État').click();
   const terminees = page.getByRole('button', { name: /^Terminées/ });
   await expect(terminees).toHaveAttribute('aria-pressed', 'false');
   await terminees.click();
@@ -114,6 +155,7 @@ test('les alertes se filtrent et les réglages montrent le hub et le profil', as
   await onglet(page, 'Réglages').click();
   await expect(page.getByTestId('synthese')).toContainText('En ligne');
   await expect(page.getByTestId('synthese')).toContainText('Hub ');
+  await expect(page.getByTestId('synthese')).toContainText('Administrateur');
   await expect(page.getByLabel('NestorIA, gilet bleu')).toBeVisible();
   await page.getByRole('button', { name: 'Vacances' }).click();
   await expect(page.getByRole('button', { name: 'Vacances' })).toHaveCSS('background-color', 'rgb(92, 184, 255)');
@@ -138,4 +180,199 @@ test('un accès refusé est effacé et un nouveau code demandé', async ({ page 
   await page.unroute('**/api/**');
   await page.reload();
   await expect(page.getByText('Relier ce téléphone')).toBeVisible();
+});
+
+test('sur un écran large, le plan est à gauche et la pièce à droite', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await relier(page);
+  const gauche = (await page.getByTestId('gauche').boundingBox())!;
+  const panneau = (await page.getByTestId('panneau').boundingBox())!;
+  expect(gauche.width).toBeGreaterThan(panneau.width * 1.8);
+  expect(panneau.x).toBeGreaterThanOrEqual(gauche.x + gauche.width);
+  await expect(page.getByTestId('panneau').getByTestId('piece')).toBeVisible();
+  // Statut dans le bandeau, raccourcis de la maison à droite, panneau aligné sur le plan.
+  await expect(page.getByTestId('statut')).toContainText(/lumière/);
+  await expect(page.getByTestId('bandeau').getByRole('button')).toHaveCount(0);
+  await expect(page.getByTestId('maison').getByRole('button', { name: 'Tout éteindre' })).toBeAttached();
+  const plan = (await page.getByTestId('plan').boundingBox())!;
+  expect(Math.abs(plan.y - panneau.y)).toBeLessThan(2);
+  expect(Math.abs(plan.height - panneau.height)).toBeLessThan(2);
+});
+
+// Story 6.2, lot 1 : la vue Maison de l'onglet État. Les pannes sont posées
+// sur les réponses du hub, pour ne pas dépendre de ses délais d'alerte.
+/** Tout répond et aucune passerelle n'est en panne, quoi qu'aient laissé les autres parcours. */
+async function toutRepond(page: Page, mesures: object[], alertes?: object[]) {
+  await page.route('**/api/v1/maison', async (route) => {
+    const corps = await (await route.fetch()).json();
+    for (const e of corps.equipements) e.disponibilite = 'disponible';
+    await route.fulfill({ json: { ...corps, coupeesAuMur: [], ...(alertes && { alertes }) } });
+  });
+  await page.route('**/api/v1/mesures-techniques', (route) => route.fulfill({ json: { mesures } }));
+}
+
+test('État montre où est la panne, sans vue technique', async ({ page }) => {
+  const interdites: string[] = [];
+  page.on('request', (r) => {
+    if (/\/api\/v1\/(configuration|supervision)/.test(r.url())) interdites.push(r.url());
+  });
+  await toutRepond(page, [{ cle: 'player', nom: 'Player Freebox', etat: 'injoignable' }], [
+    {
+      id: '01a29939-0000-7000-8000-000000000001', type: 'equipement_muet', etat: 'ouverte', gravite: 'erreur',
+      message: 'Lumière du salon muette', ouverteLe: '2026-12-24T10:00:00Z', cible: { genre: 'equipement', id: SALON },
+    },
+    {
+      id: '01a29939-0000-7000-8000-000000000002', type: 'mesure_injoignable', etat: 'ouverte', gravite: 'erreur',
+      message: 'NAS ne répond plus', ouverteLe: '2026-12-24T10:00:00Z', cible: { genre: 'mesure', id: 'nas' },
+    },
+  ]);
+  await relier(page, false);
+  await onglet(page, 'État').click();
+  // Le NAS n'est dans aucune pièce, mais son alerte est comptée et lue ici.
+  await expect(page.getByTestId('bilan')).toHaveText('2 pannes');
+  await expect(page.getByTestId('alertes')).toContainText('Lumière du salon muette');
+  await expect(page.getByTestId('alertes')).toContainText('NAS ne répond plus');
+  await expect(page.getByTestId('soucis')).toHaveCount(0); // rien n'est dit deux fois
+  await expect(page.getByTestId('television')).toContainText('Éteint ou en veille');
+  const salon = page.getByTestId('plan-etat').getByRole('button', { name: /^Salon,/ });
+  await expect(salon).toHaveAccessibleName(/1 panne/);
+  await salon.click();
+  await expect(page.getByTestId('piece-etat')).toContainText('Lumière du salon muette');
+  await expect(page.getByTestId('vues')).toHaveCount(0); // téléphone : la maison seule
+  expect(interdites).toEqual([]);
+});
+
+test('une passerelle arrêtée ne fait qu’une panne', async ({ page }) => {
+  await toutRepond(page, [{ cle: 'deconz', nom: 'deCONZ', etat: 'injoignable' }], []);
+  await relier(page, false);
+  await onglet(page, 'État').click();
+  await expect(page.getByTestId('passerelle')).toContainText('deCONZ ne répond plus');
+  await expect(page.getByTestId('bilan')).toHaveText('1 panne');
+});
+
+test('sur téléphone, une passerelle en panne est dite une fois, dans son alerte', async ({ page }) => { // E06 AD-91
+  await toutRepond(page, [{ cle: 'deconz', nom: 'deCONZ', etat: 'injoignable' }], [
+    {
+      id: '01a29939-0000-7000-8000-000000000003', type: 'mesure_injoignable', etat: 'ouverte', gravite: 'erreur',
+      message: 'deCONZ ne répond plus', ouverteLe: '2026-12-24T10:00:00Z', cible: { genre: 'mesure', id: 'deconz' },
+    },
+  ]);
+  await relier(page, false);
+  await onglet(page, 'État').click();
+  await expect(page.getByTestId('bilan')).toHaveText('1 panne');
+  await expect(page.getByTestId('alerte').filter({ hasText: 'deCONZ' })).toContainText('sans nouvelles');
+  await expect(page.getByTestId('passerelle')).toHaveCount(0);
+});
+
+test('sur un écran large, État met le plan à gauche et le détail à droite', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await toutRepond(page, [{ cle: 'player', nom: 'Player Freebox', etat: 'normale' }]);
+  await relier(page, false);
+  await onglet(page, 'État').click();
+  const plan = (await page.getByTestId('plan-etat').boundingBox())!;
+  const television = (await page.getByTestId('television').boundingBox())!;
+  expect(television.x).toBeGreaterThan(plan.x + plan.width);
+});
+
+// Lot 2 de la story 6.2 : vues techniques, sur tablette et ordinateur
+// seulement (E06-REQ-51, AD-29). Le téléphone est couvert plus haut.
+test('sur une tablette, les vues Technique, Zigbee et la configuration se lisent', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await relier(page, false);
+  await onglet(page, 'État').click();
+  const vues = page.getByTestId('vues');
+  const largeurs = await Promise.all([/^Maison/, /^Technique/, /^Zigbee/].map(async (nom) => (await vues.getByRole('button', { name: nom }).boundingBox())!.width));
+  expect(Math.max(...largeurs) - Math.min(...largeurs)).toBeLessThan(2);
+  await vues.getByRole('button', { name: /^Technique/ }).click();
+  await expect(page.getByTestId('composant-hub')).toContainText('Hub NestorIA');
+  await expect(page.getByTestId('composant-hub')).toContainText('Docker');
+  await expect(page.getByTestId('composant-historique')).toContainText('MongoDB Atlas');
+  await expect(page.getByTestId('composant-deconz')).toContainText('équipements Zigbee sur');
+
+  await page.getByRole('button', { name: 'Configuration du hub' }).click();
+  await page.getByRole('button', { name: /supervision\.yaml/ }).click();
+  const lu = await page.request.get('/api/v1/configuration', { headers: { Authorization: `Bearer ${jeton()}` } });
+  const { fichiers } = await lu.json();
+  const attendu = fichiers.find((f: { nom: string }) => f.nom === 'supervision.yaml').contenu;
+  expect(await page.getByTestId('contenu').textContent()).toBe(attendu);
+  await page.getByRole('button', { name: 'Technique' }).click();
+
+  await vues.getByRole('button', { name: /^Zigbee/ }).click();
+  await expect(page.getByTestId('bilan-zigbee')).toContainText('Zigbee');
+  await expect(page.getByTestId('carte-zigbee')).toContainText('ConBee');
+  const demande = page.waitForResponse((r) => r.url().endsWith('/supervision/zigbee/maillage'));
+  await page.getByRole('button', { name: 'Refaire le relevé' }).click();
+  expect((await demande).status()).toBe(202);
+  await expect(page.getByTestId('releve')).toContainText('Relevé des liens :', { timeout: 30_000 });
+  await expect(page.getByTestId('lien').first()).toBeAttached();
+});
+
+test('sur une tablette, un NAS éteint se voit en panne dans la vue Technique', async ({ page }) => { // E06-REQ-20
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await toutRepond(page, [{ cle: 'nas', nom: 'NAS', etat: 'injoignable' }], []);
+  await relier(page, false);
+  await onglet(page, 'État').click();
+  await page.getByTestId('vues').getByRole('button', { name: /^Technique/ }).click();
+  await expect(page.getByTestId('composant-nas')).toContainText('Injoignable');
+  await expect(page.getByTestId('soucis-techniques')).toContainText('NAS ne répond plus');
+});
+
+test('sur une tablette, Réglages mène à la configuration du hub', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await relier(page, false);
+  await onglet(page, 'Réglages').click();
+  await page.getByRole('button', { name: 'Configuration du hub' }).click();
+  await page.getByRole('button', { name: /supervision\.yaml/ }).click();
+  await expect(page.getByTestId('contenu')).toContainText('coordinateur');
+  // Le retour ramène d'où l'on vient, et l'onglet État reste sur la maison.
+  await page.getByRole('button', { name: 'Réglages' }).click();
+  await expect(page.getByTestId('synthese')).toBeVisible();
+  await onglet(page, 'État').click();
+  await expect(page.getByTestId('bilan')).toBeVisible();
+});
+
+// Story 6.8 : l'écran des scénarios. « Extinction de 1 h » est désactivé puis
+// réactivé, pour laisser la maison simulée comme on l'a trouvée.
+const scenario = (page: Page, nom: string) => page.getByRole('button', { name: new RegExp(`, ${nom},`) });
+
+test('les scénarios ne sont lus qu’à l’écran ; on désactive puis réactive l’un d’eux', async ({ page }) => { // E06-REQ-32, 39, 57, AD-34
+  const demandes: string[] = [];
+  page.on('request', (r) => r.url().includes('/api/v1/scenarios') && demandes.push(r.method()));
+  await page.clock.install();
+  await relier(page, false);
+  expect(demandes).toEqual([]);
+  await onglet(page, 'Scénarios').click();
+  await expect(page.getByTestId('scenario')).toHaveCount(5);
+  // Toucher une carte ouvre le détail sans rien changer.
+  await scenario(page, 'Extinction de 1 h').click();
+  await expect(page.getByTestId('detail')).toContainText('Lampe de lecture éteinte');
+  expect(demandes).not.toContain('PUT');
+  await page.getByRole('button', { name: 'Désactiver', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Réactiver', exact: true })).toBeVisible();
+  await expect(page.getByTestId('bandeau-scenarios')).toContainText('1 scénario désactivé');
+  await page.getByRole('button', { name: 'Réactiver', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Désactiver', exact: true })).toBeVisible();
+  await expect(page.getByTestId('bandeau-scenarios')).not.toContainText('désactivé');
+  expect(demandes.filter((m) => m === 'PUT')).toHaveLength(2);
+  // Autre onglet : plus de lecture, même après le délai de 30 s (AD-34).
+  await page.getByLabel('Fermer le panneau').click({ position: { x: 5, y: 5 } });
+  await onglet(page, 'Maison').click();
+  const avant = demandes.length;
+  await page.clock.runFor(65_000);
+  expect(demandes).toHaveLength(avant);
+});
+
+test('un choix refusé garde l’ancien état, dit pourquoi et n’est pas renvoyé', async ({ page }) => { // E06-REQ-39
+  let envois = 0;
+  await page.route('**/scenarios/*/etat', (route) => {
+    envois++;
+    return route.fulfill({ status: 403, contentType: 'application/json', body: '{"motif":"role_insuffisant"}' });
+  });
+  await relier(page, false);
+  await onglet(page, 'Scénarios').click();
+  await scenario(page, 'Extinction de 1 h').click();
+  await page.getByRole('button', { name: 'Désactiver', exact: true }).click();
+  await expect(page.getByTestId('detail')).toContainText('Votre profil ne permet pas ce réglage.');
+  await expect(page.getByRole('button', { name: 'Désactiver', exact: true })).toBeEnabled();
+  expect(envois).toBe(1);
 });

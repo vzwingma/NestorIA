@@ -13,12 +13,14 @@ import (
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
+	"encoding/json"
 	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -31,21 +33,37 @@ const Validite = 90 * 24 * time.Hour
 // sur l'émission d'un jeton ; l'expiration reste stricte (E01-REQ-62, AD-16).
 const toleranceHorloge = 5 * time.Minute
 
-// TypeAppareil est le type de jeton d'un téléphone appairé.
-const TypeAppareil = "appareil"
+// Types de jeton : un type n'est jamais accepté à la place d'un autre.
+const (
+	// TypeAppareil : téléphone appairé.
+	TypeAppareil = "appareil"
+	// TypeInvitation : code du QR code d'un invité, à usage unique (E07 AD-2).
+	TypeInvitation = "invitation"
+	// TypePass : accès d'un invité, par AWS seulement (E07 AD-2).
+	TypePass = "invite"
+	// TypeAppairage : code d'appairage d'un téléphone, à usage unique (E05 AD-50).
+	TypeAppairage = "appairage"
+	// TypeTelephone : jeton d'un téléphone inscrit au registre (E05 AD-51).
+	TypeTelephone = "telephone"
+)
 
 // Rôles reconnus.
 const (
-	RoleAdmin  = "admin"
-	RoleEnfant = "enfant"
+	RoleAdmin       = "admin"
+	RoleUtilisateur = "utilisateur"
+	RoleInvite      = "invite"
 )
+
+func roleConnu(r string) bool {
+	return r == RoleAdmin || r == RoleUtilisateur || r == RoleInvite
+}
 
 // Revendications d'un jeton d'appareil. Ni nom, ni numéro, ni adresse MAC.
 type Revendications struct {
 	Type       string `json:"typ"`
 	Role       string `json:"role"`
-	Appareil   string `json:"app"`
-	Generation int    `json:"gen"`
+	Appareil   string `json:"app,omitempty"`
+	Generation int    `json:"gen,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -161,8 +179,8 @@ func (e *Emetteur) Emettre(d Demande) (string, error) {
 	if d.Sujet == "" || d.Appareil == "" {
 		return "", errors.New("sujet et appareil obligatoires")
 	}
-	if d.Role != RoleAdmin && d.Role != RoleEnfant {
-		return "", fmt.Errorf("rôle %q inconnu (admin ou enfant)", d.Role)
+	if !roleConnu(d.Role) {
+		return "", fmt.Errorf("rôle %q inconnu (admin, utilisateur ou invite)", d.Role)
 	}
 	if d.Validite < 0 {
 		return "", fmt.Errorf("validité %v négative", d.Validite)
@@ -180,6 +198,62 @@ func (e *Emetteur) Emettre(d Demande) (string, error) {
 			ExpiresAt: jwt.NewNumericDate(now.Add(d.Validite)),
 		},
 	}
+	return e.signer(rev)
+}
+
+// EmettreInvite signe le code ou le pass d'un invité (E07 AD-2) ; id est
+// l'identifiant du code, vide pour un pass.
+func (e *Emetteur) EmettreInvite(typ, sujet, id string, fin time.Time) (string, error) {
+	return e.signer(Revendications{
+		Type: typ, Role: RoleInvite,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Issuer: e.HubID, Subject: sujet, ID: id,
+			IssuedAt: jwt.NewNumericDate(e.maintenant()), ExpiresAt: jwt.NewNumericDate(fin),
+		},
+	})
+}
+
+// EmettreAppairage signe le code d'appairage du futur appareil id (E05 AD-50).
+func (e *Emetteur) EmettreAppairage(sujet, id string, fin time.Time) (string, error) {
+	return e.signer(Revendications{
+		Type: TypeAppairage, Role: RoleAdmin,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Issuer: e.HubID, Subject: sujet, ID: id,
+			IssuedAt: jwt.NewNumericDate(e.maintenant()), ExpiresAt: jwt.NewNumericDate(fin),
+		},
+	})
+}
+
+// EmettreTelephone signe le jeton d'un téléphone inscrit (E05 AD-51). Le rôle
+// du jeton n'est qu'un plafond : le profil décide (ADR-0021).
+func (e *Emetteur) EmettreTelephone(sujet, appareil string, generation int, fin time.Time) (string, error) {
+	return e.signer(Revendications{
+		Type: TypeTelephone, Role: RoleAdmin, Appareil: appareil, Generation: generation,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Issuer: e.HubID, Subject: sujet,
+			IssuedAt: jwt.NewNumericDate(e.maintenant()), ExpiresAt: jwt.NewNumericDate(fin),
+		},
+	})
+}
+
+// TypeDe lit le type annoncé par un jeton, sans rien vérifier : il ne sert qu'à
+// choisir la vérification, qui contrôle ensuite signature et type.
+func TypeDe(brut string) string {
+	var annonce struct {
+		Type string `json:"typ"`
+	}
+	parties := strings.Split(brut, ".")
+	if len(parties) != 3 {
+		return ""
+	}
+	data, err := base64.RawURLEncoding.DecodeString(parties[1])
+	if err != nil || json.Unmarshal(data, &annonce) != nil {
+		return ""
+	}
+	return annonce.Type
+}
+
+func (e *Emetteur) signer(rev Revendications) (string, error) {
 	t := jwt.NewWithClaims(jwt.SigningMethodEdDSA, rev)
 	t.Header["kid"] = e.Cle.KID
 	return t.SignedString(e.Cle.Privee)
@@ -189,9 +263,21 @@ func (e *Emetteur) Emettre(d Demande) (string, error) {
 // jamais renvoyé au client.
 var ErrJeton = errors.New("jeton invalide")
 
-// Verifier contrôle un jeton : algorithme EdDSA seul, kid courant, signature,
-// émetteur, type, expiration.
+// Verifier contrôle un jeton d'appareil.
 func (e *Emetteur) Verifier(brut string) (*Revendications, error) {
+	rev, err := e.VerifierType(brut, TypeAppareil)
+	if err != nil {
+		return nil, err
+	}
+	if rev.Appareil == "" {
+		return nil, fmt.Errorf("%w : appareil manquant", ErrJeton)
+	}
+	return rev, nil
+}
+
+// VerifierType contrôle un jeton : algorithme EdDSA seul, kid courant,
+// signature, émetteur, type, expiration.
+func (e *Emetteur) VerifierType(brut, typ string) (*Revendications, error) {
 	rev := &Revendications{}
 	_, err := jwt.ParseWithClaims(brut, rev, func(t *jwt.Token) (any, error) {
 		if t.Method.Alg() != jwt.SigningMethodEdDSA.Alg() {
@@ -215,13 +301,13 @@ func (e *Emetteur) Verifier(brut string) (*Revendications, error) {
 	if rev.IssuedAt != nil && rev.IssuedAt.After(e.maintenant().Add(toleranceHorloge)) {
 		return nil, fmt.Errorf("%w : émis dans le futur", ErrJeton)
 	}
-	if rev.Type != TypeAppareil {
+	if rev.Type != typ {
 		return nil, fmt.Errorf("%w : type %q refusé", ErrJeton, rev.Type)
 	}
-	if rev.Subject == "" || rev.Appareil == "" {
-		return nil, fmt.Errorf("%w : sujet ou appareil manquant", ErrJeton)
+	if rev.Subject == "" {
+		return nil, fmt.Errorf("%w : sujet manquant", ErrJeton)
 	}
-	if rev.Role != RoleAdmin && rev.Role != RoleEnfant {
+	if !roleConnu(rev.Role) {
 		return nil, fmt.Errorf("%w : rôle %q refusé", ErrJeton, rev.Role)
 	}
 	return rev, nil

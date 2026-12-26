@@ -30,11 +30,34 @@ export interface paths {
         };
         /**
          * Profil de l'appelant (E06 AD-10)
-         * @description Profil retrouvé par le sujet du jeton, jamais celui d'un autre. Sans
-         *     profil pour ce sujet, la réponse est un objet vide. Un profil ne donne
-         *     aucun droit.
+         * @description Profil retrouvé par le sujet du jeton, jamais celui d'un autre. « role »
+         *     est le rôle appliqué, toujours présent ; sans profil pour ce sujet, il
+         *     est seul et vaut invite (E06 AD-62).
          */
         get: operations["lireProfil"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tout l'accueil en une lecture (E05-REQ-23, 24)
+         * @description Réunit la version, les statuts, les pièces, les équipements, les
+         *     groupes et les 50 dernières alertes ouvertes, dans la forme des routes
+         *     séparées. « coupeesAuMur » liste les lumières coupées au mur.
+         *     Pour un invité, « alertes » est vide (E06 AD-64).
+         */
+        get: operations["lireMaison"];
         put?: never;
         post?: never;
         delete?: never;
@@ -222,7 +245,9 @@ export interface paths {
          * Fichiers de configuration chargés, pour l'écran technique (lecture seule)
          * @description Les fichiers YAML du dépôt sont la source de vérité ; l'API ne les
          *     modifie jamais. L'empreinte (SHA-256 des fichiers, dans l'ordre de
-         *     lecture) identifie la configuration en service.
+         *     lecture) identifie la configuration en service. À distance, adresses
+         *     matérielles et sujets des profils sont remplacés par « masqué »
+         *     (E06 AD-30).
          */
         get: operations["lireConfiguration"];
         put?: never;
@@ -277,7 +302,7 @@ export interface paths {
         get?: never;
         /**
          * Choisit le mode du domicile (E03-REQ-14)
-         * @description Rôle admin seulement. Chaque demande est journalisée, refus compris.
+         * @description Chaque demande est journalisée, refus compris.
          *     Aucun équipement n'est commandé. Redemander la valeur en cours répond
          *     200 sans changer « depuis ».
          */
@@ -299,7 +324,7 @@ export interface paths {
         get?: never;
         /**
          * Active ou désactive le réglage Été (E03-REQ-49)
-         * @description Rôle admin seulement. Chaque demande est journalisée, refus compris.
+         * @description Chaque demande est journalisée, refus compris.
          *     Aucun équipement n'est commandé. Redemander la valeur en cours répond
          *     200 sans changer « depuis ».
          */
@@ -338,10 +363,208 @@ export interface paths {
         get?: never;
         /**
          * Active ou désactive un scénario (E03-REQ-51)
-         * @description Rôle admin seulement. Chaque demande est journalisée, refus compris.
+         * @description Chaque demande est journalisée, refus compris.
          *     Réactiver un scénario ne rejoue rien.
          */
         put: operations["choisirEtatScenario"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profils": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Personnes pour qui créer un code d'appairage (E05 AD-50) */
+        get: operations["listerProfils"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appareils": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Téléphones appairés ou attendus (E05-REQ-54)
+         * @description Du plus récent au plus ancien. L'écran relit la liste pour savoir que le
+         *     code a servi. Aucun code ni jeton.
+         */
+        get: operations["listerAppareils"];
+        put?: never;
+        /**
+         * Crée un code d'appairage (E05-REQ-26, E05-REQ-50)
+         * @description Le code vaut 5 minutes et ne sert qu'une fois ; il s'échange sur le
+         *     Wi-Fi, en HTTPS. Le QR code contient « nestor-ia:2:<code> ». Sans
+         *     profilId, le code est pour soi ; pour un autre profil, administrateur
+         *     seulement. Journalisé, refus compris.
+         */
+        post: operations["creerAppareil"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appareils/echange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Échange un code d'appairage contre le jeton du téléphone (E05-REQ-28)
+         * @description Sans jeton : le code fait foi. En HTTPS seulement, jamais à distance.
+         */
+        post: operations["echangerAppairage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appareils/moi/jeton": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renouvelle le jeton du téléphone qui appelle (E05-REQ-30)
+         * @description Le hub décide seul, selon son horloge : un nouveau jeton s'il reste moins
+         *     de 30 jours, 204 sinon. L'ancien reste admis tant que le nouveau n'a pas
+         *     servi, puis 1 minute. 204 aussi pour un accès provisoire.
+         */
+        post: operations["renouvelerJeton"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Invités de la maison (E07-REQ-02)
+         * @description Du plus récent au plus ancien ; un invité terminé ou retiré quitte la
+         *     liste après 30 jours. Aucun code ni pass.
+         */
+        get: operations["listerInvites"];
+        put?: never;
+        /**
+         * Crée un invité et le code de son QR code (E07-REQ-01)
+         * @description Le code vaut 5 minutes et ne sert qu'une fois. L'accès commence à la
+         *     création. « present » : la maison ne passe pas en Absents tant que
+         *     l'invité a accès (INV-10, E07 AD-6). Journalisé, refus compris.
+         */
+        post: operations["creerInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invites/{id}/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Nouveau code pour un invité (E07 AD-2)
+         * @description Annule le code précédent, pas les téléphones déjà reliés. Corps : {}.
+         */
+        post: operations["renouvelerCodeInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invites/{id}/etat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Retire un invité (E07-REQ-07)
+         * @description Sa requête suivante est refusée. Un accès retiré ne se rend pas : on crée
+         *     un nouvel invité.
+         */
+        put: operations["retirerInvite"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invites/echange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Échange un code contre un pass (E07-REQ-03)
+         * @description Le code fait foi. À distance, aucun compte n'est demandé (E07 AD-3) ; sur
+         *     le Wi-Fi, un jeton d'appareil reste exigé. Un code faux, déjà utilisé ou
+         *     périmé reçoit 401 (motif code_invalide), sans dire lequel.
+         */
+        post: operations["echangerCodeInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invites/cle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Clé publique des codes et des pass (E07 AD-3)
+         * @description Lue par l'API distante, qui écarte les faux codes et les faux pass sans
+         *     déranger la maison.
+         */
+        get: operations["lireCleInvites"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -366,6 +589,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/historique": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mesures d'une période, résumées par intervalle (E05 AD-75)
+         * @description Moyenne pondérée par la durée, minimum et maximum de chaque intervalle,
+         *     compté depuis minuit à l'heure de la maison. « null » : pas de donnée.
+         *     Les séries raspberry_pi sont réservées à l'administrateur.
+         */
+        get: operations["lireHistorique"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/alertes": {
         parameters: {
             query?: never;
@@ -377,6 +622,91 @@ export interface paths {
         get: operations["listerAlertes"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/alertes/{id}/rappels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * « Laisser ouvert » : arrête les rappels d'une ouverture oubliée (E03-REQ-33)
+         * @description Chaque demande est journalisée, refus compris. Aucun
+         *     équipement n'est commandé ; l'alerte reste ouverte jusqu'à la fermeture.
+         *     Un second appel répond 200 sans changer « arretesLe ».
+         */
+        put: operations["arreterRappels"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Téléphones inscrits aux notifications (E06-REQ-68)
+         * @description « reglees » dit si la clé Firebase est présente
+         *     sur le hub. L'adresse d'envoi n'est jamais relue.
+         */
+        get: operations["lireNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/appareils/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Inscrit un téléphone, renouvelle son adresse ou le coupe (E06-REQ-74)
+         * @description Chaque demande est journalisée, sans l'adresse
+         *     d'envoi. Un téléphone est oublié quand Firebase ne le connaît plus, ou
+         *     après 90 jours sans réinscription.
+         */
+        put: operations["inscrireAppareil"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/appareils/{id}/essai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoie une notification d'essai à un téléphone inscrit
+         * @description Rôle admin seulement.
+         */
+        post: operations["essayerNotification"];
         delete?: never;
         options?: never;
         head?: never;
@@ -424,7 +754,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Dernières entrées du journal, la plus récente en premier */
+        /**
+         * Dernières entrées du journal, la plus récente en premier
+         * @description Par AWS, l'entrée n'a ni « sujet », ni « appareil », ni « adresse »
+         *     (E06 AD-73). « auteur.alias » vient du profil, s'il est déclaré.
+         */
         get: operations["lireJournal"];
         put?: never;
         post?: never;
@@ -455,6 +789,53 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Appareil: {
+            id: components["schemas"]["Uuid"];
+            profilId?: components["schemas"]["Uuid"];
+            nom?: string;
+            /** @enum {string} */
+            etat: "attendu" | "relie" | "expire";
+            /** Format: date-time */
+            creeLe: string;
+            /** Format: date-time */
+            codeFinLe?: string;
+            /** Format: date-time */
+            relieLe?: string;
+            /** Format: date-time */
+            vuLe?: string;
+            /** Format: date-time */
+            finLe?: string;
+        };
+        JetonAppareil: {
+            jeton: string;
+            id: components["schemas"]["Uuid"];
+            /** Format: date-time */
+            finLe: string;
+        };
+        Invite: {
+            id: components["schemas"]["Uuid"];
+            repere?: string;
+            /** Format: date-time */
+            creeLe: string;
+            /** Format: date-time */
+            finLe: string;
+            /** @description Compte comme présent à la maison */
+            present: boolean;
+            /** @enum {string} */
+            etat: "attendu" | "actif" | "termine" | "retire";
+            /**
+             * Format: date-time
+             * @description Fin du code pas encore utilisé
+             */
+            codeFinLe?: string;
+        };
+        InviteEtCode: {
+            invite: components["schemas"]["Invite"];
+            /** @description À mettre dans le QR code, jamais journalisé */
+            code: string;
+            /** Format: date-time */
+            codeFinLe: string;
+        };
         /** @description UUID canonique en minuscules (v7 conseillé, « nestor-ia-hub id ») */
         Uuid: string;
         /** @description Nom court facultatif, unique, pour les humains et les fichiers */
@@ -542,6 +923,17 @@ export interface components {
             misAJour?: string;
             mouvement?: components["schemas"]["Mouvement"];
             demande?: components["schemas"]["Demande"];
+            limites?: components["schemas"]["Limites"];
+        };
+        /** @description Limites de réglage, présentes pour un thermostat (E06 AD-54) */
+        Limites: {
+            consigne: {
+                min: number;
+                max: number;
+                pas: number;
+                /** @description Consigne du hors gel */
+                horsGel: number;
+            };
         };
         /** @description Consigne acceptée par la box, pas encore confirmée par le thermostat ; effacée à la confirmation ou au bout de 5 min */
         Demande: {
@@ -621,7 +1013,9 @@ export interface components {
             /** @enum {string} */
             type: "commande" | "securite" | "scenario";
             auteur?: {
-                sujet: string;
+                /** @description Absent à distance */
+                sujet?: string;
+                alias?: components["schemas"]["Alias"];
                 role: string;
             };
             origine: {
@@ -734,8 +1128,11 @@ export interface components {
             type: string;
             title: string;
             status: number;
-            /** @enum {string} */
-            motif: "non_authentifie" | "requete_invalide" | "introuvable" | "capacite_absente" | "valeur_invalide" | "injoignable" | "sans_accuse" | "annulee" | "remplacee" | "methode_non_prevue" | "corps_trop_grand" | "journal_indisponible" | "releve_en_cours" | "role_insuffisant";
+            /**
+             * @description hors_perimetre_distant, expiree et reponse_trop_grande n'existent qu'à distance
+             * @enum {string}
+             */
+            motif: "non_authentifie" | "requete_invalide" | "introuvable" | "capacite_absente" | "valeur_invalide" | "injoignable" | "sans_accuse" | "annulee" | "remplacee" | "methode_non_prevue" | "corps_trop_grand" | "journal_indisponible" | "releve_en_cours" | "role_insuffisant" | "hors_perimetre_distant" | "expiree" | "reponse_trop_grande" | "alerte_resolue" | "sans_rappel" | "erreur_interne" | "notifications_non_reglees" | "envoi_refuse" | "code_invalide" | "pass_termine" | "trop_d_invites" | "horloge_non_synchronisee" | "serie_inconnue" | "historique_injoignable" | "https_obligatoire" | "trop_d_appareils";
             detail: string;
         };
         /**
@@ -783,12 +1180,27 @@ export interface components {
                 coupesAuMur: number;
             };
         };
+        Telephone: {
+            /** Format: uuid */
+            id: string;
+            actives: boolean;
+            /**
+             * Format: date-time
+             * @description Dernière inscription ou dernier renouvellement
+             */
+            vuLe: string;
+        };
         CarteZigbee: {
             /**
              * Format: date-time
              * @description Dernier contrôle réussi ; absent avant le premier
              */
             releveLe?: string;
+            /** @description Place de la passerelle Zigbee ; absent si la configuration n'en donne pas */
+            coordinateur?: {
+                pieceId: components["schemas"]["Uuid"];
+                plan: components["schemas"]["Point"];
+            };
             pieces: {
                 pieceId: components["schemas"]["Uuid"];
                 equipements: components["schemas"]["CarteEquipement"][];
@@ -798,7 +1210,7 @@ export interface components {
                 /** Format: date-time */
                 releveLe: string;
                 noeuds: {
-                    /** @description Adresse MAC */
+                    /** @description Adresse MAC ; à distance, equipementId, « coordinateur » ou « inconnu-N » (E06 AD-30) */
                     id: string;
                     /** @enum {string} */
                     genre: "coordinateur" | "equipement" | "inconnu";
@@ -811,6 +1223,11 @@ export interface components {
                 }[];
             };
         };
+        /** @description Place sur la carte Zigbee, en % de la pièce depuis son coin haut gauche */
+        Point: {
+            x: number;
+            y: number;
+        };
         CarteEquipement: {
             equipementId: components["schemas"]["Uuid"];
             /** @enum {string} */
@@ -820,12 +1237,49 @@ export interface components {
             /** Format: date-time */
             derniereEmission?: string;
             meilleurLien?: number;
+            plan?: components["schemas"]["Point"];
             anomalies: ("muet" | "injoignable" | "pile_faible" | "lien_faible")[];
+        };
+        Historique: {
+            /** @enum {string} */
+            periode: "jour" | "semaine" | "mois" | "annee";
+            /**
+             * Format: date-time
+             * @description Début de la période
+             */
+            de: string;
+            /**
+             * Format: date-time
+             * @description Fin de la période, même si elle est en cours
+             */
+            a: string;
+            /** @enum {string} */
+            pas: "PT10M" | "PT1H" | "PT3H" | "P1D";
+            /** @description Début de chaque intervalle ; s'arrête à maintenant pour une période en cours */
+            debuts: string[];
+            series: components["schemas"]["SerieHistorique"][];
+        };
+        /** @description Une valeur par intervalle, dans l'ordre de « debuts » ; null : pas de donnée */
+        SerieHistorique: {
+            serie: string;
+            /** @enum {string} */
+            unite: "celsius" | "pourcent" | "proportion";
+            /**
+             * Format: date-time
+             * @description Première mesure connue
+             */
+            premiere: string | null;
+            /** @description Moyenne ; pour marche et ouvert, part du temps allumé ou ouvert, de 0 à 1 */
+            moy: (number | null)[];
+            min?: (number | null)[];
+            max?: (number | null)[];
+            /** @description marche et ouvert seulement : allumages ou ouvertures dans l'intervalle */
+            nombre?: (number | null)[];
         };
         /** @description État d'un appareil du réseau ; etat et misAJour absents s'il n'a jamais été lu */
         MesureTechnique: {
             /** @enum {string} */
-            cle: "freebox" | "player" | "nas" | "deconz" | "tydom" | "mosquitto" | "zigbee2mqtt" | "raspberry_pi" | "acces_distant";
+            cle: "freebox" | "player" | "nas" | "deconz" | "tydom" | "mosquitto" | "zigbee2mqtt" | "raspberry_pi" | "acces_distant" | "notifications" | "historique";
             nom: string;
             /** @enum {string} */
             etat?: "normale" | "degradee" | "injoignable";
@@ -856,7 +1310,7 @@ export interface components {
         Alerte: {
             id: components["schemas"]["Uuid"];
             /** @enum {string} */
-            type: "internet_coupe" | "freebox_muette" | "freebox_non_autorisee" | "horloge_non_synchronisee" | "equipement_muet" | "equipement_injoignable" | "pile_faible" | "lien_faible" | "passerelle_muette" | "pi_memoire" | "pi_processeur" | "pi_temperature" | "pi_disque" | "nas_injoignable" | "acces_distant_coupe" | "sauvegarde_en_echec" | "tydom_non_autorisee";
+            type: "internet_coupe" | "freebox_muette" | "freebox_non_autorisee" | "horloge_non_synchronisee" | "equipement_muet" | "equipement_injoignable" | "pile_faible" | "lien_faible" | "passerelle_muette" | "pi_memoire" | "pi_processeur" | "pi_temperature" | "pi_disque" | "nas_injoignable" | "acces_distant_coupe" | "sauvegarde_en_echec" | "tydom_non_autorisee" | "ouverture_oubliee" | "ouverture_maison_vide" | "notifications_en_echec" | "historique_en_retard";
             /** @description Objet concerné ; absent si l'alerte concerne le hub */
             cible?: {
                 /** @enum {string} */
@@ -876,9 +1330,45 @@ export interface components {
             ouverteLe: string;
             /** Format: date-time */
             resolueLe?: string;
+            /**
+             * Format: date-time
+             * @description ouverture_oubliee et ouverture_maison_vide : heure de l'ouverture ; absent pour une fermeture seule
+             */
+            depuis?: string;
+            /**
+             * Format: date-time
+             * @description ouverture_maison_vide seulement (E03 AD-47) : heure de la fermeture
+             */
+            refermeeLe?: string;
+            /** @description ouverture_oubliee seulement (E03 AD-42) */
+            rappels?: {
+                /** @description Rappels déjà émis */
+                nombre: number;
+                /** Format: date-time */
+                dernierLe?: string;
+                /**
+                 * Format: date-time
+                 * @description Absent s'il n'y en a plus
+                 */
+                prochainLe?: string;
+                /**
+                 * Format: date-time
+                 * @description Heure de « laisser ouvert »
+                 */
+                arretesLe?: string;
+            };
         };
     };
     responses: {
+        /** @description Rôle inférieur à x-role-minimal (motif role_insuffisant) ; rien n'est exécuté */
+        RoleInsuffisant: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Probleme"];
+            };
+        };
         /** @description Jeton absent ou invalide (motif non_authentifie) ; aucune action exécutée */
         NonAuthentifie: {
             headers: {
@@ -941,7 +1431,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Profil, ou objet vide */
+            /** @description Profil et rôle appliqué */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -952,6 +1442,39 @@ export interface operations {
                         alias?: components["schemas"]["Alias"];
                         /** @enum {string} */
                         couleur?: "jaune" | "bleu";
+                        /** @enum {string} */
+                        role: "invite" | "utilisateur" | "admin";
+                    };
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+        };
+    };
+    lireMaison: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Maison */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        version: string;
+                        statuts: components["schemas"]["Statut"][];
+                        pieces: components["schemas"]["Piece"][];
+                        equipements: components["schemas"]["Equipement"][];
+                        groupes: components["schemas"]["Groupe"][];
+                        alertes: components["schemas"]["Alerte"][];
+                        coupeesAuMur: components["schemas"]["Uuid"][];
+                        /** @description Carte Zigbee et configuration ouvertes à distance (E06 AD-29) */
+                        techniqueADistance: boolean;
                     };
                 };
             };
@@ -1029,6 +1552,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
         };
     };
     lireEquipement: {
@@ -1294,6 +1818,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
         };
     };
     listerJoursFeries: {
@@ -1386,15 +1911,7 @@ export interface operations {
             };
             400: components["responses"]["Probleme"];
             401: components["responses"]["NonAuthentifie"];
-            /** @description Rôle autre que admin (motif role_insuffisant) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Probleme"];
-                };
-            };
+            403: components["responses"]["RoleInsuffisant"];
             /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
             413: {
                 headers: {
@@ -1451,15 +1968,7 @@ export interface operations {
             };
             400: components["responses"]["Probleme"];
             401: components["responses"]["NonAuthentifie"];
-            /** @description Rôle autre que admin (motif role_insuffisant) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Probleme"];
-                };
-            };
+            403: components["responses"]["RoleInsuffisant"];
             /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
             413: {
                 headers: {
@@ -1547,15 +2056,7 @@ export interface operations {
             };
             400: components["responses"]["Probleme"];
             401: components["responses"]["NonAuthentifie"];
-            /** @description Rôle autre que admin (motif role_insuffisant) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Probleme"];
-                };
-            };
+            403: components["responses"]["RoleInsuffisant"];
             404: components["responses"]["Probleme"];
             /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
             413: {
@@ -1586,6 +2087,585 @@ export interface operations {
             };
         };
     };
+    listerProfils: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Profils, sans leur sujet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        profils: {
+                            id: components["schemas"]["Uuid"];
+                            alias?: components["schemas"]["Alias"];
+                            /** @enum {string} */
+                            couleur: "jaune" | "bleu";
+                            /** @enum {string} */
+                            role: "admin" | "utilisateur" | "invite";
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+        };
+    };
+    listerAppareils: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Liste */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        appareils: components["schemas"]["Appareil"][];
+                    };
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+        };
+    };
+    creerAppareil: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    profilId?: components["schemas"]["Uuid"];
+                };
+            };
+        };
+        responses: {
+            /** @description Code créé */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        appareil: components["schemas"]["Appareil"];
+                        code: string;
+                        /** Format: date-time */
+                        codeFinLe: string;
+                    };
+                };
+            };
+            400: components["responses"]["Probleme"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+            404: components["responses"]["Probleme"];
+            /** @description 20 appareils au plus (motif trop_d_appareils) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Demande non enregistrée (motif erreur_interne) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Rien ne change (motifs journal_indisponible, horloge_non_synchronisee) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    echangerAppairage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                    /** @description Modèle du téléphone, jamais un nom de personne */
+                    nom?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Jeton du téléphone, 90 jours */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JetonAppareil"];
+                };
+            };
+            400: components["responses"]["Probleme"];
+            /** @description Code faux, déjà utilisé ou périmé (motif code_invalide) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Requête en HTTP (motif https_obligatoire) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description 20 appareils au plus (motif trop_d_appareils) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Demande non enregistrée (motif erreur_interne) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Rien ne change (motifs journal_indisponible, horloge_non_synchronisee) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    renouvelerJeton: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Nouveau jeton */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JetonAppareil"];
+                };
+            };
+            /** @description Rien à renouveler */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Probleme"];
+            401: components["responses"]["NonAuthentifie"];
+            /** @description Jeton de téléphone présenté en HTTP (motif https_obligatoire) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Demande non enregistrée (motif erreur_interne) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Rien ne change (motifs journal_indisponible, horloge_non_synchronisee) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    listerInvites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Liste */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        invites: components["schemas"]["Invite"][];
+                    };
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+        };
+    };
+    creerInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description Durée de l'accès
+                     * @enum {integer}
+                     */
+                    jours: 1 | 3 | 7 | 30;
+                    present: boolean;
+                    /** @description Facultatif, sans nom de personne */
+                    repere?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Invité créé */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteEtCode"];
+                };
+            };
+            400: components["responses"]["Probleme"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+            /** @description 20 invités en cours au plus (motif trop_d_invites) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Demande non enregistrée (motif erreur_interne) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Rien ne change (motifs journal_indisponible, horloge_non_synchronisee) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    renouvelerCodeInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Nouveau code */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteEtCode"];
+                };
+            };
+            400: components["responses"]["Probleme"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+            404: components["responses"]["Probleme"];
+            /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Demande non enregistrée (motif erreur_interne) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Rien ne change (motifs journal_indisponible, horloge_non_synchronisee) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    retirerInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    etat: "retire";
+                };
+            };
+        };
+        responses: {
+            /** @description L'invité */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invite"];
+                };
+            };
+            400: components["responses"]["Probleme"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+            404: components["responses"]["Probleme"];
+            /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Demande non enregistrée (motif erreur_interne) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Rien ne change (motifs journal_indisponible, horloge_non_synchronisee) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    echangerCodeInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Pass de l'invité, accepté à distance seulement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        pass: string;
+                        /** Format: date-time */
+                        finLe: string;
+                    };
+                };
+            };
+            400: components["responses"]["Probleme"];
+            401: components["responses"]["NonAuthentifie"];
+            /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Demande non enregistrée (motif erreur_interne) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Rien ne change (motifs journal_indisponible, horloge_non_synchronisee) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    lireCleInvites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Clé Ed25519 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        kid: string;
+                        /**
+                         * Format: byte
+                         * @description Clé publique de 32 octets, en base64
+                         */
+                        cle: string;
+                        emetteur: string;
+                    };
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+        };
+    };
     listerMesuresTechniques: {
         parameters: {
             query?: never;
@@ -1607,6 +2687,61 @@ export interface operations {
                 };
             };
             401: components["responses"]["NonAuthentifie"];
+        };
+    };
+    lireHistorique: {
+        parameters: {
+            query: {
+                /**
+                 * @description 1 à 8 séries, séparées par des virgules : <uuid>.<capacite>
+                 *     (temperature, humidite, consigne, marche, niveau, position, ouvert)
+                 *     ou raspberry_pi.<champ> (temperatureC, processeurPct, memoirePct,
+                 *     disquePct)
+                 */
+                series: string;
+                /** @description Période calendaire qui contient « date » ; la semaine commence le lundi */
+                periode: "jour" | "semaine" | "mois" | "annee";
+                /** @description Un jour de la période, à l'heure de la maison ; pas dans le futur */
+                date: string;
+                /** @description PT10M avec « semaine » seulement, pour 4 séries au plus ; la réponse n'a alors ni min ni max */
+                pas?: "PT10M";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Période résumée */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Historique"];
+                };
+            };
+            400: components["responses"]["Probleme"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+            /** @description Équipement ou capacité absents de la configuration (motif serie_inconnue) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Base injoignable, muette depuis 6 s, ou historique non réglé (motif historique_injoignable) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
         };
     };
     listerAlertes: {
@@ -1634,6 +2769,224 @@ export interface operations {
             };
             400: components["responses"]["Probleme"];
             401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+        };
+    };
+    arreterRappels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    valeur: "arretes";
+                };
+            };
+        };
+        responses: {
+            /** @description L'alerte, rappels arrêtés */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alerte"];
+                };
+            };
+            400: components["responses"]["Probleme"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+            /** @description Alerte inconnue (motif introuvable) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Alerte déjà résolue (motif alerte_resolue) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Alerte sans rappel (motif sans_rappel) ou valeur inconnue (motif valeur_invalide) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Journal impossible à écrire, les rappels continuent (motif journal_indisponible) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    lireNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description État et téléphones inscrits */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        reglees: boolean;
+                        appareils: components["schemas"]["Telephone"][];
+                    };
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+        };
+    };
+    inscrireAppareil: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant tiré par l'application à la première inscription */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Adresse d'envoi donnée par Firebase */
+                    adresse: string;
+                    actives: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Téléphone inscrit */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Telephone"];
+                };
+            };
+            400: components["responses"]["Probleme"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+            /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Inscription non enregistrée (motif erreur_interne) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Clé Firebase absente (motif notifications_non_reglees) ou journal impossible à écrire (motif journal_indisponible) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    essayerNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant tiré par l'application à la première inscription */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Firebase a accepté l'envoi */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        envoye: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+            /** @description Téléphone non inscrit (motif introuvable) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Firebase a refusé l'envoi (motif envoi_refuse) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Clé Firebase absente (motif notifications_non_reglees) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
         };
     };
     lireCarteZigbee: {
@@ -1655,6 +3008,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
         };
     };
     demanderMaillage: {
@@ -1674,6 +3028,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
             /** @description Un relevé est déjà en cours (motif releve_en_cours) */
             409: {
                 headers: {
@@ -1720,6 +3075,7 @@ export interface operations {
             };
             400: components["responses"]["Probleme"];
             401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
         };
     };
     lireOpenAPI: {
@@ -1741,6 +3097,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
         };
     };
 }

@@ -31,20 +31,16 @@ func (s *Serveur) choisirEte(w http.ResponseWriter, r *http.Request, rev *jeton.
 	s.choisir(w, r, rev, phases.CleEte)
 }
 
-// choisir applique une demande d'administrateur ; chaque demande est
+// choisir applique une demande de la famille ; chaque demande est
 // journalisée, refus compris (E03-REQ-17, INV-6). Aucun équipement n'est
 // commandé.
 func (s *Serveur) choisir(w http.ResponseWriter, r *http.Request, rev *jeton.Revendications, cle string) {
 	recu, _ := r.Context().Value(cleRecu{}).(time.Time)
 	entree := journal.Entree{
 		Heure: recu, Type: "commande", Auteur: &journal.Auteur{Sujet: rev.Subject, Role: rev.Role},
-		Origine: origine(r, rev), Nature: journal.NatureHumain, Action: cle,
+		Origine: origine(r, rev), Nature: journal.NatureHumain, Action: cle, CommandeID: commandeDe(r),
 	}
 	refuser := s.refus(w, &entree)
-	if rev.Role != jeton.RoleAdmin {
-		refuser(http.StatusForbidden, "role_insuffisant", "Seul un administrateur change le mode ou l'Été.")
-		return
-	}
 	var d demandeValeur
 	err := lireObjet(w, r, &d)
 	if err == nil && d.Valeur == nil {

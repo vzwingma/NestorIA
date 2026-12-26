@@ -19,9 +19,11 @@ done
 
 NESTOR_IA_JETON="$("$NESTOR_IA_BIN/nestor-ia-hub" jeton emettre --sujet admin-e2e --appareil e2e)"
 export NESTOR_IA_JETON
-# Jeton sans droit d'administration, pour les refus (E03-REQ-15).
-NESTOR_IA_JETON_ENFANT="$("$NESTOR_IA_BIN/nestor-ia-hub" jeton emettre --sujet enfant-e2e --appareil e2e --role enfant)"
-export NESTOR_IA_JETON_ENFANT
+# Les deux autres profils (E06 AD-61) : leur jeton dit « admin », le rôle vient
+# de tests/config/profils.yaml ; « invite-e2e » n'y est pas, donc invité.
+NESTOR_IA_JETON_UTILISATEUR="$("$NESTOR_IA_BIN/nestor-ia-hub" jeton emettre --sujet utilisateur-test --appareil e2e)"
+NESTOR_IA_JETON_INVITE="$("$NESTOR_IA_BIN/nestor-ia-hub" jeton emettre --sujet invite-e2e --appareil e2e)"
+export NESTOR_IA_JETON_UTILISATEUR NESTOR_IA_JETON_INVITE
 
 # Autorisation sur la fausse Freebox par la vraie commande ; le hub la prend en
 # compte sans redémarrer. 65532 : utilisateur de l'image du hub.
@@ -38,6 +40,17 @@ chown 65532:65532 "$NESTOR_IA_DONNEES/tydom.acces"
 cp /aws/distant.cle "$NESTOR_IA_DONNEES/distant.cle"
 chown 65532:65532 "$NESTOR_IA_DONNEES/distant.cle"
 chmod 600 "$NESTOR_IA_DONNEES/distant.cle"
+
+# HTTPS (E05 AD-53) : l'autorité de la maison, créée par le hub au démarrage,
+# est la seule admise en plus par Node ; un code comme celui affiché sur le Pi.
+for _ in $(seq 1 100); do
+  [[ -s "$NESTOR_IA_DONNEES/autorite.pem" ]] && break
+  sleep 0.2
+done
+[[ -s "$NESTOR_IA_DONNEES/autorite.pem" ]] || { echo "autorité HTTPS absente" >&2; exit 1; }
+export NODE_EXTRA_CA_CERTS="$NESTOR_IA_DONNEES/autorite.pem"
+NESTOR_IA_CODE_APPAIRAGE="$("$NESTOR_IA_BIN/nestor-ia-hub" appareil inviter --config tests/config --profil admin-e2e)"
+export NESTOR_IA_CODE_APPAIRAGE
 
 echo "== Sauvegarde et restauration (faux NAS) =="
 # Comme sur le Pi : le premier essai affiche l'empreinte du certificat.
@@ -59,6 +72,7 @@ restauration="$(mktemp -d)"
 "$NESTOR_IA_BIN/nestor-ia-hub" sauvegarde restaurer --config tests/config --donnees "$restauration"
 cmp "$restauration/freebox.jeton" "$NESTOR_IA_DONNEES/freebox.jeton"
 cmp "$restauration/tydom.acces" "$NESTOR_IA_DONNEES/tydom.acces"
+cmp "$restauration/autorite.cle" "$NESTOR_IA_DONNEES/autorite.cle"
 # Archive de Zigbee2MQTT, un zip (E04-REQ-16).
 [[ "$(head -c 2 "$restauration/zigbee2mqtt.zip")" == PK ]] || { echo "archive de Zigbee2MQTT absente" >&2; exit 1; }
 if [[ -e "$restauration/cle-jetons.pem" ]]; then

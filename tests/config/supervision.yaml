@@ -5,6 +5,9 @@ zigbee:
   silenceClimatHeures: 24
   silenceOuvertureHeures: 168
   lumiereHorsReseauHeures: 24
+  coordinateur:              # la ConBee du faux deCONZ, dans le salon (E06 AD-25)
+    pieceId: 01a28e1d-9f65-79de-990e-9a89139f2dbb
+    plan: { x: 15, y: 50 }
 raspberryPi:
   memoirePct: 90
   processeurPct: 90
@@ -12,3 +15,8 @@ raspberryPi:
   disquePct: 85
 sauvegarde:
   heureUtc: "03:00"          # à caler sur la sauvegarde du NAS lui-même
+# Ouvertures surveillées : délais en secondes depuis l'ouverture (E03 AD-40).
+ouvertures:
+  - equipementId: 01a29939-765e-7abe-8cb3-ada53d70f694  # Porte-fenêtre deCONZ du salon
+    alerteSecondes: 3
+    rappelsSecondes: [6, 30]  # 30 : « Laisser ouvert » reste offert jusqu’à la relecture de l’application (5 s)

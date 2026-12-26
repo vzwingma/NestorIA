@@ -1,6 +1,6 @@
 # Application NestorIA
 
-Application Android (Expo / React Native, ADR-0014) qui parle au hub sur le Wi-Fi. Conception : epic E06 (`_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/`).
+Application Android (Expo / React Native, ADR-0014) qui parle au hub sur le Wi-Fi, et sinon passe par AWS (E06 AD-15) ; la même application sert de version web. Conception : epic E06 (`_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/`).
 
 ```sh
 npm ci
@@ -11,6 +11,10 @@ npm run web     # version web dans dist/, jouée par Playwright
 ```
 
 - `app/` : les écrans ; `src/domaine/` : la logique sans React ; `src/donnees/` : lectures, commandes et stockage.
-- Les parcours Playwright sont dans `tests/playwright/tests/application-web.spec.ts`. La version web n'est pas publiée : elle sert aux tests.
+- Onglet État (`app/etat.tsx`) : la vue Maison sur téléphone, avec la liste des alertes (`src/ui/Alertes.tsx`, E06 AD-91) ; sur la version web en tablette et ordinateur (plus petit côté d'écran d'au moins 600 px), aussi Technique, Zigbee et la configuration du hub. Dans la vue Technique, la technique, l'icône et la couleur de chaque composant sont dans `src/ui/composants.ts`. Vues ouvertes à distance si le hub le permet (`src/domaine/technique.ts`, E06 AD-21 et AD-29). Les états viennent de `src/domaine/etat.ts` (E06 AD-22 et AD-23).
+- Accès distant : `src/domaine/acces.ts` choisit la voie et le rythme des lectures, `src/donnees/connexion.ts` gère le compte Google. Les adresses viennent de `EXPO_PUBLIC_DISTANT` (APK) ou de `/acces.json` (web) ; sans elles, l'application reste locale.
+- Onglet Scénarios : `app/scenarios.tsx` ; place et état de chaque scénario dans `src/domaine/scenarios.ts`.
+- Version web : `public/` (page, manifeste, icônes) ; `outils/preparer-web.mjs` la prépare pour sa mise en ligne par le workflow Version web.
+- Parcours Playwright : `application-web.spec.ts` (à la maison) et `application-distante.spec.ts` (en ligne, faux Cognito), servis par `tests/playwright/relais.mjs`.
 - L'APK est construit par le workflow Application (`docs/exploitation/deploiement.md#application-android`).
 - Une montée de version d'Expo se fait par `npx expo install --fix`, pas paquet par paquet.

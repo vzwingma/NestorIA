@@ -30,6 +30,7 @@ docs/.archify/**/*.html
 docs/.archify/**/*.finalize*.json
 docs/.archify/**/*.browser-check.json
 docs/.archify/**/*.delivery.json
+docs/.archify/**/*.delivery-pending.json
 docs/.archify/**/review-*/
 docs/.archify/**/analysis/raw-facts.json
 docs/.archify/**/analysis/review.json
@@ -42,3 +43,4 @@ docs/.archify/analyse-code.config.json
 composants/cloud/build/
 composants/cloud/build-portier/
 tests/bruno-distant/environments/aws.bru
+tests/bruno-distant/environments/aws - vz.bru

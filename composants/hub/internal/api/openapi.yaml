@@ -1,11 +1,14 @@
 openapi: 3.0.3
 info:
   title: NestorIA, API locale du hub
-  version: 0.9.0
+  version: 0.13.0
   description: |
     API REST locale du hub NestorIA, servie sur le réseau de la maison et
-    utilisable sans internet (INV-1). Toute route exige un jeton d'appareil
-    JWT signé EdDSA émis par le hub (ADR-0005, INV-3). Chaque commande est
+    utilisable sans internet (INV-1), en HTTP (port 8080) et en HTTPS (port
+    8443, autorité propre à la maison, E05 AD-53). Toute route, sauf l'échange
+    d'un code d'appairage, exige un jeton d'appareil JWT signé EdDSA émis par le
+    hub (ADR-0005, INV-3). Le jeton d'un téléphone appairé n'est accepté qu'en
+    HTTPS (403, motif https_obligatoire). Chaque commande est
     journalisée (INV-6).
 
     Modèle de données et valeurs possibles : docs/hub/modele-donnees.md.
@@ -23,6 +26,17 @@ info:
 
     Une méthode non prévue sur une route de ce document reçoit 405 (motif
     methode_non_prevue) avec l'en-tête Allow, ou 401 sans jeton valide.
+
+    x-distante: true : opération ouverte aussi à distance, par AWS (E05 AD-20).
+    Les autres y reçoivent 403 (motif hors_perimetre_distant).
+
+    Un invité relié par un QR code n'a qu'un pass, accepté à distance seulement
+    (E07 AD-3) ; terminé ou retiré, il reçoit 401 (motif pass_termine).
+
+    x-role-minimal : rôle le plus bas admis sur l'opération (E06 AD-63), dans
+    l'ordre invite, utilisateur, admin (administrateur). Le rôle appliqué est le
+    plus bas entre celui du jeton et celui du profil ; sans profil, c'est invite
+    (AD-62). En dessous, la réponse est 403 (motif role_insuffisant).
 servers:
   - url: http://localhost:8080
     description: Hub local
@@ -35,12 +49,16 @@ tags:
   - name: journal
   - name: surveillance
   - name: scenarios
+  - name: invites
+  - name: appareils
   - name: contrat
 paths:
   /api/v1/hub:
     get:
       tags: [equipements]
       operationId: lireHub
+      x-role-minimal: invite
+      x-distante: true
       summary: Version du hub en service (E06 AD-13)
       responses:
         "200":
@@ -58,28 +76,79 @@ paths:
     get:
       tags: [equipements]
       operationId: lireProfil
+      x-role-minimal: invite
+      x-distante: true
       summary: Profil de l'appelant (E06 AD-10)
       description: |
-        Profil retrouvé par le sujet du jeton, jamais celui d'un autre. Sans
-        profil pour ce sujet, la réponse est un objet vide. Un profil ne donne
-        aucun droit.
+        Profil retrouvé par le sujet du jeton, jamais celui d'un autre. « role »
+        est le rôle appliqué, toujours présent ; sans profil pour ce sujet, il
+        est seul et vaut invite (E06 AD-62).
       responses:
         "200":
-          description: Profil, ou objet vide
+          description: Profil et rôle appliqué
           content:
             application/json:
               schema:
                 type: object
+                required: [role]
                 additionalProperties: false
                 properties:
                   id: { $ref: "#/components/schemas/Uuid" }
                   alias: { $ref: "#/components/schemas/Alias" }
                   couleur: { type: string, enum: [jaune, bleu] }
+                  role: { type: string, enum: [invite, utilisateur, admin] }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+  /api/v1/maison:
+    get:
+      tags: [equipements]
+      operationId: lireMaison
+      x-role-minimal: invite
+      x-distante: true
+      summary: Tout l'accueil en une lecture (E05-REQ-23, 24)
+      description: |
+        Réunit la version, les statuts, les pièces, les équipements, les
+        groupes et les 50 dernières alertes ouvertes, dans la forme des routes
+        séparées. « coupeesAuMur » liste les lumières coupées au mur.
+        Pour un invité, « alertes » est vide (E06 AD-64).
+      responses:
+        "200":
+          description: Maison
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [version, statuts, pieces, equipements, groupes, alertes, coupeesAuMur, techniqueADistance]
+                additionalProperties: false
+                properties:
+                  version: { type: string }
+                  statuts:
+                    type: array
+                    items: { $ref: "#/components/schemas/Statut" }
+                  pieces:
+                    type: array
+                    items: { $ref: "#/components/schemas/Piece" }
+                  equipements:
+                    type: array
+                    items: { $ref: "#/components/schemas/Equipement" }
+                  groupes:
+                    type: array
+                    items: { $ref: "#/components/schemas/Groupe" }
+                  alertes:
+                    type: array
+                    items: { $ref: "#/components/schemas/Alerte" }
+                  coupeesAuMur:
+                    type: array
+                    items: { $ref: "#/components/schemas/Uuid" }
+                  techniqueADistance:
+                    type: boolean
+                    description: Carte Zigbee et configuration ouvertes à distance (E06 AD-29)
         "401": { $ref: "#/components/responses/NonAuthentifie" }
   /api/v1/pieces:
     get:
       tags: [equipements]
       operationId: listerPieces
+      x-role-minimal: invite
+      x-distante: true
       summary: Liste les pièces déclarées, avec la mesure de leur capteur climat
       description: |
         Une pièce qui a un capteur climat porte sa mesure (température et
@@ -103,6 +172,8 @@ paths:
     get:
       tags: [equipements]
       operationId: listerEquipements
+      x-role-minimal: invite
+      x-distante: true
       summary: Liste les équipements, leur état et leur disponibilité
       parameters:
         - name: pieceId
@@ -129,6 +200,7 @@ paths:
     get:
       tags: [equipements]
       operationId: listerHorsInventaire
+      x-role-minimal: admin
       summary: Équipements vus par une passerelle mais absents de la configuration
       description: |
         Chaque équipement présenté par une passerelle (deCONZ, Zigbee2MQTT) sans entrée
@@ -149,12 +221,15 @@ paths:
                     type: array
                     items: { $ref: "#/components/schemas/Inconnu" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
   /api/v1/equipements/{id}:
     parameters:
       - $ref: "#/components/parameters/IdEquipement"
     get:
       tags: [equipements]
       operationId: lireEquipement
+      x-role-minimal: invite
+      x-distante: true
       summary: Lit un équipement
       responses:
         "200":
@@ -170,6 +245,8 @@ paths:
     post:
       tags: [equipements]
       operationId: commanderEquipement
+      x-role-minimal: invite
+      x-distante: true
       summary: Commande une capacité et renvoie l'état confirmé, ou le mouvement accepté d'un volet
       description: |
         Une lumière confirme son nouvel état (200). Un volet met plusieurs
@@ -248,6 +325,8 @@ paths:
     get:
       tags: [groupes]
       operationId: listerGroupes
+      x-role-minimal: invite
+      x-distante: true
       summary: Liste les groupes, leurs membres et leur état
       responses:
         "200":
@@ -269,6 +348,8 @@ paths:
     get:
       tags: [groupes]
       operationId: lireGroupe
+      x-role-minimal: invite
+      x-distante: true
       summary: Lit un groupe
       responses:
         "200":
@@ -284,6 +365,8 @@ paths:
     post:
       tags: [groupes]
       operationId: commanderGroupe
+      x-role-minimal: invite
+      x-distante: true
       summary: Commande chaque équipement d'un groupe, groupes imbriqués compris
       description: |
         Chaque équipement final est commandé une fois, tous en même temps. Un
@@ -335,11 +418,15 @@ paths:
     get:
       tags: [configuration]
       operationId: lireConfiguration
+      x-role-minimal: admin
+      x-distante: reglage
       summary: Fichiers de configuration chargés, pour l'écran technique (lecture seule)
       description: |
         Les fichiers YAML du dépôt sont la source de vérité ; l'API ne les
         modifie jamais. L'empreinte (SHA-256 des fichiers, dans l'ordre de
-        lecture) identifie la configuration en service.
+        lecture) identifie la configuration en service. À distance, adresses
+        matérielles et sujets des profils sont remplacés par « masqué »
+        (E06 AD-30).
       responses:
         "200":
           description: Configuration en service
@@ -361,10 +448,13 @@ paths:
                         nom: { type: string, enum: [pieces.yaml, equipements.yaml, groupes.yaml, mesures.yaml, supervision.yaml, phases.yaml, scenarios.yaml, profils.yaml] }
                         contenu: { type: string, description: "Contenu YAML brut" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
   /api/v1/configuration/jours-feries:
     get:
       tags: [configuration]
       operationId: listerJoursFeries
+      x-role-minimal: invite
+      x-distante: true
       summary: Jours fériés de métropole calculés par le hub (E03-REQ-47)
       parameters:
         - name: annee
@@ -402,6 +492,8 @@ paths:
     get:
       tags: [surveillance]
       operationId: listerStatuts
+      x-role-minimal: invite
+      x-distante: true
       summary: "Statuts de la maison : présence, mode, Été et phase (E01-REQ-49, E03-REQ-01)"
       responses:
         "200":
@@ -421,9 +513,11 @@ paths:
     put:
       tags: [surveillance]
       operationId: choisirMode
+      x-role-minimal: utilisateur
+      x-distante: true
       summary: Choisit le mode du domicile (E03-REQ-14)
       description: |
-        Rôle admin seulement. Chaque demande est journalisée, refus compris.
+        Chaque demande est journalisée, refus compris.
         Aucun équipement n'est commandé. Redemander la valeur en cours répond
         200 sans changer « depuis ».
       requestBody:
@@ -444,11 +538,7 @@ paths:
               schema: { $ref: "#/components/schemas/Statut" }
         "400": { $ref: "#/components/responses/Probleme" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
-        "403":
-          description: Rôle autre que admin (motif role_insuffisant)
-          content:
-            application/problem+json:
-              schema: { $ref: "#/components/schemas/Probleme" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
         "413":
           description: Corps de plus de 4096 octets (motif corps_trop_grand)
           content:
@@ -468,9 +558,11 @@ paths:
     put:
       tags: [surveillance]
       operationId: choisirEte
+      x-role-minimal: utilisateur
+      x-distante: true
       summary: Active ou désactive le réglage Été (E03-REQ-49)
       description: |
-        Rôle admin seulement. Chaque demande est journalisée, refus compris.
+        Chaque demande est journalisée, refus compris.
         Aucun équipement n'est commandé. Redemander la valeur en cours répond
         200 sans changer « depuis ».
       requestBody:
@@ -491,11 +583,7 @@ paths:
               schema: { $ref: "#/components/schemas/Statut" }
         "400": { $ref: "#/components/responses/Probleme" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
-        "403":
-          description: Rôle autre que admin (motif role_insuffisant)
-          content:
-            application/problem+json:
-              schema: { $ref: "#/components/schemas/Probleme" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
         "413":
           description: Corps de plus de 4096 octets (motif corps_trop_grand)
           content:
@@ -515,6 +603,8 @@ paths:
     get:
       tags: [scenarios]
       operationId: listerScenarios
+      x-role-minimal: invite
+      x-distante: true
       summary: Phases du cycle et scénarios, avec leur état et leurs déclenchements (E03-REQ-50, 57)
       responses:
         "200":
@@ -544,9 +634,11 @@ paths:
     put:
       tags: [scenarios]
       operationId: choisirEtatScenario
+      x-role-minimal: utilisateur
+      x-distante: true
       summary: Active ou désactive un scénario (E03-REQ-51)
       description: |
-        Rôle admin seulement. Chaque demande est journalisée, refus compris.
+        Chaque demande est journalisée, refus compris.
         Réactiver un scénario ne rejoue rien.
       parameters:
         - name: id
@@ -571,11 +663,7 @@ paths:
               schema: { $ref: "#/components/schemas/Scenario" }
         "400": { $ref: "#/components/responses/Probleme" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
-        "403":
-          description: Rôle autre que admin (motif role_insuffisant)
-          content:
-            application/problem+json:
-              schema: { $ref: "#/components/schemas/Probleme" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
         "404": { $ref: "#/components/responses/Probleme" }
         "413":
           description: Corps de plus de 4096 octets (motif corps_trop_grand)
@@ -592,10 +680,471 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/profils:
+    get:
+      tags: [appareils]
+      operationId: listerProfils
+      x-role-minimal: admin
+      x-distante: true
+      summary: Personnes pour qui créer un code d'appairage (E05 AD-50)
+      responses:
+        "200":
+          description: Profils, sans leur sujet
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [profils]
+                additionalProperties: false
+                properties:
+                  profils:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, couleur, role]
+                      additionalProperties: false
+                      properties:
+                        id: { $ref: "#/components/schemas/Uuid" }
+                        alias: { $ref: "#/components/schemas/Alias" }
+                        couleur: { type: string, enum: [jaune, bleu] }
+                        role: { type: string, enum: [admin, utilisateur, invite] }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+  /api/v1/appareils:
+    get:
+      tags: [appareils]
+      operationId: listerAppareils
+      x-role-minimal: admin
+      x-distante: true
+      summary: Téléphones appairés ou attendus (E05-REQ-54)
+      description: |
+        Du plus récent au plus ancien. L'écran relit la liste pour savoir que le
+        code a servi. Aucun code ni jeton.
+      responses:
+        "200":
+          description: Liste
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [appareils]
+                additionalProperties: false
+                properties:
+                  appareils:
+                    type: array
+                    items: { $ref: "#/components/schemas/Appareil" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+    post:
+      tags: [appareils]
+      operationId: creerAppareil
+      x-role-minimal: utilisateur
+      x-distante: true
+      summary: Crée un code d'appairage (E05-REQ-26, E05-REQ-50)
+      description: |
+        Le code vaut 5 minutes et ne sert qu'une fois ; il s'échange sur le
+        Wi-Fi, en HTTPS. Le QR code contient « nestor-ia:2:<code> ». Sans
+        profilId, le code est pour soi ; pour un autre profil, administrateur
+        seulement. Journalisé, refus compris.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                profilId: { $ref: "#/components/schemas/Uuid" }
+      responses:
+        "201":
+          description: Code créé
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [appareil, code, codeFinLe]
+                additionalProperties: false
+                properties:
+                  appareil: { $ref: "#/components/schemas/Appareil" }
+                  code: { type: string }
+                  codeFinLe: { type: string, format: date-time }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+        "404": { $ref: "#/components/responses/Probleme" }
+        "409":
+          description: 20 appareils au plus (motif trop_d_appareils)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "500":
+          description: Demande non enregistrée (motif erreur_interne)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Rien ne change (motifs journal_indisponible, horloge_non_synchronisee)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/appareils/echange:
+    post:
+      tags: [appareils]
+      operationId: echangerAppairage
+      x-role-minimal: invite
+      security: []
+      summary: Échange un code d'appairage contre le jeton du téléphone (E05-REQ-28)
+      description: |
+        Sans jeton : le code fait foi. En HTTPS seulement, jamais à distance.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              additionalProperties: false
+              properties:
+                code: { type: string }
+                nom: { type: string, maxLength: 40, description: "Modèle du téléphone, jamais un nom de personne" }
+      responses:
+        "200":
+          description: Jeton du téléphone, 90 jours
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JetonAppareil" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401":
+          description: Code faux, déjà utilisé ou périmé (motif code_invalide)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "403":
+          description: Requête en HTTP (motif https_obligatoire)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "409":
+          description: 20 appareils au plus (motif trop_d_appareils)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "500":
+          description: Demande non enregistrée (motif erreur_interne)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Rien ne change (motifs journal_indisponible, horloge_non_synchronisee)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/appareils/moi/jeton:
+    post:
+      tags: [appareils]
+      operationId: renouvelerJeton
+      x-role-minimal: invite
+      summary: Renouvelle le jeton du téléphone qui appelle (E05-REQ-30)
+      description: |
+        Le hub décide seul, selon son horloge : un nouveau jeton s'il reste moins
+        de 30 jours, 204 sinon. L'ancien reste admis tant que le nouveau n'a pas
+        servi, puis 1 minute. 204 aussi pour un accès provisoire.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false }
+      responses:
+        "200":
+          description: Nouveau jeton
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JetonAppareil" }
+        "204": { description: "Rien à renouveler" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403":
+          description: Jeton de téléphone présenté en HTTP (motif https_obligatoire)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "500":
+          description: Demande non enregistrée (motif erreur_interne)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Rien ne change (motifs journal_indisponible, horloge_non_synchronisee)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/invites:
+    get:
+      tags: [invites]
+      operationId: listerInvites
+      x-role-minimal: admin
+      x-distante: true
+      summary: Invités de la maison (E07-REQ-02)
+      description: |
+        Du plus récent au plus ancien ; un invité terminé ou retiré quitte la
+        liste après 30 jours. Aucun code ni pass.
+      responses:
+        "200":
+          description: Liste
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [invites]
+                additionalProperties: false
+                properties:
+                  invites:
+                    type: array
+                    items: { $ref: "#/components/schemas/Invite" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+    post:
+      tags: [invites]
+      operationId: creerInvite
+      x-role-minimal: admin
+      x-distante: true
+      summary: Crée un invité et le code de son QR code (E07-REQ-01)
+      description: |
+        Le code vaut 5 minutes et ne sert qu'une fois. L'accès commence à la
+        création. « present » : la maison ne passe pas en Absents tant que
+        l'invité a accès (INV-10, E07 AD-6). Journalisé, refus compris.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [jours, present]
+              additionalProperties: false
+              properties:
+                jours: { type: integer, enum: [1, 3, 7, 30], description: "Durée de l'accès" }
+                present: { type: boolean }
+                repere: { type: string, maxLength: 30, description: "Facultatif, sans nom de personne" }
+      responses:
+        "201":
+          description: Invité créé
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InviteEtCode" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+        "409":
+          description: 20 invités en cours au plus (motif trop_d_invites)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "500":
+          description: Demande non enregistrée (motif erreur_interne)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Rien ne change (motifs journal_indisponible, horloge_non_synchronisee)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/invites/{id}/code:
+    post:
+      tags: [invites]
+      operationId: renouvelerCodeInvite
+      x-role-minimal: admin
+      x-distante: true
+      summary: Nouveau code pour un invité (E07 AD-2)
+      description: |
+        Annule le code précédent, pas les téléphones déjà reliés. Corps : {}.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Uuid" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        "200":
+          description: Nouveau code
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InviteEtCode" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+        "404": { $ref: "#/components/responses/Probleme" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "500":
+          description: Demande non enregistrée (motif erreur_interne)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Rien ne change (motifs journal_indisponible, horloge_non_synchronisee)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/invites/{id}/etat:
+    put:
+      tags: [invites]
+      operationId: retirerInvite
+      x-role-minimal: admin
+      x-distante: true
+      summary: Retire un invité (E07-REQ-07)
+      description: |
+        Sa requête suivante est refusée. Un accès retiré ne se rend pas : on crée
+        un nouvel invité.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Uuid" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [etat]
+              additionalProperties: false
+              properties:
+                etat: { type: string, enum: [retire] }
+      responses:
+        "200":
+          description: L'invité
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Invite" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+        "404": { $ref: "#/components/responses/Probleme" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "500":
+          description: Demande non enregistrée (motif erreur_interne)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Rien ne change (motifs journal_indisponible, horloge_non_synchronisee)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/invites/echange:
+    post:
+      tags: [invites]
+      operationId: echangerCodeInvite
+      x-role-minimal: invite
+      x-distante: true
+      summary: Échange un code contre un pass (E07-REQ-03)
+      description: |
+        Le code fait foi. À distance, aucun compte n'est demandé (E07 AD-3) ; sur
+        le Wi-Fi, un jeton d'appareil reste exigé. Un code faux, déjà utilisé ou
+        périmé reçoit 401 (motif code_invalide), sans dire lequel.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              additionalProperties: false
+              properties:
+                code: { type: string, minLength: 1, maxLength: 2048 }
+      responses:
+        "200":
+          description: Pass de l'invité, accepté à distance seulement
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pass, finLe]
+                additionalProperties: false
+                properties:
+                  pass: { type: string }
+                  finLe: { type: string, format: date-time }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "500":
+          description: Demande non enregistrée (motif erreur_interne)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Rien ne change (motifs journal_indisponible, horloge_non_synchronisee)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/invites/cle:
+    get:
+      tags: [invites]
+      operationId: lireCleInvites
+      x-role-minimal: invite
+      x-distante: true
+      summary: Clé publique des codes et des pass (E07 AD-3)
+      description: |
+        Lue par l'API distante, qui écarte les faux codes et les faux pass sans
+        déranger la maison.
+      responses:
+        "200":
+          description: Clé Ed25519
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [kid, cle, emetteur]
+                additionalProperties: false
+                properties:
+                  kid: { type: string }
+                  cle: { type: string, format: byte, description: "Clé publique de 32 octets, en base64" }
+                  emetteur: { type: string }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
   /api/v1/mesures-techniques:
     get:
       tags: [surveillance]
       operationId: listerMesuresTechniques
+      x-role-minimal: invite
+      x-distante: true
       summary: Mesures techniques, la Freebox puis les appareils de mesures.yaml (E01-REQ-49)
       responses:
         "200":
@@ -611,10 +1160,67 @@ paths:
                     type: array
                     items: { $ref: "#/components/schemas/MesureTechnique" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+  /api/v1/historique:
+    get:
+      tags: [surveillance]
+      operationId: lireHistorique
+      x-role-minimal: utilisateur
+      x-distante: true
+      summary: Mesures d'une période, résumées par intervalle (E05 AD-75)
+      description: |
+        Moyenne pondérée par la durée, minimum et maximum de chaque intervalle,
+        compté depuis minuit à l'heure de la maison. « null » : pas de donnée.
+        Les séries raspberry_pi sont réservées à l'administrateur.
+      parameters:
+        - name: series
+          in: query
+          required: true
+          description: |
+            1 à 8 séries, séparées par des virgules : <uuid>.<capacite>
+            (temperature, humidite, consigne, marche, niveau, position, ouvert)
+            ou raspberry_pi.<champ> (temperatureC, processeurPct, memoirePct,
+            disquePct)
+          schema: { type: string }
+        - name: periode
+          in: query
+          required: true
+          description: Période calendaire qui contient « date » ; la semaine commence le lundi
+          schema: { type: string, enum: [jour, semaine, mois, annee] }
+        - name: date
+          in: query
+          required: true
+          description: Un jour de la période, à l'heure de la maison ; pas dans le futur
+          schema: { type: string, format: date }
+        - name: pas
+          in: query
+          required: false
+          description: PT10M avec « semaine » seulement, pour 4 séries au plus ; la réponse n'a alors ni min ni max
+          schema: { type: string, enum: [PT10M] }
+      responses:
+        "200":
+          description: Période résumée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Historique" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+        "422":
+          description: Équipement ou capacité absents de la configuration (motif serie_inconnue)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Base injoignable, muette depuis 6 s, ou historique non réglé (motif historique_injoignable)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
   /api/v1/alertes:
     get:
       tags: [surveillance]
       operationId: listerAlertes
+      x-role-minimal: utilisateur
+      x-distante: true
       summary: Alertes, la plus récente en premier (E01-REQ-24)
       parameters:
         - name: etat
@@ -638,10 +1244,193 @@ paths:
                     items: { $ref: "#/components/schemas/Alerte" }
         "400": { $ref: "#/components/responses/Probleme" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+  /api/v1/alertes/{id}/rappels:
+    put:
+      tags: [surveillance]
+      operationId: arreterRappels
+      x-role-minimal: utilisateur
+      x-distante: true
+      summary: "« Laisser ouvert » : arrête les rappels d'une ouverture oubliée (E03-REQ-33)"
+      description: |
+        Chaque demande est journalisée, refus compris. Aucun
+        équipement n'est commandé ; l'alerte reste ouverte jusqu'à la fermeture.
+        Un second appel répond 200 sans changer « arretesLe ».
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Uuid" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [valeur]
+              additionalProperties: false
+              properties:
+                valeur: { type: string, enum: [arretes] }
+      responses:
+        "200":
+          description: L'alerte, rappels arrêtés
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Alerte" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+        "404":
+          description: Alerte inconnue (motif introuvable)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "409":
+          description: Alerte déjà résolue (motif alerte_resolue)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "422":
+          description: Alerte sans rappel (motif sans_rappel) ou valeur inconnue (motif valeur_invalide)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Journal impossible à écrire, les rappels continuent (motif journal_indisponible)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/notifications:
+    get:
+      tags: [surveillance]
+      operationId: lireNotifications
+      x-role-minimal: utilisateur
+      x-distante: true
+      summary: Téléphones inscrits aux notifications (E06-REQ-68)
+      description: |
+        « reglees » dit si la clé Firebase est présente
+        sur le hub. L'adresse d'envoi n'est jamais relue.
+      responses:
+        "200":
+          description: État et téléphones inscrits
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reglees, appareils]
+                additionalProperties: false
+                properties:
+                  reglees: { type: boolean }
+                  appareils:
+                    type: array
+                    items: { $ref: "#/components/schemas/Telephone" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+  /api/v1/notifications/appareils/{id}:
+    put:
+      tags: [surveillance]
+      operationId: inscrireAppareil
+      x-role-minimal: utilisateur
+      x-distante: true
+      summary: Inscrit un téléphone, renouvelle son adresse ou le coupe (E06-REQ-74)
+      description: |
+        Chaque demande est journalisée, sans l'adresse
+        d'envoi. Un téléphone est oublié quand Firebase ne le connaît plus, ou
+        après 90 jours sans réinscription.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifiant tiré par l'application à la première inscription
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [adresse, actives]
+              additionalProperties: false
+              properties:
+                adresse: { type: string, minLength: 1, maxLength: 1024, description: Adresse d'envoi donnée par Firebase }
+                actives: { type: boolean }
+      responses:
+        "200":
+          description: Téléphone inscrit
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Telephone" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "500":
+          description: Inscription non enregistrée (motif erreur_interne)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Clé Firebase absente (motif notifications_non_reglees) ou journal impossible à écrire (motif journal_indisponible)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/notifications/appareils/{id}/essai:
+    post:
+      tags: [surveillance]
+      operationId: essayerNotification
+      x-role-minimal: utilisateur
+      x-distante: true
+      summary: Envoie une notification d'essai à un téléphone inscrit
+      description: Rôle admin seulement.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifiant tiré par l'application à la première inscription
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Firebase a accepté l'envoi
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [envoye]
+                additionalProperties: false
+                properties:
+                  envoye: { type: boolean }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+        "404":
+          description: Téléphone non inscrit (motif introuvable)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "502":
+          description: Firebase a refusé l'envoi (motif envoi_refuse)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Clé Firebase absente (motif notifications_non_reglees)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
   /api/v1/supervision/zigbee:
     get:
       tags: [surveillance]
       operationId: lireCarteZigbee
+      x-role-minimal: admin
+      x-distante: reglage
       summary: Carte par pièce, et maillage s'il est connu (E01-REQ-40 à 42)
       responses:
         "200":
@@ -650,15 +1439,19 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/CarteZigbee" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
   /api/v1/supervision/zigbee/maillage:
     post:
       tags: [surveillance]
       operationId: demanderMaillage
+      x-role-minimal: admin
+      x-distante: reglage
       summary: Demander un relevé du maillage ; sans corps, sans attendre le résultat
       responses:
         "202":
           description: Relevé demandé ; son résultat se lit dans maillage.releveLe de la carte
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
         "409":
           description: Un relevé est déjà en cours (motif releve_en_cours)
           content:
@@ -673,7 +1466,12 @@ paths:
     get:
       tags: [journal]
       operationId: lireJournal
+      x-role-minimal: admin
+      x-distante: reglage
       summary: Dernières entrées du journal, la plus récente en premier
+      description: |
+        Par AWS, l'entrée n'a ni « sujet », ni « appareil », ni « adresse »
+        (E06 AD-73). « auteur.alias » vient du profil, s'il est déclaré.
       parameters:
         - name: limite
           in: query
@@ -699,10 +1497,12 @@ paths:
                     items: { $ref: "#/components/schemas/EntreeJournal" }
         "400": { $ref: "#/components/responses/Probleme" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
   /api/v1/openapi.yaml:
     get:
       tags: [contrat]
       operationId: lireOpenAPI
+      x-role-minimal: admin
       summary: Ce document OpenAPI, publié avec chaque version (E01-REQ-44)
       responses:
         "200":
@@ -714,6 +1514,7 @@ paths:
                 description: Document OpenAPI 3 (YAML)
                 required: [openapi, info, paths]
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
 components:
   securitySchemes:
     jeton:
@@ -732,6 +1533,11 @@ components:
       required: true
       schema: { $ref: "#/components/schemas/Uuid" }
   responses:
+    RoleInsuffisant:
+      description: Rôle inférieur à x-role-minimal (motif role_insuffisant) ; rien n'est exécuté
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Probleme" }
     NonAuthentifie:
       description: Jeton absent ou invalide (motif non_authentifie) ; aucune action exécutée
       headers:
@@ -746,6 +1552,48 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Probleme" }
   schemas:
+    Appareil:
+      type: object
+      required: [id, etat, creeLe]
+      additionalProperties: false
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        profilId: { $ref: "#/components/schemas/Uuid" }
+        nom: { type: string }
+        etat: { type: string, enum: [attendu, relie, expire] }
+        creeLe: { type: string, format: date-time }
+        codeFinLe: { type: string, format: date-time }
+        relieLe: { type: string, format: date-time }
+        vuLe: { type: string, format: date-time }
+        finLe: { type: string, format: date-time }
+    JetonAppareil:
+      type: object
+      required: [jeton, id, finLe]
+      additionalProperties: false
+      properties:
+        jeton: { type: string }
+        id: { $ref: "#/components/schemas/Uuid" }
+        finLe: { type: string, format: date-time }
+    Invite:
+      type: object
+      required: [id, creeLe, finLe, present, etat]
+      additionalProperties: false
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        repere: { type: string }
+        creeLe: { type: string, format: date-time }
+        finLe: { type: string, format: date-time }
+        present: { type: boolean, description: Compte comme présent à la maison }
+        etat: { type: string, enum: [attendu, actif, termine, retire] }
+        codeFinLe: { type: string, format: date-time, description: Fin du code pas encore utilisé }
+    InviteEtCode:
+      type: object
+      required: [invite, code, codeFinLe]
+      additionalProperties: false
+      properties:
+        invite: { $ref: "#/components/schemas/Invite" }
+        code: { type: string, description: "À mettre dans le QR code, jamais journalisé" }
+        codeFinLe: { type: string, format: date-time }
     Uuid:
       type: string
       description: UUID canonique en minuscules (v7 conseillé, « nestor-ia-hub id »)
@@ -813,7 +1661,7 @@ components:
         niveau: { type: integer, minimum: 1, maximum: 100, description: "Niveau mémorisé, gardé quand la lumière est éteinte" }
         ouvert: { type: boolean }
         position: { type: integer, minimum: 0, maximum: 100, description: "Dernière position reçue, 100 = ouvert en grand" }
-        consigne: { type: number, minimum: 5, maximum: 30 }
+        consigne: { type: number, minimum: 10, maximum: 30 }
         temperature: { type: number }
         humidite: { type: number }
         regime:
@@ -842,6 +1690,22 @@ components:
           description: Heure du dernier message reçu de l'équipement ; absente si aucun
         mouvement: { $ref: "#/components/schemas/Mouvement" }
         demande: { $ref: "#/components/schemas/Demande" }
+        limites: { $ref: "#/components/schemas/Limites" }
+    Limites:
+      type: object
+      description: Limites de réglage, présentes pour un thermostat (E06 AD-54)
+      required: [consigne]
+      additionalProperties: false
+      properties:
+        consigne:
+          type: object
+          required: [min, max, pas, horsGel]
+          additionalProperties: false
+          properties:
+            min: { type: number }
+            max: { type: number }
+            pas: { type: number }
+            horsGel: { type: number, description: "Consigne du hors gel" }
     Demande:
       type: object
       description: Consigne acceptée par la box, pas encore confirmée par le thermostat ; effacée à la confirmation ou au bout de 5 min
@@ -960,10 +1824,11 @@ components:
         type: { type: string, enum: [commande, securite, scenario] }
         auteur:
           type: object
-          required: [sujet, role]
+          required: [role]
           additionalProperties: false
           properties:
-            sujet: { type: string }
+            sujet: { type: string, description: "Absent à distance" }
+            alias: { $ref: "#/components/schemas/Alias" }
             role: { type: string }
         origine:
           type: object
@@ -1107,7 +1972,8 @@ components:
         status: { type: integer }
         motif:
           type: string
-          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible, releve_en_cours, role_insuffisant]
+          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible, releve_en_cours, role_insuffisant, hors_perimetre_distant, expiree, reponse_trop_grande, alerte_resolue, sans_rappel, erreur_interne, notifications_non_reglees, envoi_refuse, code_invalide, pass_termine, trop_d_invites, horloge_non_synchronisee, serie_inconnue, historique_injoignable, https_obligatoire, trop_d_appareils]
+          description: hors_perimetre_distant, expiree et reponse_trop_grande n'existent qu'à distance
         detail: { type: string }
     Statut:
       type: object
@@ -1154,12 +2020,28 @@ components:
             declares: { type: integer, minimum: 0 }
             connectes: { type: integer, minimum: 0 }
             coupesAuMur: { type: integer, minimum: 0 }
+    Telephone:
+      type: object
+      required: [id, actives, vuLe]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        actives: { type: boolean }
+        vuLe: { type: string, format: date-time, description: Dernière inscription ou dernier renouvellement }
     CarteZigbee:
       type: object
       required: [pieces]
       additionalProperties: false
       properties:
         releveLe: { type: string, format: date-time, description: "Dernier contrôle réussi ; absent avant le premier" }
+        coordinateur:
+          type: object
+          description: Place de la passerelle Zigbee ; absent si la configuration n'en donne pas
+          required: [pieceId, plan]
+          additionalProperties: false
+          properties:
+            pieceId: { $ref: "#/components/schemas/Uuid" }
+            plan: { $ref: "#/components/schemas/Point" }
         pieces:
           type: array
           items:
@@ -1185,7 +2067,7 @@ components:
                 required: [id, genre]
                 additionalProperties: false
                 properties:
-                  id: { type: string, description: "Adresse MAC" }
+                  id: { type: string, description: "Adresse MAC ; à distance, equipementId, « coordinateur » ou « inconnu-N » (E06 AD-30)" }
                   genre: { type: string, enum: [coordinateur, equipement, inconnu] }
                   equipementId: { $ref: "#/components/schemas/Uuid" }
             liens:
@@ -1198,6 +2080,14 @@ components:
                   source: { type: string }
                   cible: { type: string }
                   lqi: { type: integer, minimum: 0, maximum: 255 }
+    Point:
+      type: object
+      description: Place sur la carte Zigbee, en % de la pièce depuis son coin haut gauche
+      required: [x, y]
+      additionalProperties: false
+      properties:
+        x: { type: integer, minimum: 0, maximum: 100 }
+        y: { type: integer, minimum: 0, maximum: 100 }
     CarteEquipement:
       type: object
       required: [equipementId, disponibilite, coupeAuMur, anomalies]
@@ -1209,16 +2099,52 @@ components:
         pile: { type: integer }
         derniereEmission: { type: string, format: date-time }
         meilleurLien: { type: integer, minimum: 0, maximum: 255 }
+        plan: { $ref: "#/components/schemas/Point" }
         anomalies:
           type: array
           items: { type: string, enum: [muet, injoignable, pile_faible, lien_faible] }
+    Historique:
+      type: object
+      required: [periode, de, a, pas, debuts, series]
+      additionalProperties: false
+      properties:
+        periode: { type: string, enum: [jour, semaine, mois, annee] }
+        de: { type: string, format: date-time, description: Début de la période }
+        a: { type: string, format: date-time, description: "Fin de la période, même si elle est en cours" }
+        pas: { type: string, enum: [PT10M, PT1H, PT3H, P1D] }
+        debuts:
+          type: array
+          description: "Début de chaque intervalle ; s'arrête à maintenant pour une période en cours"
+          items: { type: string, format: date-time }
+        series:
+          type: array
+          items: { $ref: "#/components/schemas/SerieHistorique" }
+    SerieHistorique:
+      type: object
+      description: "Une valeur par intervalle, dans l'ordre de « debuts » ; null : pas de donnée"
+      required: [serie, unite, premiere, moy]
+      additionalProperties: false
+      properties:
+        serie: { type: string }
+        unite: { type: string, enum: [celsius, pourcent, proportion] }
+        premiere: { type: string, format: date-time, nullable: true, description: Première mesure connue }
+        moy:
+          type: array
+          description: "Moyenne ; pour marche et ouvert, part du temps allumé ou ouvert, de 0 à 1"
+          items: { type: number, nullable: true }
+        min: { type: array, items: { type: number, nullable: true } }
+        max: { type: array, items: { type: number, nullable: true } }
+        nombre:
+          type: array
+          description: "marche et ouvert seulement : allumages ou ouvertures dans l'intervalle"
+          items: { type: integer, minimum: 0, nullable: true }
     MesureTechnique:
       type: object
       description: État d'un appareil du réseau ; etat et misAJour absents s'il n'a jamais été lu
       required: [cle, nom]
       additionalProperties: false
       properties:
-        cle: { type: string, enum: [freebox, player, nas, deconz, tydom, mosquitto, zigbee2mqtt, raspberry_pi, acces_distant] }
+        cle: { type: string, enum: [freebox, player, nas, deconz, tydom, mosquitto, zigbee2mqtt, raspberry_pi, acces_distant, notifications, historique] }
         nom: { type: string }
         etat: { type: string, enum: [normale, degradee, injoignable] }
         connexion: { type: string, description: "freebox seule : up, going_up, going_down ou down" }
@@ -1243,7 +2169,7 @@ components:
       additionalProperties: false
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
-        type: { type: string, enum: [internet_coupe, freebox_muette, freebox_non_autorisee, horloge_non_synchronisee, equipement_muet, equipement_injoignable, pile_faible, lien_faible, passerelle_muette, pi_memoire, pi_processeur, pi_temperature, pi_disque, nas_injoignable, acces_distant_coupe, sauvegarde_en_echec, tydom_non_autorisee] }
+        type: { type: string, enum: [internet_coupe, freebox_muette, freebox_non_autorisee, horloge_non_synchronisee, equipement_muet, equipement_injoignable, pile_faible, lien_faible, passerelle_muette, pi_memoire, pi_processeur, pi_temperature, pi_disque, nas_injoignable, acces_distant_coupe, sauvegarde_en_echec, tydom_non_autorisee, ouverture_oubliee, ouverture_maison_vide, notifications_en_echec, historique_en_retard] }
         cible:
           type: object
           description: Objet concerné ; absent si l'alerte concerne le hub
@@ -1257,3 +2183,15 @@ components:
         message: { type: string }
         ouverteLe: { type: string, format: date-time }
         resolueLe: { type: string, format: date-time }
+        depuis: { type: string, format: date-time, description: "ouverture_oubliee et ouverture_maison_vide : heure de l'ouverture ; absent pour une fermeture seule" }
+        refermeeLe: { type: string, format: date-time, description: "ouverture_maison_vide seulement (E03 AD-47) : heure de la fermeture" }
+        rappels:
+          type: object
+          description: "ouverture_oubliee seulement (E03 AD-42)"
+          required: [nombre]
+          additionalProperties: false
+          properties:
+            nombre: { type: integer, minimum: 0, description: Rappels déjà émis }
+            dernierLe: { type: string, format: date-time }
+            prochainLe: { type: string, format: date-time, description: "Absent s'il n'y en a plus" }
+            arretesLe: { type: string, format: date-time, description: "Heure de « laisser ouvert »" }

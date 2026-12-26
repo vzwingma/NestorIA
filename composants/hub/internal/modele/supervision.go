@@ -8,6 +8,20 @@ type Reglages struct {
 	RaspberryPi SeuilsRaspberryPi
 	// HeureSauvegarde : heure UTC de la sauvegarde quotidienne, depuis minuit.
 	HeureSauvegarde time.Duration
+	// Coordinateur Zigbee ; nil s'il n'est pas placé.
+	Coordinateur *Coordinateur
+	// Ouvertures surveillées (E03 AD-40).
+	Ouvertures []Ouverture
+}
+
+// Ouverture surveillée : ses délais se comptent depuis l'ouverture (E03 AD-40).
+type Ouverture struct {
+	EquipementID string
+	Alerte       time.Duration
+	Rappels      []time.Duration // croissants, au-delà de Alerte
+	// AttenteRetour laisse un téléphone retrouver le Wi-Fi avant de signaler un
+	// passage maison vide (E03 AD-48) ; nulle, il est signalé aussitôt.
+	AttenteRetour time.Duration
 }
 
 // SeuilsZigbee : seuils des alertes d'équipement (AD-33).

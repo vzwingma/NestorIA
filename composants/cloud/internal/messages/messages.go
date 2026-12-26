@@ -3,10 +3,14 @@
 // vérifiés par les exemples de testdata/messages.
 package messages
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
-// Version courante des messages.
-const Version = 1
+// Version courante des messages : une requête de l'API locale, relayée telle
+// quelle (E05 AD-19). Un hub d'une version antérieure répond en version 1.
+const Version = 2
 
 // SujetCommandes est le sujet des commandes vers le hub.
 func SujetCommandes(hubID string) string { return "nestor-ia/" + hubID + "/commandes" }
@@ -16,40 +20,34 @@ func SujetReponse(hubID, commandeID string) string {
 	return "nestor-ia/" + hubID + "/reponses/" + commandeID
 }
 
-// Auteur d'une commande, tiré du jeton Cognito (ADR-0005).
+// Auteur d'une commande, tiré du jeton Cognito (ADR-0005) ; pour un invité,
+// aucun sujet : son pass l'identifie.
 type Auteur struct {
 	Sujet string `json:"sujet"`
 	Role  string `json:"role"`
 }
 
-// Commande envoyée au hub. Ni nom, ni jeton, ni adresse (E05 AD-5).
+// Commande envoyée au hub : une requête de son API locale. Ni jeton d'un
+// appareil, ni adresse (E05 AD-5).
 type Commande struct {
-	Version      int       `json:"version"`
-	CommandeID   string    `json:"commandeId"`
-	EmiseLe      time.Time `json:"emiseLe"`
-	ExpireLe     time.Time `json:"expireLe"`
-	Auteur       Auteur    `json:"auteur"`
-	Nature       string    `json:"nature"`
-	EquipementID string    `json:"equipementId"`
-	Capacite     string    `json:"capacite"`
-	Valeur       any       `json:"valeur"`
+	Version    int             `json:"version"`
+	CommandeID string          `json:"commandeId"`
+	EmiseLe    time.Time       `json:"emiseLe"`
+	ExpireLe   time.Time       `json:"expireLe"`
+	Auteur     Auteur          `json:"auteur"`
+	Nature     string          `json:"nature"`
+	Methode    string          `json:"methode"`
+	Chemin     string          `json:"chemin"`
+	Corps      json.RawMessage `json:"corps,omitempty"`
+	// Pass d'un invité, contrôlé aussi par le hub (E07 AD-3).
+	Pass string `json:"pass,omitempty"`
 }
 
-// Equipement après une commande réussie.
-type Equipement struct {
-	ID            string         `json:"id"`
-	Disponibilite string         `json:"disponibilite"`
-	Etat          map[string]any `json:"etat"`
-	MisAJour      *time.Time     `json:"misAJour,omitempty"`
-}
-
-// Reponse du hub.
+// Reponse du hub : statut et corps de son API locale.
 type Reponse struct {
-	Version    int         `json:"version"`
-	CommandeID string      `json:"commandeId"`
-	Resultat   string      `json:"resultat"`
-	Motif      string      `json:"motif,omitempty"`
-	Detail     string      `json:"detail,omitempty"`
-	Equipement *Equipement `json:"equipement,omitempty"`
-	DelaiHubMs float64     `json:"delaiHubMs"`
+	Version    int             `json:"version"`
+	CommandeID string          `json:"commandeId"`
+	Statut     int             `json:"statut"`
+	Corps      json.RawMessage `json:"corps,omitempty"`
+	DelaiHubMs float64         `json:"delaiHubMs"`
 }

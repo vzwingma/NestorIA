@@ -63,7 +63,7 @@ Contre-mesures : coût AWS + IA ≤ 5 €/mois ; ≤ 3 notifications non sollici
 - **INV-7 — Déploiement industrialisé :** Le hub shall exécuter uniquement des versions construites, testées et signées par la CI.
 - **INV-8 — Retour arrière :** IF une nouvelle version échoue à son contrôle de démarrage, THEN le hub shall revenir à la version précédente.
 - **INV-9 — Gestion de l'obsolescence :** IF un composant a une vulnérabilité connue ou n'est plus maintenu, THEN NestorIA shall le signaler aux administrateurs sous 7 jours.
-- **INV-10 — Invité présent :** WHILE un pass invité est actif, le hub shall refuser le passage en mode Absent.
+- **INV-10 — Invité présent :** WHILE un pass invité déclaré « reste à la maison » est actif, le hub shall refuser le passage en mode Absent.
 - **INV-11 — Règles critiques déterministes :** Le hub shall exécuter les règles et scénarios sans dépendre d'une décision de l'agent IA.
 
 ## Done when
@@ -100,6 +100,7 @@ Contre-mesures : coût AWS + IA ≤ 5 €/mois ; ≤ 3 notifications non sollici
 - Decision: 2026-12-22 (VinZ & Caro) — besoin ajouté : deux synoptiques. « Maison » : équipements Zigbee et Tydom, TV comprise. « Technique » : composants de NestorIA, NAS et Freebox. Affichage rattaché à E06. Supervision technique de Mosquitto rattachée à E04, des services AWS à E05, de l'agent IA à E09 ; chaque epic livre la mesure et l'alerte de ses composants (E01 AD-42).
 - Decision: 2026-12-23 (VinZ & Caro) — besoin ajouté au backlog : piloter le chauffe-eau plus tard, par exemple seul le matin en Été (OQ-4). Hors d'E02 : la box Tydom n'en expose aucun.
 - Decision: 2026-12-23 (VinZ & Caro) — besoin ajouté au backlog : régler, en plus de l'intensité, la chaleur du blanc (Lumière Salon, Cuisine, Chambre Nous) ou la couleur (Lumière TV G.), selon ce que chaque lumière permet. Touche le hub (capacités des lumières, deCONZ puis Zigbee2MQTT) et l'application (E06).
+- Decision: 2026-12-25 (VinZ & Caro) — besoin ajouté au backlog : une représentation plus visuelle de la configuration du hub que les fichiers YAML affichés aujourd'hui par l'écran « Configuration du hub ». Rattaché à E06, à la suite de sa story 2.
 - Open question: couleur des lumières : avant ou après la bascule vers Zigbee2MQTT (E04) ? Dans une story d'E06 ou à part ?
 - Open question: chauffe-eau : quel modèle, quel moyen de le commander, et quel epic ? À trancher avec VinZ & Caro.
 - Open question: emplacement du journal (E12) : base de données (sur quelle machine, une base sur le Pi écrivant toujours sur la carte SD) ou cloud ? À concilier avec INV-1 (commandes sans internet), INV-6 (journal complet), AD-14 (aucune commande si le journal est indisponible) et OQ-16 (seuls l'état et les alertes partent vers AWS). À trancher à l'inception d'E12, avec Winston. Piste de VinZ & Caro (22/12/2026) : centraliser les logs sur le NAS plutôt que dans le cloud. Contrainte : une commande ne doit pas dépendre du NAS (INV-1, AD-14), donc une copie par lots plutôt qu'une écriture directe.

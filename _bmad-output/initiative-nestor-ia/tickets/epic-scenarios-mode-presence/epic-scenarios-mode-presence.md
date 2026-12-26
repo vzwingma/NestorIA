@@ -29,7 +29,7 @@ La famille retrouve les automatismes de Domoticz dans NestorIA, exécutés à l'
 
 | ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Stories |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| OKR-1 | Part des équipements, groupes et règles Domoticz reproduits et testés | 0 % | 100 % | Passable + 0 régression | Bien + simplification IA | Inventaire coché : phases, présence et mode, éclairage, ouvertures | S1, S2, S3, S4 |
+| OKR-1 | Part des équipements, groupes et règles Domoticz reproduits et testés | 0 % | 100 % | Passable + 0 régression | Bien + simplification IA | Inventaire coché : phases, présence et mode, éclairage, ouvertures | S1, S2, S3, S4, S5 |
 | OKR-2 | Déclenchements exécutés à l'heure (±30 s), sans erreur | Inconnu | ≥ 99 % | ≥ 99,5 % | ≥ 99,9 % | Journal du hub, bilan hebdomadaire | S2, S4 |
 
 ## Invariants
@@ -63,7 +63,7 @@ Mode du domicile :
 - **E03-REQ-48 — Été publié :** Le hub shall publier le réglage Été, actif ou inactif, indépendant du mode.
 - **E03-REQ-14 — Choix du mode :** WHEN un administrateur choisit un mode, le hub shall l'appliquer et le publier.
 - **E03-REQ-49 — Choix de l'Été :** WHEN un administrateur active ou désactive l'Été, le hub shall appliquer et publier ce réglage.
-- **E03-REQ-15 — Rôle insuffisant :** IF une personne qui n'est pas administrateur change le mode ou l'Été, THEN le hub shall refuser la demande.
+- **E03-REQ-15 — Rôle insuffisant :** IF un invité change le mode ou l'Été, THEN le hub shall refuser la demande.
 - **E03-REQ-16 — Valeur inconnue :** IF la valeur demandée pour le mode ou l'Été n'existe pas, THEN le hub shall refuser la demande avec son motif.
 - **E03-REQ-17 — Journal du mode :** WHEN le hub traite une demande de mode ou d'Été, le hub shall journaliser l'heure, l'auteur, l'origine et le résultat.
 - **E03-REQ-18 — Mode conservé :** WHEN le hub redémarre, le hub shall restaurer le dernier mode choisi et le réglage Été.
@@ -86,17 +86,32 @@ Mode du domicile :
 - **E03-REQ-50 — Scénarios consultables :** Le hub shall publier chaque scénario avec ses déclencheurs, ses conditions, ses actions, son état, sa prochaine heure prévue et son dernier résultat.
 - **E03-REQ-51 — Choix de l'état :** WHEN un administrateur active ou désactive un scénario, le hub shall appliquer, conserver et journaliser ce choix.
 - **E03-REQ-52 — Scénario inactif :** WHILE un scénario est inactif, le hub shall ne pas l'exécuter.
-- **E03-REQ-53 — Droit de choisir :** IF une personne qui n'est pas administrateur active ou désactive un scénario, THEN le hub shall refuser la demande.
+- **E03-REQ-53 — Droit de choisir :** IF un invité active ou désactive un scénario, THEN le hub shall refuser la demande.
 - **E03-REQ-54 — Déclenchement manqué :** IF le hub est arrêté à l'heure prévue d'un scénario, THEN le hub shall journaliser le déclenchement manqué sans l'exécuter.
 - **E03-REQ-55 — Scénario invalide :** IF un scénario déclaré est invalide, THEN le hub shall refuser de démarrer en nommant le fichier, la ligne et l'erreur.
 - **E03-REQ-57 — Phases du cycle :** Le hub shall publier les cinq phases du cycle en cours avec leur heure prévue.
 
 Ouvertures oubliées :
 
-- **E03-REQ-31 — Ouverture oubliée :** IF une ouverture surveillée reste ouverte 30 s, THEN le hub shall ouvrir une alerte.
-- **E03-REQ-32 — Rappels espacés :** WHILE l'ouverture reste ouverte, le hub shall émettre un rappel à 5 minutes, puis un dernier à 30 minutes.
+- **E03-REQ-31 — Ouverture oubliée :** IF une ouverture surveillée reste ouverte pendant son délai déclaré, THEN le hub shall ouvrir une alerte.
+- **E03-REQ-32 — Rappels espacés :** WHILE l'ouverture reste ouverte, le hub shall émettre un rappel à chaque délai de rappel déclaré, puis cesser.
 - **E03-REQ-33 — Laisser ouvert :** WHEN un administrateur demande « laisser ouvert », le hub shall arrêter les rappels de cette ouverture.
 - **E03-REQ-34 — Fermeture :** WHEN l'ouverture se ferme, le hub shall passer l'alerte à résolue.
+- **E03-REQ-70 — Ouvertures déclarées :** Le hub shall charger les ouvertures surveillées et leurs délais depuis un fichier de configuration versionné.
+- **E03-REQ-71 — Droit de laisser ouvert :** IF un invité demande « laisser ouvert », THEN le hub shall refuser la demande.
+- **E03-REQ-72 — Journal de « laisser ouvert » :** WHEN le hub traite une demande « laisser ouvert », le hub shall journaliser l'heure, l'auteur, l'origine et le résultat.
+- **E03-REQ-73 — Reprise au redémarrage :** WHEN le hub redémarre, le hub shall reprendre l'alerte et l'arrêt des rappels, sans émettre plus d'un rappel échu.
+- **E03-REQ-74 — Capteur indisponible :** WHILE un capteur d'ouverture n'est pas disponible, le hub shall n'ouvrir, ne rappeler et ne résoudre aucune alerte d'ouverture oubliée pour lui.
+- **E03-REQ-75 — Suivi publié :** Le hub shall publier, avec l'alerte, l'heure d'ouverture, le nombre de rappels, le prochain rappel et l'arrêt des rappels.
+- **E03-REQ-76 — Alerte sans rappel :** IF « laisser ouvert » vise une alerte résolue ou d'un autre type, THEN le hub shall refuser la demande avec son motif.
+- **E03-REQ-77 — Délais invalides :** IF une ouverture déclarée est invalide, THEN le hub shall refuser de démarrer en nommant le fichier, la ligne et l'erreur.
+- **E03-REQ-78 — Nouvelle ouverture :** WHEN une ouverture se rouvre après une fermeture, le hub shall la surveiller à nouveau depuis le début.
+- **E03-REQ-79 — Passage maison vide :** WHILE la présence est Absents, WHEN une ouverture surveillée s'ouvre ou se ferme, le hub shall prévenir les téléphones, après l'attente de retour déclarée.
+- **E03-REQ-80 — Retour à la maison :** IF la présence passe à Présents pendant l'attente de retour, THEN le hub shall ne rien signaler.
+- **E03-REQ-81 — Passage consultable :** WHEN le hub signale une ouverture maison vide, le hub shall ouvrir une alerte et la résoudre à la fermeture.
+- **E03-REQ-82 — Passage bref ou coupure :** IF l'ouverture se referme avant l'envoi, THEN le hub shall envoyer une seule notification avec les deux heures.
+- **E03-REQ-83 — Texte neutre :** Le hub shall n'écrire dans la notification ni la présence ni que la maison est vide.
+- **E03-REQ-84 — Présence non établie :** WHILE la présence est Présents ou inconnue, le hub shall ne signaler aucun passage.
 
 Volets et chauffage :
 
@@ -120,8 +135,9 @@ Volets et chauffage :
 | --- | --- | --- | --- | --- |
 | **S1** | Connaître la phase de la journée et choisir le mode du domicile et l'Été, sans commander d'équipement | E03-REQ-01 à 18, 47 à 49 | INV-1, INV-3, INV-6, INV-11 | OKR-1 |
 | **S2** | Éclairer selon la phase et la présence, premier usage du moteur de scénarios | E03-REQ-19 à 30, 50 à 57 | INV-1, INV-3, INV-6, INV-11 | OKR-1, OKR-2 |
-| **S3** | Être alerté d'une ouverture oubliée | E03-REQ-31 à 34 | INV-1, INV-3, INV-6, INV-11 | OKR-1 |
+| **S3** | Être alerté d'une ouverture oubliée | E03-REQ-30 à 34, 70 à 78 | INV-1, INV-3, INV-6, INV-11 | OKR-1 |
 | **S4** | Piloter les volets et le chauffage selon la phase, le mode et la présence | E03-REQ-26, 29, 30, 35 à 38, 42 à 46, 58 à 61 | INV-1, INV-6, INV-11 | OKR-1, OKR-2 |
+| **S5** | Être prévenu d'une ouverture quand la maison est vide | E03-REQ-30, 79 à 84 | INV-1, INV-11 | OKR-1 |
 
 ## Done when
 
@@ -176,3 +192,10 @@ Volets et chauffage :
 - Decision: 2026-12-23 (VinZ & Caro) — story 4 : un retour pendant la Soirée applique la consigne du soir, 19 °C, comme Domoticz.
 - Decision: 2026-12-23 (VinZ & Caro) — story 4 : 17 °C en simple absence ; 10 °C seulement en Vacances, maison vide.
 - Decision: 2026-12-23 (VinZ & Caro) — story 4 : activer ou désactiver Vacances ou l'Été prend effet tout de suite (E03-REQ-45).
+- Proposal: 2026-12-24 (Sofia, REPLAN de la story 3) — E03-REQ-31 et 32 reformulées : les délais viennent de la configuration, par ouverture. E03-REQ-70 à 78 s'ajoutent.
+- Decision: 2026-12-24 (VinZ & Caro) — story 3 : balcons et fenêtre de l'enfant alertent après 15 min, avec rappels à 45 min et 2 h. La porte garde 30 s, 5 min et 30 min (OQ-15).
+- Decision: 2026-12-25 (VinZ & Caro) — « A + C » : présents, seules les ouvertures oubliées préviennent ; maison vide, chaque ouverture et fermeture prévient. Le second cas devient la story 5 (E03-REQ-79), à concevoir.
+- Proposal: 2026-12-24 — story 3 : `Devices_Ouvertures.lua` garde sa surveillance de la durée jusqu'aux notifications d'E06 (story 5), et son message à chaque ouverture jusqu'à la story 5 d'E03.
+- Note: 2026-12-24 — la story 3 numérote à partir d'AD-40 et d'E03-REQ-70, pour ne pas croiser les conceptions menées en parallèle. Remplace AD-26 et E03-REQ-62.
+- Proposal: 2026-12-25 (Sofia, REPLAN de la story 5) — E03-REQ-79 reformulée : la porte attend le retour d'un téléphone avant de signaler ; balcons et fenêtre préviennent aussitôt. E03-REQ-80 à 84 s'ajoutent.
+- Decision: 2026-12-25 (VinZ & Caro) — story 5 validée : « la porte attend 5 mins avant de sonner pour limiter les latences de connexion wifi ».

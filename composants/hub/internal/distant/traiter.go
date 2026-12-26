@@ -5,6 +5,9 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"net/http"
+	"runtime/debug"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -20,48 +23,173 @@ const (
 	Expiree           = "expiree"
 	RoleInsuffisant   = "role_insuffisant"
 	HorsPerimetre     = "hors_perimetre_distant"
+	ReponseTropGrande = "reponse_trop_grande"
 	echeanceMax       = 30 * time.Second // AD-3
 	tailleMaxCommande = 4096
+	tailleMaxRequete  = 32 << 10   // corps de 4096 octets et chemin de 512, une fois échappés en JSON
+	tailleMaxReponse  = 100 * 1000 // AWS IoT Core refuse au-delà de 128 ko
 	canalDistant      = "distante"
 )
 
-// traiter exécute une commande reçue et renvoie la réponse à publier ; nil si
-// le message ne permet pas de répondre (identifiant de commande illisible).
-func (l *Liaison) traiter(ctx context.Context, brut []byte) *Reponse {
-	recu := time.Now()
-	var c Commande
+// decoder lit un seul objet JSON, sans champ inconnu ni reste.
+func decoder(brut []byte, cible any) error {
 	dec := json.NewDecoder(bytes.NewReader(brut))
 	dec.DisallowUnknownFields()
-	erreur := dec.Decode(&c)
-	if erreur == nil {
-		if _, err := dec.Token(); err != io.EOF {
-			erreur = io.ErrUnexpectedEOF
-		}
+	if err := dec.Decode(cible); err != nil {
+		return err
 	}
+	if _, err := dec.Token(); err != io.EOF {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+
+func estID(s string) bool {
+	id, err := uuid.Parse(s)
+	return err == nil && id.String() == s
+}
+
+func horsEcheance(expire, recu time.Time) bool {
+	return expire.Before(recu) || expire.After(recu.Add(echeanceMax))
+}
+
+// traiter répond à un message ; un message ou une réponse nil ne dit rien. Le
+// type de la réponse suit la version du message (AD-22).
+//
+// Rien d'ici ne doit arrêter le hub (AD-24) : « executer » répond à une panique
+// de l'API locale, celle du reste laisse le message sans réponse.
+func (l *Liaison) traiter(ctx context.Context, brut []byte) (commandeID string, reponse any) {
+	recu := time.Now()
+	defer func() {
+		if p := recover(); p != nil {
+			l.o.Log.Error("erreur interne sur un message distant", "erreur", p, "pile", string(debug.Stack()))
+			commandeID, reponse = "", nil
+		}
+	}()
+	var entete struct {
+		Version    int    `json:"version"`
+		CommandeID string `json:"commandeId"`
+	}
+	if json.Unmarshal(brut, &entete) == nil && entete.Version == VersionMessages {
+		if rep := l.relayer(ctx, brut, recu); rep != nil {
+			return rep.CommandeID, rep
+		}
+		return "", nil
+	}
+	if rep := l.commander(ctx, brut, recu); rep != nil {
+		return rep.CommandeID, rep
+	}
+	return "", nil
+}
+
+// relayer fait traiter une requête de version 2 par l'API locale (AD-19).
+func (l *Liaison) relayer(ctx context.Context, brut []byte, recu time.Time) *ReponseRequete {
+	var q Requete
+	erreur := decoder(brut, &q)
+	if len(brut) > tailleMaxRequete || !estID(q.CommandeID) {
+		l.o.Log.Warn("message distant illisible, ignoré", "octets", len(brut))
+		return nil
+	}
+	rep := &ReponseRequete{Version: VersionMessages, CommandeID: q.CommandeID}
+	refuser := func(statut int, motif, detail string) *ReponseRequete {
+		l.refuserRequete(q, recu, motif, detail)
+		return rep.finir(statut, probleme(statut, motif, detail), recu)
+	}
+	switch {
+	case erreur != nil || q.Nature != journal.NatureHumain || (q.Auteur.Sujet == "") != (q.Auteur.Role == jeton.RoleInvite) ||
+		(q.Methode != http.MethodGet && q.Methode != http.MethodPost && q.Methode != http.MethodPut):
+		return refuser(http.StatusBadRequest, commandes.RequeteInvalide, "Requête distante illisible.")
+	case horsEcheance(q.ExpireLe, recu):
+		return refuser(http.StatusGatewayTimeout, Expiree, "Demande arrivée hors de son échéance.")
+	// Rôle donné par AWS à tout compte admis ; l'API locale applique le profil,
+	// ou contrôle le pass d'un invité (E07 AD-3).
+	case q.Auteur.Role != jeton.RoleAdmin && q.Auteur.Role != jeton.RoleInvite:
+		return refuser(http.StatusForbidden, RoleInsuffisant, "Ce compte n'est pas admis à distance.")
+	}
+	statut, corps := l.executer(ctx, q, recu)
+	if len(corps) > tailleMaxReponse {
+		l.o.Log.Error("réponse trop grande pour AWS", "commandeId", q.CommandeID, "octets", len(corps))
+		statut = http.StatusBadGateway
+		corps = probleme(statut, ReponseTropGrande, "La réponse de la maison est trop grande.")
+	}
+	return rep.finir(statut, corps, recu)
+}
+
+// executer rattrape une panique : à distance, rien ne doit arrêter le hub (AD-24).
+func (l *Liaison) executer(ctx context.Context, q Requete, recu time.Time) (statut int, corps []byte) {
+	defer func() {
+		if p := recover(); p != nil {
+			l.o.Log.Error("erreur interne pendant une requête distante", "commandeId", q.CommandeID, "erreur", p, "pile", string(debug.Stack()))
+			statut = http.StatusInternalServerError
+			corps = probleme(statut, commandes.ErreurInterne, "Erreur interne du hub.")
+		}
+	}()
+	return l.o.Servir(ctx, q, recu)
+}
+
+// refuserRequete journalise le refus, sauf celui d'une lecture en retard : rien
+// n'était demandé à la maison, et chaque ligne s'écrit sur la carte SD.
+func (l *Liaison) refuserRequete(q Requete, recu time.Time, motif, detail string) {
+	chemin, _, _ := strings.Cut(q.Chemin, "?")
+	if motif == Expiree && q.Methode == http.MethodGet {
+		l.o.Log.Warn("lecture distante hors délai", "chemin", chemin, "retard", recu.Sub(q.EmiseLe))
+		return
+	}
+	// Ce qui était demandé, si le corps se lit (E05-REQ-08, INV-6).
+	var demande struct {
+		Capacite string `json:"capacite"`
+		Valeur   any    `json:"valeur"`
+	}
+	_ = json.Unmarshal(q.Corps, &demande)
+	l.o.Commandes.Refuser(&journal.Entree{
+		Heure: recu, Type: "commande", Auteur: l.auteur(q.Auteur),
+		Origine: journal.Origine{Canal: canalDistant}, Nature: journal.NatureHumain,
+		Action: "requete_refusee " + q.Methode + " " + chemin, CommandeID: q.CommandeID,
+		Capacite: demande.Capacite, Valeur: demande.Valeur,
+	}, motif, detail)
+}
+
+func (rep *ReponseRequete) finir(statut int, corps []byte, recu time.Time) *ReponseRequete {
+	rep.Statut, rep.Corps, rep.DelaiHubMs = statut, corps, commandes.Millisecondes(time.Since(recu))
+	return rep
+}
+
+// probleme : même forme d'erreur que l'API locale.
+func probleme(statut int, motif, detail string) []byte {
+	corps, _ := json.Marshal(map[string]any{
+		"type": "https://github.com/vzwingma/NestorIA/blob/main/docs/hub/api.md#erreurs", "title": http.StatusText(statut), "status": statut, "motif": motif, "detail": detail,
+	})
+	return corps
+}
+
+// commander exécute une commande de version 1 et renvoie la réponse à publier ; nil si
+// le message ne permet pas de répondre (identifiant de commande illisible).
+func (l *Liaison) commander(ctx context.Context, brut []byte, recu time.Time) *Reponse {
+	var c Commande
+	erreur := decoder(brut, &c)
 	// L'identifiant entre dans le sujet de la réponse : un UUID, rien d'autre.
-	id, err := uuid.Parse(c.CommandeID)
-	if len(brut) > tailleMaxCommande || err != nil || id.String() != c.CommandeID {
+	if len(brut) > tailleMaxCommande || !estID(c.CommandeID) {
 		l.o.Log.Warn("message distant illisible, ignoré", "octets", len(brut))
 		return nil
 	}
 	entree := journal.Entree{
-		Heure: recu, Type: "commande", Auteur: &journal.Auteur{Sujet: c.Auteur.Sujet, Role: c.Auteur.Role},
+		Heure: recu, Type: "commande", Auteur: l.auteur(c.Auteur),
 		Origine: journal.Origine{Canal: canalDistant}, Nature: journal.NatureHumain,
 		Action: "commande", EquipementID: c.EquipementID, CommandeID: c.CommandeID,
 		Capacite: string(c.Capacite), Valeur: c.Valeur,
 	}
-	rep := &Reponse{Version: VersionMessages, CommandeID: c.CommandeID}
+	rep := &Reponse{Version: versionCommandes, CommandeID: c.CommandeID}
 	refuser := func(motif, detail string) *Reponse {
 		return rep.refus(l.o.Commandes.Refuser(&entree, motif, detail), recu)
 	}
 	switch {
-	case erreur != nil || c.Version != VersionMessages || c.Nature != journal.NatureHumain ||
+	case erreur != nil || c.Version != versionCommandes || c.Nature != journal.NatureHumain ||
 		c.Auteur.Sujet == "" || c.Valeur == nil:
 		return refuser(commandes.RequeteInvalide, "Commande distante illisible.")
-	case c.ExpireLe.Before(recu) || c.ExpireLe.After(recu.Add(echeanceMax)):
+	case horsEcheance(c.ExpireLe, recu):
 		return refuser(Expiree, "Commande arrivée hors de son échéance.")
 	case c.Auteur.Role != jeton.RoleAdmin:
-		return refuser(RoleInsuffisant, "Réservé aux administrateurs.")
+		return refuser(RoleInsuffisant, "Ce compte n'est pas admis à distance.")
 	}
 	e, ok := l.equipement(c.EquipementID)
 	if !ok {
@@ -97,6 +225,10 @@ func (rep *Reponse) refus(r *commandes.Refus, recu time.Time) *Reponse {
 	}
 	rep.DelaiHubMs = commandes.Millisecondes(time.Since(recu))
 	return rep
+}
+
+func (l *Liaison) auteur(a Auteur) *journal.Auteur {
+	return &journal.Auteur{Sujet: a.Sujet, Role: l.o.Role(a.Sujet, a.Role)}
 }
 
 func (l *Liaison) equipement(id string) (modele.Equipement, bool) {

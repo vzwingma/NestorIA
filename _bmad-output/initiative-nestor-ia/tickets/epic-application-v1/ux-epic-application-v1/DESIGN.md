@@ -36,6 +36,8 @@ colors:
   presence-home: '#7FD6A4'
   presence-away: '#7D879A'
   attention: '#F5C727'
+  upcoming: '#8FD0F4'
+  neutral: '#C3CAD6'
   fault: '#34101A'
   fault-ink: '#FFD7D7'
   fault-icon: '#FFB4B4'
@@ -44,6 +46,8 @@ colors:
   online-ink: '#D6FFE4'
   offline: '#7A2432'
   offline-ink: '#FFE1E1'
+  chart-other: '#66738F'
+  chart-shutter: '#8595B5'
   dial-track: '#1F3157'
   dial-face: '#2A3350'
   dial-face-edge: '#1A2240'
@@ -123,6 +127,7 @@ Images de référence : [gilet jaune](identite/nestor-ia-jaune.png) et [gilet bl
 - `{colors.accent-yellow}` ou `{colors.accent-blue}`, selon la personne, veut dire « lumière allumée ». Il sert aussi à l'action principale et à l'onglet actif.
 - Les couleurs `phase-…` ne servent qu'au bandeau. Ses boutons inversent le fond et le texte ; de nuit, ils restent sombres.
 - `{colors.shutter-open}` veut dire « volet ouvert, même en partie », pour les deux personnes.
+- `{colors.chart-other}`, autres pièces d'un graphe, et `{colors.chart-shutter}`, volet ouvert dans l'historique, ne servent qu'à l'historique (story 7).
 - `{colors.presence-home}`, trait continu, et `{colors.presence-away}`, trait pointillé, ne servent qu'au contour du plan. Le mot « Absents » double la couleur.
 - `{colors.fault}` est réservé aux pannes et à la maison injoignable. `{colors.attention}` signale une alerte à surveiller et reste jaune pour les deux profils. Une lumière coupée au mur garde `{colors.surface}`.
 
@@ -136,7 +141,7 @@ Trois tuiles par ligne à 390 px de large, séparées par `{spacing.tile}` ; deu
 
 ## Components
 
-Le plan occupe la largeur de l'écran et garde la place des pièces, pas leurs dimensions exactes : deux rangées, chacune de hauteur égale. Une pièce fait au moins 48 dp de côté ; son nom passe à la ligne au lieu d'être coupé. Une lumière allumée colore la pièce comme sa tuile. Un trait `{colors.background}` borde les barres de volet et double le contour de la pièce choisie, pour rester lisibles sur l'accent.
+Le plan occupe la largeur de l'écran et garde la place des pièces, pas leurs dimensions exactes : deux rangées, chacune de hauteur égale. Une pièce fait au moins 48 dp de côté ; son nom passe à la ligne au lieu d'être coupé. Une lumière allumée colore la pièce comme sa tuile. Chaque volet d'une pièce y a la même icône à trois lattes que sur sa tuile, en petit. Un trait `{colors.background}` double le contour de la pièce choisie, pour rester lisible sur l'accent.
 
 `{components.tile}` porte une icône, un nom et un état. Son fond change avec l'état, son texte aussi.
 

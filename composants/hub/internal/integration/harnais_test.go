@@ -45,13 +45,16 @@ import (
 	"github.com/mochi-mqtt/server/v2/listeners"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/api"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/appareils"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/commandes"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/etats"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/invites"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/machine"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/ouvertures"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/phases"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/pilotage"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/presence"
@@ -89,6 +92,7 @@ var (
 	routeur   routers.Router
 	couvertes sync.Map // "METHODE /chemin/{modele}" -> true
 	jetonOK   string
+	interne   *api.Serveur // nil face à un hub déjà démarré
 )
 
 func TestMain(m *testing.M) {
@@ -144,6 +148,9 @@ func demarrer() (func(), error) {
 		emetteur = &jeton.Emetteur{HubID: envOu("NESTOR_IA_HUB_ID", "hub-maison"), Cle: cle}
 		if urlFreebox = os.Getenv("NESTOR_IA_SIM_FREEBOX_URL"); urlFreebox == "" {
 			return nil, fmt.Errorf("NESTOR_IA_SIM_FREEBOX_URL attendue en mode externe")
+		}
+		if err := joindreHTTPS(os.Getenv("NESTOR_IA_URL_HTTPS"), os.Getenv("NESTOR_IA_DONNEES")); err != nil {
+			return nil, err
 		}
 		for _, p := range passerelles {
 			if err := p.externe(); err != nil {
@@ -214,6 +221,8 @@ func demarrer() (func(), error) {
 		}
 		emetteur = &jeton.Emetteur{HubID: "hub-test", Cle: cle}
 		jl, _ := journal.Ouvrir("", 1000)
+		lesInvites = invites.Ouvrir(invites.Options{Chemin: filepath.Join(dir, invites.Fichier), Jetons: emetteur, Log: log,
+			Synchronisee: func() (bool, error) { return true, nil }})
 		maison, registre, arretFbx, err := demarrerSurveillance(cfg, dir, log)
 		if err != nil {
 			arreter()
@@ -252,10 +261,40 @@ func demarrer() (func(), error) {
 		finiScenarios := make(chan struct{})
 		go func() { defer close(finiScenarios); moteur.Surveiller(ctxScenarios) }()
 		arrets = append(arrets, func() { arretScenarios(); <-finiScenarios })
-		srv := &api.Serveur{Scenarios: moteur, Sauvegarde: quotidienne, Machine: releveur, Phases: calendrier, Supervision: superviseur, Maison: maison, Alertes: registre, Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
+		envois, arretEnvois, err := demarrerNotifications(cfg.Profils, registre, dir, log)
+		if err != nil {
+			arreter()
+			return nil, err
+		}
+		arrets = append(arrets, arretEnvois)
+		depart := time.Now()
+		oublis := ouvertures.Nouvelle(ouvertures.Options{
+			Ouvertures: cfg.Supervision.Ouvertures, Noms: modele.Noms{}, Alertes: registre, Etat: pilote.Etat,
+			Horloge: time.Now, Ecoule: func() time.Duration { return time.Since(depart) },
+			Synchronisee: func() (bool, error) { return true, nil }, Periode: 100 * time.Millisecond,
+			Vide: func() bool { return maison.Statuts()[0].Valeur == presence.Absents },
+		})
+		ctxOublis, arretOublis := context.WithCancel(context.Background())
+		finiOublis := make(chan struct{})
+		go func() { defer close(finiOublis); oublis.Surveiller(ctxOublis) }()
+		arrets = append(arrets, func() { arretOublis(); <-finiOublis })
+		passe := demarrerHistorique(cfg, pilote, releveur.Mesures, registre, log)
+		arrets = append(arrets, passe.Arreter)
+		registreAppareils := appareils.Ouvrir(appareils.Options{
+			Chemin: filepath.Join(dir, appareils.Fichier), CheminHeure: filepath.Join(dir, appareils.FichierHeure), Jetons: emetteur, Log: log,
+			Synchronisee: func() (bool, error) { return true, nil },
+		})
+		srv := &api.Serveur{Appareils: registreAppareils, Historique: passe, Invites: lesInvites, Notifications: envois, Scenarios: moteur, Sauvegarde: quotidienne, Machine: releveur, Phases: calendrier, Supervision: superviseur, TechniqueADistance: true, Maison: maison, Alertes: registre, Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
+		interne = srv
 		ts := httptest.NewServer(srv.Handler())
 		arrets = append(arrets, ts.Close)
 		baseURL = ts.URL
+		arretHTTPS, err := demarrerHTTPS(srv.Handler(), dir, log)
+		if err != nil {
+			arreter()
+			return nil, err
+		}
+		arrets = append(arrets, arretHTTPS)
 	}
 
 	doc.Servers = openapi3.Servers{{URL: baseURL}}

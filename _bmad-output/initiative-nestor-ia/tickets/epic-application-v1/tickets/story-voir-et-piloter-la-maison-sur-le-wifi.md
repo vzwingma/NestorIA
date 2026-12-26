@@ -98,4 +98,8 @@ Verify: internet coupé, un téléphone sur le Wi-Fi allume une vraie lumière e
 - Decision: 2026-12-23 (VinZ & Caro) — l'APK se construit sur GitHub Actions, sans Expo ni son quota (AD-9 révisé).
 - Decision: 2026-12-23 (VinZ & Caro), après essai sur téléphone — pannes retirées du plan ; alertes terminées hors de « Toutes », estompées sous leur filtre, quatre filtres sur une ligne ; pièce : relevés, ouvertures, équipements, groupes de la pièce, puis les autres groupes dans un cadre ; boutons de même largeur ; icône recentrée sur le visage.
 - Decision: 2026-12-24 (VinZ & Caro) — filtres d'alertes cumulables (terminées non cochées au départ), températures du plan alignées, relevés de la pièce réunis, un seul bouton Allumer ou Éteindre, curseurs à faire glisser.
+- Decision: 2026-12-24 (VinZ & Caro) — ce qui se touche a un relief (bord et ombre) ; mesures et ouvertures sont à plat, sans fond.
+- Decision: 2026-12-24 (VinZ & Caro) — une tuile coupée au mur est grisée et hachurée : pas une alerte, mais pas commandable.
+- Decision: 2026-12-26 (VinZ & Caro) — réglage d'un volet : volet dessiné à tirer, plus fin dans le premier quart, à la place du curseur à paliers ; « Entrouvrir » à 10 % remplace « 5 % ».
+- Decision: 2026-12-24 (VinZ & Caro) — aucune pièce ouverte au départ ; un appui l'ouvre dans un cadre au fond distinct, un second la referme.
 - Assumption: le code des stories 1.4 et 2.1 est sur `main` ; leur recette sur la vraie maison peut se terminer pendant la construction de celle-ci. La 3.1 est terminée.

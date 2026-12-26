@@ -1,0 +1,29 @@
+meta {
+  name: Lire l'historique d'une journée
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/v1/historique?series={{lumiere}}.marche,raspberry_pi.memoirePct&periode=jour&date=2026-12-25
+  body: none
+  auth: bearer
+}
+
+params:query {
+  series: {{lumiere}}.marche,raspberry_pi.memoirePct
+  periode: jour
+  date: 2026-12-25
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.pas: eq PT10M
+  res.body.debuts.length: eq 144
+  res.body.series[0].unite: eq proportion
+  res.body.series[1].unite: eq pourcent
+}

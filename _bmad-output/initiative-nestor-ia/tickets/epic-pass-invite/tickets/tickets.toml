@@ -1,0 +1,30 @@
+# Stories de l'epic E07, accès invité. Ordre des tables = ordre de construction.
+# Validé par VinZ & Caro le 25/12/2026 ; la story 2 attend leur demande.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Accueillir un invité avec un QR code"
+description = "Un administrateur crée un invité sur le web ou la tablette ; l'invité scanne le QR code avec l'appareil photo de son téléphone et pilote la maison dans une page web, avec le profil invité."
+verify = "Un téléphone inconnu scanne le code et allume une lampe ; un second scan est refusé ; l'invité retiré ne peut plus rien faire."
+covers = ["E07-REQ-01", "E07-REQ-02", "E07-REQ-03", "E07-REQ-04", "E07-REQ-05", "E07-REQ-06", "E07-REQ-07", "E07-REQ-08", "E07-REQ-09", "E07-REQ-10", "E07-REQ-11"]
+okrs = ["OKR-4"]
+invariants = ["INV-2", "INV-3", "INV-6", "INV-10"]
+after = ["5.3", "6.3", "6.9"]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Garder l'accès d'un invité régulier avec son compte Google"
+description = "Un invité déclaré régulier par un administrateur enregistre son compte Google, puis retrouve son accès sans nouveau QR code. Une personne ajoute l'adresse du site dans la console Google."
+verify = "Données du navigateur effacées, l'invité régulier revient avec Google ; un autre compte Google est refusé."
+covers = ["E07-REQ-12", "E07-REQ-13", "E07-REQ-14"]
+okrs = []
+invariants = ["INV-3", "INV-6"]
+after = [1]
+hitl = true
+risk = "medium"
+refine = true

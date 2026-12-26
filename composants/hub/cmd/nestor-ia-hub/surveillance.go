@@ -25,6 +25,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/logs"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/machine"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/ouvertures"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/phases"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/pilotage"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/presence"
@@ -165,6 +166,13 @@ func lirePosition(log *slog.Logger) (phases.Position, error) {
 	return p, nil
 }
 
+// videDe dit si la maison est vide : présence Absents, jamais « inconnue »
+// (E03 AD-47).
+func videDe(maison *presence.Moniteur) func() bool {
+	lire := presenceDe(maison)
+	return func() bool { return lire() == presence.Absents }
+}
+
 // demarrerSurveillance lance la Freebox, la présence, l'horloge, les phases et
 // l'enregistrement des états ; arreter les attend et écrit les derniers états.
 func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, fbx reglagesFreebox, depot *etats.Depot, pilote *pilotage.Multi, log *slog.Logger) (*presence.Moniteur, *supervision.Superviseur, *phases.Moteur, *machine.Releveur, *sauvegarde.Sauvegarde, *alertes.Registre, func()) {
@@ -186,7 +194,7 @@ func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, f
 		Source:     &freebox.Acces{Client: fbx.client, Cle: fbx.cle, Chemin: filepath.Join(o.donnees, freebox.FichierJeton)},
 		Telephones: fbx.telephones, Mesures: cfg.Mesures, Alertes: registre, Depot: depot,
 		Log: logs.Pour(log, logs.Freebox), LogPresence: logs.Pour(log, logs.Presence),
-		Periode: fbx.periode,
+		Periode: fbx.periode, Invite: o.invites.UnPresent,
 	})
 	passerelles := map[string]supervision.Passerelle{}
 	for protocole, p := range pilote.Passerelles() {
@@ -201,7 +209,8 @@ func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, f
 	}
 	superviseur := supervision.Nouveau(supervision.Options{
 		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Seuils: cfg.Supervision.Zigbee,
-		Passerelles: passerelles, Pilote: pilote, Alertes: registre, Depot: depot, Log: logs.Pour(log, logs.Zigbee),
+		Coordinateur: cfg.Supervision.Coordinateur,
+		Passerelles:  passerelles, Pilote: pilote, Alertes: registre, Depot: depot, Log: logs.Pour(log, logs.Zigbee),
 		Logs: map[string]*slog.Logger{tydom.Protocole: logs.Pour(log, logs.Tydom)},
 	})
 	releveur := machine.Nouveau(machine.Options{
@@ -222,6 +231,14 @@ func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, f
 			f()
 		}()
 	}
+	// Les alertes conservées d'une ouverture plus déclarée se résolvent ici (E03 AD-44).
+	depart := time.Now()
+	oublis := ouvertures.Nouvelle(ouvertures.Options{
+		Ouvertures: cfg.Supervision.Ouvertures, Noms: nomsDe(cfg), Alertes: registre,
+		Etat: pilote.Etat, Horloge: time.Now, Synchronisee: horloge.Synchronisee,
+		Ecoule: func() time.Duration { return time.Since(depart) }, Vide: videDe(maison),
+	})
+	lancer(func() { oublis.Surveiller(ctx) })
 	lancer(func() { maison.Surveiller(ctx) })
 	lancer(func() { calendrier.Surveiller(ctx) })
 	lancer(func() { superviseur.Surveiller(ctx) })

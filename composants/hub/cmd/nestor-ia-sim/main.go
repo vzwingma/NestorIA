@@ -71,6 +71,8 @@ func main() {
 		err = fausseFreebox(os.Args[2:], log)
 	} else if len(os.Args) > 1 && os.Args[1] == "nas" {
 		err = fauxNas(os.Args[2:], log)
+	} else if len(os.Args) > 1 && os.Args[1] == "firebase" {
+		err = fauxFirebase(os.Args[2:], log)
 	} else {
 		err = simulateurZ2M(os.Args[1:], log)
 	}

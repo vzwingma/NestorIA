@@ -72,6 +72,7 @@ equipements:
     type: lumiere
     protocole: deconz
     adresse: { uniqueid: "00:17:88:01:00:00:00:01-0b" }
+    plan: { x: 50, y: 30 }
   - id: 01a29939-75d9-71cc-863c-bf24d0419ef3
     alias: prise-deconz
     nom: Prise deCONZ du salon

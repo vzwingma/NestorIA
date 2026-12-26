@@ -17,14 +17,18 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/appareils"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/commandes"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/invites"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/jeton"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/journal"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/notifications"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/phases"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/presence"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/scenarios"
@@ -71,6 +75,21 @@ type Sauvegarde interface {
 	Derniere() time.Time
 }
 
+// Notifications des téléphones (notifications.Service).
+type Notifications interface {
+	Reglees() bool
+	Appareils() []notifications.Appareil
+	Inscrire(id, adresse string, actives bool, sujet string) (notifications.Appareil, error)
+	Essayer(ctx context.Context, id string) error
+	Mesures() []modele.Mesure
+}
+
+// Historique des mesures (historique.Service).
+type Historique interface {
+	Lire(ctx context.Context, d modele.DemandeHistorique) (*modele.Historique, error)
+	Mesures() []modele.Mesure
+}
+
 // Serveur de l'API locale.
 type Serveur struct {
 	Config      *config.Config
@@ -91,46 +110,91 @@ type Serveur struct {
 	Scenarios    *scenarios.Moteur
 	Supervision  Supervision
 	// Distant : mesure de la liaison avec AWS ; nil si elle n'est pas réglée.
-	Distant    interface{ Mesures() []modele.Mesure }
-	Machine    Machine
-	Sauvegarde Sauvegarde
+	Distant interface{ Mesures() []modele.Mesure }
+	// Notifications : nil si le hub n'en envoie pas (tests).
+	Notifications Notifications
+	Historique    Historique
+	Machine       Machine
+	Sauvegarde    Sauvegarde
+	Invites       *invites.Registre
+	// Appareils : téléphones appairés (E05 AD-50 à AD-52) ; nil : aucun.
+	Appareils *appareils.Registre
+
+	// TechniqueADistance ouvre à distance les routes « selon le réglage » :
+	// carte Zigbee, maillage et configuration (E06 AD-29).
+	TechniqueADistance bool
+
+	routesDistantes sync.Once
+	distantes       http.Handler
 }
 
 // Route de l'API : méthode, chemin au format OpenAPI et ServeMux.
 type Route struct {
 	Methode string
 	Chemin  string
-	h       func(http.ResponseWriter, *http.Request, *jeton.Revendications)
+	// Distante : ouverte aux requêtes venues d'AWS (E05 AD-20).
+	Distante Ouverture
+	// Role minimal (E06 AD-63) ; sans rôle déclaré, l'administrateur seul.
+	Role modele.Role
+	h    func(http.ResponseWriter, *http.Request, *jeton.Revendications)
 }
+
+// Ouverture d'une route à distance ; openapi.yaml le dit aussi (x-distante),
+// et un test compare les deux.
+type Ouverture int
+
+const (
+	Fermee Ouverture = iota
+	Ouverte
+	// SelonReglage : ouverte si TechniqueADistance (E06 AD-29).
+	SelonReglage
+)
 
 // Routes renvoie la table des routes ; elle sert à l'enregistrement et aux
 // tests de contrat (toute route doit figurer dans l'OpenAPI, dans Bruno et
 // dans les tests d'intégration).
 func (s *Serveur) Routes() []Route {
 	return []Route{
-		{"GET", "/api/v1/hub", s.lireHub},
-		{"GET", "/api/v1/profil", s.lireProfil},
-		{"GET", "/api/v1/pieces", s.listerPieces},
-		{"GET", "/api/v1/equipements", s.listerEquipements},
-		{"GET", "/api/v1/equipements/hors-inventaire", s.listerHorsInventaire},
-		{"GET", "/api/v1/equipements/{id}", s.lireEquipement},
-		{"POST", "/api/v1/equipements/{id}/commandes", s.commander},
-		{"GET", "/api/v1/groupes", s.listerGroupes},
-		{"GET", "/api/v1/groupes/{id}", s.lireGroupe},
-		{"POST", "/api/v1/groupes/{id}/commandes", s.commanderGroupe},
-		{"GET", "/api/v1/statuts", s.listerStatuts},
-		{"PUT", "/api/v1/statuts/mode", s.choisirMode},
-		{"PUT", "/api/v1/statuts/ete", s.choisirEte},
-		{"GET", "/api/v1/scenarios", s.listerScenarios},
-		{"PUT", "/api/v1/scenarios/{id}/etat", s.choisirEtatScenario},
-		{"GET", "/api/v1/mesures-techniques", s.listerMesuresTechniques},
-		{"GET", "/api/v1/alertes", s.listerAlertes},
-		{"GET", "/api/v1/supervision/zigbee", s.lireCarte},
-		{"POST", "/api/v1/supervision/zigbee/maillage", s.demanderMaillage},
-		{"GET", "/api/v1/configuration", s.lireConfiguration},
-		{"GET", "/api/v1/configuration/jours-feries", s.listerJoursFeries},
-		{"GET", "/api/v1/journal", s.lireJournal},
-		{"GET", "/api/v1/openapi.yaml", s.lireOpenAPI},
+		{"GET", "/api/v1/hub", Ouverte, modele.Invite, s.lireHub},
+		{"GET", "/api/v1/profil", Ouverte, modele.Invite, s.lireProfil},
+		{"GET", "/api/v1/maison", Ouverte, modele.Invite, s.lireMaison},
+		{"GET", "/api/v1/pieces", Ouverte, modele.Invite, s.listerPieces},
+		{"GET", "/api/v1/equipements", Ouverte, modele.Invite, s.listerEquipements},
+		{"GET", "/api/v1/equipements/hors-inventaire", Fermee, modele.Administrateur, s.listerHorsInventaire},
+		{"GET", "/api/v1/equipements/{id}", Ouverte, modele.Invite, s.lireEquipement},
+		{"POST", "/api/v1/equipements/{id}/commandes", Ouverte, modele.Invite, s.commander},
+		{"GET", "/api/v1/groupes", Ouverte, modele.Invite, s.listerGroupes},
+		{"GET", "/api/v1/groupes/{id}", Ouverte, modele.Invite, s.lireGroupe},
+		{"POST", "/api/v1/groupes/{id}/commandes", Ouverte, modele.Invite, s.commanderGroupe},
+		{"GET", "/api/v1/statuts", Ouverte, modele.Invite, s.listerStatuts},
+		{"PUT", "/api/v1/statuts/mode", Ouverte, modele.Utilisateur, s.choisirMode},
+		{"PUT", "/api/v1/statuts/ete", Ouverte, modele.Utilisateur, s.choisirEte},
+		{"GET", "/api/v1/scenarios", Ouverte, modele.Invite, s.listerScenarios},
+		{"PUT", "/api/v1/scenarios/{id}/etat", Ouverte, modele.Utilisateur, s.choisirEtatScenario},
+		{"GET", "/api/v1/mesures-techniques", Ouverte, modele.Invite, s.listerMesuresTechniques},
+		{"GET", "/api/v1/historique", Ouverte, modele.Utilisateur, s.lireHistorique},
+		{"GET", "/api/v1/alertes", Ouverte, modele.Utilisateur, s.listerAlertes},
+		{"GET", "/api/v1/notifications", Ouverte, modele.Utilisateur, s.lireNotifications},
+		{"PUT", "/api/v1/notifications/appareils/{id}", Ouverte, modele.Utilisateur, s.inscrireAppareil},
+		{"POST", "/api/v1/notifications/appareils/{id}/essai", Ouverte, modele.Utilisateur, s.essayerNotification},
+		{"PUT", "/api/v1/alertes/{id}/rappels", Ouverte, modele.Utilisateur, s.arreterRappels},
+		{"GET", "/api/v1/supervision/zigbee", SelonReglage, modele.Administrateur, s.lireCarte},
+		{"POST", "/api/v1/supervision/zigbee/maillage", SelonReglage, modele.Administrateur, s.demanderMaillage},
+		{"GET", "/api/v1/configuration", SelonReglage, modele.Administrateur, s.lireConfiguration},
+		{"GET", "/api/v1/configuration/jours-feries", Ouverte, modele.Invite, s.listerJoursFeries},
+		{"GET", "/api/v1/profils", Ouverte, modele.Administrateur, s.listerProfils},
+		{"GET", "/api/v1/appareils", Ouverte, modele.Administrateur, s.listerAppareils},
+		{"POST", "/api/v1/appareils", Ouverte, modele.Utilisateur, s.creerAppareil},
+		{"POST", cheminAppairage, Fermee, modele.Invite, s.echangerAppairage},
+		{"POST", "/api/v1/appareils/moi/jeton", Fermee, modele.Invite, s.renouvelerJeton},
+		{"GET", "/api/v1/invites", Ouverte, modele.Administrateur, s.listerInvites},
+		{"POST", "/api/v1/invites", Ouverte, modele.Administrateur, s.creerInvite},
+		{"POST", "/api/v1/invites/{id}/code", Ouverte, modele.Administrateur, s.renouvelerCode},
+		{"PUT", "/api/v1/invites/{id}/etat", Ouverte, modele.Administrateur, s.retirerInvite},
+		{"POST", cheminEchange, Ouverte, modele.Invite, s.echangerCode},
+		{"GET", cheminCle, Ouverte, modele.Invite, s.lireCle},
+		{"GET", "/api/v1/journal", SelonReglage, modele.Administrateur, s.lireJournal},
+		{"GET", "/api/v1/openapi.yaml", Fermee, modele.Administrateur, s.lireOpenAPI},
 	}
 }
 
@@ -139,7 +203,11 @@ func (s *Serveur) Handler() http.Handler {
 	mux := http.NewServeMux()
 	methodes := map[string][]string{}
 	for _, r := range s.Routes() {
-		mux.Handle(r.Methode+" "+r.Chemin, s.authentifier(r.h))
+		if r.Chemin == cheminAppairage {
+			mux.Handle(r.Methode+" "+r.Chemin, s.sansJeton(r.h))
+		} else {
+			mux.Handle(r.Methode+" "+r.Chemin, s.authentifier(s.reserver(r)))
+		}
 		methodes[r.Chemin] = append(methodes[r.Chemin], r.Methode)
 		if r.Methode == http.MethodGet { // ServeMux sert aussi HEAD
 			methodes[r.Chemin] = append(methodes[r.Chemin], http.MethodHead)
@@ -169,6 +237,37 @@ func methodeNonPrevue(permises string) func(http.ResponseWriter, *http.Request, 
 
 type cleRecu struct{}
 
+// RoleApplique : le plus bas entre le rôle donné par le jeton, ou par AWS, et
+// celui du profil (E06 AD-62).
+func (s *Serveur) RoleApplique(sujet, role string) string {
+	return string(modele.PlusBas(modele.Role(role), s.Config.Profils.De(sujet).Role))
+}
+
+// reserver applique le rôle de la personne et refuse les routes qui en
+// demandent un plus élevé, en local comme à distance (AD-63). Une lecture
+// refusée ne va que dans les logs : elle peut se répéter, et chaque ligne du
+// journal s'écrit sur la carte SD.
+func (s *Serveur) reserver(route Route) func(http.ResponseWriter, *http.Request, *jeton.Revendications) {
+	return func(w http.ResponseWriter, r *http.Request, rev *jeton.Revendications) {
+		rev.Role = s.RoleApplique(rev.Subject, rev.Role)
+		if modele.Role(rev.Role).Suffit(route.Role) {
+			route.h(w, r, rev)
+			return
+		}
+		if route.Methode == http.MethodGet {
+			s.Log.Warn("lecture refusée : rôle insuffisant", "chemin", r.URL.Path, "role", rev.Role)
+		} else {
+			recu, _ := r.Context().Value(cleRecu{}).(time.Time)
+			s.journaliser(journal.Entree{
+				Heure: recu, Type: "securite", Auteur: &journal.Auteur{Sujet: rev.Subject, Role: rev.Role},
+				Origine: origine(r, rev), Nature: journal.NatureHumain, Action: "requete_refusee " + r.Method + " " + r.URL.Path,
+				CommandeID: commandeDe(r), Resultat: journal.ResultatRefus, Motif: "role_insuffisant",
+			})
+		}
+		probleme(w, http.StatusForbidden, "role_insuffisant", "Votre profil ne permet pas cette demande.")
+	}
+}
+
 // authentifier refuse toute requête sans jeton valide, sans rien exécuter, et
 // journalise le refus.
 func (s *Serveur) authentifier(h func(http.ResponseWriter, *http.Request, *jeton.Revendications)) http.Handler {
@@ -180,13 +279,27 @@ func (s *Serveur) authentifier(h func(http.ResponseWriter, *http.Request, *jeton
 		if !ok || brut == "" {
 			err = errors.New("jeton absent")
 		} else {
-			rev, err = s.Jetons.Verifier(strings.TrimSpace(brut))
+			brut = strings.TrimSpace(brut)
+			if jeton.TypeDe(brut) != jeton.TypeTelephone || s.Appareils == nil {
+				rev, err = s.Jetons.Verifier(brut)
+			} else if r.TLS == nil {
+				// E05 AD-51 : le jeton d'un téléphone ne passe qu'en HTTPS.
+				s.refuserHTTP(w, r, recu)
+				return
+			} else {
+				rev, err = s.Appareils.Verifier(brut)
+			}
 		}
 		if err != nil {
-			s.journaliser(journal.Entree{
-				Heure: recu, Type: "securite", Origine: origine(r, nil), Nature: journal.NatureHumain,
+			entree := journal.Entree{
+				Heure: recu, Type: "securite", Origine: origine(r, rev), Nature: journal.NatureHumain,
 				Action: "requete_refusee " + r.Method + " " + r.URL.Path, Resultat: journal.ResultatRefus, Motif: err.Error(),
-			})
+			}
+			// Un téléphone refusé, mais bien signé : la personne est connue.
+			if rev != nil {
+				entree.Auteur = &journal.Auteur{Sujet: rev.Subject, Role: s.RoleApplique(rev.Subject, rev.Role)}
+			}
+			s.journaliser(entree)
 			w.Header().Set("WWW-Authenticate", `Bearer realm="nestor-ia"`)
 			probleme(w, http.StatusUnauthorized, "non_authentifie", "Jeton absent ou invalide.")
 			return
@@ -196,6 +309,9 @@ func (s *Serveur) authentifier(h func(http.ResponseWriter, *http.Request, *jeton
 }
 
 func origine(r *http.Request, rev *jeton.Revendications) journal.Origine {
+	if distanteDe(r) != nil {
+		return journal.Origine{Canal: canalDistant}
+	}
 	o := journal.Origine{Canal: "locale"}
 	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
 		o.Adresse = host
@@ -228,6 +344,7 @@ type vueEquipement struct {
 	MisAJour      *time.Time           `json:"misAJour,omitempty"`
 	Mouvement     *modele.Mouvement    `json:"mouvement,omitempty"` // volet en route (E02 AD-5)
 	Demande       *modele.Demande      `json:"demande,omitempty"`   // consigne non confirmée (E02 AD-14)
+	Limites       *modele.Limites      `json:"limites,omitempty"`   // thermostat (E06 AD-54)
 }
 
 func (s *Serveur) vue(e modele.Equipement) vueEquipement {
@@ -235,7 +352,7 @@ func (s *Serveur) vue(e modele.Equipement) vueEquipement {
 	if inst.Etat == nil {
 		inst.Etat = modele.Etat{}
 	}
-	v := vueEquipement{e.ID, e.Alias, e.Nom, e.PieceID, e.Type, e.Protocole, e.Capacites, inst.Disponibilite, inst.Etat, nil, inst.Mouvement, inst.Demande}
+	v := vueEquipement{e.ID, e.Alias, e.Nom, e.PieceID, e.Type, e.Protocole, e.Capacites, inst.Disponibilite, inst.Etat, nil, inst.Mouvement, inst.Demande, modele.LimitesDe(e.Type)}
 	if !inst.MisAJour.IsZero() {
 		t := inst.MisAJour.UTC()
 		v.MisAJour = &t
@@ -259,22 +376,19 @@ func (s *Serveur) lireHub(w http.ResponseWriter, _ *http.Request, _ *jeton.Reven
 	ecrireJSON(w, http.StatusOK, map[string]any{"version": s.Version})
 }
 
-// vueProfil ne porte jamais le sujet ; vide sans profil (E06 AD-10).
+// vueProfil ne porte jamais le sujet ; sans profil, seulement le rôle appliqué
+// (E06 AD-10, AD-62).
 type vueProfil struct {
 	ID      string         `json:"id,omitempty"`
 	Alias   string         `json:"alias,omitempty"`
 	Couleur modele.Couleur `json:"couleur,omitempty"`
+	Role    string         `json:"role"`
 }
 
 // lireProfil donne le profil de l'appelant, jamais celui d'un autre.
 func (s *Serveur) lireProfil(w http.ResponseWriter, _ *http.Request, rev *jeton.Revendications) {
-	var v vueProfil
-	for _, p := range s.Config.Profils {
-		if p.Sujet == rev.Subject {
-			v = vueProfil{p.ID, p.Alias, p.Couleur}
-		}
-	}
-	ecrireJSON(w, http.StatusOK, v)
+	p := s.Config.Profils.De(rev.Subject)
+	ecrireJSON(w, http.StatusOK, vueProfil{p.ID, p.Alias, p.Couleur, rev.Role})
 }
 
 // vuePiece : la pièce et, si elle a un capteur climat, sa mesure (E01-REQ-51).
@@ -315,11 +429,15 @@ func (s *Serveur) mesure(pieceID string) *vueMesure {
 }
 
 func (s *Serveur) listerPieces(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
+	ecrireJSON(w, http.StatusOK, map[string]any{"pieces": s.vuesPieces()})
+}
+
+func (s *Serveur) vuesPieces() []vuePiece {
 	out := make([]vuePiece, 0, len(s.Pieces))
 	for _, p := range s.Pieces {
 		out = append(out, vuePiece{Piece: p, Mesure: s.mesure(p.ID)})
 	}
-	ecrireJSON(w, http.StatusOK, map[string]any{"pieces": out})
+	return out
 }
 
 // listerHorsInventaire : équipements présentés par une passerelle sans
@@ -338,13 +456,18 @@ func (s *Serveur) listerEquipements(w http.ResponseWriter, r *http.Request, _ *j
 		probleme(w, http.StatusBadRequest, "requete_invalide", "« pieceId » attend un UUID.")
 		return
 	}
+	ecrireJSON(w, http.StatusOK, map[string]any{"equipements": s.vuesEquipements(piece)})
+}
+
+// vuesEquipements : ceux de la pièce, ou tous si elle est vide.
+func (s *Serveur) vuesEquipements(piece string) []vueEquipement {
 	out := make([]vueEquipement, 0, len(s.Equipements))
 	for _, e := range s.Equipements {
 		if piece == "" || e.PieceID == piece {
 			out = append(out, s.vue(e))
 		}
 	}
-	ecrireJSON(w, http.StatusOK, map[string]any{"equipements": out})
+	return out
 }
 
 func (s *Serveur) lireEquipement(w http.ResponseWriter, r *http.Request, _ *jeton.Revendications) {
@@ -400,6 +523,7 @@ func (s *Serveur) commander(w http.ResponseWriter, r *http.Request, rev *jeton.R
 	entree := journal.Entree{
 		Heure: recu, Type: "commande", Auteur: &journal.Auteur{Sujet: rev.Subject, Role: rev.Role},
 		Origine: origine(r, rev), Nature: journal.NatureHumain, Action: "commande", EquipementID: id,
+		CommandeID: commandeDe(r),
 	}
 	e, ok := s.trouver(id)
 	if !ok {
@@ -486,8 +610,12 @@ func (s *Serveur) validerDemande(w http.ResponseWriter, r *http.Request, entree 
 	return d, v, true
 }
 
-func (s *Serveur) lireConfiguration(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
-	ecrireJSON(w, http.StatusOK, map[string]any{"empreinte": s.Config.Empreinte, "fichiers": s.Config.Fichiers})
+func (s *Serveur) lireConfiguration(w http.ResponseWriter, r *http.Request, _ *jeton.Revendications) {
+	fichiers := s.Config.Fichiers
+	if distanteDe(r) != nil {
+		fichiers = masquerFichiers(fichiers)
+	}
+	ecrireJSON(w, http.StatusOK, map[string]any{"empreinte": s.Config.Empreinte, "fichiers": fichiers})
 }
 
 // typesDeJournal que « ?type= » accepte.
@@ -508,7 +636,8 @@ func (s *Serveur) lireJournal(w http.ResponseWriter, r *http.Request, _ *jeton.R
 		probleme(w, http.StatusBadRequest, "requete_invalide", "« type » attend commande, securite ou scenario.")
 		return
 	}
-	ecrireJSON(w, http.StatusOK, map[string]any{"entrees": s.Journal.DernieresDeType(typ, n)})
+	entrees := vuesJournal(s.Journal.DernieresDeType(typ, n), s.Config.Profils, distanteDe(r) != nil)
+	ecrireJSON(w, http.StatusOK, map[string]any{"entrees": entrees})
 }
 
 func (s *Serveur) lireOpenAPI(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {

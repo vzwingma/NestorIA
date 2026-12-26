@@ -106,6 +106,7 @@ func monter(t *testing.T, options ...func(*distant.Options)) *banc {
 		Reglages: *r, Cle: chiffrement, CheminCle: chemin, HubID: hubID,
 		Equipements: []modele.Equipement{lampe, prise}, Alertes: b.alertes, Log: log,
 		Commandes:  b.commandes,
+		Role:       func(string, string) string { return "utilisateur" },
 		RepriseMin: 10 * time.Millisecond, RepriseMax: 50 * time.Millisecond, DelaiAlerte: 100 * time.Millisecond,
 	}
 	for _, f := range options {
@@ -173,7 +174,7 @@ func TestCommandeDistanteConfirmeeEtJournalisee(t *testing.T) { // E05-REQ-01, 0
 		t.Fatalf("réponse : %+v", r)
 	}
 	l := b.journal.Dernieres(1)[0]
-	if l.Origine.Canal != "distante" || l.CommandeID != id || l.Auteur.Sujet != "sujet-cognito" || l.Resultat != "succes" {
+	if l.Origine.Canal != "distante" || l.CommandeID != id || l.Auteur.Sujet != "sujet-cognito" || l.Auteur.Role != "utilisateur" || l.Resultat != "succes" {
 		t.Errorf("journal : %+v", l)
 	}
 	for _, m := range b.aws.Messages() {
@@ -195,12 +196,12 @@ func TestCommandeDistanteRefusee(t *testing.T) { // E05-REQ-08, 09
 	}{
 		{"échéance passée", "expiree", lampe, func(m map[string]any) { m["expireLe"] = time.Now().Add(-time.Second) }},
 		{"échéance lointaine", "expiree", lampe, func(m map[string]any) { m["expireLe"] = time.Now().Add(time.Minute) }},
-		{"rôle enfant", "role_insuffisant", lampe, func(m map[string]any) {
-			m["auteur"] = map[string]any{"sujet": "s", "role": "enfant"}
+		{"rôle invite", "role_insuffisant", lampe, func(m map[string]any) {
+			m["auteur"] = map[string]any{"sujet": "s", "role": "invite"}
 		}},
 		{"prise", "hors_perimetre_distant", prise, nil},
 		{"équipement inconnu", "introuvable", lampe, func(m map[string]any) { m["equipementId"] = "inconnu" }},
-		{"version inconnue", "requete_invalide", lampe, func(m map[string]any) { m["version"] = 2 }},
+		{"version inconnue", "requete_invalide", lampe, func(m map[string]any) { m["version"] = 3 }},
 		{"champ en trop", "requete_invalide", lampe, func(m map[string]any) { m["origine"] = "locale" }},
 		{"valeur fausse", "valeur_invalide", lampe, func(m map[string]any) { m["valeur"] = 3 }},
 	}

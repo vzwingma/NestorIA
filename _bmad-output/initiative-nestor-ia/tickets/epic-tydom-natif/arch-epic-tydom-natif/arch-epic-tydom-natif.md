@@ -474,6 +474,7 @@ Tests automatiques : fausse box avec un thermostat (consigne, régime, valeur p�
 - **Prevents:** un volet fermé à la télécommande qui rouvre à 12 %, une position de passage.
 - **Rule:** La position 0 donne `ouvert: false` et garde la mémoire. Une position supérieure à 0 est mémorisée si elle est la cible atteinte, ou si elle n'a pas changé depuis 10 s.
 - **Rule:** Ouvrir envoie la position mémorisée, ou 100 sans mémoire.
+- **Rule:** Des volets ouverts en grand s'arrêtent à 99 % : une position de 99 % ou plus, reçue, commandée ou mémorisée, vaut 100 % (VinZ & Caro, 2026-12-26).
 - **Limite:** tant que Domoticz tourne, sa relecture peut capter une position de passage et la renvoyer au volet. Le défaut existe déjà et disparaît avec Domoticz (E12).
 
 ### AD-8 — Connexion suivie et états relus

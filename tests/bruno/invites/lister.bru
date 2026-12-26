@@ -1,0 +1,20 @@
+meta {
+  name: Lister les invités
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/invites
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.invites[0].etat: eq actif
+}

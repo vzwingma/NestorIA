@@ -1,0 +1,20 @@
+meta {
+  name: Éteindre un groupe de lumières (E05-REQ-25)
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{apiUrl}}/api/v1/groupes/{{groupe}}/commandes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "capacite": "marche", "valeur": false }
+}
+
+assert {
+  res.status: in 200, 207
+  res.body.resultats.length: gt 0
+}

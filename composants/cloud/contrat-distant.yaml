@@ -3,8 +3,11 @@
 openapi: 3.1.0
 info:
   title: NestorIA, API distante
-  version: 1.0.0
-  description: Commande de la maison depuis l'extérieur, par AWS. Même chemin et même corps que l'API locale.
+  version: 2.1.0
+  description: >-
+    Relais de l'API locale du hub depuis l'extérieur, par AWS (E05 AD-19). Mêmes
+    chemins, mêmes corps, mêmes statuts : voir composants/hub/internal/api/openapi.yaml.
+    Le hub décide des routes ouvertes à distance (AD-20).
 servers:
   - url: https://{api}.execute-api.eu-west-3.amazonaws.com
     variables:
@@ -12,36 +15,75 @@ servers:
 security:
   - cognito: [nestor-ia/commander]
 paths:
-  /api/v1/equipements/{id}/commandes:
-    post:
-      operationId: commanderADistance
-      summary: Commander une lumière à distance
-      parameters:
-        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/Demande" }
-      responses:
-        "200":
-          description: État confirmé par l'équipement.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Resultat" }
+  # « chemin » : la suite du chemin, barres obliques comprises.
+  /api/v1/{chemin}:
+    parameters:
+      - { name: chemin, in: path, required: true, schema: { type: string, maxLength: 512 } }
+    get:
+      operationId: lireADistance
+      summary: Lire la maison
+      responses: &reponses
+        "200": { $ref: "#/components/responses/Relayee" }
         "400": { $ref: "#/components/responses/Probleme" }
         "401": { $ref: "#/components/responses/Passerelle" }
         "403": { $ref: "#/components/responses/Probleme" }
-        "404": { $ref: "#/components/responses/Probleme" }
-        "409": { $ref: "#/components/responses/Probleme" }
-        "413": { $ref: "#/components/responses/Probleme" }
-        "422": { $ref: "#/components/responses/Probleme" }
         "429": { $ref: "#/components/responses/Passerelle" }
-        "503": { $ref: "#/components/responses/Probleme" }
         "500": { $ref: "#/components/responses/Probleme" }
+        "503": { $ref: "#/components/responses/Probleme" }
         "504": { $ref: "#/components/responses/Probleme" }
+        default: { $ref: "#/components/responses/Probleme" }
+    post:
+      operationId: commanderADistance
+      summary: Commander un équipement ou un groupe
+      requestBody: &corps
+        required: false
+        description: Le corps attendu par l'API locale, 4096 octets au plus ; absent pour une commande sans contenu.
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        <<: *reponses
+        "207": { $ref: "#/components/responses/Relayee" }
+        "413": { $ref: "#/components/responses/Probleme" }
+    put:
+      operationId: reglerADistance
+      summary: Changer un réglage de la maison
+      requestBody:
+        required: true
+        description: Le corps attendu par l'API locale, 4096 octets au plus.
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        <<: *reponses
+        "413": { $ref: "#/components/responses/Probleme" }
+  # Mêmes requêtes pour un invité, sans compte (E07 AD-3) : son pass, ou le code
+  # du QR code sur invites/echange, est contrôlé ici puis par le hub.
+  /invite/api/v1/{chemin}:
+    parameters:
+      - { name: chemin, in: path, required: true, schema: { type: string, maxLength: 512 } }
+    get:
+      operationId: lireInvite
+      summary: Lire la maison avec un pass d'invité
+      security: [{ pass: [] }]
+      responses: &reponsesInvite
+        <<: *reponses
+        "401": { $ref: "#/components/responses/Probleme" }
+    post:
+      operationId: commanderInvite
+      summary: Commander un équipement, ou échanger un code contre un pass
+      security: [{ pass: [] }, {}]
+      requestBody: *corps
+      responses:
+        <<: *reponsesInvite
+        "207": { $ref: "#/components/responses/Relayee" }
+        "413": { $ref: "#/components/responses/Probleme" }
 components:
   securitySchemes:
+    pass:
+      type: http
+      scheme: bearer
+      description: Pass signé par le hub, avec date de fin
     cognito:
       type: oauth2
       flows:
@@ -51,6 +93,11 @@ components:
           scopes:
             nestor-ia/commander: Commander la maison
   responses:
+    Relayee:
+      description: Réponse de l'API locale, sans changement.
+      content:
+        application/json:
+          schema: { type: object }
     Probleme:
       description: Refus ou échec (RFC 9457).
       content:
@@ -65,39 +112,6 @@ components:
             properties:
               message: { type: string }
   schemas:
-    Demande:
-      type: object
-      additionalProperties: false
-      required: [capacite, valeur]
-      properties:
-        capacite: { type: string, enum: [marche, niveau] }
-        valeur:
-          description: Booléen pour marche, entier de 0 à 100 pour niveau.
-          oneOf:
-            - { type: boolean }
-            - { type: integer, minimum: 0, maximum: 100 }
-    Resultat:
-      type: object
-      additionalProperties: false
-      required: [commandeId, equipement, delaiMs, delaiHubMs]
-      properties:
-        commandeId: { type: string, format: uuid }
-        equipement:
-          type: object
-          additionalProperties: false
-          required: [id, disponibilite, etat]
-          properties:
-            id: { type: string, format: uuid }
-            disponibilite: { type: string, enum: [disponible, injoignable, inconnue] }
-            etat:
-              type: object
-              additionalProperties: false
-              properties:
-                marche: { type: boolean }
-                niveau: { type: integer, minimum: 0, maximum: 100 }
-            misAJour: { type: string, format: date-time }
-        delaiMs: { type: number, description: De l'arrivée dans l'API distante à la réponse du hub. }
-        delaiHubMs: { type: number, description: Part de la maison. }
     Probleme:
       type: object
       required: [title, status, motif]
@@ -107,21 +121,10 @@ components:
         status: { type: integer }
         detail: { type: string }
         motif:
+          description: >-
+            Motif de l'API locale (docs/hub/api.md), ou motif propre au canal :
+            requete_invalide, role_insuffisant, corps_trop_grand, erreur_interne,
+            hub_injoignable, hub_a_mettre_a_jour, sans_reponse,
+            hors_perimetre_distant, expiree, reponse_trop_grande,
+            code_invalide, pass_termine.
           type: string
-          enum:
-            - requete_invalide
-            - role_insuffisant
-            - hors_perimetre_distant
-            - introuvable
-            - remplacee
-            - corps_trop_grand
-            - capacite_absente
-            - valeur_invalide
-            - injoignable
-            - journal_indisponible
-            - hub_injoignable
-            - sans_accuse
-            - expiree
-            - sans_reponse
-            - annulee
-            - erreur_interne

@@ -58,8 +58,23 @@ services:
       # base64 (il n'est pas secret). Adresse vide : accès distant coupé.
       NESTOR_IA_DISTANT_URL: ${NESTOR_IA_DISTANT_URL:-}
       NESTOR_IA_DISTANT_CERTIFICAT: ${NESTOR_IA_DISTANT_CERTIFICAT:-}
+      # Carte Zigbee et configuration à distance (E06 AD-29) : « non » les ferme.
+      NESTOR_IA_DISTANT_TECHNIQUE: ${NESTOR_IA_DISTANT_TECHNIQUE:-oui}
+      # Notifications des téléphones (E06) : clé du compte de service Firebase
+      # (fichier JSON en base64). Secret : Portainer seulement. Vide : aucune
+      # notification.
+      NESTOR_IA_NOTIFICATIONS_CLE: ${NESTOR_IA_NOTIFICATIONS_CLE:-}
+      # Historique des mesures (E05, story 6) : adresse MongoDB Atlas
+      # (« mongodb+srv://hub:mot-de-passe@….mongodb.net/ »). Secret : Portainer
+      # seulement. Vide : aucun historique.
+      NESTOR_IA_HISTORIQUE_URL: ${NESTOR_IA_HISTORIQUE_URL:-}
+      # HTTPS des téléphones (E05) : adresse du Pi sur le Wi-Fi, inscrite dans
+      # le certificat. La changer demande un nouvel APK. Sans
+      # NESTOR_IA_CHIFFREMENT_CLE, pas de HTTPS.
+      NESTOR_IA_HTTPS_ADRESSE: ${NESTOR_IA_HTTPS_ADRESSE:-192.168.1.83}
     ports:
-      - "8080:8080" # API locale, réseau de la maison seulement
+      - "8080:8080" # API locale en HTTP, réseau de la maison seulement
+      - "8443:8443" # la même en HTTPS, pour les téléphones appairés
     # config/ du dépôt est dans l'image : aucun montage depuis le dépôt,
     # Portainer Community suffit.
     volumes:

@@ -42,8 +42,8 @@ sources:
 
 | Qui | Ce qu'il fait avec NestorIA |
 |---|---|
-| 2 adultes, administrateurs (Android chacun) | Piloter, être alertés, régler scénarios et règles, parler à l'IA, inviter |
-| Invité (pass temporaire, lien ou QR code) | Piloter un périmètre choisi, sans compte ni installation ; compte comme présent |
+| 2 adultes, un administrateur et un utilisateur (Android chacun) | Piloter, être alertés, régler scénarios et règles, parler à l'IA, inviter ; vues techniques, configuration et journal pour l'administrateur seul |
+| Invité (pass temporaire, QR code) | Voir la maison et commander ses équipements, sans compte ni installation ; compte comme présent si l'administrateur le dit |
 | Enfant | Aucune interaction pour l'instant ; rôle prévu, inactif |
 
 **Non-utilisateurs** : personne hors du foyer et de ses invités ; pas de multi-logement.
@@ -114,7 +114,7 @@ Règles absolues du foyer : « même sans internet, cela doit fonctionner en loc
 - **INV-7 — Déploiement industrialisé :** Le hub doit exécuter uniquement des versions construites, testées et signées par la CI.
 - **INV-8 — Retour arrière :** IF une nouvelle version échoue à son contrôle de démarrage, THEN le hub doit revenir à la version précédente.
 - **INV-9 — Gestion de l'obsolescence :** IF un composant (système, Zigbee2MQTT, firmware, bibliothèque) a une vulnérabilité connue ou n'est plus maintenu, THEN NestorIA doit le signaler aux administrateurs sous 7 jours (source de veille et critère de fin de maintenance : OQ-14).
-- **INV-10 — Invité présent :** WHILE un pass invité est actif, le hub doit refuser le passage en mode Absent.
+- **INV-10 — Invité présent :** WHILE un pass invité déclaré « reste à la maison » est actif, le hub doit refuser le passage en mode Absent.
 - **INV-11 — Règles critiques déterministes :** Le hub doit exécuter les règles et scénarios sans dépendre d'une décision de l'agent IA.
 
 ## Noms partagés et interfaces
@@ -139,7 +139,7 @@ Les notions que plusieurs epics manipulent. Le **hub** détient l'état de réf�
 | **Alerte** | Signalement d'un problème (ouverture oubliée, panne, obsolescence) | Ouverte, acquittée, résolue | Hub, relayée par le cloud |
 | **Commande** | Demande d'action, avec auteur, origine, nature (humain, IA, règle) | Demandée, à confirmer, exécutée, refusée | Hub (journal) |
 | **Utilisateur** | Personne et son rôle | Administrateur, invité, enfant (inactif) | Cloud (Cognito) |
-| **Pass invité** | Accès temporaire par lien ou QR code | Actif, expiré, révoqué | Hub (copie au cloud) |
+| **Pass invité** | Accès temporaire par QR code | Attendu, actif, terminé, retiré | Hub |
 | **Suggestion** | Règle proposée par l'IA | Proposée, acceptée, refusée | Cloud, puis hub une fois acceptée |
 
 
@@ -186,7 +186,7 @@ Les jours fériés suivent les horaires du week-end (calculés par le hub).
 ```mermaid
 stateDiagram-v2
   [*] --> Présents
-  Présents --> Absents: dernier téléphone parti, aucun pass invité actif
+  Présents --> Absents: dernier téléphone parti, aucun invité présent actif
   Absents --> Présents: un téléphone ou un invité revient
   note right of Absents: chaque changement rejoue la phase en cours
 ```
@@ -205,7 +205,7 @@ stateDiagram-v2
 
 **UJ-7 — Commande à distance en langage naturel** (E05, E09, E11) : depuis l'application ou Signal, « ferme tous les volets sauf la chambre » : l'IA traduit, le hub exécute sans autre confirmation (la commande directe de l'administrateur en tient lieu), la réponse confirme. Une question (« quelle température au salon ? ») est lue de même. Seule une décision prise par l'IA elle-même demande confirmation (UJ-9).
 
-**UJ-8 — Invité** (E07) : un administrateur crée un pass (lien ou QR code) ; l'invité pilote le périmètre choisi ; tant que le pass est actif, la maison ne passe pas en Absents.
+**UJ-8 — Invité** (E07) : un administrateur crée un invité depuis le web ou la tablette ; l'invité scanne le QR code et pilote la maison dans une page web ; s'il reste à la maison, elle ne passe pas en Absents tant que son accès dure.
 
 **UJ-9 — Suggestion de l'IA** (E10) : « vous fermez les volets vers 21 h chaque soir : je l'automatise ? » ; l'administrateur accepte, la règle entre dans le hub.
 
@@ -235,7 +235,7 @@ Découpage validé par VinZ & Caro le 19/12/2026. **Premier epic : E01, le socle
 | E04 : Bascule Zigbee2MQTT | Tous les équipements Zigbee réappairés et pilotés par le hub (jour J) | E01 |
 | E05 : Accès distant sécurisé | Commande depuis l'extérieur via AWS, sans port ouvert, avec comptes et journal ; émission des jetons d'identité par le hub et autorité de certification privée ([ADR-0005](../../../docs/architecture/adr/0005-jetons-identite-emis-par-le-hub.md)) | E01 |
 | E06 : Application v1 | Tableau de bord, commandes, scénarios, notifications push et graphes d'historique des mesures sur Android et web | E01, E05 |
-| E07 : Pass invité | Un invité pilote un périmètre choisi via un lien ou un QR code, et compte comme présent ; le pass est émis par le hub, accès invité par le cloud en v1 | E05, E06 |
+| E07 : Pass invité | Un invité pilote la maison depuis une page web ouverte par un QR code ; le pass est émis par le hub, accès par le cloud | E05, E06 |
 | E08 : Énergie Linky | Historique de consommation et production consultable dans l'application | E05 |
 | E09 : Assistant IA | Questions et commandes directes en langage naturel exécutées par le hub ; toute décision prise par l'IA seule attend la confirmation d'un administrateur | E05, E06 |
 | E10 : Suggestions et anticipation | L'IA propose des règles à partir des habitudes, et le mode Été en cas de canicule annoncée ; l'humain valide | E03, E09 |
@@ -265,8 +265,8 @@ Découpage validé par VinZ & Caro le 19/12/2026. **Premier epic : E01, le socle
 | OQ-13 | **Arbitrage des commandes** : **tranché le 19/12/2026** : une commande manuelle ou IA tient jusqu'à la phase planifiée suivante ; Vacances et Été se cumulent (22/12/2026, remplace « Vacances prime sur Été ») | E03 | Avant E03 |
 | OQ-17 | **Météo** : **tranché le 19/12/2026** : OpenWeatherMap ; l'IA propose le mode Été quand la température maximale prévue atteint 30 °C ou plus trois jours de suite, et le retour en Normal de la même façon ; hors ligne, pas de proposition | VinZ & Caro, avec E10 | Fait |
 | OQ-14 | **Obsolescence (INV-9)** : **tranché le 19/12/2026** : Renovate et un contrôle de vulnérabilités en CI pour le code du hub ; mises à jour de sécurité automatiques de l'OS ; suivi des versions de Zigbee2MQTT et de signal-cli ; un composant est « non maintenu » s'il est archivé, sans version depuis 12 mois ou en fin de vie sur endoflife.date | E12 | Fait |
-| OQ-15 | **Temps et alertes hors ligne** : **tranché le 19/12/2026** : le hub s'appuie sur l'horloge Linux synchronisée (pas de module RTC) ; si l'horloge n'est pas synchronisée au démarrage, il ne rejoue aucune phase et alerte ; horaires en heure locale, testés aux deux changements d'heure ; jours fériés : fériés fixes calculés en local, fériés mobiles calculés aussi en local depuis le 22/12/2026, et consultables ; sans internet, alerte par notification sur le Wi-Fi local, rattrapage à la reconnexion (Signal jamais seul) ; rappels d'ouverture : 3 rappels espacés (30 s, 5 min, 30 min), puis arrêt, avec bouton « laisser ouvert » | E01, E03, E06 | Avant E03 |
-| OQ-16 | **Vie privée et budget** : **tranché le 19/12/2026** : seuls l'état des équipements et les alertes partent vers AWS ; l'IA ne reçoit que ce qu'une requête demande ; jamais de noms, de numéros de téléphone, d'adresses MAC, de mots de passe ni de jetons (les identifiants techniques, sujet Cognito et identifiant d'appareil, sans nom ni adresse MAC, peuvent être synchronisés pour la révocation) ; budget ≤ 5 €/mois avec plafond d'appels IA par jour, **hypothèse provisoire de 100 appels/jour**, à réévaluer sur le coût réel ; au plafond, l'IA se coupe et le hub continue | VinZ & Caro, ARCos | Hypothèse à revoir après E09 |
+| OQ-15 | **Temps et alertes hors ligne** : **tranché le 19/12/2026** : le hub s'appuie sur l'horloge Linux synchronisée (pas de module RTC) ; si l'horloge n'est pas synchronisée au démarrage, il ne rejoue aucune phase et alerte ; horaires en heure locale, testés aux deux changements d'heure ; jours fériés : fériés fixes calculés en local, fériés mobiles calculés aussi en local depuis le 22/12/2026, et consultables ; sans internet, courriel d'AWS et rattrapage à la reconnexion (révisé le 25/12/2026, E06 AD-48 ; Signal jamais seul) ; rappels d'ouverture : 3 rappels espacés (30 s, 5 min, 30 min), puis arrêt, avec bouton « laisser ouvert » | E01, E03, E06 | Avant E03 |
+| OQ-16 | **Vie privée et budget** : **tranché le 19/12/2026** : seuls l'état des équipements et les alertes partent vers AWS ; le texte des alertes passe aussi par Google pour les notifications (25/12/2026, E06 AD-45) ; l'IA ne reçoit que ce qu'une requête demande ; jamais de noms, de numéros de téléphone, d'adresses MAC, de mots de passe ni de jetons (les identifiants techniques, sujet Cognito et identifiant d'appareil, sans nom ni adresse MAC, peuvent être synchronisés pour la révocation) ; budget ≤ 5 €/mois avec plafond d'appels IA par jour, **hypothèse provisoire de 100 appels/jour**, à réévaluer sur le coût réel ; au plafond, l'IA se coupe et le hub continue | VinZ & Caro, ARCos | Hypothèse à revoir après E09 |
 
 **Risques pour l'ensemble** :
 

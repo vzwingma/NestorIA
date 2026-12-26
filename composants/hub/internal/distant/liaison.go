@@ -46,7 +46,12 @@ type Options struct {
 	Equipements []modele.Equipement
 	Commandes   *commandes.Service
 	Alertes     *alertes.Registre
-	Log         *slog.Logger
+	// Servir fait traiter une requête par l'API locale : statut et corps JSON,
+	// vide s'il n'y en a pas. « distant » ne dépend pas d'« api » (AD-19).
+	Servir func(ctx context.Context, q Requete, recu time.Time) (int, []byte)
+	// Role rend le rôle appliqué à cette personne, écrit au journal (E06 AD-62).
+	Role func(sujet, role string) string
+	Log  *slog.Logger
 
 	RepriseMin, RepriseMax, DelaiAlerte time.Duration
 }
@@ -212,7 +217,7 @@ func (l *Liaison) recevoir(client mqtt.Client, m mqtt.Message) {
 	defer l.encours.Done()
 	// La commande va jusqu'au bout même si la liaison tombe (AD-4) : le délai
 	// d'accusé de la passerelle la borne.
-	rep := l.traiter(context.Background(), m.Payload())
+	commandeID, rep := l.traiter(context.Background(), m.Payload())
 	if rep == nil {
 		return
 	}
@@ -221,9 +226,9 @@ func (l *Liaison) recevoir(client mqtt.Client, m mqtt.Message) {
 		l.o.Log.Error("accès distant : réponse illisible", "erreur", err)
 		return
 	}
-	t := client.Publish(SujetReponses(l.o.HubID)+rep.CommandeID, 0, false, corps)
+	t := client.Publish(SujetReponses(l.o.HubID)+commandeID, 0, false, corps)
 	if !t.WaitTimeout(connexionMax) || t.Error() != nil {
-		l.o.Log.Warn("accès distant : réponse non publiée", "commandeId", rep.CommandeID, "erreur", t.Error())
+		l.o.Log.Warn("accès distant : réponse non publiée", "commandeId", commandeID, "erreur", t.Error())
 	}
 }
 

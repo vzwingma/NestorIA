@@ -1,11 +1,11 @@
 // Ce que l'écran écrit (E06-REQ-01, 08, 10 ; EXPERIENCE.md).
-import type { Alerte, CarteZigbee, Equipement, Groupe, Piece, Statut } from './types';
+import type { Alerte, Equipement, Groupe, Piece, Statut } from './types';
 
 export const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
 export const nombre = (n: number) => n.toLocaleString('fr-FR');
 
-function resumeVolets(volets: Equipement[]): { texte: string; court: string } {
+export function resumeVolets(volets: Equipement[]): { texte: string; court: string } {
   const ouverts = volets.filter((v) => v.etat.ouvert).length;
   if (ouverts === 0) return { texte: 'Volets fermés', court: 'Fermés' };
   if (ouverts === volets.length) return { texte: 'Volets ouverts', court: 'Ouverts' };
@@ -16,18 +16,12 @@ function resumeVolets(volets: Equipement[]): { texte: string; court: string } {
 export const estLumiere = (e: Equipement) => e.type === 'lumiere' || e.type === 'lumiere_switch';
 export const aUneTuile = (e: Equipement) => estLumiere(e) || e.type === 'prise' || e.type === 'volet';
 
-export function estCoupeeAuMur(carte: CarteZigbee | undefined, id: string): boolean {
-  return !!carte?.pieces.some((p) => p.equipements.some((e) => e.equipementId === id && e.coupeAuMur));
-}
-
 export function etatEquipement(e: Equipement, coupee: boolean): string {
   if (coupee) return 'Coupée au mur';
   if (e.disponibilite === 'injoignable') return 'Injoignable';
   if (e.type === 'volet') {
-    if (e.mouvement) {
-      const recue = e.etat.position;
-      return recue === undefined ? `Vers ${e.mouvement.cible} %` : `Vers ${e.mouvement.cible} %, à ${recue} %`;
-    }
+    // La position reçue en cours de route arrive trop tard pour être juste.
+    if (e.mouvement) return `Vers ${e.mouvement.cible} %`;
     const p = e.etat.position;
     if (p === undefined) return 'Inconnu';
     if (p === 0) return 'Fermé';
@@ -114,13 +108,26 @@ export function filtrer(alertes: Alerte[], filtres: readonly Filtre[]): Alerte[]
   return ordre.filter((f) => filtres.includes(f)).flatMap((f) => alertes.filter((a) => filtreDe(a) === f));
 }
 
-/** « Hub 0.1.0 du 23/12/2026 » ; une version d'une autre forme telle quelle. */
-export function versionLisible(v: string): string {
-  const m = /^(\d+\.\d+\.\d+)-(\d{4})(\d{2})(\d{2})-/.exec(v);
-  return m ? `Hub ${m[1]} du ${m[4]}/${m[3]}/${m[2]}` : `Hub ${v}`;
+/** Sous une ouverture oubliée : le bouton « Laisser ouvert », ou pourquoi il n'y est plus (E06 AD-56). */
+export function suiteRappels(a: Alerte): { bouton: true } | { texte: string } | null {
+  if (a.type !== 'ouverture_oubliee' || a.etat !== 'ouverte' || !a.rappels) return null;
+  if (a.rappels.arretesLe) return { texte: "Rappels arrêtés jusqu'à la fermeture" };
+  return a.rappels.prochainLe ? { bouton: true } : { texte: 'Dernier rappel envoyé' };
+}
+
+/** « Hub 0.1.0 du 23/12/2026 », avec « (a0f63a65) » si demandé ; une version d'une autre forme telle quelle. */
+export function versionLisible(v: string, commit = false): string {
+  const m = /^(\d+\.\d+\.\d+)-(\d{4})(\d{2})(\d{2})-(.+)$/.exec(v);
+  if (!m) return `Hub ${v}`;
+  const [, version, annee, mois, jour, sha] = m;
+  const suffixe = commit ? ' (' + sha + ')' : '';
+  return `Hub ${version} du ${jour}/${mois}/${annee}${suffixe}`;
 }
 
 export const heure = (iso: string) =>
   new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 export const jourEtHeure = (iso: string) =>
   `${new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })} à ${heure(iso)}`;
+
+/** Plus petit côté de l'écran sous 600 px : un téléphone (E06 AD-21). */
+export const petitEcran = ({ width, height }: { width: number; height: number }) => Math.min(width, height) < 600;

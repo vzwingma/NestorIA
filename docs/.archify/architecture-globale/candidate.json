@@ -8,7 +8,7 @@
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/vzwingma/NestorIA",
-      "revision": "1ae9e2650b652afec8a5fcbed934976cd7895cc1"
+      "revision": "4ca6ce894daaa28676e720ba64507bd789894d54"
     },
     "legend": {
       "entries": {
@@ -43,7 +43,7 @@
       "sources": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 67
+          "line": 69
         }
       ],
       "icon": "mobile"
@@ -57,7 +57,7 @@
       "sources": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 68
+          "line": 70
         }
       ],
       "icon": "globe"
@@ -71,7 +71,7 @@
       "sources": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 69
+          "line": 71
         }
       ],
       "icon": "mail"
@@ -85,7 +85,20 @@
       "sources": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 72
+          "line": 74
+        }
+      ]
+    },
+    {
+      "id": "site",
+      "type": "backend",
+      "label": "Version web",
+      "sublabel": "S3 + CloudFront",
+      "tag": "E06",
+      "sources": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 75
         }
       ]
     },
@@ -98,7 +111,7 @@
       "sources": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 73
+          "line": 76
         }
       ],
       "icon": "ai"
@@ -112,7 +125,7 @@
       "sources": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 74
+          "line": 77
         }
       ]
     },
@@ -125,20 +138,20 @@
       "sources": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 75
+          "line": 78
         }
       ]
     },
     {
       "id": "histo",
       "type": "database",
-      "label": "Historique S3",
-      "sublabel": "et notifications push",
+      "label": "MongoDB Atlas",
+      "sublabel": "historique des mesures",
       "tag": "E05",
       "sources": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 76
+          "line": 99
         }
       ]
     },
@@ -151,7 +164,7 @@
       "sources": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 77
+          "line": 79
         }
       ]
     },
@@ -164,7 +177,7 @@
       "sources": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 81
+          "line": 83
         }
       ],
       "emphasis": true,
@@ -184,7 +197,7 @@
       "sources": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 82
+          "line": 84
         }
       ]
     },
@@ -197,7 +210,7 @@
       "sources": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 83
+          "line": 85
         }
       ]
     },
@@ -210,7 +223,7 @@
       "sources": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 85
+          "line": 87
         }
       ]
     },
@@ -223,7 +236,7 @@
       "sources": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 86
+          "line": 88
         }
       ]
     },
@@ -236,7 +249,7 @@
       "sources": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 87
+          "line": 89
         }
       ]
     },
@@ -252,6 +265,13 @@
           "line": 14
         }
       ]
+    },
+    {
+      "id": "firebase",
+      "type": "external",
+      "label": "Firebase",
+      "sublabel": "notifications",
+      "tag": "E06"
     }
   ],
   "boundaries": [
@@ -260,10 +280,10 @@
       "label": "AWS",
       "wraps": [
         "api",
+        "site",
         "agent",
         "signalcli",
         "iot",
-        "histo",
         "linky"
       ]
     },
@@ -310,7 +330,7 @@
       "citations": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 89
+          "line": 91
         }
       ],
       "variant": "emphasis"
@@ -323,7 +343,19 @@
       "citations": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 90
+          "line": 92
+        }
+      ]
+    },
+    {
+      "id": "site-web",
+      "from": "site",
+      "to": "web",
+      "label": "Page, sans donnée",
+      "citations": [
+        {
+          "path": "docs/architecture/architecture.md",
+          "line": 93
         }
       ]
     },
@@ -335,7 +367,7 @@
       "citations": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 103
+          "line": 106
         }
       ],
       "variant": "dashed"
@@ -348,7 +380,7 @@
       "citations": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 91
+          "line": 94
         }
       ]
     },
@@ -360,7 +392,7 @@
       "citations": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 91
+          "line": 94
         }
       ]
     },
@@ -372,7 +404,7 @@
       "citations": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 92
+          "line": 95
         }
       ]
     },
@@ -384,7 +416,7 @@
       "citations": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 93
+          "line": 96
         }
       ]
     },
@@ -396,7 +428,7 @@
       "citations": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 94
+          "line": 97
         }
       ],
       "variant": "emphasis"
@@ -409,21 +441,22 @@
       "citations": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 95
+          "line": 98
         }
       ]
     },
     {
-      "id": "iot-histo",
-      "from": "iot",
+      "id": "hub-histo",
+      "from": "hub",
       "to": "histo",
-      "label": "Mesures, alertes",
+      "label": "Mesures, relecture",
       "citations": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 96
+          "line": 99
         }
-      ]
+      ],
+      "detail": "Le hub écrit et relit lui-même l'historique ; sans internet, les mesures attendent sur le Pi."
     },
     {
       "id": "linky-histo",
@@ -433,7 +466,7 @@
       "citations": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 97
+          "line": 100
         }
       ]
     },
@@ -445,7 +478,7 @@
       "citations": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 98
+          "line": 101
         }
       ],
       "detail": "Connexion sortante chiffrée ouverte par le hub (MQTT sur TLS, certificat client) : aucun port ouvert à la maison.",
@@ -459,7 +492,7 @@
       "citations": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 98
+          "line": 101
         }
       ],
       "detail": "Les commandes distantes redescendent par la connexion que le hub a ouverte.",
@@ -473,7 +506,7 @@
       "citations": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 99
+          "line": 102
         }
       ]
     },
@@ -485,7 +518,7 @@
       "citations": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 99
+          "line": 102
         }
       ]
     },
@@ -497,7 +530,7 @@
       "citations": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 100
+          "line": 103
         }
       ]
     },
@@ -509,7 +542,7 @@
       "citations": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 100
+          "line": 103
         }
       ]
     },
@@ -521,7 +554,7 @@
       "citations": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 101
+          "line": 104
         }
       ]
     },
@@ -533,7 +566,7 @@
       "citations": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 101
+          "line": 104
         }
       ]
     },
@@ -545,7 +578,7 @@
       "citations": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 102
+          "line": 105
         }
       ]
     },
@@ -560,6 +593,18 @@
           "line": 99
         }
       ]
+    },
+    {
+      "id": "hub-firebase",
+      "from": "hub",
+      "to": "firebase",
+      "label": "HTTPS sortant"
+    },
+    {
+      "id": "firebase-app",
+      "from": "firebase",
+      "to": "app",
+      "label": "Notifications"
     }
   ],
   "cards": [

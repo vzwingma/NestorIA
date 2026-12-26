@@ -72,10 +72,10 @@ flowchart TB
   end
   subgraph AWS
     API[API + Cognito<br/>admins, invités, enfant]
+    SITE[Version web<br/>S3 + CloudFront]
     AGENT[Agent IA Go<br/>Claude, outils du hub]
     SCLI[signal-cli<br/>petite instance ARM]
     IOT[AWS IoT Core<br/>MQTT, certificat client]
-    HIST[Historique S3<br/>+ notifications push]
     LINKY[Connecteur Linky Go<br/>Conso API, 3 appels/jour]
   end
   subgraph Maison["Maison, en local"]
@@ -90,12 +90,13 @@ flowchart TB
   end
   APP --> API
   WEB --> API
+  SITE -->|page, sans donnée| WEB
   SIG <--> SCLI
   SCLI --> AGENT
   API --> AGENT
   API --> IOT
   AGENT --> IOT
-  IOT --> HIST
+  HUB <-->|mesures, relecture| HIST[MongoDB Atlas<br/>historique]
   LINKY --> HIST
   IOT <-->|connexion sortante chiffrée, aucun port ouvert| HUB
   HUB <--> MQ
@@ -103,11 +104,13 @@ flowchart TB
   HUB <--> TYDOM
   HUB --> FBX
   APP -.->|en local, sans internet| HUB
+  HUB -->|HTTPS sortant| FCM[Firebase, Google]
+  FCM -->|notifications| APP
 ```
 
 **Hub local** (Raspberry Pi 3) : un hub en Go intègre Zigbee2MQTT (par un broker MQTT local), Tydom et Freebox, porte le modèle d'équipements, les groupes et les règles. Il publie l'état vers AWS IoT Core (MQTT sur TLS, certificat client) et reçoit les commandes distantes par ce même canal sortant.
 
-**Plan de contrôle AWS** : API de l'application, authentification, notifications, historique long, agent IA, client Signal et connecteur Linky.
+**Plan de contrôle AWS** : API de l'application, authentification, agent IA, client Signal et connecteur Linky, et un courriel quand la maison se tait. Les notifications des téléphones partent du hub, par Firebase ([ADR-0019](adr/0019-notifications-envoyees-par-le-hub-firebase.md)) ; l'historique aussi, vers MongoDB Atlas ([ADR-0025](adr/0025-historique-mongodb-atlas-tenu-par-le-hub.md)).
 
 En local, l'application parle directement au hub ; depuis l'extérieur, l'application, le web et Signal passent par AWS, qui joint le hub par la connexion que celui-ci a ouverte.
 
@@ -154,8 +157,8 @@ Aucun port n'est ouvert sur la Freebox : tout l'accès distant passe par le cana
 
 - **Hub ↔ AWS** : MQTT sur TLS avec certificat client propre au hub, politique IoT limitée à ses propres sujets.
 - **Application ↔ AWS** : Cognito (passkeys ou mot de passe + second facteur), un compte par personne, jetons courts. Rôles : 2 administrateurs (un Android chacun) ; invité, limité dans le temps et à un périmètre choisi, sans règles ni IA ; enfant prévu, inactif pour l'instant.
-- **Accès invité** : un administrateur crée un pass temporaire, partagé par lien ou QR code, qui ouvre l'interface web sans installation ni compte. Présence : si l'invité ouvre son pass depuis le Wi-Fi de la maison, le hub associe son téléphone (via la Freebox) et le compte présent tant qu'il est vu sur le réseau ; sinon, il est compté présent pendant toute la durée du pass. Un invité actif empêche le mode absent. Le pass expire à sa date de fin et peut être révoqué.
-- **En local** : l'application parle directement au hub (TLS, même identité), sans internet. Identité locale : le hub émet et vérifie lui-même des jetons Ed25519 (90 jours, renouvelés en local), chaque téléphone étant appairé une fois ; le pass invité est émis et détenu par le hub, avec une copie au cloud. TLS local : autorité de certification privée NestorIA, embarquée dans l'application Android ; le hub renouvelle seul son certificat de service. Détails et limites : [ADR-0005](adr/0005-jetons-identite-emis-par-le-hub.md).
+- **Accès invité** : un administrateur crée un invité depuis la version web ; un QR code de 5 minutes, à usage unique, ouvre la page web reliée avec le rôle `invite`, sans installation ni compte. Le hub signe le code et le pass et tient la liste ; AWS n'en garde rien et écarte les fausses signatures. Accès de 1 jour à 1 mois, retiré à tout moment. Un invité déclaré « reste à la maison » empêche le passage en Absents jusqu'à la fin de son accès. Détails : [ADR-0022](adr/0022-pass-invite-verifie-par-le-cloud-et-le-hub.md).
+- **En local** : l'application parle directement au hub (TLS, même identité), sans internet. Identité locale : le hub émet et vérifie lui-même des jetons Ed25519 (90 jours, renouvelés en local), chaque téléphone étant appairé une fois ; le pass invité est émis par le hub et accepté à distance seulement. TLS local : autorité de certification privée NestorIA, limitée aux adresses privées et embarquée dans l'application Android ; le hub renouvelle seul son certificat de service (port 8443 ; le HTTP du port 8080 reste jusqu'à ce que chaque téléphone soit appairé). Détails et limites : [ADR-0005](adr/0005-jetons-identite-emis-par-le-hub.md).
 - **Secrets** (Tydom, Freebox, Linky, clé IA) : AWS Secrets Manager côté cloud, fichier chiffré côté hub, jamais dans le code.
 - **Traçabilité** : journal horodaté de chaque commande (qui, quoi, depuis où, humain ou IA).
 - **Mises à jour** : images signées, construites par CI, déployées sur le hub avec retour arrière possible.
@@ -182,7 +185,7 @@ Quatre phases, chacune livrable seule ; Domoticz reste en service jusqu'à la de
 |---|---|---|
 | 1. Inventaire et socle | Inventaire des équipements, groupes et scripts Lua ; hub Go : modèle d'équipements, Freebox, Zigbee2MQTT préparé | Tous les équipements Zigbee compatibles, hub testé |
 | 2. Hub complet | Portage du Tydom Bridge en Go ; bascule Zigbee en une fois, groupes et règles natives | Toutes les règles Lua reproduites et testées |
-| 3. Cloud et application | AWS IoT Core, API, Cognito, historique ; application mobile et web v1, notifications push | Pilotage depuis l'extérieur sans port ouvert |
+| 3. Cloud et application | AWS IoT Core, API, Cognito, historique (MongoDB Atlas) ; application mobile et web v1, notifications push | Pilotage depuis l'extérieur sans port ouvert |
 | 4. IA et bascule | Agent Claude avec les outils du hub, suggestions ; messagerie, puis arrêt de Domoticz | — |
 
 Construction IA-native : spécifications et tests écrits d'abord, code produit par agents, revue humaine à chaque porte.

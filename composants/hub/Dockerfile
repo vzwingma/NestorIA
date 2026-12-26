@@ -48,7 +48,7 @@ ENV NESTOR_IA_CONFIG=/config \
     NESTOR_IA_ECOUTE=:8080 \
     NESTOR_IA_BROKER=tcp://mosquitto:1883
 VOLUME ["/donnees"]
-EXPOSE 8080
+EXPOSE 8080 8443
 USER 65532:65532
 ENTRYPOINT ["/nestor-ia-hub"]
 CMD ["serve"]

@@ -72,4 +72,25 @@ func TestCommandeADistance(t *testing.T) {
 	if !strings.Contains(string(journal), commandeID) || !strings.Contains(string(journal), `"canal":"distante"`) {
 		t.Errorf("journal sans la commande distante : %s", journal)
 	}
+
+	// Version 2 : toute la maison, puis une route fermée (E05-REQ-23, AD-20).
+	for chemin, attendu := range map[string]string{
+		"/api/v1/maison": `"coupeesAuMur"`, "/api/v1/equipements/hors-inventaire": `"hors_perimetre_distant"`,
+	} {
+		corps, _ := json.Marshal(map[string]any{
+			"version": 2, "commandeId": uuid.Must(uuid.NewV7()).String(),
+			"emiseLe": time.Now().UTC(), "expireLe": time.Now().UTC().Add(4 * time.Second),
+			"auteur": map[string]any{"sujet": "sujet-e2e", "role": "admin"}, "nature": "humain",
+			"methode": http.MethodGet, "chemin": chemin,
+		})
+		res, err := http.Post(aws+"/commandes/hub-e2e", "application/json", bytes.NewReader(corps))
+		if err != nil {
+			t.Fatal(err)
+		}
+		brut, _ := io.ReadAll(res.Body)
+		_ = res.Body.Close()
+		if res.StatusCode != http.StatusOK || !strings.Contains(string(brut), attendu) {
+			t.Errorf("%s : %d %.300s", chemin, res.StatusCode, brut)
+		}
+	}
 }
