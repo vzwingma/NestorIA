@@ -40,6 +40,10 @@ const st = StyleSheet.create({
   actuelle: { borderWidth: 2, borderColor: c.blanc },
   entete: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 8 },
   cartes: { padding: 8, gap: 8 },
+  // « Quand quelque chose change » suit la grille des cinq colonnes : une carte y a la même
+  // largeur que dans sa phase (écart de 8 entre colonnes, puis 1 de bordure et 8 de marge).
+  changements: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, marginHorizontal: -4 },
+  changement: { width: '20%', paddingHorizontal: 13 },
   carte: { borderRadius: 12, padding: 10, gap: 2, backgroundColor: c.surface },
   desactivee: { backgroundColor: 'transparent', borderStyle: 'dashed', elevation: 0 },
   enCours: { backgroundColor: c.blanc, borderRadius: 999, paddingHorizontal: 8 },
@@ -222,7 +226,7 @@ export default function EcranScenarios() {
           {cycle.length > 0 && sinon.length > 0 && (
             <View testID="changements" style={{ gap: 8 }}>
               <Text style={s.section}>Quand quelque chose change</Text>
-              <View style={large ? s.ligne : { gap: 8 }}>{sinon.map((x) => <View key={x.scenario.id} style={large && { minWidth: 220 }}>{carte(x)}</View>)}</View>
+              <View style={large ? st.changements : { gap: 8 }}>{sinon.map((x) => <View key={x.scenario.id} style={large && st.changement}>{carte(x)}</View>)}</View>
             </View>
           )}
         </View>

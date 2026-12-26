@@ -51,7 +51,7 @@ export function Journal({ visible }: Readonly<{ visible: boolean }>) {
     <View testID="journal" style={{ flex: 1, gap: 14 }}>
       <View style={st.tete}>
         <Text accessibilityRole="header" style={s.titre}>Journal</Text>
-        <View style={{ flexDirection: 'row', gap: 6 }}>
+        <View testID="filtres-journal" style={{ flexDirection: 'row', gap: 6 }}>
           {FILTRES.map(([cle, nom]) => {
             const coche = coches.includes(cle);
             return (
@@ -82,8 +82,8 @@ export function Journal({ visible }: Readonly<{ visible: boolean }>) {
 }
 
 const st = StyleSheet.create({
-  tete: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
-  filtre: { minHeight: 48, justifyContent: 'center', borderRadius: 14, paddingHorizontal: 14, backgroundColor: c.controle },
+  tete: { gap: 8 },
+  filtre: { flex: 1, minHeight: 48, justifyContent: 'center', alignItems: 'center', borderRadius: 14, paddingHorizontal: 8, backgroundColor: c.controle },
   ligne: { flexDirection: 'row', gap: 12, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
   heure: { width: 42, lineHeight: 20 },
   point: { width: 10, height: 10, borderRadius: 5, marginTop: 5 },

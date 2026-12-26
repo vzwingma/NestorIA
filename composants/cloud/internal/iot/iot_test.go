@@ -37,6 +37,22 @@ type faux struct {
 	endpoint string
 }
 
+// attendre rend la main quand le courtier écoute : « Serve » l'ouvre en
+// arrière-plan.
+func attendre(t *testing.T, adresse string) {
+	t.Helper()
+	for fin := time.Now().Add(5 * time.Second); ; time.Sleep(5 * time.Millisecond) {
+		c, err := net.DialTimeout("tcp", adresse, time.Second)
+		if err == nil {
+			_ = c.Close()
+			return
+		}
+		if time.Now().After(fin) {
+			t.Fatal(err)
+		}
+	}
+}
+
 func demarrer(t *testing.T) *faux {
 	t.Helper()
 	l, err := net.Listen("tcp", "127.0.0.1:0")
@@ -54,6 +70,7 @@ func demarrer(t *testing.T) *faux {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = f.broker.Close() })
+	attendre(t, adresse)
 	ws := httputil.NewSingleHostReverseProxy(&url.URL{Scheme: "http", Host: adresse})
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/mqtt" {
