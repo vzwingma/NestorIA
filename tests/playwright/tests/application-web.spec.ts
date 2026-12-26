@@ -25,6 +25,7 @@ async function commander(page: Page, id: string, capacite: string, valeur: boole
   });
   expect(r.ok()).toBeTruthy();
 }
+const VOLETS = '01a29b0c-9000-7000-8000-000000000001';
 const SALON = '01a28e1d-9f6a-7b74-b2cd-02d7616c5602';
 
 test('un code étranger est refusé, puis le code du hub relie le téléphone', async ({ page }) => {
@@ -65,6 +66,30 @@ test('une lumière se commande, se règle, et un changement fait ailleurs se voi
   await expect(page.getByTestId('etat-reglage')).toHaveText('Éteinte');
 });
 
+test('un volet se tire, finement dans le bas, et s’entrouvre à 10 %', async ({ page }) => {
+  await relier(page);
+  const volet = tuile(page, 'Volet du salon');
+  await commander(page, VOLETS, 'position', 100);
+  await expect(volet).toHaveAccessibleName('Volet du salon, Ouvert', { timeout: 25000 });
+  await volet.click({ delay: 800 });
+  // Les trois boutons se partagent la largeur.
+  const largeurs = await Promise.all(['Fermer', 'Entrouvrir', 'Ouvrir'].map(async (nom) => (await page.getByRole('button', { name: nom, exact: true }).boundingBox())!.width));
+  expect(Math.max(...largeurs) - Math.min(...largeurs)).toBeLessThan(2);
+  await page.getByRole('button', { name: 'Entrouvrir' }).click();
+  await expect(page.getByTestId('etat-reglage')).toHaveText('Ouvert à 10 %', { timeout: 25000 });
+  // 14 px de doigt : 3 % ; la commande part au doigt levé.
+  const dessin = page.getByTestId('volet-a-tirer');
+  const place = (await dessin.boundingBox())!;
+  const x = place.x + place.width / 2;
+  const y = place.y + place.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 14, { steps: 7 });
+  await expect(dessin).toContainText('7 %');
+  await page.mouse.up();
+  await expect(page.getByTestId('etat-reglage')).toHaveText('Ouvert à 7 %', { timeout: 25000 });
+});
+
 test('tout éteindre et fermer les volets commandent les groupes', async ({ page }) => {
   await relier(page);
   await commander(page, SALON, 'marche', true);
@@ -73,7 +98,7 @@ test('tout éteindre et fermer les volets commandent les groupes', async ({ page
   await expect(tuile(page, 'Lumière du salon')).toHaveAccessibleName(/Éteinte/);
 
   // « ouvert » rendrait la position mémorisée par un parcours précédent (E02).
-  await commander(page, '01a29b0c-9000-7000-8000-000000000001', 'position', 100);
+  await commander(page, VOLETS, 'position', 100);
   await expect(tuile(page, 'Volet du salon')).toHaveAccessibleName('Volet du salon, Ouvert', { timeout: 25000 });
   await expect(tuile(page, 'Volet du salon').getByTestId('volet-lattes-0')).toBeVisible();
   // Le plan montre la même icône.
@@ -118,7 +143,10 @@ test('un équipement injoignable ou coupé au mur est dit et bloqué', async ({ 
 
 test('les alertes se filtrent et les réglages montrent le hub et le profil', async ({ page }) => {
   await relier(page);
-  await onglet(page, 'Alertes').click();
+  // Ordre des onglets, et alertes réunies à l'état sur téléphone (E06 AD-57, AD-91).
+  const noms = (await page.getByRole('tab').allInnerTexts()).map((t) => t.split('\n').pop());
+  expect(noms).toEqual(['Maison', 'Températures', 'Scénarios', 'État', 'Réglages']);
+  await onglet(page, 'État').click();
   const terminees = page.getByRole('button', { name: /^Terminées/ });
   await expect(terminees).toHaveAttribute('aria-pressed', 'false');
   await terminees.click();
@@ -193,11 +221,18 @@ test('État montre où est la panne, sans vue technique', async ({ page }) => {
       id: '01a29939-0000-7000-8000-000000000001', type: 'equipement_muet', etat: 'ouverte', gravite: 'erreur',
       message: 'Lumière du salon muette', ouverteLe: '2026-12-24T10:00:00Z', cible: { genre: 'equipement', id: SALON },
     },
+    {
+      id: '01a29939-0000-7000-8000-000000000002', type: 'mesure_injoignable', etat: 'ouverte', gravite: 'erreur',
+      message: 'NAS ne répond plus', ouverteLe: '2026-12-24T10:00:00Z', cible: { genre: 'mesure', id: 'nas' },
+    },
   ]);
   await relier(page, false);
   await onglet(page, 'État').click();
-  await expect(page.getByTestId('bilan')).toHaveText('1 panne');
-  await expect(page.getByTestId('soucis')).toContainText('Lumière du salon muette');
+  // Le NAS n'est dans aucune pièce, mais son alerte est comptée et lue ici.
+  await expect(page.getByTestId('bilan')).toHaveText('2 pannes');
+  await expect(page.getByTestId('alertes')).toContainText('Lumière du salon muette');
+  await expect(page.getByTestId('alertes')).toContainText('NAS ne répond plus');
+  await expect(page.getByTestId('soucis')).toHaveCount(0); // rien n'est dit deux fois
   await expect(page.getByTestId('television')).toContainText('Éteint ou en veille');
   const salon = page.getByTestId('plan-etat').getByRole('button', { name: /^Salon,/ });
   await expect(salon).toHaveAccessibleName(/1 panne/);
@@ -213,6 +248,20 @@ test('une passerelle arrêtée ne fait qu’une panne', async ({ page }) => {
   await onglet(page, 'État').click();
   await expect(page.getByTestId('passerelle')).toContainText('deCONZ ne répond plus');
   await expect(page.getByTestId('bilan')).toHaveText('1 panne');
+});
+
+test('sur téléphone, une passerelle en panne est dite une fois, dans son alerte', async ({ page }) => { // E06 AD-91
+  await toutRepond(page, [{ cle: 'deconz', nom: 'deCONZ', etat: 'injoignable' }], [
+    {
+      id: '01a29939-0000-7000-8000-000000000003', type: 'mesure_injoignable', etat: 'ouverte', gravite: 'erreur',
+      message: 'deCONZ ne répond plus', ouverteLe: '2026-12-24T10:00:00Z', cible: { genre: 'mesure', id: 'deconz' },
+    },
+  ]);
+  await relier(page, false);
+  await onglet(page, 'État').click();
+  await expect(page.getByTestId('bilan')).toHaveText('1 panne');
+  await expect(page.getByTestId('alerte').filter({ hasText: 'deCONZ' })).toContainText('sans nouvelles');
+  await expect(page.getByTestId('passerelle')).toHaveCount(0);
 });
 
 test('sur un écran large, État met le plan à gauche et le détail à droite', async ({ page }) => {
@@ -236,6 +285,8 @@ test('sur une tablette, les vues Technique, Zigbee et la configuration se lisent
   expect(Math.max(...largeurs) - Math.min(...largeurs)).toBeLessThan(2);
   await vues.getByRole('button', { name: /^Technique/ }).click();
   await expect(page.getByTestId('composant-hub')).toContainText('Hub NestorIA');
+  await expect(page.getByTestId('composant-hub')).toContainText('Docker');
+  await expect(page.getByTestId('composant-historique')).toContainText('MongoDB Atlas');
   await expect(page.getByTestId('composant-deconz')).toContainText('équipements Zigbee sur');
 
   await page.getByRole('button', { name: 'Configuration du hub' }).click();

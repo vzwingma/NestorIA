@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { lireCode } from '../src/domaine/acces.ts';
 import { etatEquipement, filtrer, groupesDe, resumePiece, versionLisible } from '../src/domaine/affichage.ts';
 import { phraseDeRefus } from '../src/domaine/refus.ts';
-import { lattesPleines, placeDe, positionDe, sensDe } from '../src/domaine/volet.ts';
+import { lattesPleines, sensDe, tirer } from '../src/domaine/volet.ts';
 
 const lumiere = (etat: object, plus: object = {}) =>
   ({ id: 'l', pieceId: 'p', type: 'lumiere', capacites: ['marche', 'niveau'], disponibilite: 'disponible', etat, ...plus }) as never;
@@ -22,9 +22,12 @@ test('lecture du QR code', () => {
   for (const code of ['https://exemple.org', 'nestor-ia:2:aa.bb.cc', 'nestor-ia:1:', '']) assert.equal(lireCode(code), null);
 });
 
-test('paliers du curseur de volet', () => {
-  assert.deepEqual([0, 1 / 3, 2 / 3, 1, -1, 2].map(positionDe), [0, 10, 50, 100, 0, 100]);
-  for (const p of [0, 5, 10, 40, 50, 100]) assert.equal(positionDe(placeDe(p)), p);
+test('volet tiré : au pour cent près sous 25 %, tous les 5 % au-dessus', () => {
+  // Départ fermé : 2 % de la hauteur valent 1 % d'ouverture.
+  assert.deepEqual([0.1, 0.14, 0.2, 0.5].map((h) => tirer(0, h)), [5, 7, 10, 25]);
+  assert.deepEqual([0.52, 0.56, 0.75, 1.25, 2].map((h) => tirer(0, h)), [25, 30, 50, 100, 100]);
+  assert.deepEqual([-0.2, -0.75, -0.89, -1.25, -3].map((h) => tirer(100, h)), [80, 25, 18, 0, 0]);
+  assert.equal(tirer(10, -0.06), 7);
 });
 
 test('états écrits en toutes lettres', () => {

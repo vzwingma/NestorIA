@@ -340,7 +340,7 @@ Coût : 0 € (dépôt public). Retour arrière : installer l'APK précédent, o
 
 ## Tests et recette
 
-- **Unitaires :** traduction des refus, paliers du curseur de volet, lecture du QR code, lecture tardive ignorée, champs inconnus acceptés.
+- **Unitaires :** traduction des refus, geste du volet dessiné, lecture du QR code, lecture tardive ignorée, champs inconnus acceptés.
 - **Playwright :** les cas de la [fiche](../tickets/story-voir-et-piloter-la-maison-sur-le-wifi.md#verification), contre la maison simulée.
 - **CI :** format, types, tests, vulnérabilités npm, types de l'API à jour. Sonar et Dependabot s'étendent à `composants/app`.
 - **Recette sur les deux téléphones :** scan, internet coupé, Wi-Fi coupé, refus de l'accès au réseau local, 100 commandes mesurées.
@@ -422,7 +422,7 @@ flowchart LR
 - **Rule:** L'état affiché suit cet ordre : passerelle injoignable, lumière coupée au mur, alerte `erreur`, `injoignable`, alerte `alerte`, disponibilité `inconnue`, puis « Répond ». Le premier qui convient gagne ; les autres alertes ouvertes restent listées et comptées, sauf sous une passerelle injoignable.
 - **Rule:** Les messages et les heures sont ceux des alertes du hub. Aucun seuil (pile, lien, température) n'est écrit dans l'application.
 - **Rule:** Une alerte sans cible se rattache au composant « Hub NestorIA » ; une cible inconnue s'affiche dans « Ce qui ne va pas ». Aucune alerte ouverte ne reste sans place dans l'onglet complet.
-- **Rule:** Le bilan de la vue Maison ne compte que la maison et ses passerelles. Là où la vue Technique n'est pas proposée, une panne du NAS ou du Raspberry Pi se lit dans l'onglet Alertes, comme aujourd'hui.
+- **Rule:** Le bilan de la vue Maison ne compte que la maison et ses passerelles. Là où la vue Technique n'est pas proposée, une panne du NAS ou du Raspberry Pi se lit dans l'onglet Alertes ; sur téléphone, voir AD-91.
 - **Limite:** un équipement injoignable compte comme une panne avant que le hub n'ouvre son alerte (jusqu'à 24 h pour une prise). État peut donc en compter une de plus qu'Alertes ; il écrit « pas encore d'alerte ».
 
 ### AD-23 — Une panne de passerelle, une seule cause
@@ -437,6 +437,7 @@ flowchart LR
 - **Prevents:** un composant ajouté au hub mais invisible dans l'application installée.
 - **Rule:** L'application connaît la place de chaque clé : accès distant en haut, Freebox, puis Raspberry Pi avec le hub et les passerelles Zigbee, le NAS, la box Tydom. Une mesure absente n'est pas dessinée.
 - **Rule:** Une clé inconnue s'affiche sous le schéma, dans « Autres composants », avec son nom et son état.
+- **Rule:** Chaque composant connu porte sa technique (MongoDB Atlas, AWS IoT Core, Docker…), son icône et une couleur proche de sa marque (VinZ & Caro, 26/12/2026). La couleur ne dit jamais l'état : il reste donné par l'icône à droite, le fond et le texte.
 - **Rule:** Le composant « Hub NestorIA » vient de la version du hub et des alertes sans cible. S'il ne répond pas, tout l'onglet suit la règle « maison injoignable ».
 - **Rule:** Mosquitto a sa place dans le cadre du Raspberry Pi, entre le hub et Zigbee2MQTT (VinZ & Caro, 25/12/2026). Le hub donne déjà la mesure `mosquitto`, mais seulement si un équipement passe par Zigbee2MQTT. Mosquitto apparaît donc le jour de la bascule (E04), quand Zigbee2MQTT remplace deCONZ, sans nouvelle version de l'application.
 - **Rule:** Les places de `zigbee2mqtt`, `api_distante` et `comptes_distants` sont prévues dès maintenant. Le contrat n'est pas modifié pour elles.
@@ -1081,8 +1082,17 @@ stateDiagram-v2
 - **Rule:** Les mesures sont celles déjà lues pour l'accueil : aucune requête, aucun coût de plus.
 - **Rule:** Capteur injoignable : dernière mesure estompée, avec « Mesure de 08:12 ». Capteur qui n'a rien publié : « Inconnu ».
 - **Rule:** Une pièce sans capteur climat n'a pas de tuile. Sur le plan, elle garde son nom seul.
-- **Rule:** Ordre des onglets : Maison, Températures, Alertes, État, Scénarios, Réglages, sur le téléphone comme sur le web (VinZ & Caro, 25/12/2026). Chaque story ajoute le sien à sa place.
+- **Rule:** Ordre des onglets : Maison, Températures, Scénarios, État, Alertes, Réglages, sur le téléphone comme sur le web (VinZ & Caro, 26/12/2026). Sur téléphone, Alertes est réuni à État (AD-91). Chaque story ajoute le sien à sa place.
 - **À vérifier au build :** « Températures » entier avec 5 onglets sur les deux Samsung, à la taille de texte réglée. Sinon, raccourcir en « Temp. », lu en entier par TalkBack.
+
+### AD-91 — Sur téléphone, les alertes dans l'onglet État
+- **Binds:** E06-REQ-19, 47, 73
+- **Prevents:** deux onglets du téléphone qui disent presque la même chose.
+- **Rule:** Sur téléphone (plus petit côté d'écran sous 600 px, AD-21), pas d'onglet Alertes : la liste des alertes et ses filtres suivent le plan de l'onglet État. La tablette et l'ordinateur gardent les deux onglets, et le journal à côté des alertes (AD-71).
+- **Rule:** Rien n'est dit deux fois : « Ce qui ne va pas » ne garde que les pannes sans alerte ouverte ; une passerelle dont l'alerte est ouverte n'est dite que dans son alerte, avec le nombre d'équipements sans nouvelles.
+- **Rule:** Le bilan compte aussi les alertes hors de la vue Maison (NAS, Raspberry Pi, hub), puisqu'elles sont à l'écran. Complète AD-22 sur téléphone.
+- **Rule:** L'adresse `/alertes` d'une notification mène à État, l'alerte en tête et au-dessus du plan jusqu'à ce qu'on quitte l'onglet.
+- **Rule:** « Laisser ouvert » suit l'alerte : c'est la seule commande de l'onglet, avec le relevé du maillage.
 
 ### Livraison de la story 6
 
@@ -1119,7 +1129,7 @@ Valeurs inventées pour les images.
 
 | Constat (commit `fe6aa13`) | Conséquence |
 | --- | --- |
-| Six onglets, les mêmes sur téléphone et sur grand écran | Pas de septième onglet (AD-81) |
+| Six onglets sur grand écran, cinq sur téléphone (AD-91) | Pas de septième onglet (AD-81) |
 | Dans l'onglet « Températures », un appui sur une pièce ne fait rien (AD-51) | Ce geste est libre |
 | `react-native-svg` dessine déjà le cadran sur le web | Il suffit pour les graphes (AD-85) |
 | La story 5.6 fait servir l'historique par le hub, qui le demande au stockage en ligne, MongoDB Atlas | Même appel sur le Wi-Fi et dehors, sans compte Google sur le Wi-Fi ; rien sans internet (AD-86) |

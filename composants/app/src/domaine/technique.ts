@@ -1,5 +1,6 @@
 // Vue « Technique » de l'onglet État (E06 AD-21 à AD-24) : ce que le hub
 // surveille de l'installation, à des places fixes.
+import { petitEcran } from './affichage.ts';
 import { bilanDe, type Bilan, type Constat, type Niveau } from './etat.ts';
 import type { Role } from './role';
 import type { Alerte, Equipement, MesureTechnique } from './types';
@@ -13,7 +14,7 @@ export function vuesTechniques(
   voie: string | null,
   techniqueADistance: boolean | undefined,
 ): boolean {
-  if (role !== 'admin' || !web || Math.min(ecran.width, ecran.height) < 600) return false;
+  if (role !== 'admin' || !web || petitEcran(ecran)) return false;
   return voie === 'locale' || !!techniqueADistance;
 }
 
