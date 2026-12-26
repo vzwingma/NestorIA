@@ -435,7 +435,7 @@ flowchart LR
 ### AD-24 — Un schéma technique aux places fixes
 - **Binds:** E06-REQ-20, E01 AD-42
 - **Prevents:** un composant ajouté au hub mais invisible dans l'application installée.
-- **Rule:** L'application connaît la place de chaque clé : accès distant en haut, Freebox, puis Raspberry Pi avec le hub et les passerelles Zigbee, le NAS, la box Tydom. Une mesure absente n'est pas dessinée.
+- **Rule:** L'application connaît la place de chaque clé : en haut les services en ligne (accès distant AWS, puis Firebase et MongoDB Atlas, chacun relié à la Freebox ; VinZ & Caro, 26/12/2026), Freebox, puis Raspberry Pi avec le hub et les passerelles Zigbee, le NAS, la box Tydom. Une mesure absente n'est pas dessinée.
 - **Rule:** Une clé inconnue s'affiche sous le schéma, dans « Autres composants », avec son nom et son état.
 - **Rule:** Chaque composant connu porte sa technique (MongoDB Atlas, AWS IoT Core, Docker…), son icône et une couleur proche de sa marque (VinZ & Caro, 26/12/2026). La couleur ne dit jamais l'état : il reste donné par l'icône à droite, le fond et le texte.
 - **Rule:** Le composant « Hub NestorIA » vient de la version du hub et des alertes sans cible. S'il ne répond pas, tout l'onglet suit la règle « maison injoignable ».
