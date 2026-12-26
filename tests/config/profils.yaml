@@ -16,3 +16,8 @@ profils:
     sujet: utilisateur-test
     couleur: jaune
     role: utilisateur
+  - id: 01a2b5c0-0000-7000-8000-000000000003
+    alias: tablette
+    sujet: tablette
+    couleur: jaune
+    role: administrateur

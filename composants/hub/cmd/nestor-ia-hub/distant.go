@@ -60,6 +60,10 @@ func (r reglagesDistant) demarrer(o *options, cfg *config.Config, pilote *pilota
 		HubID: o.hubID, Equipements: cfg.Equipements, Alertes: registre, Log: logs.Pour(log, logs.Distant),
 		Commandes: &commandes.Service{Pilote: pilote, Journal: jl, Log: logs.Pour(log, logs.Commande), Noms: nomsDe(cfg)},
 		Role:      srv.RoleApplique,
+		Personne:  srv.Personne,
+		TicketAttendu: func() bool {
+			return srv.Appareils != nil && srv.Appareils.TicketAttendu()
+		},
 		Servir: func(ctx context.Context, q distant.Requete, recu time.Time) (int, []byte) {
 			return srv.ServirDistante(ctx, api.Distante{
 				Methode: q.Methode, Chemin: q.Chemin, Corps: q.Corps,

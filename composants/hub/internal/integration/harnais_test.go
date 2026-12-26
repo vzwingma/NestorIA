@@ -280,7 +280,7 @@ func demarrer() (func(), error) {
 		passe := demarrerHistorique(cfg, pilote, releveur.Mesures, registre, log)
 		arrets = append(arrets, passe.Arreter)
 		registreAppareils := appareils.Ouvrir(appareils.Options{
-			Chemin: filepath.Join(dir, appareils.Fichier), CheminHeure: filepath.Join(dir, appareils.FichierHeure), Jetons: emetteur, Log: log,
+			Chemin: filepath.Join(dir, appareils.Fichier), CheminHeure: filepath.Join(dir, appareils.FichierHeure), CheminComptes: filepath.Join(dir, appareils.FichierComptes), Jetons: emetteur, Log: log,
 			Synchronisee: func() (bool, error) { return true, nil },
 		})
 		srv := &api.Serveur{Appareils: registreAppareils, Historique: passe, Invites: lesInvites, Notifications: envois, Scenarios: moteur, Sauvegarde: quotidienne, Machine: releveur, Phases: calendrier, Supervision: superviseur, TechniqueADistance: true, Maison: maison, Alertes: registre, Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}

@@ -84,7 +84,7 @@ func TestRoutesOuvertesADistance(t *testing.T) {
 		t.Fatal(err)
 	}
 	fermees, reglage := map[string]bool{}, map[string]bool{}
-	marques := map[api.Ouverture]any{api.Fermee: nil, api.Ouverte: true, api.SelonReglage: "reglage"}
+	marques := map[api.Ouverture]any{api.Fermee: nil, api.Ouverte: true, api.SelonReglage: "reglage", api.Seulement: "seulement"}
 	for _, r := range (&api.Serveur{}).Routes() {
 		if marque := doc.Paths.Value(r.Chemin).GetOperation(r.Methode).Extensions["x-distante"]; marque != marques[r.Distante] {
 			t.Errorf("%s %s : %v dans openapi.yaml, %v attendu", r.Methode, r.Chemin, marque, marques[r.Distante])
@@ -97,7 +97,7 @@ func TestRoutesOuvertesADistance(t *testing.T) {
 		}
 	}
 	// Les relevés ne sortent jamais (E05-REQ-12).
-	for _, c := range []string{"equipements/hors-inventaire", "openapi.yaml", "appareils/echange", "appareils/moi/jeton"} {
+	for _, c := range []string{"equipements/hors-inventaire", "openapi.yaml", "appareils/echange", "appareils/moi/jeton", "appareils/moi/association"} {
 		if !fermees["/api/v1/"+c] {
 			t.Errorf("%s est ouverte à distance", c)
 		}
@@ -107,7 +107,7 @@ func TestRoutesOuvertesADistance(t *testing.T) {
 			t.Errorf("%s ne suit pas le réglage", c)
 		}
 	}
-	if len(fermees) != 4 || len(reglage) != 4 {
+	if len(fermees) != 5 || len(reglage) != 4 {
 		t.Errorf("routes fermées : %v ; selon le réglage : %v", fermees, reglage)
 	}
 }
@@ -119,7 +119,7 @@ func TestRouteFermeeADistance(t *testing.T) {
 		distante("GET", "/api/v1/journal?limite=5", ""),
 	}
 	for _, r := range s.Routes() {
-		if r.Distante != api.Ouverte {
+		if r.Distante == api.Fermee || r.Distante == api.SelonReglage {
 			appels = append(appels, distante(r.Methode, r.Chemin, ""))
 		}
 	}
@@ -195,5 +195,21 @@ func TestReglageTechniqueADistance(t *testing.T) {
 	statut, corps = s.ServirDistante(context.Background(), distante("GET", "/api/v1/equipements/hors-inventaire", ""))
 	if statut != http.StatusForbidden {
 		t.Errorf("hors inventaire : %d %s", statut, corps)
+	}
+}
+
+// E05-REQ-53 : un compte sans profil n'obtient rien à distance, pas même ce
+// qu'un invité lit.
+func TestCompteSansProfilADistance(t *testing.T) {
+	s, p := monter(t)
+	for _, d := range []api.Distante{distante("GET", "/api/v1/hub", ""), distante("POST", "/api/v1/equipements/"+lampe+"/commandes", `{"capacite":"marche","valeur":true}`)} {
+		d.Sujet = "inconnu"
+		statut, corps := s.ServirDistante(context.Background(), d)
+		if statut != http.StatusForbidden || !strings.Contains(string(corps), `"compte_sans_profil"`) {
+			t.Errorf("%s %s : %d %s", d.Methode, d.Chemin, statut, corps)
+		}
+	}
+	if len(p.recus) != 0 {
+		t.Errorf("commandes parties : %v", p.recus)
 	}
 }

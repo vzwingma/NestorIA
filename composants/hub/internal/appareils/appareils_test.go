@@ -34,7 +34,7 @@ func monter(t *testing.T) *banc {
 
 func (b *banc) ouvrir() {
 	b.r = Ouvrir(Options{
-		Chemin: filepath.Join(b.dir, Fichier), CheminHeure: filepath.Join(b.dir, FichierHeure), Jetons: b.jetons,
+		Chemin: filepath.Join(b.dir, Fichier), CheminHeure: filepath.Join(b.dir, FichierHeure), CheminComptes: filepath.Join(b.dir, FichierComptes), Jetons: b.jetons,
 		Synchronisee: func() (bool, error) { return b.sure, nil }, Maintenant: func() time.Time { return b.horloge },
 		Log: slog.New(slog.DiscardHandler),
 	})

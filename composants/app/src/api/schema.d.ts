@@ -461,6 +461,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/appareils/moi/association": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ticket pour associer un compte Google à la personne du téléphone (E05-REQ-21)
+         * @description Demandé par un téléphone appairé, en HTTPS. Le ticket vaut 10 minutes,
+         *     sert une fois et remplace le précédent. Tant qu'il est en cours, AWS
+         *     laisse créer un compte Google inconnu.
+         */
+        post: operations["creerTicketAssociation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/comptes/association": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Le compte Google connecté devient la personne du ticket (E05-REQ-22, 53)
+         * @description Par AWS seulement : le ticket fait foi, le compte n'a encore aucun droit.
+         *     La nouvelle association remplace la précédente de la même personne.
+         */
+        post: operations["associerCompte"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invites": {
         parameters: {
             query?: never;
@@ -1104,7 +1147,7 @@ export interface components {
              * @description hors_perimetre_distant, expiree et reponse_trop_grande n'existent qu'à distance
              * @enum {string}
              */
-            motif: "non_authentifie" | "requete_invalide" | "introuvable" | "capacite_absente" | "valeur_invalide" | "injoignable" | "sans_accuse" | "annulee" | "remplacee" | "methode_non_prevue" | "corps_trop_grand" | "journal_indisponible" | "releve_en_cours" | "role_insuffisant" | "hors_perimetre_distant" | "expiree" | "reponse_trop_grande" | "alerte_resolue" | "sans_rappel" | "erreur_interne" | "notifications_non_reglees" | "envoi_refuse" | "code_invalide" | "pass_termine" | "trop_d_invites" | "horloge_non_synchronisee" | "serie_inconnue" | "historique_injoignable" | "https_obligatoire" | "trop_d_appareils";
+            motif: "non_authentifie" | "requete_invalide" | "introuvable" | "capacite_absente" | "valeur_invalide" | "injoignable" | "sans_accuse" | "annulee" | "remplacee" | "methode_non_prevue" | "corps_trop_grand" | "journal_indisponible" | "releve_en_cours" | "role_insuffisant" | "hors_perimetre_distant" | "expiree" | "reponse_trop_grande" | "alerte_resolue" | "sans_rappel" | "erreur_interne" | "notifications_non_reglees" | "envoi_refuse" | "code_invalide" | "pass_termine" | "trop_d_invites" | "horloge_non_synchronisee" | "serie_inconnue" | "historique_injoignable" | "https_obligatoire" | "trop_d_appareils" | "a_distance_seulement" | "compte_sans_profil" | "compte_deja_rattache";
             detail: string;
         };
         /**
@@ -2301,6 +2344,155 @@ export interface operations {
             401: components["responses"]["NonAuthentifie"];
             /** @description Jeton de téléphone présenté en HTTP (motif https_obligatoire) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Demande non enregistrée (motif erreur_interne) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Rien ne change (motifs journal_indisponible, horloge_non_synchronisee) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    creerTicketAssociation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Ticket créé */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ticket: string;
+                        /** Format: date-time */
+                        finLe: string;
+                    };
+                };
+            };
+            400: components["responses"]["Probleme"];
+            401: components["responses"]["NonAuthentifie"];
+            /** @description Pas un téléphone appairé, rôle insuffisant ou HTTP (motifs role_insuffisant, https_obligatoire) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Demande non enregistrée (motif erreur_interne) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Rien ne change (motifs journal_indisponible, horloge_non_synchronisee) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    associerCompte: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ticket: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Compte associé */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        profilId: string;
+                    };
+                };
+            };
+            400: components["responses"]["Probleme"];
+            /** @description Sans jeton, ou ticket faux, déjà utilisé ou périmé (motifs non_authentifie, code_invalide) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Appel en local (motif a_distance_seulement) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Ce compte est déjà celui d'une personne (motif compte_deja_rattache) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
