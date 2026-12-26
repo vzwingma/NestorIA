@@ -3,7 +3,7 @@ title: "Conserver l'historique des mesures dans le cloud"
 type: feature
 ticket: '6'
 created: '2026-12-25'
-status: in-review
+status: done
 baseline_revision: '92083b1f41477a4c37f77b0d71160d890bc7402b'
 route: full
 route_source: auto

@@ -1,11 +1,13 @@
 // Vue « Technique » : le schéma des composants à leurs places (E06 AD-24).
+import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { jourEtHeure } from '../domaine/affichage';
 import { texteBilan } from '../domaine/etat';
 import { DROITE, HAUT, PI, type Composant, type EtatTechnique } from '../domaine/technique';
 import { c } from '../theme';
 import { Icone, relief, s } from './base';
+import { marqueDe, type Marque } from './composants';
 import { APPARENCE, Ligne, st } from './Etat';
 
 function plusDe(composant: Composant | undefined): string[] {
@@ -18,6 +20,12 @@ function plusDe(composant: Composant | undefined): string[] {
   return out;
 }
 
+function Pastille({ marque }: Readonly<{ marque: Marque }>) {
+  if (marque.image) return <Image source={marque.image} style={d.image} accessible={false} />;
+  if (marque.logo) return <FontAwesome5 name={marque.icone} brand size={24} color={marque.couleur} />;
+  return <Icone name={marque.icone} size={24} color={marque.couleur} />;
+}
+
 export function Technique({
   etat, large, titre, configuration, lu,
 }: Readonly<{ etat: EtatTechnique; large: boolean; titre: React.ReactNode; configuration: () => void; lu: boolean }>) {
@@ -27,6 +35,7 @@ export function Technique({
     const composant = etat.composants.get(cle) ?? etat.autres.find((x) => x.id === cle);
     if (!composant) return null;
     const a = APPARENCE[composant.niveau];
+    const marque = marqueDe(cle);
     const ici = choisi === cle;
     let bord: string = a.trait === 'transparent' ? d.boite.borderColor : a.trait;
     if (ici) bord = c.blanc;
@@ -36,15 +45,19 @@ export function Technique({
         testID={`composant-${cle}`}
         accessibilityRole="button"
         accessibilityState={{ selected: ici }}
-        accessibilityLabel={[composant.nom, composant.resume, ici ? 'choisi' : ''].filter(Boolean).join(', ')}
+        accessibilityLabel={[composant.nom, marque.technique, composant.resume, ici ? 'choisi' : ''].filter(Boolean).join(', ')}
         onPress={() => setChoisi(ici ? '' : cle)}
         style={[d.boite, relief, style, { backgroundColor: a.fond, borderColor: bord, borderStyle: composant.niveau === 'sans' ? 'dashed' : 'solid' }]}
       >
-        <View style={d.titre}>
-          <Icone name={a.icone} size={17} color={a.marque} />
-          <Text style={[s.texte, { fontWeight: '700', color: a.encre, flexShrink: 1 }]}>{composant.nom}</Text>
+        <View style={[d.marque, !marque.image && { backgroundColor: `${marque.couleur}2E` }]}>
+          <Pastille marque={marque} />
         </View>
-        <Text style={[s.doux, composant.niveau === 'panne' && { color: c.panneEncre }]}>{composant.resume}</Text>
+        <View style={d.textes}>
+          <Text style={[s.texte, { fontWeight: '700', color: a.encre }]}>{composant.nom}</Text>
+          {!!marque.technique && <Text style={[s.doux, { color: marque.couleur }]}>{marque.technique}</Text>}
+          <Text style={[s.doux, composant.niveau === 'panne' && { color: c.panneEncre }]}>{composant.resume}</Text>
+        </View>
+        <Icone name={a.icone} size={17} color={a.marque} />
       </Pressable>
     );
   };
@@ -144,8 +157,10 @@ export function Technique({
 const d = StyleSheet.create({
   colonnes: { flex: 1, flexDirection: 'row', gap: 16 },
   rangee: { flexDirection: 'row', gap: 14, justifyContent: 'center' },
-  boite: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', borderRadius: 10, padding: 10, gap: 4, minHeight: 56, backgroundColor: c.surface },
-  titre: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  boite: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', borderRadius: 10, padding: 10, gap: 10, minHeight: 56, backgroundColor: c.surface, flexDirection: 'row', alignItems: 'flex-start' },
+  marque: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  image: { width: 40, height: 40 },
+  textes: { flex: 1, gap: 2 },
   trait: { width: 2, height: 28, alignSelf: 'center', borderLeftWidth: 2 },
   liaison: { position: 'absolute', right: '100%', top: '50%', width: 14, borderTopWidth: 2 },
   pi: { flex: 1, gap: 14, borderWidth: 1, borderColor: c.trait, backgroundColor: c.bandeau, borderRadius: 14, padding: 14 },
