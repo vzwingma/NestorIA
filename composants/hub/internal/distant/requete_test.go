@@ -148,3 +148,27 @@ func TestErreurDistanteSansArretDuHub(t *testing.T) { // AD-24
 		t.Errorf("après l'erreur : %d", r.Statut)
 	}
 }
+
+// E05 AD-55 : le portier sait seulement si un ticket est en cours.
+func TestQuestionDuPortier(t *testing.T) {
+	attendu := false
+	s := &servies{recues: make(chan distant.Requete, 1)}
+	b := monter(t, func(o *distant.Options) { o.Servir, o.TicketAttendu = s.servir, func() bool { return attendu } })
+	b.connecte(t)
+	portier := func(chemin string) func(map[string]any) {
+		return func(m map[string]any) {
+			m["auteur"], m["chemin"] = map[string]any{"sujet": "", "role": "portier"}, chemin
+		}
+	}
+	const ticket = "/api/v1/comptes/association"
+	if r := b.demander(t, portier(ticket)); r.Statut != http.StatusNotFound {
+		t.Errorf("sans ticket : %d", r.Statut)
+	}
+	attendu = true
+	if r := b.demander(t, portier(ticket)); r.Statut != http.StatusOK || r.Corps != nil {
+		t.Errorf("avec ticket : %d %s", r.Statut, r.Corps)
+	}
+	if r := b.demander(t, portier("/api/v1/maison")); r.Statut != http.StatusNotFound || len(s.recues) != 0 {
+		t.Errorf("le portier n'atteint pas l'API : %d", r.Statut)
+	}
+}

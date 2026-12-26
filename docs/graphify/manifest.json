@@ -540,33 +540,33 @@
     "semantic_hash": ""
   },
   "composants/cloud/cmd/api-distante/main.go": {
-    "mtime": 1798236497.587663,
-    "seen": 1798276218.1287827,
-    "ast_hash": "b36c8d6511c1456437b9ba5e14570e44",
+    "mtime": 1798279276.5850713,
+    "seen": 1798279463.5225413,
+    "ast_hash": "ce240cdf9fd18a28bfad5f438cb5a906",
     "semantic_hash": ""
   },
   "composants/cloud/cmd/portier/main.go": {
-    "mtime": 1798236497.587663,
-    "seen": 1798276218.128784,
-    "ast_hash": "1a5b0581416ff82cedb34ba8a46138bf",
+    "mtime": 1798279276.595284,
+    "seen": 1798279463.5225441,
+    "ast_hash": "b6adca8e2fe29127fb9e16acafb02c05",
     "semantic_hash": ""
   },
   "composants/cloud/contrat-distant.yaml": {
-    "mtime": 1798236497.587663,
-    "seen": 1798276218.128785,
-    "ast_hash": "d0948b72de6d6a550beb5703e0e31780",
+    "mtime": 1798279302.0579772,
+    "seen": 1798279463.5225456,
+    "ast_hash": "3559f144d67cd94e5613639680395c58",
     "semantic_hash": ""
   },
   "composants/cloud/go.mod": {
-    "mtime": 1798236497.587663,
-    "seen": 1798276218.128786,
-    "ast_hash": "09fee42dcff02c45d5572bf18bad87af",
+    "mtime": 1798279284.337321,
+    "seen": 1798279463.522547,
+    "ast_hash": "f6a7e44766f8354e6c244364cefa0a6a",
     "semantic_hash": ""
   },
   "composants/cloud/internal/api/api.go": {
-    "mtime": 1798236497.5879364,
-    "seen": 1798276218.1287875,
-    "ast_hash": "27d9f35925612832226150068892cd07",
+    "mtime": 1798279284.0399356,
+    "seen": 1798279463.5225513,
+    "ast_hash": "810de5e7d9b5ff4c7c4ca096b735ada6",
     "semantic_hash": ""
   },
   "composants/cloud/internal/api/api_test.go": {
@@ -612,9 +612,9 @@
     "semantic_hash": ""
   },
   "composants/cloud/internal/portier/portier.go": {
-    "mtime": 1798236497.5886698,
-    "seen": 1798276218.1287978,
-    "ast_hash": "83869a95fc79dafa70bdadc0ab2c7e6a",
+    "mtime": 1798279276.5867586,
+    "seen": 1798279463.5225663,
+    "ast_hash": "fb78c73801854864f6133fc402ce0697",
     "semantic_hash": ""
   },
   "composants/cloud/internal/portier/portier_test.go": {
@@ -666,9 +666,9 @@
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/distant.go": {
-    "mtime": 1798236497.5892239,
-    "seen": 1798276218.1288104,
-    "ast_hash": "46867fa59854c94c6e2dc8fdfabf942b",
+    "mtime": 1798279002.1168132,
+    "seen": 1798279463.5225804,
+    "ast_hash": "83147aedd9058fc28837166713098cf8",
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/main.go": {
@@ -828,21 +828,21 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/api/api.go": {
-    "mtime": 1798276428.994837,
-    "seen": 1798276489.9893947,
-    "ast_hash": "374d6ca4da6fca17d1864d2abf61a04e",
+    "mtime": 1798279002.1102161,
+    "seen": 1798279463.5226219,
+    "ast_hash": "e7b9372d984d99ad6be1730d5e7db2bc",
     "semantic_hash": ""
   },
   "composants/hub/internal/api/distant.go": {
-    "mtime": 1798236497.5916655,
-    "seen": 1798276218.1288462,
-    "ast_hash": "44eda7d781d15fbd207adb7338cff2c5",
+    "mtime": 1798279139.3213491,
+    "seen": 1798279463.5226254,
+    "ast_hash": "2e18ece923b3f8c11bdb517a7bc9351a",
     "semantic_hash": ""
   },
   "composants/hub/internal/api/distant_test.go": {
-    "mtime": 1798275887.7107427,
-    "seen": 1798276218.1288474,
-    "ast_hash": "958d348996c424fe1423be5b5ebcb90e",
+    "mtime": 1798279191.1719322,
+    "seen": 1798279463.5226269,
+    "ast_hash": "5b3408b44fe3b053d14820a77d4d2789",
     "semantic_hash": ""
   },
   "composants/hub/internal/api/groupes.go": {
@@ -894,9 +894,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/api/openapi.yaml": {
-    "mtime": 1798276018.5832107,
-    "seen": 1798276218.1288598,
-    "ast_hash": "2027106b0e396fd738d5f551eaa29906",
+    "mtime": 1798279081.920688,
+    "seen": 1798279463.5226414,
+    "ast_hash": "59c03fe0afeea116e825b3d60a80ec87",
     "semantic_hash": ""
   },
   "composants/hub/internal/api/phases.go": {
@@ -906,9 +906,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/api/roles_test.go": {
-    "mtime": 1798275924.6547081,
-    "seen": 1798276218.1288617,
-    "ast_hash": "c87ee6b83bbd97b38aee717becc11cd9",
+    "mtime": 1798279191.170769,
+    "seen": 1798279463.5226443,
+    "ast_hash": "8150d67f9d15284193f09c9f35632fdc",
     "semantic_hash": ""
   },
   "composants/hub/internal/api/scenarios.go": {
@@ -1146,9 +1146,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/distant/liaison.go": {
-    "mtime": 1798236497.5961263,
-    "seen": 1798276218.1289494,
-    "ast_hash": "96fbc27e7a8cd54ac3c23befe11f67e0",
+    "mtime": 1798279002.1147861,
+    "seen": 1798279463.522711,
+    "ast_hash": "6d1f413d753d67a757bcc624ce0c0950",
     "semantic_hash": ""
   },
   "composants/hub/internal/distant/messages.go": {
@@ -1170,15 +1170,15 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/distant/requete_test.go": {
-    "mtime": 1798236497.5961263,
-    "seen": 1798276218.1289554,
-    "ast_hash": "8f6579b365a5a598237304f71ca54787",
+    "mtime": 1798279203.9559326,
+    "seen": 1798279463.5227165,
+    "ast_hash": "f17ce772ed7aeab41c25c8f0dfa8ba9d",
     "semantic_hash": ""
   },
   "composants/hub/internal/distant/traiter.go": {
-    "mtime": 1798236497.5961263,
-    "seen": 1798276218.1289566,
-    "ast_hash": "4c3f77822c02d2da7b224536e1374264",
+    "mtime": 1798279002.1162705,
+    "seen": 1798279463.522718,
+    "ast_hash": "a07b9c9748b73d7fbec40ce09d9e7c09",
     "semantic_hash": ""
   },
   "composants/hub/internal/etats/etats.go": {
@@ -1284,9 +1284,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/integration/harnais_test.go": {
-    "mtime": 1798275952.6829708,
-    "seen": 1798276218.1289957,
-    "ast_hash": "b91c9b11ad904e904360036112717634",
+    "mtime": 1798279006.2618308,
+    "seen": 1798279463.522793,
+    "ast_hash": "61e9d7bacc8f63a1fc6baee7d640944a",
     "semantic_hash": ""
   },
   "composants/hub/internal/integration/invites_test.go": {
@@ -1362,9 +1362,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/jeton/jeton.go": {
-    "mtime": 1798277420.191217,
-    "seen": 1798277429.3400981,
-    "ast_hash": "f2aa070c8e4decba1716f7f30e4988e9",
+    "mtime": 1798279002.1079752,
+    "seen": 1798279463.522814,
+    "ast_hash": "69cb46240e12ee5a664b38970d18acaa",
     "semantic_hash": ""
   },
   "composants/hub/internal/jeton/jeton_test.go": {
@@ -1686,9 +1686,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/sauvegarde/archive.go": {
-    "mtime": 1798275845.1165545,
-    "seen": 1798276218.129083,
-    "ast_hash": "49a6e4c63d4478268352a16956c32c1b",
+    "mtime": 1798279006.2551713,
+    "seen": 1798279463.5229237,
+    "ast_hash": "7bb4a685bcdbb53f019b9772e6183c10",
     "semantic_hash": ""
   },
   "composants/hub/internal/sauvegarde/faux/faux.go": {
@@ -1938,15 +1938,15 @@
     "semantic_hash": ""
   },
   "deploy/aws/amorce.yaml": {
-    "mtime": 1798236497.6027198,
-    "seen": 1798276218.1291354,
-    "ast_hash": "827a7d6c4d595b2a3b88dacdec1d1cdc",
+    "mtime": 1798279314.0317094,
+    "seen": 1798279463.522984,
+    "ast_hash": "e2053c95c0bd5f62f6444913c3b0b4c1",
     "semantic_hash": ""
   },
   "deploy/aws/distant.yaml": {
-    "mtime": 1798236497.6028345,
-    "seen": 1798276218.1291363,
-    "ast_hash": "f85cc617566ea3dbc453fcca4f5ef089",
+    "mtime": 1798279314.0312514,
+    "seen": 1798279463.5229855,
+    "ast_hash": "e7d0d1442d5d5b7555948643bcc30c5f",
     "semantic_hash": ""
   },
   "deploy/pi/docker-compose.e2e.yml": {
@@ -1980,9 +1980,9 @@
     "semantic_hash": ""
   },
   "docs/.archify/architecture-globale/candidate.json": {
-    "mtime": 1798275591.625919,
-    "seen": 1798276218.1291435,
-    "ast_hash": "2ebb58fa332354fb8ba34f19ee37d308",
+    "mtime": 1798279363.3447924,
+    "seen": 1798279463.5229936,
+    "ast_hash": "94875b84e201f3673c967a1d7e860dc9",
     "semantic_hash": ""
   },
   "docs/.archify/architecture-hub/candidate.json": {
@@ -1992,9 +1992,9 @@
     "semantic_hash": ""
   },
   "docs/.archify/erd-modele/candidate.json": {
-    "mtime": 1798276268.6988919,
-    "seen": 1798276489.9897046,
-    "ast_hash": "3b6c94e1ba42a33461adc24fdd189b6d",
+    "mtime": 1798279363.344465,
+    "seen": 1798279463.5229964,
+    "ast_hash": "e636cda957b28be1d1a17d50b7c816b8",
     "semantic_hash": ""
   },
   "docs/.archify/liaison-tydom/candidate.json": {
@@ -2352,9 +2352,9 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md": {
-    "mtime": 1798275591.611211,
-    "seen": 1798276218.1292365,
-    "ast_hash": "dcfcfbe62d310d924f6a4a05dbfa16a0",
+    "mtime": 1798279350.975254,
+    "seen": 1798279463.5230906,
+    "ast_hash": "c8e08250490c5346df728cc1f8a984ce",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md": {
@@ -2886,27 +2886,27 @@
     "semantic_hash": ""
   },
   "docs/architecture/architecture.md": {
-    "mtime": 1798276210.1512458,
-    "seen": 1798276218.1293516,
-    "ast_hash": "48d27cfb04947b377dfed44d57335e14",
+    "mtime": 1798279350.9652343,
+    "seen": 1798279463.5232172,
+    "ast_hash": "0dafa51870d88ad941e80748be5a1808",
     "semantic_hash": ""
   },
   "docs/exploitation/deploiement.md": {
-    "mtime": 1798276210.1505132,
-    "seen": 1798276218.1293528,
-    "ast_hash": "9b8abb238f92914dd78c87ea511bda53",
+    "mtime": 1798279355.2399464,
+    "seen": 1798279463.5232184,
+    "ast_hash": "7c9fe78004c70ecc8af4334261887190",
     "semantic_hash": ""
   },
   "docs/hub/api.md": {
-    "mtime": 1798276210.1492245,
-    "seen": 1798276218.1293542,
-    "ast_hash": "fe81ad777cb4e1657971c256e8eb0912",
+    "mtime": 1798279350.963784,
+    "seen": 1798279463.52322,
+    "ast_hash": "17919b10e087489dd130cad2a21f8a2b",
     "semantic_hash": ""
   },
   "docs/hub/modele-donnees.md": {
-    "mtime": 1798276428.9984305,
-    "seen": 1798276489.9899442,
-    "ast_hash": "886c00af9cb4179cd6e2bc1d5695c641",
+    "mtime": 1798279350.9647546,
+    "seen": 1798279463.5232213,
+    "ast_hash": "a9d769b423d01927179e938b0e1d96c4",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/identite/nestor-ia-bleu.png": {
@@ -3252,27 +3252,27 @@
     "semantic_hash": ""
   },
   "composants/hub/cmd/nestor-ia-hub/appareils.go": {
-    "mtime": 1798276428.996262,
-    "seen": 1798276489.9893594,
-    "ast_hash": "b9bdd25ca8c14ced6f3fd3d6e725445f",
+    "mtime": 1798279006.2799256,
+    "seen": 1798279463.522579,
+    "ast_hash": "d405439407d0af41e49a94e3d933ba0b",
     "semantic_hash": ""
   },
   "composants/hub/internal/api/appareils.go": {
-    "mtime": 1798276428.9960315,
-    "seen": 1798276489.9893959,
-    "ast_hash": "c45ddcc6580902865628d72006f6e90e",
+    "mtime": 1798279139.3250406,
+    "seen": 1798279463.522624,
+    "ast_hash": "f7ab5500ba3228e59306140cd7028f83",
     "semantic_hash": ""
   },
   "composants/hub/internal/appareils/appareils.go": {
-    "mtime": 1798276428.993185,
-    "seen": 1798276489.9894176,
-    "ast_hash": "541aed9fbd716431dbf6507b6fd0f695",
+    "mtime": 1798279006.2879255,
+    "seen": 1798279463.5226505,
+    "ast_hash": "97c9acc240fb623638b9d713a4408c90",
     "semantic_hash": ""
   },
   "composants/hub/internal/appareils/appareils_test.go": {
-    "mtime": 1798277420.1868172,
-    "seen": 1798277429.3399847,
-    "ast_hash": "ea503e7fcdc07637409d85b0cd09194c",
+    "mtime": 1798279199.6709266,
+    "seen": 1798279463.5226524,
+    "ast_hash": "91799b3738a99fa700db6a5062b1172b",
     "semantic_hash": ""
   },
   "composants/hub/internal/https/https.go": {
@@ -3288,15 +3288,15 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/integration/appareils_test.go": {
-    "mtime": 1798276428.9973197,
-    "seen": 1798276489.9895482,
-    "ast_hash": "24d143ea7486df186b73836c8cfeb99e",
+    "mtime": 1798279032.8984342,
+    "seen": 1798279463.5227818,
+    "ast_hash": "21bfae3d03e44b07e6405be09f17c712",
     "semantic_hash": ""
   },
   "tests/playwright/tests/appairer-un-telephone.spec.ts": {
-    "mtime": 1798276428.9976666,
-    "seen": 1798276489.9897344,
-    "ast_hash": "740212ef9e3fec36d2ec6bc500c82143",
+    "mtime": 1798279087.8669271,
+    "seen": 1798279463.5230293,
+    "ast_hash": "47eb43db8331bd13c12b71b4203a4b5d",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/tickets/story-appairer-un-telephone-au-hub-plan.md": {
@@ -3327,6 +3327,42 @@
     "mtime": 1798275591.6192112,
     "seen": 1798276218.1293833,
     "ast_hash": "efd8b01741c0ac5363cfa92eaf6853d9",
+    "semantic_hash": ""
+  },
+  "composants/cloud/internal/annuaire/annuaire.go": {
+    "mtime": 1798279284.0399356,
+    "seen": 1798279463.5225494,
+    "ast_hash": "6fb6dcb5c14a7b7336c8141defa1d90a",
+    "semantic_hash": ""
+  },
+  "composants/cloud/internal/api/association_test.go": {
+    "mtime": 1798279314.0239367,
+    "seen": 1798279463.522554,
+    "ast_hash": "31b3834e3af6651334c207750bd42849",
+    "semantic_hash": ""
+  },
+  "composants/cloud/internal/portier/hub.go": {
+    "mtime": 1798279276.5879354,
+    "seen": 1798279463.5225637,
+    "ast_hash": "23181f9ae77b4184bba08e0440300c94",
+    "semantic_hash": ""
+  },
+  "composants/cloud/internal/portier/hub_test.go": {
+    "mtime": 1798279276.5970864,
+    "seen": 1798279463.522565,
+    "ast_hash": "8a5ed1c76617f27c19a34fbda376e29e",
+    "semantic_hash": ""
+  },
+  "composants/hub/internal/appareils/comptes.go": {
+    "mtime": 1798279002.0511994,
+    "seen": 1798279463.522654,
+    "ast_hash": "b5b76231e119f66d783f76d78c4d1430",
+    "semantic_hash": ""
+  },
+  "composants/hub/internal/appareils/comptes_test.go": {
+    "mtime": 1798279199.6734195,
+    "seen": 1798279463.5226562,
+    "ast_hash": "ed6842c3411c59b6b51875076c4de3cc",
     "semantic_hash": ""
   },
   "composants/app/package-lock.json": {

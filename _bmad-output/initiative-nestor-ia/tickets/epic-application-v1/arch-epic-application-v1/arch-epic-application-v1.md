@@ -1522,7 +1522,7 @@ flowchart LR
 - **Binds:** E06-REQ-87, 88
 - **Prevents:** un accès d'invité qui gagnerait des droits, ou une personne oubliée dans la configuration avec tous les droits.
 - **Rule:** Le rôle appliqué est le plus bas de celui du jeton et de celui du profil. À distance, le message d'AWS compte comme un jeton `admin`.
-- **Rule:** Sans profil pour ce `sujet`, le rôle est `invite`. Les accès déjà installés continuent de marcher, avec le rôle de leur profil.
+- **Rule:** Sans profil pour ce `sujet`, le rôle est `invite`. Les accès déjà installés continuent de marcher, avec le rôle de leur profil. **Remplacé à distance (E05 AD-55, story 5.4) :** un compte sans profil ni association y est refusé (`compte_sans_profil`).
 - **Rule:** Le journal écrit le rôle appliqué.
 - **Rule:** Le rôle `enfant`, sans usage ni effet propre, quitte le code. S'il revient, il sera conçu avec ses droits.
 

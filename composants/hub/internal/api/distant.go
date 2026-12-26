@@ -32,6 +32,8 @@ type Distante struct {
 	CommandeID      string
 	Recu            time.Time
 	Pass            string
+	// Compte du fournisseur d'identité, avant traduction ; posé par le hub.
+	Compte string
 }
 
 type cleDistante struct{}
@@ -43,6 +45,17 @@ func (s *Serveur) ServirDistante(ctx context.Context, d Distante) (int, []byte) 
 	if d.Role == jeton.RoleInvite {
 		d.Sujet = s.Invites.Identifier(d.Pass)
 	}
+	// Le compte devient la personne avant toute chose (E05 AD-55) : droits,
+	// journal et notifications voient la même à la maison et dehors.
+	connu := true
+	if d.Role != jeton.RoleInvite {
+		d.Compte = d.Sujet
+		if sujet, ok := s.Personne(d.Sujet); ok {
+			d.Sujet = sujet
+		} else {
+			connu = false
+		}
+	}
 	rep := &reponseDistante{entetes: http.Header{}, statut: http.StatusOK}
 	ctx = context.WithValue(context.WithValue(ctx, cleRecu{}, d.Recu), cleDistante{}, d)
 	u, err := url.ParseRequestURI(d.Chemin)
@@ -50,6 +63,10 @@ func (s *Serveur) ServirDistante(ctx context.Context, d Distante) (int, []byte) 
 	// une route inconnue.
 	if err != nil || u.Host != "" || !strings.HasPrefix(u.Path, racine) || path.Clean(u.Path) != u.Path {
 		s.refuserDistante(rep, d)
+		return rep.statut, rep.corps.Bytes()
+	}
+	if !connu && u.Path != cheminAssociation {
+		s.refuserSansProfil(rep, d)
 		return rep.statut, rep.corps.Bytes()
 	}
 	r, err := http.NewRequestWithContext(ctx, d.Methode, u.RequestURI(), bytes.NewReader(d.Corps))
@@ -95,6 +112,37 @@ func (s *Serveur) refuserDistante(w http.ResponseWriter, d Distante) {
 		CommandeID: d.CommandeID, Resultat: journal.ResultatRefus, Motif: "hors_perimetre_distant",
 	})
 	probleme(w, http.StatusForbidden, "hors_perimetre_distant", "Cette route n'est pas ouverte à distance.")
+}
+
+// Personne que désigne un compte : lui-même s'il a un profil, sinon celle à
+// laquelle il a été associé (E05 AD-55).
+func (s *Serveur) Personne(compte string) (string, bool) {
+	if s.Config.Profils.De(compte).Sujet != "" {
+		return compte, true
+	}
+	if s.Appareils != nil {
+		if sujet, ok := s.Appareils.Personne(compte); ok && s.Config.Profils.De(sujet).Sujet != "" {
+			return sujet, true
+		}
+	}
+	return compte, false
+}
+
+// refuserSansProfil : un compte sans profil ni association n'a aucun droit à
+// distance. Une lecture ne va que dans les logs, comme dans « reserver ».
+func (s *Serveur) refuserSansProfil(w http.ResponseWriter, d Distante) {
+	chemin, _, _ := strings.Cut(d.Chemin, "?")
+	if d.Methode == http.MethodGet {
+		s.Log.Warn("lecture refusée : compte sans profil", "chemin", chemin)
+	} else {
+		s.journaliser(journal.Entree{
+			Heure: d.Recu, Type: "securite", Auteur: &journal.Auteur{Sujet: d.Sujet, Role: jeton.RoleInvite},
+			Origine: journal.Origine{Canal: canalDistant}, Nature: journal.NatureHumain,
+			Action: "requete_refusee " + d.Methode + " " + chemin, CommandeID: d.CommandeID,
+			Resultat: journal.ResultatRefus, Motif: CompteSansProfil,
+		})
+	}
+	probleme(w, http.StatusForbidden, CompteSansProfil, "Ce compte n'est associé à personne de la maison.")
 }
 
 // distanteDe rend la requête distante d'origine ; nil en local.

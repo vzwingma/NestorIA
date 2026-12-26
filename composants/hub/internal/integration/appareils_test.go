@@ -18,6 +18,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/vzwingma/NestorIA/composants/hub/internal/api"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/appareils"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/https"
@@ -250,4 +252,67 @@ func TestAppairageADistanceEtSansHeure(t *testing.T) {
 	exiger(t, appeler(t, "POST", "/api/v1/appareils", map[string]any{}, jetonOK), 503, "horloge_non_synchronisee")
 	exiger(t, appelerHTTPS(t, "POST", "/api/v1/appareils/echange", map[string]any{"code": echange["jeton"]}, ""), 503, "horloge_non_synchronisee")
 	exiger(t, appelerHTTPS(t, "GET", "/api/v1/maison", nil, existant), 200, "")
+}
+
+// compte fait la requête d'un compte du fournisseur d'identité, comme AWS.
+func compte(t *testing.T, sub, methode, chemin string, corps any) reponse {
+	t.Helper()
+	if interne == nil {
+		t.Skip("hub démarré à part : pas de canal AWS à piloter")
+	}
+	var brut []byte
+	if corps != nil {
+		brut, _ = json.Marshal(corps)
+	}
+	statut, rep := interne.ServirDistante(context.Background(), api.Distante{Methode: methode, Chemin: chemin, Corps: brut,
+		Sujet: sub, Role: jeton.RoleAdmin, CommandeID: uuid.Must(uuid.NewV7()).String(), Recu: time.Now()})
+	return reponse{statut: statut, corps: rep}
+}
+
+// telephoneDe appaire un téléphone à la personne du jeton j et rend le sien.
+func telephoneDe(t *testing.T, j string) string {
+	t.Helper()
+	cree := exiger(t, appeler(t, "POST", "/api/v1/appareils", map[string]any{}, j), 201, "")
+	echange := exiger(t, appelerHTTPS(t, "POST", "/api/v1/appareils/echange", map[string]any{"code": cree["code"]}, ""), 200, "")
+	return echange["jeton"].(string)
+}
+
+// E05-REQ-21, 22, 42, 53 : un compte inconnu n'a rien ; avec le ticket d'un
+// téléphone appairé, il devient la même personne, dedans comme dehors.
+func TestAssocierUnCompteGoogle(t *testing.T) {
+	telephone := telephoneDe(t, jetonOK)
+	const demande, association = "/api/v1/appareils/moi/association", "/api/v1/comptes/association"
+	vide := map[string]any{}
+	exiger(t, appeler(t, "POST", demande, vide, jetonOK), 403, "role_insuffisant")
+	exiger(t, appeler(t, "POST", association, map[string]any{"ticket": "x"}, jetonOK), 403, "a_distance_seulement")
+	premier := exiger(t, appelerHTTPS(t, "POST", demande, vide, telephone), 201, "")["ticket"].(string)
+	ticket := exiger(t, appelerHTTPS(t, "POST", demande, vide, telephone), 201, "")["ticket"].(string)
+	if interne != nil && !interne.Appareils.TicketAttendu() {
+		t.Error("aucun ticket attendu")
+	}
+
+	const nouveau = "compte-google-1"
+	exiger(t, compte(t, nouveau, "GET", "/api/v1/maison", nil), 403, "compte_sans_profil")
+	exiger(t, compte(t, nouveau, "PUT", "/api/v1/statuts/ete", map[string]any{"valeur": true}), 403, "compte_sans_profil")
+	// Le ticket remplacé ne vaut plus.
+	exiger(t, compte(t, nouveau, "POST", association, map[string]any{"ticket": premier}), 401, "code_invalide")
+	exiger(t, compte(t, "admin-test", "POST", association, map[string]any{"ticket": ticket}), 409, "compte_deja_rattache")
+	lie := exiger(t, compte(t, nouveau, "POST", association, map[string]any{"ticket": ticket}), 201, "")
+	exiger(t, compte(t, "compte-google-2", "POST", association, map[string]any{"ticket": ticket}), 401, "code_invalide")
+	profil := exiger(t, compte(t, nouveau, "GET", "/api/v1/profil", nil), 200, "")
+	local := exiger(t, appeler(t, "GET", "/api/v1/profil", nil, jetonOK), 200, "")
+	if profil["id"] != lie["profilId"] || profil["id"] != local["id"] || profil["role"] != local["role"] {
+		t.Errorf("profil à distance %v, en local %v", profil, local)
+	}
+
+	// Une nouvelle association remplace l'ancienne.
+	ticket = exiger(t, appelerHTTPS(t, "POST", demande, vide, telephone), 201, "")["ticket"].(string)
+	exiger(t, compte(t, "compte-google-3", "POST", association, map[string]any{"ticket": ticket}), 201, "")
+	exiger(t, compte(t, nouveau, "GET", "/api/v1/maison", nil), 403, "compte_sans_profil")
+	exiger(t, compte(t, "compte-google-3", "GET", "/api/v1/maison", nil), 200, "")
+
+	s := string(appeler(t, "GET", "/api/v1/journal?limite=100", nil, jetonOK).corps)
+	if !strings.Contains(s, "compte_ticket") || !strings.Contains(s, "compte_associe") || strings.Contains(s, ticket) {
+		t.Errorf("journal : lignes absentes, ou ticket écrit")
+	}
 }

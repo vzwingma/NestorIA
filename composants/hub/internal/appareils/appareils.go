@@ -114,10 +114,12 @@ func (a Appareil) perime(t time.Time) bool {
 type Options struct {
 	// Chemin du registre et CheminHeure de la dernière heure sûre.
 	Chemin, CheminHeure string
-	Jetons              *jeton.Emetteur
-	Synchronisee        func() (bool, error)
-	Maintenant          func() time.Time // time.Now par défaut
-	Log                 *slog.Logger
+	// CheminComptes des comptes Google associés ; vide : aucun.
+	CheminComptes string
+	Jetons        *jeton.Emetteur
+	Synchronisee  func() (bool, error)
+	Maintenant    func() time.Time // time.Now par défaut
+	Log           *slog.Logger
 }
 
 // Registre des appareils.
@@ -126,6 +128,8 @@ type Registre struct {
 	mu       sync.Mutex
 	l        []Appareil
 	derniere time.Time // dernière heure sûre
+	comptes  []Compte
+	tickets  map[string]ticket // ticket en cours, par personne
 }
 
 type fichierHeure struct {
@@ -151,6 +155,7 @@ func Ouvrir(o Options) *Registre {
 		o.Log.Warn("dernière heure sûre illisible : l'horloge seule fait foi", "erreur", err)
 	}
 	r.derniere = h.Derniere
+	r.ouvrirComptes()
 	return r
 }
 

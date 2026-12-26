@@ -45,6 +45,8 @@ const (
 	TypeAppairage = "appairage"
 	// TypeTelephone : jeton d'un téléphone inscrit au registre (E05 AD-51).
 	TypeTelephone = "telephone"
+	// TypeAssociation : ticket qui associe un compte Google, à usage unique (E05 AD-55).
+	TypeAssociation = "association"
 )
 
 // Rôles reconnus.
@@ -217,6 +219,18 @@ func (e *Emetteur) EmettreInvite(typ, sujet, id string, fin time.Time) (string, 
 func (e *Emetteur) EmettreAppairage(sujet, id string, fin time.Time) (string, error) {
 	return e.signer(Revendications{
 		Type: TypeAppairage, Role: RoleAdmin,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Issuer: e.HubID, Subject: sujet, ID: id,
+			IssuedAt: jwt.NewNumericDate(e.maintenant()), ExpiresAt: jwt.NewNumericDate(fin),
+		},
+	})
+}
+
+// EmettreAssociation signe le ticket id qui associe un compte à sujet (E05
+// AD-55). Le ticket ne donne aucun rôle.
+func (e *Emetteur) EmettreAssociation(sujet, id string, fin time.Time) (string, error) {
+	return e.signer(Revendications{
+		Type: TypeAssociation, Role: RoleInvite,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Issuer: e.HubID, Subject: sujet, ID: id,
 			IssuedAt: jwt.NewNumericDate(e.maintenant()), ExpiresAt: jwt.NewNumericDate(fin),
