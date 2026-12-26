@@ -144,8 +144,8 @@
     "semantic_hash": ""
   },
   "composants/app/src/api/schema.d.ts": {
-    "mtime": 1798293779.7776341,
-    "seen": 1798294179.282073,
+    "mtime": 1798294866.6037767,
+    "seen": 1798294962.8794937,
     "ast_hash": "a7bc7e75797fcb5dfb39752ac497c2b7",
     "semantic_hash": ""
   },
@@ -414,9 +414,9 @@
     "semantic_hash": ""
   },
   "composants/app/src/ui/Reglage.tsx": {
-    "mtime": 1798294173.3336575,
-    "seen": 1798294179.2821305,
-    "ast_hash": "184c162865341f7b2d3f914e2194aef7",
+    "mtime": 1798294855.147776,
+    "seen": 1798294962.8795881,
+    "ast_hash": "2534c5bf2f1107a088ab1a7830f602e0",
     "semantic_hash": ""
   },
   "composants/app/src/ui/Surcouches.tsx": {
@@ -2166,9 +2166,9 @@
     "semantic_hash": ""
   },
   "tests/playwright/tests/application-web.spec.ts": {
-    "mtime": 1798294174.5336576,
-    "seen": 1798294179.2825074,
-    "ast_hash": "5061ff572fb04c64acbbe1d7183faaee",
+    "mtime": 1798294855.147776,
+    "seen": 1798294962.8801916,
+    "ast_hash": "460c4b11ad1337f8eb2131b7fde79260",
     "semantic_hash": ""
   },
   "tests/playwright/tests/application.spec.ts": {
@@ -2472,9 +2472,9 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/EXPERIENCE.md": {
-    "mtime": 1798294173.3336575,
-    "seen": 1798294179.2825727,
-    "ast_hash": "8289f8c3993b7d22d5770130e908d719",
+    "mtime": 1798294855.143776,
+    "seen": 1798294962.8802893,
+    "ast_hash": "40620fcd00a608725b27350a1daff376",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/ux-epic-application-v1.md": {
@@ -3405,6 +3405,12 @@
     "mtime": 1798293748.317272,
     "seen": 1798294179.2822483,
     "ast_hash": "2026b6e5e0a2e63b5755b158c5ac4216",
+    "semantic_hash": ""
+  },
+  "composants/app/src/ui/AmpouleARegler.tsx": {
+    "mtime": 1798294855.160609,
+    "seen": 1798294962.8795564,
+    "ast_hash": "9f6706203f33e0d1974b260a8dce7d08",
     "semantic_hash": ""
   },
   "composants/app/package-lock.json": {
