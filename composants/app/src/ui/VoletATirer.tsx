@@ -47,8 +47,6 @@ export function VoletATirer({ position, accent, choisir }: Readonly<{ position: 
       {...main.panHandlers}
     >
       <View pointerEvents="none" style={st.vue}>
-        <View style={st.ciel} />
-        <View style={st.jardin} />
         <View style={[st.tablier, { height: BARRE + (HAUTEUR - BARRE) * (1 - affichee / 100) }]}>
           {LATTES.map((i) => <View key={i} style={st.latte} />)}
           <View style={[st.barre, { backgroundColor: accent }]}><View style={st.poignee} /></View>
@@ -62,11 +60,10 @@ export function VoletATirer({ position, accent, choisir }: Readonly<{ position: 
 const st = StyleSheet.create({
   // Le caisson en haut, le cadre autour ; touchAction : le web ne défile pas sous le doigt.
   fenetre: { borderWidth: 6, borderTopWidth: 18, borderColor: c.voletOuvert, borderRadius: 10, cursor: 'grab', touchAction: 'none', userSelect: 'none' } as object,
-  vue: { height: HAUTEUR, overflow: 'hidden' },
-  ciel: { flex: 62, backgroundColor: '#A9D8EF' },
-  jardin: { flex: 38, backgroundColor: '#6F9A6E' },
-  tablier: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden', backgroundColor: c.neutre },
-  latte: { height: LATTE, borderBottomWidth: 2, borderColor: '#8B95A8' },
+  // Le jour, clair, derrière le volet sombre.
+  vue: { height: HAUTEUR, overflow: 'hidden', backgroundColor: '#F4F7FB' },
+  tablier: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden', backgroundColor: c.trait },
+  latte: { height: LATTE, borderBottomWidth: 2, borderColor: c.bandeau },
   barre: { position: 'absolute', left: 0, right: 0, bottom: 0, height: BARRE, alignItems: 'center', justifyContent: 'center' },
   poignee: { width: 44, height: 4, borderRadius: 2, backgroundColor: c.fond },
   valeur: { position: 'absolute', right: 10, top: 10, backgroundColor: c.fond, color: c.encre, borderRadius: 10, overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 4, fontSize: 20, fontWeight: '700' },

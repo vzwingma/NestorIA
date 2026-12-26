@@ -208,7 +208,7 @@ Les noms des pièces, équipements et groupes viennent du hub, sans être modifi
 | Tout éteindre | Commande le groupe `toutes-lumieres`. Pas de confirmation. Sans lumière allumée, un appui ne fait rien. |
 | Fermer les volets | Commande le groupe `tous-volets`. Demande confirmation : « Fermer tous les volets ? », « 2 volets sont ouverts. Vérifiez que personne n'est sur le balcon. », Annuler, Fermer. Volets tous fermés : aucune question, aucune commande. |
 | Curseur | La commande part quand le doigt se lève, pas pendant le geste. |
-| Volet dessiné | Le dessin est à l'échelle ; on le tire depuis n'importe quel point, un appui sans bouger ne change rien. Sous 25 %, il avance deux fois moins vite que le doigt et se règle au pour cent près ; au-dessus, il s'arrête tous les 5 %. |
+| Volet dessiné | Volet sombre, jour clair derrière, barre à la couleur du profil. Le dessin est à l'échelle ; on le tire depuis n'importe quel point, un appui sans bouger ne change rien. Sous 25 %, il avance deux fois moins vite que le doigt et se règle au pour cent près ; au-dessus, il s'arrête tous les 5 %. |
 | Bandeau | Sa couleur suit la phase publiée par le hub, jamais l'heure du téléphone. Il nomme la phase en cours, sans fil des phases : elle est calculée et ne se change pas ici. |
 | Accent | Jaune ou bleu, selon le profil de la personne dans le hub. L'application ne propose pas d'en changer. Sans profil : jaune. |
 | Bouton absent | Si le groupe n'existe pas dans la configuration, le bouton n'apparaît pas. |
