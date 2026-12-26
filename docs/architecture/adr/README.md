@@ -20,5 +20,6 @@ Chaque décision structurante de NestorIA est consignée ici (format : contexte,
 | [0022](0022-pass-invite-verifie-par-le-cloud-et-le-hub.md) | Pass invité signé par le hub, filtré par le cloud, décidé par le hub | Accepté | 2026-12-25 |
 | [0023](0023-appairage-par-code-et-comptes-associes-sur-le-hub.md) | Appairage par un code du hub, comptes Google associés sur le hub | Accepté | 2026-12-25 |
 | [0024](0024-le-hub-refuse-les-sessions-distantes.md) | Le hub refuse les sessions distantes révoquées | Accepté | 2026-12-25 |
+| [0025](0025-historique-mongodb-atlas-tenu-par-le-hub.md) | Historique des mesures dans MongoDB Atlas, écrit et lu par le hub | Accepté | 2026-12-25 |
 
 Référence : [architecture cible](../architecture.md).

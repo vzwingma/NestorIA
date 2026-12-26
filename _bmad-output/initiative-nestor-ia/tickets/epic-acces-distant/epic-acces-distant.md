@@ -119,8 +119,16 @@ Révocation :
 Historique :
 
 - **E05-REQ-36 — Historique conservé :** WHEN une mesure change, NestorIA shall la conserver dans l'historique du cloud.
-- **E05-REQ-37 — Historique consultable :** WHEN un administrateur demande une période, l'API distante shall renvoyer les mesures de cette période.
-- **E05-REQ-38 — Coupure rattrapée :** WHEN la liaison avec AWS revient, le hub shall envoyer les mesures relevées pendant la coupure.
+- **E05-REQ-37 — Historique consultable :** WHEN un habitant demande une période, à la maison ou à distance, le hub shall renvoyer les mesures de cette période.
+- **E05-REQ-38 — Coupure rattrapée :** WHEN internet revient, le hub shall envoyer les mesures relevées pendant la coupure.
+- **E05-REQ-70 — Trou visible :** IF aucune mesure n'est connue sur un intervalle, THEN NestorIA shall le signaler comme sans donnée.
+- **E05-REQ-71 — Résumé par intervalle :** WHEN un habitant demande une période, NestorIA shall renvoyer la moyenne, le minimum et le maximum de chaque intervalle.
+- **E05-REQ-72 — Droits de lecture :** IF un invité demande l'historique, ou un utilisateur celui des mesures techniques, THEN le hub shall refuser la demande.
+- **E05-REQ-73 — Équipement muet :** WHEN un équipement devient injoignable, le hub shall marquer sa mesure comme inconnue à partir de cette heure.
+- **E05-REQ-74 — Envoi sans doublon :** WHEN le hub renvoie une mesure déjà conservée, NestorIA shall n'en garder qu'une.
+- **E05-REQ-75 — Durée de conservation :** WHEN une mesure atteint 5 ans, NestorIA shall l'effacer.
+- **E05-REQ-76 — Historique injoignable :** IF la base de l'historique est injoignable, THEN le hub shall refuser la lecture avec le motif « historique_injoignable ».
+- **E05-REQ-77 — Retard signalé :** IF des mesures attendent depuis 24 heures alors qu'internet fonctionne, THEN le hub shall ouvrir une alerte.
 
 ## Story Coverage Matrix
 
@@ -131,7 +139,7 @@ Historique :
 | **S3** | Consulter et piloter toute la maison à distance | E05-REQ-23 à 25, 39, 40, 43 | INV-1, INV-3, INV-6 | OKR-3 |
 | **S4** | Appairer un téléphone au hub, en local et en HTTPS | E05-REQ-26 à 31, 41, 42, 50 à 54 | INV-1, INV-3, INV-6 | — |
 | **S5** | Révoquer un téléphone perdu, même de loin | E05-REQ-32 à 35, 60 à 66 | INV-3, INV-6 | — |
-| **S6** | Conserver l'historique des mesures dans le cloud | E05-REQ-36 à 38 | INV-1 | — |
+| **S6** | Conserver l'historique des mesures dans le cloud | E05-REQ-36 à 38, 70 à 77 | INV-1, INV-3 | — |
 
 ## Done when
 
@@ -178,3 +186,4 @@ Historique :
 - Decision: 2026-12-22 (VinZ & Caro) — les services AWS au-delà de la liaison sont suivis en S3 (E05-REQ-39, 40) ; S1 ne change pas. Ils rejoignent la supervision technique commune et son synoptique (E01 AD-42).
 - Decision: 2026-12-24 (VinZ & Caro) — travail à distance, Pi inaccessible de l'extérieur ; priorité aux applications mobile et web, donc à S3.
 - Decision: 2026-12-24 (VinZ & Caro) — conception de S3 validée : l'API locale est relayée à distance (AD-19, ADR-0015), en trois étapes dont une seule met à jour le hub pendant l'absence (AD-24). E05-REQ-43 ajoutée.
+- Decision: 2026-12-25 (VinZ & Caro) — conception de S6 validée (AD-70 à AD-78, ADR-0025) : historique écrit et lu par le hub, gardé 5 ans dans MongoDB Atlas (choix de VinZ & Caro du 25/12/2026). E05-REQ-70 à 77 ajoutées, E05-REQ-37 élargie à tout habitant.

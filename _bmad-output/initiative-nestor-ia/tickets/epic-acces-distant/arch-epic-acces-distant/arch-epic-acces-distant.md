@@ -1,5 +1,5 @@
 ---
-title: "Conception technique de l'epic E05 : accès distant (stories 1 à 5)"
+title: "Conception technique de l'epic E05 : accès distant (stories 1 à 6)"
 template: arch-epic
 status: final
 created: "2026-12-22"
@@ -26,7 +26,7 @@ sources:
 
 # Conception technique de l'epic E05 : accès distant
 
-> **Story 1 : conception validée par VinZ & Caro le 22/12/2026, en service.** Story 2 (compte Google) : [conception validée le 23/12/2026](#story-2--se-connecter-avec-son-compte-google). **Story 3 (toute la maison) : [conception validée le 24/12/2026](#story-3--consulter-et-piloter-toute-la-maison-à-distance).** **Story 4 (appairage) : [conception validée le 25/12/2026](#story-4--appairer-un-téléphone-au-hub-en-local-et-en-https).** **Story 5 (révoquer un téléphone) : [conception validée le 25/12/2026](#story-5--révoquer-un-téléphone-perdu-même-à-distance).**
+> **Story 1 : conception validée par VinZ & Caro le 22/12/2026, en service.** Story 2 (compte Google) : [conception validée le 23/12/2026](#story-2--se-connecter-avec-son-compte-google). **Story 3 (toute la maison) : [conception validée le 24/12/2026](#story-3--consulter-et-piloter-toute-la-maison-à-distance).** **Story 4 (appairage) : [conception validée le 25/12/2026](#story-4--appairer-un-téléphone-au-hub-en-local-et-en-https).** **Story 5 (révoquer un téléphone) : [conception validée le 25/12/2026](#story-5--révoquer-un-téléphone-perdu-même-à-distance).** **Story 6 (historique) : [conception validée le 25/12/2026](#story-6--conserver-lhistorique-des-mesures).**
 
 ## Table of Contents
 
@@ -46,6 +46,7 @@ sources:
 - [Story 3 : consulter et piloter toute la maison à distance](#story-3--consulter-et-piloter-toute-la-maison-à-distance) : AD-19 à AD-24, étapes de livraison
 - [Story 4 : appairer un téléphone au hub](#story-4--appairer-un-téléphone-au-hub-en-local-et-en-https) : AD-50 à AD-57, codes, HTTPS, compte Google associé
 - [Story 5 : révoquer un téléphone perdu, même à distance](#story-5--révoquer-un-téléphone-perdu-même-à-distance) : AD-60 à AD-67
+- [Story 6 : conserver l'historique des mesures](#story-6--conserver-lhistorique-des-mesures) : AD-70 à AD-78, contrat de lecture, coût
 - [Spine impact and deferred](#spine-impact-and-deferred) : documents touchés, suite de l'epic
 - [Assumptions](#assumptions)
 - [Open questions](#open-questions)
@@ -1124,6 +1125,251 @@ Sources lues le 25/12/2026 : [fin de session et révocation](https://docs.aws.am
 | Maison hors ligne : garder la demande dans AWS, ou recommencer ? | Recommencer (AD-66) |
 | Qui peut révoquer ? | L'administrateur seul (AD-60) |
 
+## Story 6 : conserver l'historique des mesures
+
+> **Conception validée par VinZ & Caro le 25/12/2026.** Aucun code écrit. Leurs choix : MongoDB Atlas, écrit et lu par le hub, tout garder (pour l'IA notamment), lecture sur le web et la tablette seulement, rien pour les invités, pas de reprise de Domoticz. Décisions AD-70 à AD-78, [ADR-0025](../../../../../docs/architecture/adr/0025-historique-mongodb-atlas-tenu-par-le-hub.md). Fiche : [Conserver l'historique des mesures dans le cloud](../tickets/story-conserver-l-historique-des-mesures-dans-le-cloud.md), E05-REQ-36 à 38 et 70 à 77. Les graphes sont dans la story 7 d'E06.
+
+### Ce que l'existant impose
+
+| Constat (commit `fe6aa13`, compte Atlas lu le 25/12/2026) | Conséquence |
+| --- | --- |
+| Le hub ne garde que le dernier état connu (`etats.json`) | Rien à reprendre : l'historique commence à la mise en service |
+| Les rôles vivent dans le hub (ADR-0021) ; AWS sait seulement qui peut entrer | Le hub décide qui lit l'historique (AD-70) |
+| `ouvertures` relit l'état des capteurs chaque seconde, sans toucher aux passerelles | L'historique fait de même : aucune passerelle à modifier (AD-72) |
+| Le compte Atlas a deux projets, chacun avec un cluster gratuit pour d'autres applications ; Atlas n'en permet qu'un par projet | Un nouveau projet Atlas « NestorIA », avec ses propres accès (AD-71) |
+| Le cluster gratuit offre 0,5 Go, index compris, données comptées sans compression | Un document par jour et par mesure, pas un par point (AD-71) |
+| Il n'a ni lien privé, ni sauvegarde garantie | Accès limité à l'adresse de la maison (AD-77) ; perte possible assumée (AD-71) |
+
+### Vue d'ensemble
+
+```mermaid
+flowchart LR
+  W[Web et tablette]
+  subgraph AWS["AWS, sans changement"]
+    L[API distante]
+  end
+  subgraph Maison
+    R[Routes de l'API locale<br/>rôle vérifié ici]
+    H[Paquet historique<br/>relève, garde, envoie, résume]
+  end
+  M[(MongoDB Atlas<br/>projet NestorIA)]
+  W --> L -->|relais existant| R --> H
+  W -.->|accès local, à venir| R
+  H ==>|connexion sortante chiffrée| M
+```
+
+Aucun port ouvert, aucune ressource AWS de plus : le hub ouvre lui-même la connexion vers Atlas.
+
+```mermaid
+sequenceDiagram
+  participant H as Hub
+  participant M as MongoDB Atlas
+  loop toutes les 5 minutes
+    H->>M: points relevés
+    M-->>H: écriture confirmée
+    H->>H: ces points peuvent être oubliés
+  end
+  Note over H,M: internet coupé : le hub garde les points
+  H->>M: au retour, les points en attente, par paquets
+```
+
+### Contrat de lecture
+
+Une seule route, `GET /api/v1/historique`, servie par le hub en local et relayée à distance comme les autres (AD-19).
+
+```http
+GET /api/v1/historique?series=01a29939-….temperature,01a29940-….temperature&periode=semaine&date=2026-12-24
+```
+
+```json
+{ "periode": "semaine", "de": "2026-12-20T23:00:00Z", "a": "2026-12-27T23:00:00Z", "pas": "PT1H",
+  "debuts": ["2026-12-20T23:00:00Z", "2026-12-21T00:00:00Z", "2026-12-21T01:00:00Z"],
+  "series": [ { "serie": "01a29939-….temperature", "unite": "celsius", "premiere": "2026-12-21T00:02:00Z",
+                "moy": [null, 19.4, 19.3], "min": [null, 19.2, 19.2], "max": [null, 19.7, 19.4] } ] }
+```
+
+| Champ | Valeurs possibles |
+| --- | --- |
+| `series` (demande) | 1 à 8 séries, séparées par des virgules (le chemin relayé est limité à 512 caractères) |
+| `<uuid>.<capacite>` | `temperature`, `humidite`, `consigne`, `marche`, `niveau`, `position` (volet), `ouvert` (volet, capteur d'ouverture) |
+| `raspberry_pi.<champ>` | `temperatureC`, `processeurPct`, `memoirePct`, `disquePct` |
+| `periode` | `jour`, `semaine` (du lundi au dimanche), `mois`, `annee` |
+| `date` | `AAAA-MM-JJ`, un jour quelconque de la période, à l'heure de Paris |
+| `de`, `a` | Bornes calendaires de la période, en UTC, même si elle est en cours |
+| `pas` | `PT10M` (jour), `PT1H` (semaine), `PT3H` (mois), `P1D` (année). Facultatif dans la demande : seul `PT10M` avec `semaine` est admis, pour 4 séries au plus ; la réponse n'a alors ni `min` ni `max` |
+| `debuts` | Début de chaque intervalle, en UTC ; s'arrête à maintenant pour une période en cours |
+| `unite` | `celsius`, `pourcent`, `proportion` (booléens) |
+| `premiere` | Première mesure connue de la série ; `null` si aucune |
+| `moy`, `min`, `max` | Même longueur que `debuts`. `null` : pas de donnée. Pour un booléen, `moy` est la part du temps ouvert ou allumé, de 0 à 1 |
+| `nombre` | Séries `marche` et `ouvert` seulement : passages de 0 à 1 dans l'intervalle ; `null` sans donnée. Les répétitions horaires ne comptent pas |
+
+| Statut | `motif` | Cas |
+| --- | --- | --- |
+| 400 | `requete_invalide` | Période, date ou forme illisible ; date future ; plus de 8 séries ; `pas` non admis |
+| 403 | `role_insuffisant` | Invité ; ou série `raspberry_pi` pour un utilisateur |
+| 422 | `serie_inconnue` | Équipement ou capacité absents de la configuration |
+| 503 | `historique_injoignable` | Atlas injoignable, muet depuis 6 s, ou historique non réglé |
+
+### Données
+
+Un document par mesure et par jour (UTC), dans la collection `mesures` de la base `nestor-ia` :
+
+```json
+{ "_id": "01a29939-….temperature|2026-12-25",
+  "jour": "2026-12-25T00:00:00Z",
+  "p": { "0": 19.4, "300000": 19.3, "7200000": null } }
+```
+
+| Champ | Valeurs possibles |
+| --- | --- |
+| `_id` | Série et jour, unique ; sert aussi à lire une période dans l'ordre |
+| `jour` | Date, support de l'effacement automatique |
+| `p` | Un champ par point : millisecondes depuis minuit UTC. Nombre ; 0 ou 1 pour un booléen ; `null` : mesure inconnue à partir de là |
+
+| Objet | Changement |
+| --- | --- |
+| Projet Atlas « NestorIA » | Cluster gratuit en Europe ; utilisateur `hub`, lecture et écriture sur la seule base `nestor-ia` |
+| Variable Portainer `NESTOR_IA_HISTORIQUE_URL` | Adresse Atlas avec le mot de passe. **Secret.** Vide : pas d'historique ; illisible : le hub refuse de démarrer |
+| `/donnees/historique.jsonl`, droits 0600 | Points pas encore acceptés par Atlas ; 30 jours au plus, environ 10 Mo. Hors de la sauvegarde du NAS |
+| Mesure technique `historique` | `normale`, `injoignable` ; absente si l'historique n'est pas réglé |
+| Alerte `historique_en_retard` | Gravité `alerte`, `cible` : `{ genre: mesure, id: historique }` |
+| `config/*.yaml`, `deploy/aws/` | Aucun changement |
+
+Retour arrière : une version antérieure du hub ignore le fichier, la variable, la mesure et l'alerte. Les données restent dans Atlas.
+
+### AD-70 — Le hub écrit et lit l'historique lui-même
+- **Binds:** E05-REQ-37, 72, 76, ADR-0021, [ADR-0025](../../../../../docs/architecture/adr/0025-historique-mongodb-atlas-tenu-par-le-hub.md)
+- **Prevents:** une base ouverte à tout internet, et des rôles recopiés dans AWS.
+- **Rule:** L'application ne connaît que la route du hub. Le hub vérifie le rôle, lit Atlas et rend la courbe. L'API distante relaie sans connaître la route (AD-19).
+- **Rule:** Rôle minimal `utilisateur` ; les séries `raspberry_pi` sont réservées à l'administrateur ; rien pour un invité. La route est ouverte à distance.
+- **Rule:** « Web et tablette seulement » est tenu par l'application, qui n'a pas l'écran sur téléphone (E06, story 7). Le hub ne distingue pas un téléphone d'une tablette.
+
+| Critère | **A. Le hub parle à Atlas** | B. Une fonction AWS parle à Atlas |
+| --- | --- | --- |
+| Adresses admises par Atlas | Celle de la maison | Toutes : une fonction n'a pas d'adresse fixe |
+| Pièces à ajouter | Un paquet du hub | Fonction, règle, droits AWS et un paquet du hub |
+| Rôles | Ceux du hub | À recopier dans AWS |
+| AWS en panne | L'historique s'écrit | Rien ne s'écrit |
+| Maison hors ligne | Illisible | Lisible |
+
+- **Limite:** une bibliothèque de plus dans le hub, le pilote officiel `go.mongodb.org/mongo-driver/v2` (v2.11.0). Sa mémoire sur le Raspberry Pi 3 est à mesurer.
+
+### AD-71 — Un cluster gratuit, un document par jour
+- **Binds:** E05-REQ-36, 74, contre-mesure de coût
+- **Prevents:** les 0,5 Go gratuits remplis en deux ou trois ans.
+- **Rule:** Un nouveau projet Atlas, séparé de ceux qui servent à vos autres applications : ni les mêmes accès, ni la même place.
+- **Rule:** Le hub ajoute ses points au document du jour. Renvoyer un point réécrit le même champ : aucun doublon.
+
+| Critère | **A. Un document par jour** | B. Un document par point | C. Collection « time series » |
+| --- | --- | --- | --- |
+| Place par an (calcul, hypothèse haute) | environ 45 Mo | environ 200 Mo | Non mesurée |
+| Renvoi sans doublon | Oui | Oui | Non : ni mise à jour d'un point, ni « upsert » |
+| Lire un an d'une mesure | 366 documents | Environ 50 000 | Environ 50 000 |
+
+- **Limite:** Atlas ne garantit aucune sauvegarde sur l'offre gratuite. Un cluster perdu, c'est l'historique perdu ; la maison, elle, continue de marcher.
+- **Limite:** Atlas met en pause un cluster gratuit resté 30 jours sans connexion. Le hub, connecté en permanence, l'évite.
+
+### AD-72 — Ce qui est gardé
+- **Binds:** E05-REQ-36, 12
+- **Prevents:** des milliers de points inutiles, ou une ouverture brève manquée.
+- **Rule:** Le hub lit les états chaque seconde. Lumières, volets, ouvertures et consigne : un point à chaque changement, un volet seulement une fois arrêté.
+- **Rule:** Température, humidité et Raspberry Pi : un point toutes les 5 minutes au plus, s'il a changé.
+- **Rule:** Ni présence, ni mode, ni phase, ni auteur d'une commande. Atlas reçoit l'identifiant des équipements, jamais leur nom.
+- **À savoir :** l'heure des ouvertures et des lumières, gardée des années, dit quand la maison est occupée. C'est la première donnée de la maison conservée hors de chez vous.
+- **Pour l'IA (E10) :** qui a agi, habitant ou scénario, est déjà dans le journal du hub, sauvegardé sur le NAS. Rien n'est perdu à ne pas le copier ici.
+- **Écarté pour l'instant :** le régime du thermostat et la disponibilité des appareils du réseau, qui ne sont pas des nombres ; Linky, qui viendra avec E08 dans la même base.
+- **Rule:** Tant que l'horloge du Pi n'est pas sûre, rien n'est relevé : un point mal daté fausserait la courbe pour toujours.
+
+### AD-73 — Un trou se voit, une valeur stable aussi
+- **Binds:** E05-REQ-70, 73, E06-REQ-34
+- **Prevents:** une ligne droite trompeuse pendant que le hub était arrêté.
+- **Rule:** Une valeur qui ne change pas est répétée toutes les heures. Un équipement devenu injoignable donne tout de suite un point `null`.
+- **Rule:** À la lecture, un point vaut jusqu'au suivant, 2 heures au plus. Au-delà, l'intervalle est `null`.
+- **Rule:** Un capteur de climat muet depuis 3 heures compte comme sans donnée. L'alerte `equipement_muet` garde son propre délai de 24 heures.
+- **Limite:** un arrêt du hub de moins de 2 heures ne se voit pas : la dernière valeur est prolongée.
+
+### AD-74 — Le hub garde chaque point jusqu'à la confirmation d'Atlas
+- **Binds:** E05-REQ-38, 74, INV-1
+- **Prevents:** un trou parce qu'internet ou Atlas a manqué quelques minutes.
+- **Rule:** Le hub envoie ses points toutes les 5 minutes et ne les oublie qu'une fois l'écriture confirmée par la majorité des serveurs du cluster. En cas d'échec, il réessaie avec un délai croissant, 1 heure au plus.
+- **Rule:** En temps normal, tout reste en mémoire. Un point non confirmé depuis 15 minutes est écrit sur la carte SD, par paquets. À l'arrêt du hub, tout ce qui attend est écrit.
+- **Rule:** Au-delà de 30 jours d'attente, les points les plus anciens sont abandonnés, avec une ligne d'erreur dans les logs.
+- **Rule:** L'historique ne retarde jamais une commande ni le démarrage du hub. Au rattrapage : un paquet à la fois, un par seconde au plus, sous la limite d'Atlas (100 opérations par seconde).
+- **Limite:** une coupure de courant brutale peut perdre 15 minutes au plus.
+
+### AD-75 — Le hub résume, l'écran dessine
+- **Binds:** E05-REQ-37, 71
+- **Prevents:** une année de points bruts envoyée à une tablette.
+- **Rule:** Le hub calcule moyenne, minimum et maximum par intervalle. La moyenne compte la durée de chaque valeur, car les points ne sont pas réguliers.
+- **Rule:** Les jours, semaines et mois suivent l'heure de Paris, prise dans `phases.yaml`. Les intervalles se comptent depuis minuit : un jour de changement d'heure a 23 ou 25 heures.
+- **Rule:** La réponse reste sous les 100 ko de la liaison distante : 8 séries d'un an font environ 50 ko, 4 séries d'une semaine par 10 minutes environ 65 ko (calcul).
+- **Rule:** Une seule lecture d'historique à la fois sur le Pi ; les autres attendent leur tour, dans la limite de 6 s.
+- **Risque :** une année de 8 séries demande près de 3 000 documents, soit 10 Mo environ à lire par le Raspberry Pi 3. À mesurer au début du build ; au-delà de 3 s, le hub écrira aussi un résumé dans le document de chaque jour.
+
+### AD-76 — Cinq ans, puis effacement automatique
+- **Binds:** E05-REQ-75
+- **Prevents:** les habitudes de la maison gardées sans fin.
+- **Rule:** Un index sur `jour` fait effacer par Atlas chaque document de plus de 5 ans.
+- **Why:** cinq hivers à comparer, et des années de données pour l'IA, dans environ 230 Mo sur 500 (calcul).
+- **À savoir :** la durée se change d'un seul réglage de l'index, dans les deux sens. L'effacement, lui, est définitif.
+
+### AD-77 — Facultatif, et fermé au reste du monde
+- **Binds:** INV-2, INV-3, E05-REQ-12
+- **Prevents:** les habitudes de la maison lisibles avec un mot de passe volé.
+- **Rule:** Atlas n'admet que l'adresse internet de la maison. Jamais `0.0.0.0/0`.
+- **Rule:** L'adresse d'Atlas et son mot de passe sont dans Portainer seulement ; ni les logs, ni une erreur, ni l'API ne les citent.
+- **Rule:** Sans la variable, le hub fonctionne comme aujourd'hui. La PR peut donc être fusionnée avant qu'Atlas soit prêt.
+- **Limite:** si l'adresse de la maison change, l'écriture s'arrête. Le hub garde 30 jours de points et l'alerte d'AD-78 le signale.
+- **Pour plus tard :** l'IA lira par son propre compte Atlas, en lecture seule, à concevoir avec E10.
+
+### AD-78 — L'historique se surveille lui-même
+- **Binds:** E05-REQ-77, E01 AD-39
+- **Prevents:** découvrir dans six mois que rien n'était gardé.
+- **Rule:** La mesure `historique` est `injoignable` quand un point attend depuis plus de 15 minutes.
+- **Rule:** L'alerte `historique_en_retard` s'ouvre après 24 heures d'attente si internet marche, et se résout quand tout est envoyé. Internet coupé, `internet_coupe` suffit.
+
+### Coût et place
+
+**0 $ par mois** : le cluster gratuit suffit, et AWS ne reçoit rien de plus que les lectures à distance, soit quelques centimes. Hypothèse haute, non mesurée : 40 séries et 5 000 points par jour.
+
+| Limite du cluster gratuit | Usage prévu |
+| --- | --- |
+| 0,5 Go, index compris | environ 45 Mo par an, 230 Mo après 5 ans |
+| 100 opérations par seconde | 40 toutes les 5 minutes, au plus |
+| 10 Go lus par semaine | environ 10 Mo pour le plus gros graphe |
+
+La place réelle sera relevée après une semaine. Au-delà de 400 Mo, on raccourcit la durée ou on passe à une offre payante : ce sera votre choix.
+
+### Livraison et étapes humaines
+
+1. Une seule PR, dans le hub : le Pi se met à jour seul, sans effet tant que la variable est vide.
+2. **VinZ, dans Atlas**, quand vous voulez : créer le projet « NestorIA », un cluster gratuit en Europe (vos deux clusters sont à Francfort), l'utilisateur `hub` limité à la base `nestor-ia`, et admettre l'adresse internet de la maison.
+3. **VinZ, dans Portainer :** régler `NESTOR_IA_HISTORIQUE_URL`, redéployer. L'historique commence là.
+4. Wiki : ces étapes, la durée de conservation, comment effacer.
+
+Une session d'agent ne crée rien dans Atlas et ne manipule pas ce mot de passe.
+
+### Tests et recette de la story 6
+
+- **Go, hub :** un point par changement, cadence de 5 minutes, répétition d'une heure, point `null`, horloge non synchronisée ; coupure, redémarrage pendant la coupure, renvoi des mêmes points, limite de 30 jours ; rôles et refus de la route.
+- **Go, résumés :** moyenne pondérée, trous, jours de 23 et 25 heures, booléens, nombre de passages.
+- **Secret :** l'adresse d'Atlas n'apparaît dans aucun log ni aucune erreur.
+- **Pile sans internet :** un vrai serveur MongoDB, image officielle épinglée, dans la pile de tests seulement. Route dans `openapi.yaml`, Bruno, test d'intégration ; Playwright avec les écrans d'E06.
+- **Recette :** une semaine de température du salon, avec une coupure d'internet provoquée de 2 heures et un redémarrage du hub pendant cette coupure ; comparaison avec la courbe de Domoticz.
+
+### Vérification de conception de la story 6
+
+- Archify, à modifier après validation. `architecture-hub` : un module `historique`, vers `modele` et `alertes`, et l'acteur externe MongoDB Atlas ; `api` lit par une fonction donnée par le programme principal ; aucun lien vers `distant`. `architecture-globale` : Atlas. `erd-modele` : le document d'historique, une mesure et une alerte.
+- Contrôle d'écart non lancé : aucun code n'est modifié.
+
+### À vérifier au début du build
+
+- Mémoire du hub avec le pilote MongoDB, et délai d'une lecture d'un an, 8 séries, sur le Pi.
+- L'adresse internet de la maison est fixe.
+- Fréquence réelle des capteurs de climat : le délai de 3 heures d'AD-73 en dépend.
+
+Sources lues le 25/12/2026 : [limites du cluster gratuit](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/), [limites des collections « time series »](https://www.mongodb.com/docs/manual/core/timeseries/timeseries-limitations/).
+
 ## Spine impact and deferred
 
 Mis à jour au build, pas dans cette PR : `docs/hub/api.md`, `docs/hub/modele-donnees.md`, `docs/exploitation/deploiement.md`, `openapi.yaml` (nouvelles valeurs de mesure et d'alerte), `AGENTS.md`, l'index des ADR, `tickets.toml` de l'initiative si besoin, les diagrammes et le wiki.
@@ -1133,7 +1379,7 @@ Points partagés avec les autres stories en conception :
 - Le paquet `commandes` (AD-4) servira aux scénarios d'E03 et aux volets d'E02. La première story qui en a besoin le crée ; les autres le réutilisent.
 - La story 1.7 (PR 52, fusionnée) touche la confirmation deCONZ : la 5.1 part de ce code.
 
-Suite de l'epic, à concevoir le moment venu : Google (2), état et groupes à distance (3), appairage et HTTPS local (4), révocation (5), historique (6).
+Suite de l'epic, à concevoir le moment venu : Google (2), état et groupes à distance (3), appairage et HTTPS local (4), révocation (5).
 
 Supervision d'AWS, pour le synoptique technique demandé par VinZ & Caro le 22/12/2026. Validé le même jour : la story 1 ne change pas, la story 3 ajoute le reste (E05-REQ-39, 40), à concevoir avec elle. Tout rejoint la supervision technique commune : mêmes `mesures-techniques` et `alertes` du hub, même synoptique (E01 AD-42) :
 
