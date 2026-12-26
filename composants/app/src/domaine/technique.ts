@@ -18,8 +18,11 @@ export function vuesTechniques(
   return voie === 'locale' || !!techniqueADistance;
 }
 
-/** Places du schéma ; « api_distante » et « comptes_distants » sont prévues. */
-export const HAUT = ['acces_distant', 'api_distante', 'comptes_distants'];
+/**
+ * Places du schéma. En haut, les services en ligne : AWS, puis Firebase et
+ * MongoDB Atlas ; « api_distante » et « comptes_distants » sont prévues.
+ */
+export const HAUT = ['acces_distant', 'api_distante', 'comptes_distants', 'notifications', 'historique'];
 export const PI = ['raspberry_pi', 'hub', 'mosquitto', 'zigbee2mqtt', 'deconz'];
 export const DROITE = ['nas', 'tydom'];
 const PLACEES = new Set([...HAUT, ...PI, ...DROITE, 'freebox', 'player']);

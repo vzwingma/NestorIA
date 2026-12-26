@@ -1,7 +1,7 @@
 # Graph Report - nestoria  (2026-12-26)
 
 ## Corpus Check
-- 526 files · ~486,795 words
+- 526 files · ~486,890 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 108 file(s) not represented in the graph (top: .bru 89, (none) 8, .toml 8)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4e17eb3c`
+- Built from commit: `5d615755`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

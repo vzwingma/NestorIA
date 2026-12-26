@@ -81,6 +81,7 @@ export const s = StyleSheet.create({
   doux: { color: c.encreDouce, fontSize: 14 },
   section: { color: c.encre, fontSize: 18, fontWeight: '700' },
   /** Titre d'un bloc, en couleur pour le détacher du contenu. */
+  intertitre: { color: c.encre, fontSize: 16, fontWeight: '700' },
   rubrique: { color: c.aVenir, fontSize: 19, fontWeight: '700' },
   titre: { color: c.encre, fontSize: 27, fontWeight: '700' },
   carte: { backgroundColor: c.surface, borderRadius: 20, padding: 14, gap: 10 },

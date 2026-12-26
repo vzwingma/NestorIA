@@ -287,6 +287,10 @@ test('sur une tablette, les vues Technique, Zigbee et la configuration se lisent
   await expect(page.getByTestId('composant-hub')).toContainText('Hub NestorIA');
   await expect(page.getByTestId('composant-hub')).toContainText('Docker');
   await expect(page.getByTestId('composant-historique')).toContainText('MongoDB Atlas');
+  const distant = (await page.getByTestId('composant-acces_distant').boundingBox())!;
+  const historique = (await page.getByTestId('composant-historique').boundingBox())!;
+  expect(historique.x).toBeGreaterThan(distant.x + distant.width);
+  expect(Math.abs(historique.y - distant.y)).toBeLessThan(2);
   await expect(page.getByTestId('composant-deconz')).toContainText('équipements Zigbee sur');
 
   await page.getByRole('button', { name: 'Configuration du hub' }).click();
