@@ -54,12 +54,13 @@ test('une lumière se commande, se règle, et un changement fait ailleurs se voi
   await commander(page, SALON, 'niveau', 40);
   await expect(lumiere).toHaveAccessibleName(/40 %/, { timeout: 6000 });
   await lumiere.click({ delay: 800 });
-  // Le curseur se fait glisser : la commande part quand le doigt se lève.
-  const place = (await page.getByTestId('curseur').boundingBox())!;
-  await page.mouse.move(place.x + place.width * 0.2, place.y + place.height / 2);
+  // L'ampoule se tire de bas en haut : la commande part quand le doigt se lève.
+  // Le verre va de 6 à 212 points sous son bord haut.
+  const place = (await page.getByTestId('ampoule').boundingBox())!;
+  await page.mouse.move(place.x + place.width / 2, place.y + 170);
   await page.mouse.down();
-  await page.mouse.move(place.x + place.width * 0.8, place.y + place.height / 2, { steps: 8 });
-  await expect(page.getByTestId('curseur')).toContainText('80 %');
+  await page.mouse.move(place.x + place.width / 2, place.y + 212 - 206 * 0.8, { steps: 8 });
+  await expect(page.getByTestId('ampoule')).toContainText('80 %');
   await page.mouse.up();
   await expect(page.getByTestId('etat-reglage')).toHaveText('Allumée, 80 %', { timeout: 6000 });
   await page.getByRole('button', { name: 'Éteindre', exact: true }).click();
