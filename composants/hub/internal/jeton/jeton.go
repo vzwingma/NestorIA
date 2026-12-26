@@ -13,12 +13,14 @@ import (
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
+	"encoding/json"
 	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -235,13 +237,20 @@ func (e *Emetteur) EmettreTelephone(sujet, appareil string, generation int, fin 
 }
 
 // TypeDe lit le type annoncé par un jeton, sans rien vérifier : il ne sert qu'à
-// choisir la vérification.
+// choisir la vérification, qui contrôle ensuite signature et type.
 func TypeDe(brut string) string {
-	rev := &Revendications{}
-	if _, _, err := jwt.NewParser().ParseUnverified(brut, rev); err != nil {
+	var annonce struct {
+		Type string `json:"typ"`
+	}
+	parties := strings.Split(brut, ".")
+	if len(parties) != 3 {
 		return ""
 	}
-	return rev.Type
+	data, err := base64.RawURLEncoding.DecodeString(parties[1])
+	if err != nil || json.Unmarshal(data, &annonce) != nil {
+		return ""
+	}
+	return annonce.Type
 }
 
 func (e *Emetteur) signer(rev Revendications) (string, error) {

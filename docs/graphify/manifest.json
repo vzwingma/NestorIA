@@ -1362,9 +1362,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/jeton/jeton.go": {
-    "mtime": 1798276428.995142,
-    "seen": 1798276489.9895742,
-    "ast_hash": "7f61b52250e8b6620d727f4b0eae7069",
+    "mtime": 1798277420.191217,
+    "seen": 1798277429.3400981,
+    "ast_hash": "f2aa070c8e4decba1716f7f30e4988e9",
     "semantic_hash": ""
   },
   "composants/hub/internal/jeton/jeton_test.go": {
@@ -1950,9 +1950,9 @@
     "semantic_hash": ""
   },
   "deploy/pi/docker-compose.e2e.yml": {
-    "mtime": 1798275849.9487393,
-    "seen": 1798276218.1291378,
-    "ast_hash": "205b81ad21d61173ed87a46c744b706f",
+    "mtime": 1798276738.0904956,
+    "seen": 1798277429.3402276,
+    "ast_hash": "fad660fdf45490996c1f5bca1c8b3ac0",
     "semantic_hash": ""
   },
   "deploy/pi/docker-compose.yml": {
@@ -1986,9 +1986,9 @@
     "semantic_hash": ""
   },
   "docs/.archify/architecture-hub/candidate.json": {
-    "mtime": 1798276268.6985974,
-    "seen": 1798276489.9897034,
-    "ast_hash": "f329a869b0580e846f9ad2c43d718213",
+    "mtime": 1798276490.6066704,
+    "seen": 1798277429.3402355,
+    "ast_hash": "73a2cf7d6e5b156df4d8eaea4b06a343",
     "semantic_hash": ""
   },
   "docs/.archify/erd-modele/candidate.json": {
@@ -3270,15 +3270,15 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/appareils/appareils_test.go": {
-    "mtime": 1798276428.9940991,
-    "seen": 1798276489.9894192,
-    "ast_hash": "2894b8336e39f40b66f3f2718f252a52",
+    "mtime": 1798277420.1868172,
+    "seen": 1798277429.3399847,
+    "ast_hash": "ea503e7fcdc07637409d85b0cd09194c",
     "semantic_hash": ""
   },
   "composants/hub/internal/https/https.go": {
-    "mtime": 1798275845.0671027,
-    "seen": 1798276218.1289816,
-    "ast_hash": "c61ab29527ab666cbbf309877632ce40",
+    "mtime": 1798277420.1902747,
+    "seen": 1798277429.3400652,
+    "ast_hash": "49112371bf5ed9e8d18bf22682d0bcba",
     "semantic_hash": ""
   },
   "composants/hub/internal/https/https_test.go": {
@@ -3327,18 +3327,6 @@
     "mtime": 1798275591.6192112,
     "seen": 1798276218.1293833,
     "ast_hash": "efd8b01741c0ac5363cfa92eaf6853d9",
-    "semantic_hash": ""
-  },
-  "docs/.archify/architecture-hub/architecture-hub.delivery-pending.json": {
-    "mtime": 1798276270.1605246,
-    "seen": 1798276489.9897017,
-    "ast_hash": "7971c78796590e40245c46d3cf560085",
-    "semantic_hash": ""
-  },
-  "docs/.archify/erd-modele/erd-modele.delivery-pending.json": {
-    "mtime": 1798276268.9894443,
-    "seen": 1798276489.9897063,
-    "ast_hash": "06628f647a7e6149c56878f6e2d2bd79",
     "semantic_hash": ""
   },
   "composants/app/package-lock.json": {

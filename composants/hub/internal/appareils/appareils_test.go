@@ -129,7 +129,7 @@ func TestRenouvellement(t *testing.T) {
 	b := monter(t)
 	_, ancien := b.appairer()
 	b.horloge = b.horloge.Add(Validite - Renouvellement - 24*time.Hour) // 31 jours restants
-	if neuf := b.renouveler(ancien); neuf != "" {
+	if b.renouveler(ancien) != "" {
 		t.Fatal("renouvelé à 31 jours")
 	}
 	b.horloge = b.horloge.Add(48 * time.Hour) // 29 jours

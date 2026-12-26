@@ -40,7 +40,7 @@ const (
 
 // Reseau : seules adresses pour lesquelles l'autorité peut signer. Volée, elle
 // ne permet pas d'imiter un site d'internet.
-var Reseau = netip.MustParsePrefix("192.168.0.0/16")
+var Reseau = netip.PrefixFrom(netip.AddrFrom4([4]byte{192, 168}), 16)
 
 // domaineReserve : sans contrainte de nom de domaine, une autorité limitée en
 // adresses signerait n'importe quel site. Ce domaine n'existe pas (RFC 2606).
@@ -189,8 +189,6 @@ func (a *Autorite) publier(creee bool) {
 	public := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: a.cert.Raw})
 	if err := secrets.EcrireAtomique(a.o.CheminPublic, public); err != nil {
 		a.o.Log.Error("certificat de l'autorité non écrit", "erreur", err)
-	} else if err := os.Chmod(a.o.CheminPublic, 0o644); err != nil {
-		a.o.Log.Warn("droits du certificat de l'autorité", "erreur", err)
 	}
 	if creee {
 		a.o.Log.Info("autorité HTTPS créée ; certificat public à copier dans NESTOR_IA_AUTORITE :\n" + string(public))
