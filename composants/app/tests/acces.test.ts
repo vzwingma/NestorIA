@@ -28,6 +28,7 @@ test('causes d’une maison muette', () => { // E06-REQ-46
   assert.equal(causeDe({ statut: 503, corps: { motif: 'hub_injoignable' } }, false), 'hub_injoignable');
   assert.equal(causeDe({ statut: 503, corps: { motif: 'hub_a_mettre_a_jour' } }, false), 'hub_a_mettre_a_jour');
   assert.equal(causeDe({ statut: 403, corps: { motif: 'role_insuffisant' } }, false), 'compte_inconnu');
+  assert.equal(causeDe({ statut: 403, corps: { motif: 'compte_sans_profil' } }, false), 'compte_inconnu');
   assert.equal(causeDe({ statut: 401, corps: {} }, false), 'muette');
   assert.equal(causeDe({ statut: 0, corps: { motif: 'connexion_indisponible' } }, false), 'connexion_indisponible');
   assert.ok(attendUnGeste('hub_a_mettre_a_jour') && attendUnGeste('compte_inconnu'));
