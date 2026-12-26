@@ -21,7 +21,7 @@ const MARQUES: Record<string, Marque> = {
   api_distante: { icone: 'aws', couleur: '#FF9900', technique: 'AWS Lambda' },
   comptes_distants: { icone: 'aws', couleur: '#FF9900', technique: 'AWS Cognito' },
   freebox: { icone: 'router-wireless', image: require('../../assets/marques/free.png'), couleur: '#FF5F5F', technique: 'Box internet et Wi-Fi' },
-  nas: { icone: 'nas', couleur: '#8AB4F8', technique: 'Asustor' },
+  nas: { icone: 'nas', image: require('../../assets/marques/asustor.png'), couleur: '#63B3D4', technique: 'Asustor' },
   raspberry_pi: { icone: 'raspberry-pi', logo: true, couleur: '#F0628F', technique: 'Modèle 3' },
   hub: { icone: 'docker', couleur: '#4DB1F5', technique: 'Docker, en Go' },
   mosquitto: { icone: 'access-point-network', couleur: '#B79CF2', technique: 'Broker MQTT' },

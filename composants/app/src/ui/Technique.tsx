@@ -49,7 +49,7 @@ export function Technique({
         onPress={() => setChoisi(ici ? '' : cle)}
         style={[d.boite, relief, style, { backgroundColor: a.fond, borderColor: bord, borderStyle: composant.niveau === 'sans' ? 'dashed' : 'solid' }]}
       >
-        <View style={[d.marque, { backgroundColor: `${marque.couleur}2E` }]}>
+        <View style={[d.marque, !marque.image && { backgroundColor: `${marque.couleur}2E` }]}>
           <Pastille marque={marque} />
         </View>
         <View style={d.textes}>
@@ -159,7 +159,7 @@ const d = StyleSheet.create({
   rangee: { flexDirection: 'row', gap: 14, justifyContent: 'center' },
   boite: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', borderRadius: 10, padding: 10, gap: 10, minHeight: 56, backgroundColor: c.surface, flexDirection: 'row', alignItems: 'flex-start' },
   marque: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  image: { width: 40, height: 40, borderRadius: 10 },
+  image: { width: 40, height: 40 },
   textes: { flex: 1, gap: 2 },
   trait: { width: 2, height: 28, alignSelf: 'center', borderLeftWidth: 2 },
   liaison: { position: 'absolute', right: '100%', top: '50%', width: 14, borderTopWidth: 2 },
