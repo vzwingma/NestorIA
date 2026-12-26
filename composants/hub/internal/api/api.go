@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/appareils"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/commandes"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/invites"
@@ -116,6 +117,8 @@ type Serveur struct {
 	Machine       Machine
 	Sauvegarde    Sauvegarde
 	Invites       *invites.Registre
+	// Appareils : téléphones appairés (E05 AD-50 à AD-52) ; nil : aucun.
+	Appareils *appareils.Registre
 
 	// TechniqueADistance ouvre à distance les routes « selon le réglage » :
 	// carte Zigbee, maillage et configuration (E06 AD-29).
@@ -179,6 +182,11 @@ func (s *Serveur) Routes() []Route {
 		{"POST", "/api/v1/supervision/zigbee/maillage", SelonReglage, modele.Administrateur, s.demanderMaillage},
 		{"GET", "/api/v1/configuration", SelonReglage, modele.Administrateur, s.lireConfiguration},
 		{"GET", "/api/v1/configuration/jours-feries", Ouverte, modele.Invite, s.listerJoursFeries},
+		{"GET", "/api/v1/profils", Ouverte, modele.Administrateur, s.listerProfils},
+		{"GET", "/api/v1/appareils", Ouverte, modele.Administrateur, s.listerAppareils},
+		{"POST", "/api/v1/appareils", Ouverte, modele.Utilisateur, s.creerAppareil},
+		{"POST", cheminAppairage, Fermee, modele.Invite, s.echangerAppairage},
+		{"POST", "/api/v1/appareils/moi/jeton", Fermee, modele.Invite, s.renouvelerJeton},
 		{"GET", "/api/v1/invites", Ouverte, modele.Administrateur, s.listerInvites},
 		{"POST", "/api/v1/invites", Ouverte, modele.Administrateur, s.creerInvite},
 		{"POST", "/api/v1/invites/{id}/code", Ouverte, modele.Administrateur, s.renouvelerCode},
@@ -195,7 +203,11 @@ func (s *Serveur) Handler() http.Handler {
 	mux := http.NewServeMux()
 	methodes := map[string][]string{}
 	for _, r := range s.Routes() {
-		mux.Handle(r.Methode+" "+r.Chemin, s.authentifier(s.reserver(r)))
+		if r.Chemin == cheminAppairage {
+			mux.Handle(r.Methode+" "+r.Chemin, s.sansJeton(r.h))
+		} else {
+			mux.Handle(r.Methode+" "+r.Chemin, s.authentifier(s.reserver(r)))
+		}
 		methodes[r.Chemin] = append(methodes[r.Chemin], r.Methode)
 		if r.Methode == http.MethodGet { // ServeMux sert aussi HEAD
 			methodes[r.Chemin] = append(methodes[r.Chemin], http.MethodHead)
@@ -267,13 +279,27 @@ func (s *Serveur) authentifier(h func(http.ResponseWriter, *http.Request, *jeton
 		if !ok || brut == "" {
 			err = errors.New("jeton absent")
 		} else {
-			rev, err = s.Jetons.Verifier(strings.TrimSpace(brut))
+			brut = strings.TrimSpace(brut)
+			if jeton.TypeDe(brut) != jeton.TypeTelephone || s.Appareils == nil {
+				rev, err = s.Jetons.Verifier(brut)
+			} else if r.TLS == nil {
+				// E05 AD-51 : le jeton d'un téléphone ne passe qu'en HTTPS.
+				s.refuserHTTP(w, r, recu)
+				return
+			} else {
+				rev, err = s.Appareils.Verifier(brut)
+			}
 		}
 		if err != nil {
-			s.journaliser(journal.Entree{
-				Heure: recu, Type: "securite", Origine: origine(r, nil), Nature: journal.NatureHumain,
+			entree := journal.Entree{
+				Heure: recu, Type: "securite", Origine: origine(r, rev), Nature: journal.NatureHumain,
 				Action: "requete_refusee " + r.Method + " " + r.URL.Path, Resultat: journal.ResultatRefus, Motif: err.Error(),
-			})
+			}
+			// Un téléphone refusé, mais bien signé : la personne est connue.
+			if rev != nil {
+				entree.Auteur = &journal.Auteur{Sujet: rev.Subject, Role: s.RoleApplique(rev.Subject, rev.Role)}
+			}
+			s.journaliser(entree)
 			w.Header().Set("WWW-Authenticate", `Bearer realm="nestor-ia"`)
 			probleme(w, http.StatusUnauthorized, "non_authentifie", "Jeton absent ou invalide.")
 			return

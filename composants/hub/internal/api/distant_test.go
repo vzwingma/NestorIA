@@ -97,7 +97,7 @@ func TestRoutesOuvertesADistance(t *testing.T) {
 		}
 	}
 	// Les relevés ne sortent jamais (E05-REQ-12).
-	for _, c := range []string{"equipements/hors-inventaire", "openapi.yaml"} {
+	for _, c := range []string{"equipements/hors-inventaire", "openapi.yaml", "appareils/echange", "appareils/moi/jeton"} {
 		if !fermees["/api/v1/"+c] {
 			t.Errorf("%s est ouverte à distance", c)
 		}
@@ -107,7 +107,7 @@ func TestRoutesOuvertesADistance(t *testing.T) {
 			t.Errorf("%s ne suit pas le réglage", c)
 		}
 	}
-	if len(fermees) != 2 || len(reglage) != 4 {
+	if len(fermees) != 4 || len(reglage) != 4 {
 		t.Errorf("routes fermées : %v ; selon le réglage : %v", fermees, reglage)
 	}
 }
