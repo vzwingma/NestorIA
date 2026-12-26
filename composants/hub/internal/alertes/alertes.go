@@ -38,6 +38,8 @@ const (
 	TydomNonAutorisee = "tydom_non_autorisee"
 	// E06 (AD-50) : lue dans l'application, puisqu'elle ne peut pas être notifiée.
 	NotificationsEnEchec = "notifications_en_echec"
+	// E05 (AD-78) : des mesures attendent la base de l'historique.
+	HistoriqueEnRetard = "historique_en_retard"
 	// E03 (AD-42) : une ouverture surveillée laissée ouverte.
 	OuvertureOubliee = "ouverture_oubliee"
 	// E03 (AD-47) : une ouverture surveillée a bougé, maison vide.
@@ -58,7 +60,7 @@ const (
 // Gravite déduit la gravité du type ; un type inconnu est une erreur.
 func Gravite(typ string) string {
 	switch typ {
-	case PileFaible, LienFaible, HorlogeNonSynchronisee, PiMemoire, PiProcesseur, PiTemperature, PiDisque, OuvertureOubliee, OuvertureMaisonVide:
+	case PileFaible, LienFaible, HorlogeNonSynchronisee, PiMemoire, PiProcesseur, PiTemperature, PiDisque, OuvertureOubliee, OuvertureMaisonVide, HistoriqueEnRetard:
 		return Alarme
 	}
 	return Erreur

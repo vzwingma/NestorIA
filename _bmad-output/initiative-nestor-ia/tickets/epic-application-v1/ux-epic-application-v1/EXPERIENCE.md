@@ -30,7 +30,7 @@ Boutons (25/12/2026) : survolé ou appuyé, un bouton prend la couleur du profil
 | Réglage d'un volet | Appui long | Nom, position, curseur, Fermer, 5 %, Ouvrir |
 | Températures (story 6) | Onglet, ou appui sur la tuile du thermostat | Cadran de l'application actuelle : arc et curseur à glisser, consigne au centre, boutons − et + d'un demi-degré ; mesure ; état de la demande ; « Hors gel, 10° » ; bornes de 10 à 30 °C (story 2.2) ; puis température et humidité de chaque pièce |
 | Alertes | Onglet | Nombre d'alertes en cours, sans sous-titre ; trois filtres à cocher ensemble, « erreurs », « alertes », « terminées », le nombre en grand au-dessus du nom ; au départ erreurs et alertes ; les terminées, estompées. Pour l'administrateur sur écran large, le journal du hub à droite ([maquette](mockups/alertes-et-journal.png)) : une phrase par demande, son auteur, trois filtres « Commandes », « Scénarios », « Refus » (story 10) |
-| Réglages | Onglet | Synthèse de NestorIA : en ligne ou hors ligne, version du hub, durée de la dernière réponse ; puis des catégories, chacune avec son titre et sa carte : « Maison » (mode, Été), « Ce téléphone » (accès, version de l'application). Une nouvelle catégorie s'ajoute à la suite. Sur grand écran, les catégories se partagent toute la largeur : « Maison » et « Accès » à la même hauteur, « Invités » au moins aussi haute, qui grandit avec sa liste ; un invité retiré n'y reste que le temps de confirmer le geste |
+| Réglages | Onglet | Synthèse de NestorIA : en ligne ou hors ligne, version du hub, durée de la dernière réponse ; puis des catégories, chacune avec son titre et sa carte : « Maison » (mode, Été), « Ce téléphone », en dernier sur le téléphone (version de l’application, puis notifications, puis accès). Une nouvelle catégorie s'ajoute à la suite. Sur grand écran, les catégories se partagent toute la largeur : « Maison » et « Accès » à la même hauteur, « Invités » au moins aussi haute, qui grandit avec sa liste ; un invité retiré n'y reste que le temps de confirmer le geste ; filtres du journal et vues de l'État de même largeur ; pour un invité, Mode et Été sur deux lignes alignées, avec une icône et la valeur à droite |
 | Relier ce téléphone | Premier lancement | Explication, Scanner le code, Coller le code à la main |
 
 Sur le plan, une pièce montre son nom, sa température, ses lumières allumées et ses volets, en toutes lettres. Aucune n’est ouverte au départ ; touchée, elle montre sous le plan, dans un cadre, son nom, ses ouvertures, sa température et son humidité, puis ses tuiles de même taille : lumières et volets ; puis les groupes dont au moins un membre est dans la pièce. Les capteurs et les boutons n'ont pas de tuile. Le couloir, les WC et les rangements, absents de la configuration, ne sont pas dessinés.
@@ -115,6 +115,28 @@ Validé par VinZ & Caro le 25/12/2026. Images : [onglet Températures](mockups/o
 
 TalkBack lit « Consigne, 21 degrés, réglable » ; les gestes de volume changent d'un pas.
 
+## Historique en graphes (story 7)
+
+> Validé par VinZ & Caro le 25/12/2026. Web et tablette seulement, pas sur le téléphone (VinZ & Caro, 25/12/2026). Images, valeurs inventées : [une pièce](mockups/historique-piece.png), [semaine et mois](mockups/historique-semaine-et-mois.png), [toute la maison](mockups/historique-maison.png).
+
+| Élément | Règle |
+| --- | --- |
+| Accès | Onglet « Températures » : appui sur une pièce, marquée d'une petite courbe ; « Voir l'historique » sous le cadran. Raspberry Pi : détail du composant, vue Technique |
+| Haut de l'écran | Flèche de retour ; « Toute la maison », une puce par pièce, puis « Chauffage » ; Jour, Semaine, Mois, Année ; « précédent », la période en toutes lettres, « suivant » |
+| Graphes | Température à gauche, humidité à droite. Mois et Année : moyenne de chaque jour et bande claire du minimum au maximum |
+| Toucher un graphe | Un trait vertical ; l'heure et la valeur s'écrivent en haut à droite, sur les deux graphes |
+| Résumé | « Min 18,8° à 0:30 », « Moy. 20,6° », « Max 21,7° à 16:40 » |
+| Sans donnée | Courbe coupée, zone hachurée, « Pas de donnée » ; avant la première mesure, « Pas encore de mesure » |
+| Comparer | « Comparer aux autres pièces » : les autres en gris, la pièce choisie à la couleur d'accent |
+| Lumières, volets, ouvertures | Jour : une bande par équipement, sa hauteur suit l'intensité ou la position. Semaine : une carte par équipement, une ligne par jour. Mois et Année : des barres, heures par jour. À droite : « Allumée 5 h 20 », « Ouverte 4 fois, 20 min », « Pas ouverte » |
+| Toute la maison | Toutes les bandes d'un jour, pièce par pièce ; les autres périodes sont grisées |
+| Chauffage | Consigne en marches pointillées, mesure en trait plein, avec leur légende |
+| Chargement | Ancien graphe estompé ; au premier, cadre vide |
+| Historique injoignable | « L'historique ne répond pas. », « Réessayer » ; le reste de l'écran marche |
+| Téléphone, écran étroit, invité | Pièces sans appui ni petite courbe, pas d'historique |
+
+Un lecteur d'écran lit « Température du Salon, jeudi 24 décembre, minimum 18,8, moyenne 20,6, maximum 21,7 degrés, réglable » ; les flèches du clavier avancent d'un point.
+
 ## Écran des scénarios (story 8)
 
 > Validé par VinZ & Caro le 25/12/2026. Exigences E06-REQ-32, 38, 39 et 57 à 59.
@@ -140,6 +162,7 @@ Onglet « Scénarios », juste avant Réglages, sur le web et, depuis le 25/12/2
 
 - Les phases autres que l'actuelle sont estompées, en-tête et cartes, à 40 % d'opacité (VinZ & Caro, 25/12/2026). Une carte en échec ou manquée garde sa pleine couleur. Le texte secondaire y prend la couleur `ink`, pour rester déchiffrable ; le contraste y passe sous 4,5:1, le détail au toucher reste en pleine couleur. Phase inconnue : rien n'est estompé.
 - Retours après essai (VinZ & Caro, 25/12/2026) : sur une carte, le délai accompagne l'heure (« dans 6 h 38 », « il y a 3 h 02 ») ; un trait sépare l'heure du nom ; les actions sont en liste à puces ; les autres déclencheurs (« Aussi au retour ») sont à part, en italique avec une icône ; l'état est une pastille de couleur (bleu Prévu, vert Fait, jaune Désactivé, rouge en échec, gris sinon). Le voile du panneau de détail couvre tout l'écran.
+- Sur écran large, une carte de « Quand quelque chose change » a la même largeur qu'une carte de phase (VinZ & Caro, 25/12/2026).
 - Moins de 900 px de large ou en portrait : les colonnes s'empilent dans l'ordre du jour.
 - Les phases reprennent les couleurs `phase-…` de [DESIGN.md](DESIGN.md), réservées jusqu'ici au bandeau : ici aussi, elles désignent une phase.
 - Une carte se lit d'un bloc par un lecteur d'écran : « 1 h 00, Extinction de 1 h, désactivé, bouton ».

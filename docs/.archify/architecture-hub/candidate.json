@@ -7,7 +7,7 @@
     "output": "docs/.archify/architecture-hub/architecture-hub.html",
     "quality_profile": "showcase",
     "parentHref": "architecture-globale.html",
-    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "8b8d6bcd2a7e726574583fc7d648e1ded1570c47" }
+    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "73364edb6f21f8555d864fb9e8363e0985680d1c" }
   },
   "layout": { "mode": "auto" },
   "components": [
@@ -53,7 +53,9 @@
     { "id": "box", "type": "external", "label": "Freebox", "sublabel": "Wi-Fi, connexion, Player" },
     { "id": "tydom", "type": "backend", "label": "Adaptateur Tydom", "sublabel": "volets, position mémorisée", "sources": [{ "path": "composants/hub/internal/tydom/tydom.go" }] },
     { "id": "relaistls", "type": "security", "label": "nestor-ia-tydom-tls", "sublabel": "processus à part, même conteneur", "sources": [{ "path": "composants/hub/cmd/nestor-ia-tydom-tls/main.go" }], "drilldowns": [{ "label": "Processus et conteneur", "href": "liaison-tydom.html" }] },
-    { "id": "boxtydom", "type": "external", "label": "Box Tydom", "sublabel": "volets" }
+    { "id": "boxtydom", "type": "external", "label": "Box Tydom", "sublabel": "volets" },
+    { "id": "historique", "type": "backend", "label": "Historique", "sublabel": "relevé, envoi, lecture résumée", "sources": [{ "path": "composants/hub/internal/historique/historique.go" }] },
+    { "id": "atlas", "type": "external", "label": "MongoDB Atlas", "sublabel": "mesures, 5 ans" }
   ],
   "connections": [
     { "id": "requete", "from": "app", "to": "api", "label": "Requêtes + jeton", "variant": "emphasis" },
@@ -152,7 +154,10 @@
     { "id": "simdistproto", "from": "sim", "to": "distant", "label": "Messages déclarés", "variant": "dashed" },
     { "id": "simsec", "from": "sim", "to": "secrets", "label": "Clé de test", "variant": "dashed" },
     { "id": "simz2mproto", "from": "sim", "to": "z2m", "label": "Protocole déclaré", "variant": "dashed" },
-    { "id": "apinot", "from": "api", "to": "distant", "label": "Essai" }
+    { "id": "apinot", "from": "api", "to": "distant", "label": "Essai" },
+    { "id": "hismod", "from": "historique", "to": "modele", "label": "Séries, états" },
+    { "id": "hisal", "from": "historique", "to": "alertes", "label": "Ouvre, résout" },
+    { "id": "hisatlas", "from": "historique", "to": "atlas", "label": "TLS sortant", "variant": "security" }
   ],
   "cards": [
     { "dot": "cyan", "title": "Hors internet", "items": ["Le hub pilote la maison en local ; MQTT, deCONZ, la box Tydom et la Freebox sont joignables sans internet."] },

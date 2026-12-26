@@ -145,6 +145,16 @@ Chauffage et historique :
 - **E06-REQ-85 — Températures sur le plan :** WHERE l'écran est large et en paysage, l'onglet « Températures » shall afficher les mesures sur le plan et le thermostat à droite.
 - **E06-REQ-86 — Mesure ancienne :** IF le capteur d'une pièce est injoignable, THEN l'application shall afficher l'heure de sa dernière mesure.
 - **E06-REQ-34 — Graphes :** WHEN un administrateur choisit une mesure et une période, l'application shall afficher son historique et signaler les périodes sans donnée.
+- **E06-REQ-101 — Ouvrir l'historique :** WHERE l'écran est large et en paysage, WHEN un administrateur ou un utilisateur appuie sur une pièce de l'onglet « Températures », l'application shall ouvrir ses graphes du jour.
+- **E06-REQ-102 — Remonter le temps :** WHEN une personne choisit « précédent », l'application shall afficher la période d'avant, jusqu'à la première mesure conservée.
+- **E06-REQ-103 — Lire une valeur :** WHEN une personne touche un graphe, l'application shall écrire l'heure et la valeur de ce point.
+- **E06-REQ-104 — Résumé :** L'application shall écrire sous chaque graphe le minimum, la moyenne et le maximum de la période.
+- **E06-REQ-105 — Comparer :** WHEN une personne active la comparaison, l'application shall ajouter en gris les courbes des autres pièces.
+- **E06-REQ-106 — Chauffage :** WHEN une personne choisit le chauffage, l'application shall afficher la consigne et la température mesurée sur le même graphe.
+- **E06-REQ-107 — Raspberry Pi :** WHERE les écrans techniques sont proposés, l'application shall donner à l'administrateur les graphes de température, processeur, mémoire et disque du Raspberry Pi.
+- **E06-REQ-108 — Historique injoignable :** IF l'historique ne peut pas être lu, THEN l'application shall le dire à la place du graphe et garder le reste de l'écran utilisable.
+- **E06-REQ-109 — Allumé, ouvert :** WHEN une personne choisit une pièce et une période, l'application shall montrer quand ses lumières, volets et ouvertures ont été allumés ou ouverts, et combien de temps.
+- **E06-REQ-110 — Toute la maison :** WHEN une personne choisit « Toute la maison », l'application shall montrer sur une page les lumières, volets et ouvertures d'un jour, pièce par pièce.
 
 Profils :
 
@@ -175,7 +185,7 @@ Journal :
 | **S8** | Suivre les scénarios et les activer ou désactiver | E06-REQ-32, 38, 39, 57 à 59 | INV-3, INV-6 | OKR-4 |
 | **S5** | Être prévenu d'une alerte sur son téléphone | E06-REQ-28 à 30, 67 à 75 | INV-1, INV-2, INV-3, INV-6 | OKR-5 |
 | **S6** | Régler le chauffage et faire taire une ouverture oubliée | E06-REQ-31, 33, 77 à 86 | INV-1, INV-6 | OKR-4 |
-| **S7** | Consulter l'historique des mesures en graphes | E06-REQ-34 | INV-3 | OKR-4 |
+| **S7** | Consulter l'historique des mesures en graphes | E06-REQ-34, 101 à 110 | INV-3 | OKR-4 |
 | **S9** | Voir et faire selon son profil : administrateur, utilisateur, invité | E06-REQ-87 à 94 | INV-3, INV-6 | OKR-4 |
 | **S10** | Lire le journal à côté des alertes | E06-REQ-97 à 100 | INV-3, INV-6 | OKR-5 |
 
@@ -234,3 +244,7 @@ Journal :
 - Decision: 2026-12-25 (VinZ & Caro) — conception de S5 validée (E06 AD-41 à AD-50) ; E06-REQ-67 à 75 ajoutées. E06-REQ-30 réécrite : sans internet, un courriel d'AWS et un rattrapage remplacent la notification sur le Wi-Fi (AD-48).
 - Decision: 2026-12-25 (VinZ & Caro) — pour l'instant, sur téléphone, l'onglet « État » ne montre que la vue Maison ; Technique, Zigbee et Configuration seulement sur le web et la tablette, en Wi-Fi. Conception de S2 ajustée (E06 AD-21 à AD-28, E06-REQ-47 à 50) ; ces trois écrans attendent l'étape C de S3.
 - Decision: 2026-12-25 (VinZ & Caro) — les vues techniques sont réservées à la tablette et à l'ordinateur, et visibles aussi à distance pour l'instant, avec un interrupteur et sans code mort. Proposé, à valider : E06 AD-26, AD-29, AD-30 et E06-REQ-51, 52.
+- Parked: 2026-12-25 (VinZ & Caro) — représenter la configuration du hub de façon plus visuelle que les fichiers YAML montrés par l'écran « Configuration du hub » (S2). Au backlog, sans story ni conception pour l'instant.
+- Question: configuration plus visuelle : sous quelle forme pour chaque fichier (pièces, équipements, groupes, mesures, phases, profils, scénarios, supervision), et faut-il garder le texte YAML à côté ? À trancher à la conception. Hypothèse : lecture seule, les fichiers YAML restant la source de vérité (Boundaries).
+- Decision: 2026-12-25 (VinZ & Caro) — historique lu sur le web et la tablette seulement, pas sur le téléphone, rien pour l'invité ; toutes les mesures gardées, dans MongoDB Atlas (story 5.6) ; pas de reprise de Domoticz.
+- Decision: 2026-12-25 (VinZ & Caro, sur carte) — conception de S7 validée (E06 AD-81 à AD-89, E06-REQ-101 à 110), avec toutes les mesures : lumières, volets et ouvertures s'ajoutent au climat, au chauffage et au Raspberry Pi. Build non demandé.

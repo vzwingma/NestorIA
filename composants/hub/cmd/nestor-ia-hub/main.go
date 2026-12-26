@@ -298,6 +298,10 @@ func servir(o *options) error {
 	if err != nil {
 		return err
 	}
+	mesures, err := configurerHistorique()
+	if err != nil {
+		return err
+	}
 	o.position, err = lirePosition(log)
 	if err != nil {
 		return err
@@ -333,6 +337,9 @@ func servir(o *options) error {
 		TechniqueADistance: techniqueADistance(log),
 		Maison:             maison, Phases: calendrier, Alertes: registre, Supervision: superviseur, Machine: releveur, Sauvegarde: quotidienne,
 	}
+	passe := mesures.demarrer(o, cfg, pilote, releveur, registre, log)
+	defer passe.Arreter()
+	srv.Historique = passe
 	envois, arreterNotifications := demarrerNotifications(o, compte, registre, cfg, videDe(maison), log)
 	defer arreterNotifications()
 	srv.Notifications = envois

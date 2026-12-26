@@ -38,9 +38,13 @@ func TestLecturesDistantes(t *testing.T) {
 		}
 		// L'état bouge entre deux lectures : quelques essais.
 		var distant, local reponse
+		chemin := r.Chemin
+		if chemin == "/api/v1/historique" { // ses paramètres sont obligatoires
+			chemin += "?periode=jour&date=2026-12-01&series=" + lumiereSalon + ".marche"
+		}
 		egal := false
 		for range 20 {
-			distant, local = aDistance(t, "GET", r.Chemin, nil), appeler(t, "GET", r.Chemin, nil, jetonOK)
+			distant, local = aDistance(t, "GET", chemin, nil), appeler(t, "GET", chemin, nil, jetonOK)
 			if egal = reflect.DeepEqual(sansHeure(distant.json(t)), sansHeure(local.json(t))); egal {
 				break
 			}

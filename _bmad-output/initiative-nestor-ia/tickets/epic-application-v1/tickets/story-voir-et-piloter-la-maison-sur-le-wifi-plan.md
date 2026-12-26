@@ -3,7 +3,7 @@ title: 'Voir et piloter la maison depuis son téléphone, sur le Wi-Fi'
 type: feature
 ticket: '1'
 created: '2026-12-23'
-status: built
+status: done
 baseline_revision: '37f376ee286ee9abc1f3e49c443ccab2f69a2947'
 route: 'full'
 route_source: 'auto'
@@ -64,6 +64,8 @@ context:
 - Pas encore vérifié : APK jamais construit, donc ni scan, ni Keystore, ni accès au réseau local, ni changement d'icône sur les Samsung (AD-14, prévu « au début du build »), ni délai OKR-3. Les relecteurs de `bmad-build` (sous-agents) n'ont pas été lancés.
 
 ## Plan Change Log
+
+- 2026-12-26 : passée à « done » par VinZ & Caro après leurs essais sur téléphone, tablette et ordinateur. Les mesures chiffrées de recette (E06-REQ-18, 100 commandes) n'ont pas été relevées.
 
 ## Review Triage Log
 

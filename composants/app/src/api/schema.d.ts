@@ -502,6 +502,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/historique": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mesures d'une période, résumées par intervalle (E05 AD-75)
+         * @description Moyenne pondérée par la durée, minimum et maximum de chaque intervalle,
+         *     compté depuis minuit à l'heure de la maison. « null » : pas de donnée.
+         *     Les séries raspberry_pi sont réservées à l'administrateur.
+         */
+        get: operations["lireHistorique"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/alertes": {
         parameters: {
             query?: never;
@@ -972,7 +994,7 @@ export interface components {
              * @description hors_perimetre_distant, expiree et reponse_trop_grande n'existent qu'à distance
              * @enum {string}
              */
-            motif: "non_authentifie" | "requete_invalide" | "introuvable" | "capacite_absente" | "valeur_invalide" | "injoignable" | "sans_accuse" | "annulee" | "remplacee" | "methode_non_prevue" | "corps_trop_grand" | "journal_indisponible" | "releve_en_cours" | "role_insuffisant" | "hors_perimetre_distant" | "expiree" | "reponse_trop_grande" | "alerte_resolue" | "sans_rappel" | "erreur_interne" | "notifications_non_reglees" | "envoi_refuse" | "code_invalide" | "pass_termine" | "trop_d_invites" | "horloge_non_synchronisee";
+            motif: "non_authentifie" | "requete_invalide" | "introuvable" | "capacite_absente" | "valeur_invalide" | "injoignable" | "sans_accuse" | "annulee" | "remplacee" | "methode_non_prevue" | "corps_trop_grand" | "journal_indisponible" | "releve_en_cours" | "role_insuffisant" | "hors_perimetre_distant" | "expiree" | "reponse_trop_grande" | "alerte_resolue" | "sans_rappel" | "erreur_interne" | "notifications_non_reglees" | "envoi_refuse" | "code_invalide" | "pass_termine" | "trop_d_invites" | "horloge_non_synchronisee" | "serie_inconnue" | "historique_injoignable";
             detail: string;
         };
         /**
@@ -1080,10 +1102,46 @@ export interface components {
             plan?: components["schemas"]["Point"];
             anomalies: ("muet" | "injoignable" | "pile_faible" | "lien_faible")[];
         };
+        Historique: {
+            /** @enum {string} */
+            periode: "jour" | "semaine" | "mois" | "annee";
+            /**
+             * Format: date-time
+             * @description Début de la période
+             */
+            de: string;
+            /**
+             * Format: date-time
+             * @description Fin de la période, même si elle est en cours
+             */
+            a: string;
+            /** @enum {string} */
+            pas: "PT10M" | "PT1H" | "PT3H" | "P1D";
+            /** @description Début de chaque intervalle ; s'arrête à maintenant pour une période en cours */
+            debuts: string[];
+            series: components["schemas"]["SerieHistorique"][];
+        };
+        /** @description Une valeur par intervalle, dans l'ordre de « debuts » ; null : pas de donnée */
+        SerieHistorique: {
+            serie: string;
+            /** @enum {string} */
+            unite: "celsius" | "pourcent" | "proportion";
+            /**
+             * Format: date-time
+             * @description Première mesure connue
+             */
+            premiere: string | null;
+            /** @description Moyenne ; pour marche et ouvert, part du temps allumé ou ouvert, de 0 à 1 */
+            moy: (number | null)[];
+            min?: (number | null)[];
+            max?: (number | null)[];
+            /** @description marche et ouvert seulement : allumages ou ouvertures dans l'intervalle */
+            nombre?: (number | null)[];
+        };
         /** @description État d'un appareil du réseau ; etat et misAJour absents s'il n'a jamais été lu */
         MesureTechnique: {
             /** @enum {string} */
-            cle: "freebox" | "player" | "nas" | "deconz" | "tydom" | "mosquitto" | "zigbee2mqtt" | "raspberry_pi" | "acces_distant" | "notifications";
+            cle: "freebox" | "player" | "nas" | "deconz" | "tydom" | "mosquitto" | "zigbee2mqtt" | "raspberry_pi" | "acces_distant" | "notifications" | "historique";
             nom: string;
             /** @enum {string} */
             etat?: "normale" | "degradee" | "injoignable";
@@ -1114,7 +1172,7 @@ export interface components {
         Alerte: {
             id: components["schemas"]["Uuid"];
             /** @enum {string} */
-            type: "internet_coupe" | "freebox_muette" | "freebox_non_autorisee" | "horloge_non_synchronisee" | "equipement_muet" | "equipement_injoignable" | "pile_faible" | "lien_faible" | "passerelle_muette" | "pi_memoire" | "pi_processeur" | "pi_temperature" | "pi_disque" | "nas_injoignable" | "acces_distant_coupe" | "sauvegarde_en_echec" | "tydom_non_autorisee" | "ouverture_oubliee" | "ouverture_maison_vide" | "notifications_en_echec";
+            type: "internet_coupe" | "freebox_muette" | "freebox_non_autorisee" | "horloge_non_synchronisee" | "equipement_muet" | "equipement_injoignable" | "pile_faible" | "lien_faible" | "passerelle_muette" | "pi_memoire" | "pi_processeur" | "pi_temperature" | "pi_disque" | "nas_injoignable" | "acces_distant_coupe" | "sauvegarde_en_echec" | "tydom_non_autorisee" | "ouverture_oubliee" | "ouverture_maison_vide" | "notifications_en_echec" | "historique_en_retard";
             /** @description Objet concerné ; absent si l'alerte concerne le hub */
             cible?: {
                 /** @enum {string} */
@@ -2213,6 +2271,61 @@ export interface operations {
                 };
             };
             401: components["responses"]["NonAuthentifie"];
+        };
+    };
+    lireHistorique: {
+        parameters: {
+            query: {
+                /**
+                 * @description 1 à 8 séries, séparées par des virgules : <uuid>.<capacite>
+                 *     (temperature, humidite, consigne, marche, niveau, position, ouvert)
+                 *     ou raspberry_pi.<champ> (temperatureC, processeurPct, memoirePct,
+                 *     disquePct)
+                 */
+                series: string;
+                /** @description Période calendaire qui contient « date » ; la semaine commence le lundi */
+                periode: "jour" | "semaine" | "mois" | "annee";
+                /** @description Un jour de la période, à l'heure de la maison ; pas dans le futur */
+                date: string;
+                /** @description PT10M avec « semaine » seulement, pour 4 séries au plus ; la réponse n'a alors ni min ni max */
+                pas?: "PT10M";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Période résumée */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Historique"];
+                };
+            };
+            400: components["responses"]["Probleme"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+            /** @description Équipement ou capacité absents de la configuration (motif serie_inconnue) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Base injoignable, muette depuis 6 s, ou historique non réglé (motif historique_injoignable) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
         };
     };
     listerAlertes: {

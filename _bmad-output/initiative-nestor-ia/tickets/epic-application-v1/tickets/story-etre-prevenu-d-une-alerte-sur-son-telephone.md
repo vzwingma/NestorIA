@@ -15,7 +15,7 @@ risk: medium
 
 # Être prévenu d'une alerte sur son téléphone
 
-> **Conception validée par VinZ & Caro le 25/12/2026.** Aucun code écrit : le build attend leur demande.
+> **Conception validée par VinZ & Caro le 25/12/2026.** Livrée et vérifiée sur téléphone le 25/12/2026.
 
 ## Description
 
