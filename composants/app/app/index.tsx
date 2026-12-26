@@ -257,7 +257,7 @@ export default function EcranMaison() {
     {!appris && <Text style={s.doux}>Appui long sur une tuile pour régler</Text>}
     {groupes.ici.length > 0 && (
       <>
-        <Text style={s.doux}>Groupes de la pièce</Text>
+        <Text style={s.intertitre}>Groupes de la pièce</Text>
         <View testID="groupes-piece" style={s.ligne}>{groupes.ici.map(tuileGroupe)}</View>
       </>
     )}
@@ -266,7 +266,7 @@ export default function EcranMaison() {
   // Sur écran large, les raccourcis de toute la maison rejoignent ses groupes.
   const maisonEntiere = (large || groupes.autres.length > 0) && (
     <View testID="maison" style={[st.maison, !large && { marginTop: 12 }]}>
-      <Text style={s.doux}>{piece ? 'Autres groupes de la maison' : 'Groupes de la maison'}</Text>
+      <Text style={s.intertitre}>{piece ? 'Autres groupes de la maison' : 'Groupes de la maison'}</Text>
       {large && raccourcis}
       {groupes.autres.length > 0 && <View testID="groupes" style={s.ligne}>{groupes.autres.map(tuileGroupe)}</View>}
     </View>
