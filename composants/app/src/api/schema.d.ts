@@ -1109,8 +1109,14 @@ export interface components {
                     ete: number;
                 };
             }[];
+            /** @description Phases où un changement de présence, de mode ou d'Été réévalue le scénario */
+            rejeu?: components["schemas"]["Phase"][];
             si?: {
                 presence?: components["schemas"]["Presence"];
+                /** @enum {string} */
+                mode?: "normal" | "vacances";
+                /** @enum {string} */
+                ete?: "actif" | "inactif";
                 phases?: components["schemas"]["Phase"][];
                 avant?: components["schemas"]["Heure"];
             };
@@ -1119,9 +1125,31 @@ export interface components {
                 groupeId?: components["schemas"]["Uuid"];
                 marche?: boolean;
                 niveau?: number;
+                position?: number;
+                consigne?: number;
+                /** @description La première dont les conditions sont vraies l'emporte sur la valeur de base */
+                variantes?: {
+                    si: {
+                        presence?: components["schemas"]["Presence"];
+                        /** @enum {string} */
+                        mode?: "normal" | "vacances";
+                        /** @enum {string} */
+                        ete?: "actif" | "inactif";
+                    };
+                    position?: number;
+                    consigne?: number;
+                }[];
                 seulementAllumees?: boolean;
                 /** @description Éteint la cible si une de ses lumières est allumée, sinon l'allume */
                 inverser?: boolean;
+                sansRefermer?: boolean;
+                sansRouvrir?: boolean;
+                /**
+                 * @description Volet ou chauffage : valeur que donnent la présence, le mode et
+                 *     l'Été du moment ; absente si les conditions du scénario sont
+                 *     fausses
+                 */
+                valeurRetenue?: number;
             }[];
             prochaine?: {
                 declencheur: string;
