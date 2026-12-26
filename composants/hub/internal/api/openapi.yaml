@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: NestorIA, API locale du hub
-  version: 0.13.0
+  version: 0.14.0
   description: |
     API REST locale du hub NestorIA, servie sur le réseau de la maison et
     utilisable sans internet (INV-1), en HTTP (port 8080) et en HTTPS (port
@@ -29,6 +29,9 @@ info:
 
     x-distante: true : opération ouverte aussi à distance, par AWS (E05 AD-20).
     Les autres y reçoivent 403 (motif hors_perimetre_distant).
+    x-distante: seulement : ouverte à distance et refusée en local (motif
+    a_distance_seulement). Un compte sans profil ni association ne peut appeler
+    à distance qu'elle ; tout le reste lui répond 403 (compte_sans_profil).
 
     Un invité relié par un QR code n'a qu'un pass, accepté à distance seulement
     (E07 AD-3) ; terminé ou retiré, il reçoit 401 (motif pass_termine).
@@ -875,6 +878,117 @@ paths:
         "401": { $ref: "#/components/responses/NonAuthentifie" }
         "403":
           description: Jeton de téléphone présenté en HTTP (motif https_obligatoire)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "500":
+          description: Demande non enregistrée (motif erreur_interne)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Rien ne change (motifs journal_indisponible, horloge_non_synchronisee)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/appareils/moi/association:
+    post:
+      tags: [appareils]
+      operationId: creerTicketAssociation
+      x-role-minimal: utilisateur
+      summary: Ticket pour associer un compte Google à la personne du téléphone (E05-REQ-21)
+      description: |
+        Demandé par un téléphone appairé, en HTTPS. Le ticket vaut 10 minutes,
+        sert une fois et remplace le précédent. Tant qu'il est en cours, AWS
+        laisse créer un compte Google inconnu.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false }
+      responses:
+        "201":
+          description: Ticket créé
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ticket, finLe]
+                additionalProperties: false
+                properties:
+                  ticket: { type: string }
+                  finLe: { type: string, format: date-time }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403":
+          description: Pas un téléphone appairé, rôle insuffisant ou HTTP (motifs role_insuffisant, https_obligatoire)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "500":
+          description: Demande non enregistrée (motif erreur_interne)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Rien ne change (motifs journal_indisponible, horloge_non_synchronisee)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/comptes/association:
+    post:
+      tags: [appareils]
+      operationId: associerCompte
+      x-role-minimal: invite
+      x-distante: seulement
+      summary: Le compte Google connecté devient la personne du ticket (E05-REQ-22, 53)
+      description: |
+        Par AWS seulement : le ticket fait foi, le compte n'a encore aucun droit.
+        La nouvelle association remplace la précédente de la même personne.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ticket]
+              additionalProperties: false
+              properties:
+                ticket: { type: string }
+      responses:
+        "201":
+          description: Compte associé
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [profilId]
+                additionalProperties: false
+                properties:
+                  profilId: { type: string }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401":
+          description: Sans jeton, ou ticket faux, déjà utilisé ou périmé (motifs non_authentifie, code_invalide)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "403":
+          description: Appel en local (motif a_distance_seulement)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "409":
+          description: Ce compte est déjà celui d'une personne (motif compte_deja_rattache)
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Probleme" }
@@ -1938,7 +2052,8 @@ components:
         status: { type: integer }
         motif:
           type: string
-          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible, releve_en_cours, role_insuffisant, hors_perimetre_distant, expiree, reponse_trop_grande, alerte_resolue, sans_rappel, erreur_interne, notifications_non_reglees, envoi_refuse, code_invalide, pass_termine, trop_d_invites, horloge_non_synchronisee, serie_inconnue, historique_injoignable, https_obligatoire, trop_d_appareils]
+          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible, releve_en_cours, role_insuffisant, hors_perimetre_distant, expiree, reponse_trop_grande, alerte_resolue, sans_rappel, erreur_interne, notifications_non_reglees, envoi_refuse, code_invalide, pass_termine, trop_d_invites, horloge_non_synchronisee, serie_inconnue, historique_injoignable, https_obligatoire, trop_d_appareils,
+            a_distance_seulement, compte_sans_profil, compte_deja_rattache]
           description: hors_perimetre_distant, expiree et reponse_trop_grande n'existent qu'à distance
         detail: { type: string }
     Statut:

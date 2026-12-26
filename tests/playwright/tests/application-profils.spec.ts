@@ -124,13 +124,11 @@ test('un rôle abaissé ferme la vue technique ouverte', async ({ page }) => { /
 test.describe('à distance', () => {
   test.use({ baseURL: 'http://localhost:4174' });
 
-  test('un compte Google sans profil est un invité', async ({ page }) => { // E06-REQ-88
+  test('un compte Google sans profil n\'a pas accès', async ({ page }) => { // E05-REQ-53
     await page.setExtraHTTPHeaders({ 'x-sujet': 'compte-sans-profil' });
-    const refuses = refus(page);
     await page.goto('/');
     await page.getByRole('button', { name: 'Se connecter avec Google' }).click();
-    await expect(page.getByTestId('a-distance')).toBeVisible();
-    await verifierLInvite(page);
-    expect(refuses).toEqual([]);
+    await expect(page.getByText("Ce compte Google n'a pas accès à NestorIA.").last()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Se déconnecter de Google' })).toBeVisible();
   });
 });

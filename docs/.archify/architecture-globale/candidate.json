@@ -422,6 +422,7 @@
     },
     {
       "id": "api-iot",
+      "detail": "Le portier de l'annuaire y demande aussi au hub si une association de compte est en cours.",
       "from": "api",
       "to": "iot",
       "label": "Commandes",

@@ -47,11 +47,21 @@ type Canal interface {
 	Commander(ctx context.Context, commandeID string, commande []byte) ([]byte, error)
 }
 
+// cheminAssociation : la seule route d'un compte qui n'est pas encore admis,
+// le ticket fait foi (E05 AD-55).
+const cheminAssociation = racine + "comptes/association"
+
+// Annuaire admet au groupe un compte que le hub vient d'associer.
+type Annuaire interface {
+	Admettre(ctx context.Context, utilisateur string) error
+}
+
 // Handler traite les requêtes d'API Gateway.
 type Handler struct {
-	Canal  Canal
-	Groupe string // groupe Cognito admis
-	Log    *slog.Logger
+	Canal    Canal
+	Groupe   string // groupe Cognito admis
+	Annuaire Annuaire
+	Log      *slog.Logger
 	// Attente remplace le délai d'attente dans les tests.
 	Attente time.Duration
 	cles    cles
@@ -93,10 +103,11 @@ func (h *Handler) Traiter(ctx context.Context, req events.APIGatewayV2HTTPReques
 	if invite {
 		req.RawPath = racine + chemin
 	}
+	association := !invite && req.RawPath == cheminAssociation && req.RequestContext.HTTP.Method == http.MethodPost
 	c := messages.Commande{Auteur: messages.Auteur{Role: roleInvite}}
 	if !invite {
 		sujet, groupes := auteur(req)
-		if sujet == "" || !slices.Contains(groupes, h.Groupe) {
+		if sujet == "" || (!association && !slices.Contains(groupes, h.Groupe)) {
 			return h.refuser("", refus{"role_insuffisant", "Ce compte ne peut pas commander la maison."}), nil
 		}
 		c.Auteur = messages.Auteur{Sujet: sujet, Role: roleCompte}
@@ -121,6 +132,14 @@ func (h *Handler) Traiter(ctx context.Context, req events.APIGatewayV2HTTPReques
 		return h.refuser(commandeID, *r), nil
 	}
 	log.Info("requete", "statut", rep.Statut, "delaiHubMs", rep.DelaiHubMs)
+	// Le hub a noté l'association : le compte peut entrer. En échec, un nouveau
+	// ticket refait les deux.
+	if association && rep.Statut == http.StatusCreated {
+		if err := h.Annuaire.Admettre(ctx, req.RequestContext.Authorizer.JWT.Claims["username"]); err != nil {
+			h.Log.Error("compte non ajouté au groupe", "commandeId", commandeID, "erreur", err)
+			return h.refuser(commandeID, refus{"erreur_interne", "Le compte n'a pas pu être admis : recommencez l'association."}), nil
+		}
+	}
 	contenu := "application/json"
 	if rep.Statut >= http.StatusBadRequest {
 		contenu = "application/problem+json"

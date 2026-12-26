@@ -1,0 +1,24 @@
+meta {
+  name: Ticket d'association refusé sans téléphone appairé
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/v1/appareils/moi/association
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 403
+  res.body.motif: eq role_insuffisant
+}
