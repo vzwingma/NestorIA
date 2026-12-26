@@ -4,6 +4,7 @@
 //	nestor-ia-hub config verifier  vérifie la configuration et sort
 //	nestor-ia-hub cle generer      crée la clé Ed25519 des jetons (serve la crée aussi si absente)
 //	nestor-ia-hub jeton emettre    émet un jeton d'appareil (secours, ADR-0005 voie c)
+//	nestor-ia-hub appareil inviter affiche le code d'appairage d'un téléphone (secours)
 //	nestor-ia-hub id               génère un UUID v7 pour un nouvel objet de configuration
 //	nestor-ia-hub chiffrement generer  produit une valeur pour NESTOR_IA_CHIFFREMENT_CLE
 //	nestor-ia-hub freebox autoriser    autorise le hub sur la Freebox (à valider sur son écran)
@@ -30,6 +31,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 	_ "time/tzdata" // fuseau de phases.yaml, sans dépendre de l'image (E03 AD-1)
@@ -92,9 +94,11 @@ func env(nom, defaut string) string {
 
 type options struct {
 	config, donnees, ecoute, broker, hubID, deconzURL string
-	freeboxURL, tydomHote                             string
-	delaiAccuse                                       time.Duration
-	erreurDelai                                       error // NESTOR_IA_DELAI_ACCUSE illisible
+	// HTTPS (E05 AD-53) : adresse du hub sur le Wi-Fi (vide : pas de HTTPS).
+	httpsAdresse, httpsEcoute string
+	freeboxURL, tydomHote     string
+	delaiAccuse               time.Duration
+	erreurDelai               error // NESTOR_IA_DELAI_ACCUSE illisible
 	// position : lue au démarrage par « serveur », pour la Soirée.
 	position phases.Position
 	// Accès à la box Tydom, lus au démarrage par « serveur » (E02 AD-4).
@@ -132,6 +136,8 @@ func drapeaux(nom string, sortie io.Writer) (*flag.FlagSet, *options) {
 	fs.StringVar(&o.config, "config", env("NESTOR_IA_CONFIG", "/etc/nestor-ia/config"), "dossier de configuration (pieces.yaml, equipements.yaml)")
 	fs.StringVar(&o.donnees, "donnees", env("NESTOR_IA_DONNEES", "/var/lib/nestor-ia"), "dossier des données (clé, journal)")
 	fs.StringVar(&o.ecoute, "ecoute", env("NESTOR_IA_ECOUTE", ":8080"), "adresse d'écoute de l'API locale")
+	fs.StringVar(&o.httpsAdresse, "https-adresse", env("NESTOR_IA_HTTPS_ADRESSE", ""), "adresse du hub sur le Wi-Fi (192.168.x.x), inscrite dans le certificat HTTPS ; vide : pas de HTTPS")
+	fs.StringVar(&o.httpsEcoute, "https-ecoute", env("NESTOR_IA_HTTPS_ECOUTE", ":8443"), "adresse d'écoute de l'API locale en HTTPS")
 	fs.StringVar(&o.broker, "broker", env("NESTOR_IA_BROKER", "tcp://127.0.0.1:1883"), "broker MQTT local")
 	fs.StringVar(&o.deconzURL, "deconz-url", env("NESTOR_IA_DECONZ_URL", ""), "API REST de deCONZ, obligatoire si un équipement deconz est déclaré (la clé vient de NESTOR_IA_DECONZ_CLE ; valeur du Pi dans deploy/pi/docker-compose.yml)")
 	fs.StringVar(&o.hubID, "hub-id", env("NESTOR_IA_HUB_ID", "hub-maison"), "identifiant du hub (émetteur des jetons)")
@@ -155,7 +161,7 @@ func executer(args []string, sortie, erreurs io.Writer) error {
 
 func lancer(args []string, sortie, erreurs io.Writer) error {
 	if len(args) == 0 {
-		return errors.New("sous-commande attendue : serve, config verifier, cle generer, jeton emettre, chiffrement generer, freebox autoriser, freebox appareils, tydom autoriser, distant preparer, sauvegarde tester, sauvegarde restaurer, id, version")
+		return errors.New("sous-commande attendue : serve, config verifier, cle generer, jeton emettre, appareil inviter, chiffrement generer, freebox autoriser, freebox appareils, tydom autoriser, distant preparer, sauvegarde tester, sauvegarde restaurer, id, version")
 	}
 	switch strings.Join(args[:min(2, len(args))], " ") {
 	case "config verifier":
@@ -182,6 +188,8 @@ func lancer(args []string, sortie, erreurs io.Writer) error {
 		return nil
 	case "jeton emettre":
 		return emettreJeton(args[2:], sortie, erreurs)
+	case "appareil inviter":
+		return inviterAppareil(args[2:], sortie, erreurs)
 	case "chiffrement generer":
 		fs := flag.NewFlagSet("chiffrement generer", flag.ContinueOnError)
 		fs.SetOutput(erreurs)
@@ -332,7 +340,7 @@ func servir(o *options) error {
 
 	srv := &api.Serveur{
 		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Config: cfg, Pilote: pilote,
-		Jetons: jetons, Invites: o.invites, Journal: jl, Log: log, Version: version,
+		Jetons: jetons, Invites: o.invites, Appareils: ouvrirAppareils(ctx, o, jetons, log), Journal: jl, Log: log, Version: version,
 		LogCommandes: logs.Pour(log, logs.Commande), Noms: noms,
 		TechniqueADistance: techniqueADistance(log),
 		Maison:             maison, Phases: calendrier, Alertes: registre, Supervision: superviseur, Machine: releveur, Sauvegarde: quotidienne,
@@ -370,11 +378,15 @@ func servir(o *options) error {
 	if err != nil {
 		return err
 	}
+	ecoutes := []ecoute{{hs, l}}
+	if securise, ls := ecouterHTTPS(ctx, o, hs, log); securise != nil {
+		ecoutes = append(ecoutes, ecoute{securise, ls})
+	}
 	log.Info("hub démarré : " + strings.Join([]string{
 		modele.Compter(len(cfg.Pieces), "pièce"), modele.Compter(len(cfg.Equipements), "équipement"),
 		modele.Compter(len(cfg.Groupes), "groupe"), "version " + version, "écoute " + o.ecoute, "clé " + cle.KID,
 	}, ", "))
-	return servirJusquALArret(ctx, hs, l, delaiArret(o, cfg.Equipements), log)
+	return servirJusquALArret(ctx, delaiArret(o, cfg.Equipements), log, ecoutes...)
 }
 
 // delaiArret : le plus long délai d'accusé des passerelles, plus la marge
@@ -387,25 +399,47 @@ func delaiArret(o *options, equipements []modele.Equipement) time.Duration {
 	return d + margeArret
 }
 
+// ecoute : un serveur de l'API et son port ouvert.
+type ecoute struct {
+	hs *http.Server
+	l  net.Listener
+}
+
 // servirJusquALArret rend la main quand les requêtes en cours sont terminées :
 // les passerelles et le journal ne se ferment qu'ensuite (E01-REQ-57, AD-11).
-func servirJusquALArret(ctx context.Context, hs *http.Server, l net.Listener, attente time.Duration, log *slog.Logger) error {
-	fini := make(chan error, 1)
-	go func() { fini <- hs.Serve(l) }()
-	select {
-	case err := <-fini:
-		return err
-	case <-ctx.Done():
+func servirJusquALArret(ctx context.Context, attente time.Duration, log *slog.Logger, ecoutes ...ecoute) error {
+	fini := make(chan error, len(ecoutes))
+	for _, e := range ecoutes {
+		go func() {
+			if e.hs.TLSConfig != nil {
+				fini <- e.hs.ServeTLS(e.l, "", "")
+				return
+			}
+			fini <- e.hs.Serve(e.l)
+		}()
 	}
-	log.Info("arrêt demandé : fin des requêtes en cours")
-	// ctx est déjà annulé ici : le délai de grâce ne doit pas en hériter.
+	// Un serveur qui tombe arrête l'autre proprement : ses commandes en cours
+	// se terminent avant la fermeture des passerelles.
+	var echec error
+	select {
+	case echec = <-fini:
+	case <-ctx.Done():
+		log.Info("arrêt demandé : fin des requêtes en cours")
+	}
+	// ctx est peut-être déjà annulé : le délai de grâce ne doit pas en hériter.
 	c, annuler := context.WithTimeout(context.WithoutCancel(ctx), attente)
 	defer annuler()
-	if err := hs.Shutdown(c); err != nil {
-		log.Warn("requêtes encore ouvertes à l'arrêt", "erreur", err)
-		_ = hs.Close()
+	var arrets sync.WaitGroup
+	for _, e := range ecoutes {
+		arrets.Go(func() {
+			if err := e.hs.Shutdown(c); err != nil {
+				log.Warn("requêtes encore ouvertes à l'arrêt", "erreur", err)
+				_ = e.hs.Close()
+			}
+		})
 	}
-	return nil
+	arrets.Wait()
+	return echec
 }
 
 func connecterZ2M(o *options, client string, equipements []modele.Equipement, initial map[string]modele.Instantane, log *slog.Logger) (*z2m.Adaptateur, error) {

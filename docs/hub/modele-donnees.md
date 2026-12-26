@@ -53,6 +53,24 @@ Tenus par le hub dans son volume, hors du dépôt ; écrits seulement à la cré
 
 L'état se déduit des dates : `attendu` (pas encore relié), `actif`, `termine`, `retire`.
 
+## Appareils (`appareils.json`)
+
+Téléphones appairés, tenus par le hub dans son volume ; droits 0600, **hors de la sauvegarde** : restaurer une vieille liste rendrait l'accès à un téléphone retiré. 20 appareils attendus ou reliés au plus. Un code jamais utilisé quitte la liste après 24 heures, un appareil expiré après 30 jours. Illisible, il est renommé `appareils.json.illisible` et les téléphones sont à appairer de nouveau.
+
+| Champ | Type | Obligatoire | Valeurs possibles |
+|---|---|---|---|
+| `id` | UUID | oui | porté par le code puis par le jeton |
+| `sujet` | texte | oui | personne, le `sujet` de son profil |
+| `nom` | texte | non | modèle donné par le téléphone, 40 caractères, jamais un nom de personne |
+| `creePar`, `creeLe` | texte, date | oui | auteur du code (`pi` pour `appareil inviter`) et date |
+| `codeFinLe` | date | non | fin du code en attente, 5 minutes |
+| `relieLe`, `vuLe`, `finLe` | date | non | échange, dernier usage (au jour près), fin du jeton en cours |
+| `generation`, `generationEmise`, `precedenteJusqua` | entier, entier, date | non | dernière génération utilisée, dernière remise, tolérance de l'ancienne |
+| `finEmise` | date | non | fin du jeton remis, pas encore utilisé |
+| `revoqueLe`, `revoquePar` | date, texte | non | réservés à la révocation |
+
+L'état se déduit des dates : `attendu`, `relie`, `expire`.
+
 ## Équipement (`equipements.yaml`)
 
 | Champ | Type | Obligatoire | Valeurs possibles |
@@ -379,6 +397,9 @@ Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée,
 | `cle-jetons.pem`, `journal.jsonl` | Clé des jetons, journal |
 | `freebox.jeton` | Jeton de la Freebox, chiffré (AES-256-GCM) avec `NESTOR_IA_CHIFFREMENT_CLE` |
 | `tydom.acces` | Identifiant, mot de passe et empreinte du certificat de la box Tydom, chiffrés avec la même clé ; créé par `tydom autoriser` |
+| `appareils.json` | [Appareils](#appareils-appareilsjson) ; hors de la sauvegarde du NAS |
+| `heure.json` | Dernière heure sûre : un jeton de téléphone ne rajeunit pas après un redémarrage sans internet |
+| `autorite.cle`, `autorite.pem` | Autorité HTTPS de la maison (clé et certificat, chiffrés avec `NESTOR_IA_CHIFFREMENT_CLE`, sauvegardés) et son certificat public |
 | `distant.cle` | Clé privée de la liaison AWS (P-256), créée par `distant preparer`, chiffrée avec la même clé ; non sauvegardée |
 | `etats.json` | Présence, mesures, alertes, phase, mode, Été, état et dernier déclenchement des scénarios, et dernière sauvegarde (à chaque changement) et états des équipements (au plus une fois par minute et à l'arrêt) ; illisible, il est renommé `etats.json.illisible` |
 | `historique.jsonl` | Mesures en attente d'envoi depuis plus de 15 minutes, ou à l'arrêt ; droits 0600, effacé une fois tout envoyé, hors de la sauvegarde du NAS |

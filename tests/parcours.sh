@@ -41,6 +41,17 @@ cp /aws/distant.cle "$NESTOR_IA_DONNEES/distant.cle"
 chown 65532:65532 "$NESTOR_IA_DONNEES/distant.cle"
 chmod 600 "$NESTOR_IA_DONNEES/distant.cle"
 
+# HTTPS (E05 AD-53) : l'autorité de la maison, créée par le hub au démarrage,
+# est la seule admise en plus par Node ; un code comme celui affiché sur le Pi.
+for _ in $(seq 1 100); do
+  [[ -s "$NESTOR_IA_DONNEES/autorite.pem" ]] && break
+  sleep 0.2
+done
+[[ -s "$NESTOR_IA_DONNEES/autorite.pem" ]] || { echo "autorité HTTPS absente" >&2; exit 1; }
+export NODE_EXTRA_CA_CERTS="$NESTOR_IA_DONNEES/autorite.pem"
+NESTOR_IA_CODE_APPAIRAGE="$("$NESTOR_IA_BIN/nestor-ia-hub" appareil inviter --config tests/config --profil admin-e2e)"
+export NESTOR_IA_CODE_APPAIRAGE
+
 echo "== Sauvegarde et restauration (faux NAS) =="
 # Comme sur le Pi : le premier essai affiche l'empreinte du certificat.
 for _ in $(seq 1 50); do
@@ -61,6 +72,7 @@ restauration="$(mktemp -d)"
 "$NESTOR_IA_BIN/nestor-ia-hub" sauvegarde restaurer --config tests/config --donnees "$restauration"
 cmp "$restauration/freebox.jeton" "$NESTOR_IA_DONNEES/freebox.jeton"
 cmp "$restauration/tydom.acces" "$NESTOR_IA_DONNEES/tydom.acces"
+cmp "$restauration/autorite.cle" "$NESTOR_IA_DONNEES/autorite.cle"
 # Archive de Zigbee2MQTT, un zip (E04-REQ-16).
 [[ "$(head -c 2 "$restauration/zigbee2mqtt.zip")" == PK ]] || { echo "archive de Zigbee2MQTT absente" >&2; exit 1; }
 if [[ -e "$restauration/cle-jetons.pem" ]]; then

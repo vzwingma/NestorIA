@@ -68,8 +68,13 @@ services:
       # (« mongodb+srv://hub:mot-de-passe@….mongodb.net/ »). Secret : Portainer
       # seulement. Vide : aucun historique.
       NESTOR_IA_HISTORIQUE_URL: ${NESTOR_IA_HISTORIQUE_URL:-}
+      # HTTPS des téléphones (E05) : adresse du Pi sur le Wi-Fi, inscrite dans
+      # le certificat. La changer demande un nouvel APK. Sans
+      # NESTOR_IA_CHIFFREMENT_CLE, pas de HTTPS.
+      NESTOR_IA_HTTPS_ADRESSE: ${NESTOR_IA_HTTPS_ADRESSE:-192.168.1.83}
     ports:
-      - "8080:8080" # API locale, réseau de la maison seulement
+      - "8080:8080" # API locale en HTTP, réseau de la maison seulement
+      - "8443:8443" # la même en HTTPS, pour les téléphones appairés
     # config/ du dépôt est dans l'image : aucun montage depuis le dépôt,
     # Portainer Community suffit.
     volumes:
