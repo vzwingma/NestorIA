@@ -101,9 +101,9 @@ export function ReglageVolet({
       <Text testID="etat-reglage" style={s.texte}>{etat}</Text>
       <Curseur nom="Position" valeur={position ?? 0} accent={accent} place={placeDe} valeurDe={positionDe} choisir={commander} />
       <View style={s.ligne}>
-        <Bouton titre="Fermer" onPress={() => commander(0)} />
-        <Bouton titre="5 %" onPress={() => commander(5)} />
-        <Bouton titre="Ouvrir" onPress={() => commander(100)} />
+        <Bouton large serre titre="Fermer" onPress={() => commander(0)} />
+        <Bouton large serre titre="5 %" onPress={() => commander(5)} />
+        <Bouton large serre titre="Ouvrir" onPress={() => commander(100)} />
       </View>
     </Feuille>
   );
