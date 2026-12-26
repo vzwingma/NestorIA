@@ -316,7 +316,7 @@ La position de la maison vient de `NESTOR_IA_POS_LONG_LAT` (`longitude,latitude`
 
 ## Scénarios (`scenarios.yaml`)
 
-Fichier obligatoire (`scenarios: []` si aucun). Il déclare les règles d'éclairage que le hub exécute seul, sans internet ([ADR-0011](../architecture/adr/0011-scenarios-declares-dans-la-configuration.md)).
+Fichier obligatoire (`scenarios: []` si aucun). Il déclare les règles d'éclairage, de volets et de chauffage que le hub exécute seul, sans internet ([ADR-0011](../architecture/adr/0011-scenarios-declares-dans-la-configuration.md)).
 
 | Champ | Obligatoire | Valeurs possibles |
 | --- | --- | --- |
@@ -324,6 +324,7 @@ Fichier obligatoire (`scenarios: []` si aucun). Il déclare les règles d'éclai
 | `alias` | non | unique parmi tous les objets |
 | `nom` | oui | 1 à 64 caractères, unique parmi les scénarios |
 | `quand` | oui | au moins un déclencheur, un champ chacun (`bouton` va avec `appui`) ; un seul suffit à lancer le scénario |
+| `rejeu` | non | phases où un changement de présence, de mode ou d'Été réévalue le scénario ; demande un déclencheur `phase` de cette liste ; refusé si une action vise une lumière |
 | `si` | non | conditions, toutes vraies au moment du lancement |
 | `actions` | oui | au moins une, exécutées dans l'ordre |
 
@@ -338,16 +339,27 @@ Fichier obligatoire (`scenarios: []` si aucun). Il déclare les règles d'éclai
 | Condition | Valeurs | Vraie si |
 | --- | --- | --- |
 | `presence` | `presents`, `absents` | la présence publiée a cette valeur |
+| `mode` | `normal`, `vacances` | le mode a cette valeur |
+| `ete` | `actif`, `inactif` | le réglage Été a cette valeur |
 | `phases` | liste de phases | la phase en cours est dans la liste |
 | `avant` | `"HH:MM"`, hors de 02:00 à 02:59 | cette heure n'est pas passée dans le cycle en cours, d'un Petit matin au suivant |
 
 | Action | Règle |
 | --- | --- |
-| `equipementId` ou `groupeId` | un seul des deux ; lumière, ou groupe de la famille `lumieres` |
-| `marche`, `niveau` ou `inverser: true` | un seul des trois, que la cible sait commander. `inverser` éteint la cible si une de ses lumières disponibles est allumée, sinon l'allume |
+| `equipementId` ou `groupeId` | un seul des deux : lumière, volet ou thermostat, ou groupe de lumières ou de volets |
+| `marche`, `niveau`, `inverser: true`, `position` ou `consigne` | la valeur de base, un seul champ, que la cible sait commander : `marche`, `niveau` et `inverser` (lumière ; `inverser` éteint la cible si une de ses lumières disponibles est allumée, sinon l'allume), `position` 0 à 100 (volet), `consigne` 10 à 30 °C par pas de 0,5 (thermostat) |
+| `variantes` | volet ou thermostat : liste ordonnée ; chacune porte `si` (au moins `presence`, `mode` ou `ete`) et une valeur de la même capacité. La première dont toutes les conditions sont vraies l'emporte, sinon la valeur de base ; deux conditions identiques sont refusées |
 | `seulementAllumees: true` | avec `marche: false` : seules les lumières qui ne sont pas connues éteintes sont commandées |
+| `sansRefermer: true` | avec `position` : un volet déjà au moins aussi ouvert n'est pas commandé, ni un volet de position inconnue |
+| `sansRouvrir: true` | avec `position` : un volet déjà au moins aussi fermé n'est pas commandé ; position inconnue : commandé. Exclut `sansRefermer` |
 
-Exécution : le hub examine les déclencheurs chaque seconde et lance un scénario à la fois. Entre deux déclenchements il ne corrige rien : une commande manuelle tient. Une heure passée pendant un arrêt, ou avec plus de 5 min de retard, est journalisée `manque` et jamais rattrapée ; au redémarrage, seules les dernières 24 h sont comptées. Un appui est traité tout de suite. Sans heure sûre, seuls les déclencheurs de présence et de bouton partent. Un scénario nouveau est `actif`.
+Pour un volet en mouvement, la borne compare avec la position visée.
+
+Exécution : le hub examine les déclencheurs chaque seconde et lance un scénario à la fois. Entre deux déclenchements il ne corrige rien : une commande manuelle tient. Une heure passée pendant un arrêt, ou avec plus de 5 min de retard, est journalisée `manque` et jamais rattrapée ; au redémarrage, seules les dernières 24 h sont comptées. Un appui est traité tout de suite. Sans heure sûre, seuls les déclencheurs de présence et de bouton partent, et rien n'est rejoué. Un scénario nouveau est `actif`.
+
+Rejeu : quand la présence, le mode ou l'Été change, le hub calcule, pour chaque action des scénarios dont `rejeu` contient la phase en cours, la valeur avant et après, conditions du scénario comprises. Il commande seulement si la valeur après existe et diffère ; un scénario que sa phase vient de lancer n'est pas rejoué. La ligne `scenario` porte `rejeu:presence`, `rejeu:mode` ou `rejeu:ete` ; un rejeu qui n'envoie rien ne va que dans les logs.
+
+Chauffage : si le `regime` du thermostat vaut `arret`, la consigne d'un scénario n'est pas envoyée (`refus`, `thermostat_arrete`) ; une commande manuelle reste possible. Un résultat `succes` signifie que la box a accepté la commande.
 
 ## Supervision des équipements (`supervision.yaml`)
 

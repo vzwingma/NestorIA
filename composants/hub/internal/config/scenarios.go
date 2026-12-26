@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"hash"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -20,6 +21,7 @@ type scenarioYAML struct {
 	Alias   string            `yaml:"alias"`
 	Nom     string            `yaml:"nom"`
 	Quand   []declencheurYAML `yaml:"quand"`
+	Rejeu   []string          `yaml:"rejeu"`
 	Si      *conditionsYAML   `yaml:"si"`
 	Actions []actionYAML      `yaml:"actions"`
 }
@@ -38,6 +40,8 @@ type declencheurYAML struct {
 
 type conditionsYAML struct {
 	Presence *string  `yaml:"presence"`
+	Mode     *string  `yaml:"mode"`
+	Ete      *string  `yaml:"ete"`
 	Phases   []string `yaml:"phases"`
 	Avant    *string  `yaml:"avant"`
 }
@@ -47,12 +51,43 @@ type actionYAML struct {
 	GroupeID          string `yaml:"groupeId"`
 	Marche            *bool  `yaml:"marche"`
 	Niveau            *int   `yaml:"niveau"`
-	SeulementAllumees *bool  `yaml:"seulementAllumees"`
-	Inverser          *bool  `yaml:"inverser"`
+	valeurYAML        `yaml:",inline"`
+	Variantes         []varianteYAML `yaml:"variantes"`
+	SeulementAllumees *bool          `yaml:"seulementAllumees"`
+	Inverser          *bool          `yaml:"inverser"`
+	SansRefermer      *bool          `yaml:"sansRefermer"`
+	SansRouvrir       *bool          `yaml:"sansRouvrir"`
 }
 
-// Présences qu'un scénario peut nommer.
-var presences = []string{"presents", "absents"}
+type valeurYAML struct {
+	Position *int     `yaml:"position"`
+	Consigne *float64 `yaml:"consigne"`
+}
+
+type varianteYAML struct {
+	Si         *conditionsVarianteYAML `yaml:"si"`
+	valeurYAML `yaml:",inline"`
+}
+
+type conditionsVarianteYAML struct {
+	Presence *string `yaml:"presence"`
+	Mode     *string `yaml:"mode"`
+	Ete      *string `yaml:"ete"`
+}
+
+// Valeurs qu'un scénario peut nommer.
+var (
+	presences = []string{"presents", "absents"}
+	modes     = []string{"normal", "vacances"}
+	etes      = []string{"actif", "inactif"}
+)
+
+func verifierReglage(champ, v string, admises []string) error {
+	if !slices.Contains(admises, v) {
+		return fmt.Errorf("%s %q inconnu (attendu : %s)", champ, v, strings.Join(admises, ", "))
+	}
+	return nil
+}
 
 func verifierPresence(v string) error {
 	if !slices.Contains(presences, v) {
@@ -120,6 +155,18 @@ func lireConditions(y *conditionsYAML) (*modele.Conditions, error) {
 		}
 		c.Presence = *y.Presence
 	}
+	if y.Mode != nil {
+		if err := verifierReglage("mode", *y.Mode, modes); err != nil {
+			return nil, err
+		}
+		c.Mode = *y.Mode
+	}
+	if y.Ete != nil {
+		if err := verifierReglage("ete", *y.Ete, etes); err != nil {
+			return nil, err
+		}
+		c.Ete = *y.Ete
+	}
 	if y.Phases != nil && len(y.Phases) == 0 {
 		return nil, errors.New("si.phases : liste vide")
 	}
@@ -138,26 +185,96 @@ func lireConditions(y *conditionsYAML) (*modele.Conditions, error) {
 	return c, nil
 }
 
-// cible d'une action : ce qu'elle sait commander ; bouton, celle d'un déclencheur.
+// cible d'une action : sa famille et ce qu'elle sait commander ; bouton, celle
+// d'un déclencheur.
 type cible struct {
 	nom         string
-	lumiere     bool
+	famille     string // « lumieres », « volets », « thermostat » ou autre
 	bouton      bool
 	commandable func(modele.Capacite) bool
+}
+
+const familleThermostat = "thermostat"
+
+// capacitesDeFamille : les capacités qu'un scénario commande par famille.
+var capacitesDeFamille = map[string][]modele.Capacite{
+	string(modele.FamilleLumieres): {modele.Marche, modele.Niveau},
+	string(modele.FamilleVolets):   {modele.Position},
+	familleThermostat:              {modele.Consigne},
+}
+
+func normaliser(c modele.Capacite, v any) error {
+	if n, ok := v.(int); ok {
+		v = float64(n) // forme attendue d'une valeur lue en JSON
+	}
+	_, err := modele.NormaliserValeur(c, v)
+	return err
+}
+
+func (y valeurYAML) nombre() (n int) {
+	for _, present := range []bool{y.Position != nil, y.Consigne != nil} {
+		if present {
+			n++
+		}
+	}
+	return n
+}
+
+func lireVariante(y varianteYAML, capacite modele.Capacite) (v modele.Variante, err error) {
+	if y.Si == nil || y.Si.Presence == nil && y.Si.Mode == nil && y.Si.Ete == nil {
+		return v, errors.New("variante : « si » avec presence, mode ou ete")
+	}
+	c, err := lireConditions(&conditionsYAML{Presence: y.Si.Presence, Mode: y.Si.Mode, Ete: y.Si.Ete})
+	if err != nil {
+		return v, err
+	}
+	v = modele.Variante{Si: *c, Position: y.Position, Consigne: y.Consigne}
+	if y.nombre() != 1 || (capacite == modele.Position) != (y.Position != nil) {
+		return v, fmt.Errorf("variante : une seule valeur « %s », comme l'action", capacite)
+	}
+	_, valeur := (modele.Action{Position: y.Position, Consigne: y.Consigne}).Commande()
+	return v, normaliser(capacite, valeur)
+}
+
+// lireBornes lit seulementAllumees, sansRefermer et sansRouvrir.
+func lireBornes(y actionYAML, a *modele.Action) error {
+	if y.SeulementAllumees != nil {
+		if !*y.SeulementAllumees || y.Marche == nil || *y.Marche {
+			return errors.New("action : seulementAllumees vaut true, avec marche: false seulement")
+		}
+		a.SeulementAllumees = true
+	}
+	for _, b := range []struct {
+		nom    string
+		valeur *bool
+		champ  *bool
+	}{{"sansRefermer", y.SansRefermer, &a.SansRefermer}, {"sansRouvrir", y.SansRouvrir, &a.SansRouvrir}} {
+		if b.valeur == nil {
+			continue
+		}
+		if !*b.valeur || y.Position == nil {
+			return fmt.Errorf("action : %s vaut true, avec position seulement", b.nom)
+		}
+		*b.champ = true
+	}
+	if a.SansRefermer && a.SansRouvrir {
+		return errors.New("action : sansRefermer et sansRouvrir s'excluent")
+	}
+	return nil
 }
 
 func lireAction(y actionYAML, equipements, groupes map[string]cible) (a modele.Action, err error) {
 	if (y.EquipementID == "") == (y.GroupeID == "") {
 		return a, errors.New("action : un seul champ parmi equipementId et groupeId")
 	}
-	n := 0
+	valeurs := y.nombre()
 	for _, present := range []bool{y.Marche != nil, y.Niveau != nil, y.Inverser != nil} {
 		if present {
-			n++
+			valeurs++
 		}
 	}
-	if n != 1 {
-		return a, errors.New("action : un seul champ parmi marche, niveau et inverser")
+	if valeurs != 1 {
+		return a, errors.New("action : un seul champ parmi marche, niveau, inverser, position et consigne")
 	}
 	if y.Inverser != nil && !*y.Inverser {
 		return a, errors.New("action : inverser vaut true")
@@ -170,27 +287,57 @@ func lireAction(y actionYAML, equipements, groupes map[string]cible) (a modele.A
 	if !ok {
 		return a, fmt.Errorf("action : cible %q inconnue", id)
 	}
-	if !c.lumiere {
-		return a, fmt.Errorf("action : %q n'est pas une lumière ; les autres types attendent les volets et le chauffage", c.nom)
-	}
-	a = modele.Action{EquipementID: y.EquipementID, GroupeID: y.GroupeID, Marche: y.Marche, Niveau: y.Niveau, Inverser: y.Inverser != nil}
+	a = modele.Action{EquipementID: y.EquipementID, GroupeID: y.GroupeID, Marche: y.Marche, Niveau: y.Niveau,
+		Position: y.Position, Consigne: y.Consigne, Inverser: y.Inverser != nil}
 	capacite, valeur := a.Commande()
-	if !c.commandable(capacite) {
+	if !slices.Contains(capacitesDeFamille[c.famille], capacite) || !c.commandable(capacite) {
 		return a, fmt.Errorf("action : %q ne sait pas commander « %s »", c.nom, capacite)
 	}
-	if n, ok := valeur.(int); ok {
-		valeur = float64(n) // forme attendue d'une valeur lue en JSON
-	}
-	if _, err := modele.NormaliserValeur(capacite, valeur); err != nil {
+	if err := normaliser(capacite, valeur); err != nil {
 		return a, fmt.Errorf("action : %v", err)
 	}
-	if y.SeulementAllumees != nil {
-		if !*y.SeulementAllumees || y.Marche == nil || *y.Marche {
-			return a, errors.New("action : seulementAllumees vaut true, avec marche: false seulement")
-		}
-		a.SeulementAllumees = true
+	if y.Variantes != nil && (c.famille == string(modele.FamilleLumieres) || len(y.Variantes) == 0) {
+		return a, errors.New("action : des variantes pour un volet ou le chauffage seulement, liste non vide")
 	}
-	return a, nil
+	vues := map[string]bool{}
+	for _, yv := range y.Variantes {
+		v, err := lireVariante(yv, capacite)
+		if err != nil {
+			return a, fmt.Errorf("action : %v", err)
+		}
+		cle := v.Si.Presence + "|" + v.Si.Mode + "|" + v.Si.Ete
+		if vues[cle] {
+			return a, errors.New("action : deux variantes aux mêmes conditions")
+		}
+		vues[cle] = true
+		a.Variantes = append(a.Variantes, v)
+	}
+	return a, lireBornes(y, &a)
+}
+
+// verifierRejeu : des phases connues, dont celle d'un déclencheur, et aucune
+// lumière, que ses déclencheurs de présence suffisent à suivre (AD-21).
+func verifierRejeu(s modele.Scenario, cibles map[string]cible) error {
+	if s.Rejeu == nil {
+		return nil
+	}
+	if len(s.Rejeu) == 0 {
+		return errors.New("rejeu : liste vide")
+	}
+	for _, p := range s.Rejeu {
+		if err := verifierPhase(p); err != nil {
+			return fmt.Errorf("rejeu : %v", err)
+		}
+	}
+	if !slices.ContainsFunc(s.Quand, func(d modele.Declencheur) bool { return d.Phase != "" && slices.Contains(s.Rejeu, d.Phase) }) {
+		return errors.New("rejeu : un déclencheur « phase » dont la phase est dans la liste est attendu")
+	}
+	for _, a := range s.Actions {
+		if cibles[a.EquipementID+a.GroupeID].famille == string(modele.FamilleLumieres) {
+			return errors.New("rejeu : refusé avec une action sur une lumière")
+		}
+	}
+	return nil
 }
 
 // chargerScenarios lit scenarios.yaml, obligatoire, après les équipements et
@@ -204,10 +351,19 @@ func chargerScenarios(dir string, cfg *Config, h hash.Hash, ids, alias map[strin
 	}
 	equipements, groupes := map[string]cible{}, map[string]cible{}
 	for _, e := range cfg.Equipements {
-		equipements[e.ID] = cible{e.Nom, modele.Famille("lumieres").Admet(e.Type), e.Type == modele.Bouton, e.Commandable}
+		famille := ""
+		switch {
+		case modele.FamilleLumieres.Admet(e.Type):
+			famille = string(modele.FamilleLumieres)
+		case modele.FamilleVolets.Admet(e.Type):
+			famille = string(modele.FamilleVolets)
+		case e.Type == modele.Thermostat:
+			famille = familleThermostat
+		}
+		equipements[e.ID] = cible{e.Nom, famille, e.Type == modele.Bouton, e.Commandable}
 	}
 	for _, g := range cfg.Groupes {
-		groupes[g.ID] = cible{g.Nom, g.Famille == "lumieres", false, g.Commandable}
+		groupes[g.ID] = cible{g.Nom, string(g.Famille), false, g.Commandable}
 	}
 	noms := map[string]bool{}
 	for i, s := range f.Scenarios {
@@ -224,7 +380,7 @@ func chargerScenarios(dir string, cfg *Config, h hash.Hash, ids, alias map[strin
 		if len(s.Quand) == 0 || len(s.Actions) == 0 {
 			return ko("au moins un déclencheur (quand) et une action (actions) sont attendus")
 		}
-		sc := modele.Scenario{ID: s.ID, Alias: s.Alias, Nom: s.Nom}
+		sc := modele.Scenario{ID: s.ID, Alias: s.Alias, Nom: s.Nom, Rejeu: s.Rejeu}
 		for _, y := range s.Quand {
 			d, err := lireDeclencheur(y, equipements)
 			if err != nil {
@@ -241,6 +397,11 @@ func chargerScenarios(dir string, cfg *Config, h hash.Hash, ids, alias map[strin
 				return ko("%v", err)
 			}
 			sc.Actions = append(sc.Actions, a)
+		}
+		toutes := maps.Clone(equipements)
+		maps.Copy(toutes, groupes)
+		if err := verifierRejeu(sc, toutes); err != nil {
+			return ko("%v", err)
 		}
 		cfg.Scenarios = append(cfg.Scenarios, sc)
 	}

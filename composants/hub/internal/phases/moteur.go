@@ -204,6 +204,13 @@ func (m *Moteur) reglage(cle string) modele.Statut {
 	return modele.Statut{Cle: cle, Nom: nom, Valeur: v.Valeur, Depuis: instant(v.Depuis)}
 }
 
+// Reglages en cours : le mode et l'Été (E03 AD-19).
+func (m *Moteur) Reglages() (mode, ete string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.mode.Valeur, m.ete.Valeur
+}
+
 // Statuts publiés : mode, Été, puis phase et phase suivante (E03-REQ-01, 08).
 func (m *Moteur) Statuts() []modele.Statut {
 	m.mu.Lock()

@@ -22,6 +22,8 @@ Story 3.1 : **phase de la journée**, **mode** du domicile, réglage **Été** e
 
 Story 3.2 : **scénarios** d'éclairage déclarés (`config/scenarios.yaml`, [ADR-0011](../../docs/architecture/adr/0011-scenarios-declares-dans-la-configuration.md)), consultables et désactivables.
 
+Story 3.4 : **volets et chauffage** pilotés par les mêmes scénarios (variantes par mode, Été et présence, rejeu au changement), à la place des scènes de Domoticz.
+
 Story 4.1, lot 1 : **hub prêt pour Zigbee2MQTT** (démarrage sans broker, santé, carte, hors inventaire, bouton, archive), sans équipement réel basculé.
 
 Stories 5.1 et 5.2 : commande des lumières **à distance** par AWS IoT Core ([ADR-0009](../../docs/architecture/adr/0009-canal-distant-iot-core.md)) ; la partie AWS, connexion Google comprise, est dans [`composants/cloud/`](../cloud).

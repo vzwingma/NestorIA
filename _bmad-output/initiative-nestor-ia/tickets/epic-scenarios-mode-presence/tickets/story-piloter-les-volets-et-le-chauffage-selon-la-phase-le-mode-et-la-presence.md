@@ -51,7 +51,7 @@ Les volets et la consigne du chauffage suivent la journée sans Domoticz : chauf
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
 | E03-REQ-35, 36, 30 | Petit matin, Présents, puis Absents ; puis Été actif | 21 °C ; 17 °C ; aucune commande | Test citant `Scene_0_PreparationChauffage.lua` |
-| E03-REQ-37, 30 | Réveil, chambres à 0 % et 40 % ; puis Absents ; puis Vacances | 5 % et inchangé ; aucune commande ; aucune commande | Test citant `Scene_1_Reveil.lua` |
+| E03-REQ-37, 30 | Réveil, chambres à 0 % et 40 % ; puis Absents ; puis Vacances | 10 % et inchangé ; aucune commande ; aucune commande | Test citant `Scene_1_Reveil.lua` |
 | E03-REQ-38, 46, 30 | Journée : les huit cas de présence, mode et Été | Niveaux du tableau de l'arch-epic ; Absents en Normal prend la valeur de base | Test sur table citant `Scene_2a`, `2b` et `2c` |
 | E03-REQ-42, 30 | Soirée, volets à 0, 50 et 100 % ; puis Été, volets à 5 et 100 % | 0 % sans commander le premier ; 5 % inchangé et 10 % | Test citant `Scene_3_Soiree.lua` |
 | E03-REQ-42 | Soirée, volet en course vers 0 % ; volet de position inconnue | Non commandé ; commandé à 0 % | Test |
@@ -85,4 +85,5 @@ Verify: une semaine sans les scènes de Domoticz : volets et consignes suivent c
 - Decision: 2026-12-23 (VinZ & Caro) — retour pendant la Soirée : 19 °C, comme Domoticz.
 - Decision: 2026-12-23 (VinZ & Caro) — simple absence, hors Vacances : 17 °C.
 - Decision: 2026-12-23 (VinZ & Caro) — Vacances et Été prennent effet tout de suite.
+- Decision: 2026-12-26 (VinZ & Caro) — le Réveil entrouvre les chambres à 10 %, et non 5 %.
 - La fusion de la PR 105 vaut validation de la conception ; aucun code avant.

@@ -19,3 +19,10 @@ assert {
   res.body.scenarios[0].nom: isDefined
   res.body.scenarios[0].etat: isDefined
 }
+
+docs {
+  Chaque action de volet ou de chauffage porte `valeurRetenue`, la valeur que
+  donnent la présence, le mode et l'Été du moment ; elle est absente si les
+  conditions du scénario sont fausses (E03-REQ-61). Par exemple, « Volets du
+  jour » donne 100, puis 20 en Vacances, maison vide.
+}

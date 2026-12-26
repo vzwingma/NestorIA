@@ -346,7 +346,7 @@ test('les scénarios ne sont lus qu’à l’écran ; on désactive puis réacti
   await relier(page, false);
   expect(demandes).toEqual([]);
   await onglet(page, 'Scénarios').click();
-  await expect(page.getByTestId('scenario')).toHaveCount(5);
+  await expect(page.getByTestId('scenario')).toHaveCount(6);
   // Toucher une carte ouvre le détail sans rien changer.
   await scenario(page, 'Extinction de 1 h').click();
   await expect(page.getByTestId('detail')).toContainText('Lampe de lecture éteinte');

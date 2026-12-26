@@ -46,3 +46,58 @@ scenarios:
       - { presence: absents }
     actions:
       - { groupeId: 01a29a8d-3214-7493-a25f-c2b0016f1578, marche: false }
+  # Volets et chauffage (E03 story 4, AD-19 à AD-23), à la place des scènes et
+  # des rejeux de Domoticz.
+  - id: 01a2a47b-1b46-70b4-8551-11e6ee589252
+    alias: volets-du-reveil
+    nom: Volets du réveil
+    quand: [ { phase: reveil } ]
+    rejeu: [reveil]
+    si: { presence: presents, mode: normal }
+    actions:
+      - { groupeId: 01a29b0c-8aab-7019-9df6-c777206a00ab, position: 10, sansRefermer: true } # Volets Chambres
+  - id: 01a2a47b-1b6b-7e50-8a0e-a85b2d3b8d6b
+    alias: volets-du-jour
+    nom: Volets du jour
+    quand: [ { phase: journee } ]
+    rejeu: [journee]
+    actions:
+      - groupeId: 01a29b0c-8aae-79c5-8eee-acca855c4ca9 # Tous Volets
+        position: 100
+        variantes: # la première qui convient l'emporte
+          - { si: { ete: actif }, position: 10 }
+          - { si: { mode: vacances, presence: absents }, position: 20 }
+  - id: 01a2a47b-1b90-708e-9592-3a4676c02216
+    alias: volets-du-soir
+    nom: Volets du soir
+    quand: [ { phase: soiree } ]
+    rejeu: [soiree]
+    actions:
+      - groupeId: 01a29b0c-8aae-79c5-8eee-acca855c4ca9 # Tous Volets
+        position: 0
+        sansRouvrir: true
+        variantes:
+          - { si: { ete: actif }, position: 10 }
+  - id: 01a2a47b-1bb5-765f-b0a1-0bbbf478bd8d
+    alias: chauffage-du-jour
+    nom: Chauffage du jour
+    quand: [ { phase: petit_matin } ]
+    rejeu: [petit_matin, reveil, journee]
+    si: { ete: inactif }
+    actions:
+      - equipementId: 01a2a037-548c-75fd-9bab-bbd5fb4fed07 # Chauffage
+        consigne: 21
+        variantes:
+          - { si: { mode: vacances, presence: absents }, consigne: 10 }
+          - { si: { presence: absents }, consigne: 17 }
+  - id: 01a2a47b-1bda-753c-84ec-5d83ead008c3
+    alias: chauffage-du-soir
+    nom: Chauffage du soir
+    quand: [ { phase: nuit } ]
+    rejeu: [soiree, nuit] # dès la Soirée, un retour donne 19 °C
+    actions:
+      - equipementId: 01a2a037-548c-75fd-9bab-bbd5fb4fed07 # Chauffage
+        consigne: 19
+        variantes:
+          - { si: { mode: vacances, presence: absents }, consigne: 10 }
+          - { si: { presence: absents }, consigne: 17 }
