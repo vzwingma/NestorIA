@@ -1127,7 +1127,7 @@ Valeurs inventées pour les images.
 
 ### Contrat lu par l'application
 
-Tenu par la story 5.6, qui en décide ; à valider avec elle. L'application n'ajoute rien au hub.
+Tenu par la story 5.6, validée le même jour (E05 AD-70 à AD-78). L'application n'ajoute rien au hub.
 
 ```http
 GET /api/v1/historique?series=<uuid>.temperature,<uuid>.temperature&periode=semaine&date=2026-12-20
