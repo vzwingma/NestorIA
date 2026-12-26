@@ -114,6 +114,18 @@ export function etatMaison(
   return { passerelles, equipements: etats, soucis: trier(soucis), bilan: bilanDe(soucis) };
 }
 
+/** Bilan d'un écran qui montre aussi les alertes (AD-91) : celles que la vue
+ *  Maison ne compte pas (NAS, Raspberry Pi, hub) s'y ajoutent. */
+export function bilanAvecAlertes({ bilan }: EtatMaison, alertes: Alerte[]): Bilan {
+  const ailleurs = alertes
+    .filter((a) => a.cible?.genre !== 'equipement' && !(a.cible?.genre === 'mesure' && PASSERELLES.includes(a.cible.id)))
+    .map(niveauDe);
+  return {
+    pannes: bilan.pannes + ailleurs.filter((n) => n === 'panne').length,
+    surveiller: bilan.surveiller + ailleurs.filter((n) => n === 'surveiller').length,
+  };
+}
+
 const accorder = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
 export function texteBilan({ pannes, surveiller }: Bilan): string {

@@ -57,5 +57,6 @@ test("une notification ouvre l'alerte, ou dit qu'elle n'est plus là", async ({ 
     await expect(page.getByTestId('alerte-appelee')).toContainText(alerte.message);
   }
   await page.goto('/alertes?alerte=inconnue');
+  await expect(page).toHaveURL(/\/etat/); // sur téléphone, les alertes sont là (AD-91)
   await expect(page.getByTestId('annonce')).toHaveText('Cette alerte n’est plus dans la liste.');
 });

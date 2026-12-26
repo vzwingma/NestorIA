@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { detailPasserelle, etatMaison, etatPiece, etatPlayer, lignesDePiece, texteBilan } from '../src/domaine/etat.ts';
+import { bilanAvecAlertes, detailPasserelle, etatMaison, etatPiece, etatPlayer, lignesDePiece, texteBilan } from '../src/domaine/etat.ts';
 
 const eq = (id: string, plus: object = {}) =>
   ({ id, nom: id, pieceId: 'salon', type: 'lumiere', protocole: 'deconz', disponibilite: 'disponible', ...plus }) as never;
@@ -20,6 +20,13 @@ test('une alerte sans cible ou sur le NAS n’est pas comptée ici', () => {
   const sansCible = { gravite: 'erreur', message: 'Pi', ouverteLe: '2026-12-24T10:00:00Z' } as never;
   const e = etatMaison([eq('a')], [sansCible, alerte('nas', 'erreur', 'mesure')], [mesure('nas', 'injoignable')], aucune);
   assert.equal(e.bilan.pannes, 0);
+});
+
+test('avec les alertes à l’écran, celles d’ailleurs sont comptées une fois (AD-91)', () => {
+  const sansCible = { gravite: 'alerte', message: 'Pi', ouverteLe: '2026-12-24T10:00:00Z' } as never;
+  const alertes = [sansCible, alerte('nas', 'erreur', 'mesure'), alerte('deconz', 'erreur', 'mesure'), alerte('a', 'erreur')];
+  const e = etatMaison([eq('a', { protocole: 'tydom' })], alertes, [mesure('deconz', 'injoignable')], aucune);
+  assert.deepEqual(bilanAvecAlertes(e, alertes), { pannes: 3, surveiller: 1 });
 });
 
 test('ordre des états d’un équipement', () => {

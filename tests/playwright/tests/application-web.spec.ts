@@ -118,7 +118,10 @@ test('un équipement injoignable ou coupé au mur est dit et bloqué', async ({ 
 
 test('les alertes se filtrent et les réglages montrent le hub et le profil', async ({ page }) => {
   await relier(page);
-  await onglet(page, 'Alertes').click();
+  // Ordre des onglets, et alertes réunies à l'état sur téléphone (E06 AD-57, AD-91).
+  const noms = (await page.getByRole('tab').allInnerTexts()).map((t) => t.split('\n').pop());
+  expect(noms).toEqual(['Maison', 'Températures', 'Scénarios', 'État', 'Réglages']);
+  await onglet(page, 'État').click();
   const terminees = page.getByRole('button', { name: /^Terminées/ });
   await expect(terminees).toHaveAttribute('aria-pressed', 'false');
   await terminees.click();
@@ -193,11 +196,18 @@ test('État montre où est la panne, sans vue technique', async ({ page }) => {
       id: '01a29939-0000-7000-8000-000000000001', type: 'equipement_muet', etat: 'ouverte', gravite: 'erreur',
       message: 'Lumière du salon muette', ouverteLe: '2026-12-24T10:00:00Z', cible: { genre: 'equipement', id: SALON },
     },
+    {
+      id: '01a29939-0000-7000-8000-000000000002', type: 'mesure_injoignable', etat: 'ouverte', gravite: 'erreur',
+      message: 'NAS ne répond plus', ouverteLe: '2026-12-24T10:00:00Z', cible: { genre: 'mesure', id: 'nas' },
+    },
   ]);
   await relier(page, false);
   await onglet(page, 'État').click();
-  await expect(page.getByTestId('bilan')).toHaveText('1 panne');
-  await expect(page.getByTestId('soucis')).toContainText('Lumière du salon muette');
+  // Le NAS n'est dans aucune pièce, mais son alerte est comptée et lue ici.
+  await expect(page.getByTestId('bilan')).toHaveText('2 pannes');
+  await expect(page.getByTestId('alertes')).toContainText('Lumière du salon muette');
+  await expect(page.getByTestId('alertes')).toContainText('NAS ne répond plus');
+  await expect(page.getByTestId('soucis')).toHaveCount(0); // rien n'est dit deux fois
   await expect(page.getByTestId('television')).toContainText('Éteint ou en veille');
   const salon = page.getByTestId('plan-etat').getByRole('button', { name: /^Salon,/ });
   await expect(salon).toHaveAccessibleName(/1 panne/);
@@ -213,6 +223,20 @@ test('une passerelle arrêtée ne fait qu’une panne', async ({ page }) => {
   await onglet(page, 'État').click();
   await expect(page.getByTestId('passerelle')).toContainText('deCONZ ne répond plus');
   await expect(page.getByTestId('bilan')).toHaveText('1 panne');
+});
+
+test('sur téléphone, une passerelle en panne est dite une fois, dans son alerte', async ({ page }) => { // E06 AD-91
+  await toutRepond(page, [{ cle: 'deconz', nom: 'deCONZ', etat: 'injoignable' }], [
+    {
+      id: '01a29939-0000-7000-8000-000000000003', type: 'mesure_injoignable', etat: 'ouverte', gravite: 'erreur',
+      message: 'deCONZ ne répond plus', ouverteLe: '2026-12-24T10:00:00Z', cible: { genre: 'mesure', id: 'deconz' },
+    },
+  ]);
+  await relier(page, false);
+  await onglet(page, 'État').click();
+  await expect(page.getByTestId('bilan')).toHaveText('1 panne');
+  await expect(page.getByTestId('alerte').filter({ hasText: 'deCONZ' })).toContainText('sans nouvelles');
+  await expect(page.getByTestId('passerelle')).toHaveCount(0);
 });
 
 test('sur un écran large, État met le plan à gauche et le détail à droite', async ({ page }) => {

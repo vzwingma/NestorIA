@@ -64,7 +64,7 @@ test('écran étroit ou utilisateur : les alertes seules, journal jamais demand�
   await page.reload();
   await onglet(page, 'Réglages').click();
   await expect(page.getByTestId('synthese')).toContainText('Administrateur');
-  await onglet(page, 'Alertes').click();
+  await onglet(page, 'État').click(); // sur téléphone, les alertes sont là (AD-91)
   await expect(page.getByRole('button', { name: /^Erreurs/ })).toBeVisible();
   await expect(page.getByTestId('journal')).toHaveCount(0);
   expect(demandes).toBe(0);
