@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { lireCode } from '../src/domaine/acces.ts';
+import { lireCode } from '../src/domaine/appairage.ts';
 import { etatEquipement, filtrer, groupesDe, resumePiece, versionLisible } from '../src/domaine/affichage.ts';
 import { phraseDeRefus } from '../src/domaine/refus.ts';
 import { lattesPleines, sensDe, tirer } from '../src/domaine/volet.ts';
@@ -17,9 +17,9 @@ test('refus traduits', () => {
 });
 
 test('lecture du QR code', () => {
-  assert.equal(lireCode('nestor-ia:1:aa.bb.cc'), 'aa.bb.cc');
-  assert.equal(lireCode(' aa.bb.cc \n'), 'aa.bb.cc');
-  for (const code of ['https://exemple.org', 'nestor-ia:2:aa.bb.cc', 'nestor-ia:1:', '']) assert.equal(lireCode(code), null);
+  assert.deepEqual(lireCode('nestor-ia:1:aa.bb.cc'), { genre: 'jeton', valeur: 'aa.bb.cc' });
+  assert.deepEqual(lireCode(' aa.bb.cc \n'), { genre: 'jeton', valeur: 'aa.bb.cc' });
+  for (const code of ['https://exemple.org', 'nestor-ia:3:aa.bb.cc', 'nestor-ia:1:', '']) assert.equal(lireCode(code), null);
 });
 
 test('volet tiré : au pour cent près sous 25 %, tous les 5 % au-dessus', () => {

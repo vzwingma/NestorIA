@@ -28,6 +28,8 @@ export function phraseDeRefus(statut: number, motif?: string): string | null {
       return "Firebase a refusé l'envoi.";
     case 'trop_d_invites':
       return "Trop d'invités en cours : retirez-en un d'abord.";
+    case 'trop_d_appareils':
+      return "Trop de téléphones reliés : le hub n'en accepte pas plus de 20.";
     case 'horloge_non_synchronisee':
       return "Le hub n'est pas à l'heure : aucun accès ne peut être créé pour l'instant.";
     case 'alerte_resolue':

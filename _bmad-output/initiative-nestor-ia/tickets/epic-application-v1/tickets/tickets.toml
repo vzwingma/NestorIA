@@ -46,12 +46,25 @@ refine = true
 [[entry]]
 id = 4
 type = "story"
-title = "Appairer son téléphone et révoquer un téléphone perdu"
-description = "Un administrateur affiche un QR code sur le web ou la tablette, le nouveau téléphone le scanne et peut y associer un compte Google ; il voit les téléphones autorisés et en retire un. L'accès provisoire de la story 1 disparaît."
-verify = "Un téléphone appairé par le QR code de la tablette, sans compte Google, pilote la maison en HTTPS sans internet ; révoqué depuis l'autre téléphone, il est refusé."
+title = "Appairer son téléphone depuis l'application"
+description = "Un administrateur affiche un QR code sur le web ou la tablette, le nouveau téléphone le scanne et peut y associer un compte Google ; l'administrateur voit les téléphones reliés et attendus. L'accès provisoire reste en place."
+verify = "Un téléphone appairé par le QR code de la tablette, sans compte Google, pilote la maison en HTTPS sans internet."
 covers = ["E06-REQ-26", "E06-REQ-27", "E06-REQ-36", "E06-REQ-37"]
 invariants = ["INV-1", "INV-3"]
-after = [1, 3, "5.4", "5.5"]
+after = [1, 3, "5.4"]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 11
+type = "story"
+title = "Révoquer un téléphone perdu depuis l'application"
+description = "Périmètre retiré du ticket 4 (2026-12-26) : un administrateur retire un téléphone de la liste. L'accès provisoire de la story 1 disparaît une fois chaque téléphone appairé (E05 AD-54)."
+verify = "Un téléphone révoqué depuis l'autre est refusé."
+covers = ["E06-REQ-27"]
+invariants = ["INV-1", "INV-3"]
+after = [4, "5.5"]
 hitl = true
 risk = "high"
 refine = true

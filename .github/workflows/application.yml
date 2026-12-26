@@ -4,6 +4,8 @@ name: Application
 # Sur main, à la demande. Sur une PR qui touche à l'application, pour l'essayer avant la fusion.
 # Réglages facultatifs du dépôt :
 # - variable NESTOR_IA_HUB_URL : adresse du hub sur le Wi-Fi, fixée dans l'APK ;
+# - variable NESTOR_IA_AUTORITE : certificat public de l'autorité de la maison,
+#   écrit par le hub dans ses logs (E05 AD-53). Sans elle, pas d'appairage ;
 # - variable NESTOR_IA_WEB_URL : adresse de la version web (sortie « AdresseWeb »
 #   de la pile AWS), où l'APK prend les adresses de l'accès distant (E06 AD-18).
 #   Sans elle, l'application ne marche que sur le Wi-Fi ;
@@ -30,6 +32,7 @@ jobs:
         working-directory: composants/app
     env:
       EXPO_PUBLIC_HUB_URL: ${{ vars.NESTOR_IA_HUB_URL || 'http://192.168.1.83:8080' }}
+      NESTOR_IA_AUTORITE: ${{ vars.NESTOR_IA_AUTORITE }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -40,6 +43,14 @@ jobs:
       - name: Java 17
         run: echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
       - run: npm ci
+      - name: Autorité de la maison
+        run: |
+          if [ -n "$NESTOR_IA_AUTORITE" ]; then
+            hote=$(node -p 'new URL(process.env.EXPO_PUBLIC_HUB_URL).hostname')
+            echo "EXPO_PUBLIC_HUB_HTTPS_URL=https://$hote:8443" >> "$GITHUB_ENV"
+          else
+            echo "::warning::APK sans appairage : variable NESTOR_IA_AUTORITE absente"
+          fi
       - name: Accès distant
         env:
           WEB_URL: ${{ vars.NESTOR_IA_WEB_URL }}
