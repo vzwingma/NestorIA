@@ -21,7 +21,7 @@ services:
       NESTOR_IA_HUB_ID: hub-e2e
       NESTOR_IA_CONFIG: /config-tests
       # Adresse fixe du hub : l'autorité ne signe que pour 192.168.0.0/16.
-      NESTOR_IA_HTTPS_ADRESSE: 192.168.77.2
+      NESTOR_IA_HTTPS_ADRESSE: 192.168.77.200
       NESTOR_IA_BROKER: tcp://mosquitto:1883
       NESTOR_IA_DECONZ_URL: http://deconz:9102
       NESTOR_IA_DECONZ_CLE: cle-e2e
@@ -49,7 +49,7 @@ services:
     ports: !reset []
     networks:
       nestor-ia:
-        ipv4_address: 192.168.77.2
+        ipv4_address: 192.168.77.200
 
   mosquitto:
     image: eclipse-mosquitto:2.0.23@sha256:6a332cc7a8dbe011cbc076180cbb76b37c6f0f55809682ea08e7980ef0112ad9
@@ -140,7 +140,7 @@ services:
     environment:
       CI: "true"
       NESTOR_IA_URL: http://hub:8080
-      NESTOR_IA_URL_HTTPS: https://192.168.77.2:8443
+      NESTOR_IA_URL_HTTPS: https://192.168.77.200:8443
       NESTOR_IA_BROKER: tcp://mosquitto:1883
       NESTOR_IA_DECONZ_URL: http://deconz:9102
       NESTOR_IA_DONNEES: /donnees
