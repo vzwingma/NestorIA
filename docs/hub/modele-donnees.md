@@ -227,7 +227,8 @@ La mesure `freebox` est toujours suivie, sans déclaration.
 | Mesures `mosquitto`, `zigbee2mqtt` | `normale`, `injoignable` (muet depuis 5 min) ; absentes si aucun équipement `zigbee2mqtt`. Mosquitto muet, seule son alerte s'ouvre |
 | Mesure `raspberry_pi` | `normale`, `degradee` (une alerte `pi_*` ouverte) ; détail dans `pi` |
 | Mesure `acces_distant` | `normale` (liaison AWS ouverte), `injoignable` (fermée) ; absente sans `NESTOR_IA_DISTANT_URL` |
-| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee`, `equipement_muet`, `equipement_injoignable`, `pile_faible`, `lien_faible`, `passerelle_muette`, `nas_injoignable`, `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque`, `acces_distant_coupe` (liaison AWS fermée 5 min, sauf si `internet_coupe`), `notifications_en_echec` (envoi des notifications en échec depuis 1 h, internet marchant), `sauvegarde_en_echec` (sans cible : sauvegarde sans l'archive de Zigbee2MQTT, ou aucune réussite depuis 48 h), `tydom_non_autorisee` (accès à la box absent, illisible ou refusé, ou certificat changé ; ouverte aussitôt, remplace `passerelle_muette`), `ouverture_oubliee` et `ouverture_maison_vide` (gravité `alerte` ; cible : le capteur) |
+| Mesure `historique` | `normale`, `injoignable` (des mesures attendent leur envoi depuis plus de 15 min) ; absente sans `NESTOR_IA_HISTORIQUE_URL` |
+| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee`, `equipement_muet`, `equipement_injoignable`, `pile_faible`, `lien_faible`, `passerelle_muette`, `nas_injoignable`, `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque`, `acces_distant_coupe` (liaison AWS fermée 5 min, sauf si `internet_coupe`), `notifications_en_echec` (envoi des notifications en échec depuis 1 h, internet marchant), `historique_en_retard` (gravité `alerte` : des mesures attendent leur envoi depuis 24 h, internet marchant), `sauvegarde_en_echec` (sans cible : sauvegarde sans l'archive de Zigbee2MQTT, ou aucune réussite depuis 48 h), `tydom_non_autorisee` (accès à la box absent, illisible ou refusé, ou certificat changé ; ouverte aussitôt, remplace `passerelle_muette`), `ouverture_oubliee` et `ouverture_maison_vide` (gravité `alerte` ; cible : le capteur) |
 | Alerte `refermeeLe` | `ouverture_maison_vide` seulement : heure de la fermeture ; `depuis` y donne l'heure de l'ouverture, absent pour une fermeture seule |
 | Alerte `depuis`, `rappels` | `ouverture_oubliee` : heure de l'ouverture ; `nombre` de rappels émis, `dernierLe`, `prochainLe` (absent s'il n'y en a plus), `arretesLe` (« laisser ouvert ») |
 | Alerte `etat` | `ouverte`, `resolue` ; une seule alerte ouverte par type et cible, 200 résolues gardées |
@@ -244,6 +245,22 @@ Relevé toutes les 10 s (AD-24 ; 1 s dans la pile de tests, par `NESTOR_IA_FREEB
 | `a_surveiller` | gravité `alerte` | un résumé silencieux à 19 h |
 
 Une même condition n'est notifiée qu'une fois par 24 h (sauf les ouvertures). Quand les alertes d'une notification sont résolues, « Terminé » la remplace. Mesure technique `notifications` : `normale` ou `injoignable`, absente sans clé ; l'alerte `notifications_en_echec` s'ouvre après 1 heure d'échec avec internet en marche.
+
+## Historique des mesures (E05 AD-70 à AD-78)
+
+Le hub écrit et relit lui-même MongoDB Atlas ([ADR-0025](../architecture/adr/0025-historique-mongodb-atlas-tenu-par-le-hub.md)) : base `nestor-ia`, collection `mesures`, un document par série et par jour UTC.
+
+| Champ | Contenu |
+| --- | --- |
+| `_id` | `<série>\|AAAA-MM-JJ` : renvoyer un point déjà gardé est sans effet |
+| `jour` | Minuit UTC ; un index efface le document après 5 ans |
+| `p` | Les points du jour : heure en millisecondes → valeur ; `null` = plus de mesure |
+
+Une série est `<uuid>.<capacite>` ou `raspberry_pi.<champ>` (`temperatureC`, `processeurPct`, `memoirePct`, `disquePct`) : ni nom, ni présence, ni auteur.
+
+- Relevé chaque seconde : un point à chaque changement (au plus un par 5 min pour la température, l'humidité et le Raspberry Pi) et toutes les heures sans changement. `null` quand l'équipement est injoignable ou qu'un capteur de climat est muet depuis 3 h. Un volet compte une fois immobile 10 s. Rien avant la première synchronisation de l'horloge depuis le démarrage ; ensuite le relevé continue, même sans internet.
+- Envoi toutes les 5 min ; en échec, nouvel essai après 1 min, puis de plus en plus espacé, 1 h au plus. Un point est gardé jusqu'à sa confirmation, 30 jours au plus.
+- À la lecture, une valeur compte jusqu'au point suivant, 2 h au plus.
 
 ## Phases, mode et Été
 
@@ -364,6 +381,7 @@ Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée,
 | `tydom.acces` | Identifiant, mot de passe et empreinte du certificat de la box Tydom, chiffrés avec la même clé ; créé par `tydom autoriser` |
 | `distant.cle` | Clé privée de la liaison AWS (P-256), créée par `distant preparer`, chiffrée avec la même clé ; non sauvegardée |
 | `etats.json` | Présence, mesures, alertes, phase, mode, Été, état et dernier déclenchement des scénarios, et dernière sauvegarde (à chaque changement) et états des équipements (au plus une fois par minute et à l'arrêt) ; illisible, il est renommé `etats.json.illisible` |
+| `historique.jsonl` | Mesures en attente d'envoi depuis plus de 15 minutes, ou à l'arrêt ; droits 0600, effacé une fois tout envoyé, hors de la sauvegarde du NAS |
 | `invites.json` | [Invités](#invités-invitesjson) ; illisible, il est renommé `invites.json.illisible` et les invités sont à recréer ; après une restauration, un nouveau code relie chaque téléphone |
 | `notifications.json` | Téléphones inscrits aux notifications (identifiant, adresse d'envoi Firebase, `actives`, sujet du jeton, dates) et ce qui leur a été envoyé ; droits 0600, hors de la sauvegarde du NAS : chaque téléphone se réinscrit |
 

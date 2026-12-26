@@ -76,7 +76,6 @@ flowchart TB
     AGENT[Agent IA Go<br/>Claude, outils du hub]
     SCLI[signal-cli<br/>petite instance ARM]
     IOT[AWS IoT Core<br/>MQTT, certificat client]
-    HIST[Historique S3]
     LINKY[Connecteur Linky Go<br/>Conso API, 3 appels/jour]
   end
   subgraph Maison["Maison, en local"]
@@ -97,7 +96,7 @@ flowchart TB
   API --> AGENT
   API --> IOT
   AGENT --> IOT
-  IOT --> HIST
+  HUB <-->|mesures, relecture| HIST[MongoDB Atlas<br/>historique]
   LINKY --> HIST
   IOT <-->|connexion sortante chiffrée, aucun port ouvert| HUB
   HUB <--> MQ
@@ -111,7 +110,7 @@ flowchart TB
 
 **Hub local** (Raspberry Pi 3) : un hub en Go intègre Zigbee2MQTT (par un broker MQTT local), Tydom et Freebox, porte le modèle d'équipements, les groupes et les règles. Il publie l'état vers AWS IoT Core (MQTT sur TLS, certificat client) et reçoit les commandes distantes par ce même canal sortant.
 
-**Plan de contrôle AWS** : API de l'application, authentification, historique long, agent IA, client Signal et connecteur Linky, et un courriel quand la maison se tait. Les notifications des téléphones partent du hub, par Firebase ([ADR-0019](adr/0019-notifications-envoyees-par-le-hub-firebase.md)).
+**Plan de contrôle AWS** : API de l'application, authentification, agent IA, client Signal et connecteur Linky, et un courriel quand la maison se tait. Les notifications des téléphones partent du hub, par Firebase ([ADR-0019](adr/0019-notifications-envoyees-par-le-hub-firebase.md)) ; l'historique aussi, vers MongoDB Atlas ([ADR-0025](adr/0025-historique-mongodb-atlas-tenu-par-le-hub.md)).
 
 En local, l'application parle directement au hub ; depuis l'extérieur, l'application, le web et Signal passent par AWS, qui joint le hub par la connexion que celui-ci a ouverte.
 
@@ -186,7 +185,7 @@ Quatre phases, chacune livrable seule ; Domoticz reste en service jusqu'à la de
 |---|---|---|
 | 1. Inventaire et socle | Inventaire des équipements, groupes et scripts Lua ; hub Go : modèle d'équipements, Freebox, Zigbee2MQTT préparé | Tous les équipements Zigbee compatibles, hub testé |
 | 2. Hub complet | Portage du Tydom Bridge en Go ; bascule Zigbee en une fois, groupes et règles natives | Toutes les règles Lua reproduites et testées |
-| 3. Cloud et application | AWS IoT Core, API, Cognito, historique ; application mobile et web v1, notifications push | Pilotage depuis l'extérieur sans port ouvert |
+| 3. Cloud et application | AWS IoT Core, API, Cognito, historique (MongoDB Atlas) ; application mobile et web v1, notifications push | Pilotage depuis l'extérieur sans port ouvert |
 | 4. IA et bascule | Agent Claude avec les outils du hub, suggestions ; messagerie, puis arrêt de Domoticz | — |
 
 Construction IA-native : spécifications et tests écrits d'abord, code produit par agents, revue humaine à chaque porte.

@@ -51,6 +51,7 @@ Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API lo
 | `internal/supervision` | Santé des équipements : alertes, carte par pièce, maillage, équipements connectés (indépendant de la passerelle) |
 | `internal/commandes` | Chemin unique d'une commande (contrôle, journal, envoi, motif), appelé par `api` et `distant` (E05 AD-4) |
 | `internal/distant` | Liaison sortante avec AWS IoT Core : échéance, périmètre, réponses, reprise, mesure et alerte ; `faux` pour les tests |
+| `internal/historique` | Historique des mesures : relevé, file d'attente, envoi vers MongoDB Atlas, lecture résumée, mesure et alerte |
 | `internal/presence` | Règles de présence, mesures techniques et alertes de la Freebox |
 | `internal/phases` | Jours fériés, coucher du soleil, calcul de la phase, mode et Été ; aucun lien vers le pilotage |
 | `internal/scenarios` | Moteur des scénarios : déclencheurs, conditions, actions par `commandes`, journal |

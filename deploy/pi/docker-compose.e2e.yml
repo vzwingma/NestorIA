@@ -16,7 +16,7 @@
 services:
   hub:
     image: ${NESTOR_IA_IMAGE_HUB:-nestor-ia-hub-tests:e2e}
-    depends_on: [mosquitto, deconz, freebox, aws, tydom]
+    depends_on: [mosquitto, deconz, freebox, aws, tydom, mongodb]
     environment:
       NESTOR_IA_HUB_ID: hub-e2e
       NESTOR_IA_CONFIG: /config-tests
@@ -41,6 +41,9 @@ services:
       NESTOR_IA_DISTANT_CERTIFICAT: ${NESTOR_IA_E2E_CERTIFICAT:?voir docs/exploitation/deploiement.md}
       NESTOR_IA_DISTANT_AUTORITE: ${NESTOR_IA_E2E_AUTORITE:?voir docs/exploitation/deploiement.md}
       NESTOR_IA_DISTANT_TECHNIQUE: oui
+      # Vrai MongoDB, compte propre aux tests ; un envoi par seconde.
+      NESTOR_IA_HISTORIQUE_URL: mongodb://hub:${NESTOR_IA_E2E_MONGODB:-essai}@mongodb:27017/
+      NESTOR_IA_HISTORIQUE_PERIODE: 1s
     ports: !reset []
 
   mosquitto:
@@ -48,6 +51,15 @@ services:
     configs:
       - source: mosquitto
         target: /mosquitto/config/mosquitto.conf
+    networks: [nestor-ia]
+
+  # À la place de MongoDB Atlas, même version majeure ; données en mémoire.
+  mongodb:
+    image: mongo:8.0.40@sha256:409c6c0c62512e19f2b24460e17d5114ed147d555ef4b782d72c902cb816c81c
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: hub
+      MONGO_INITDB_ROOT_PASSWORD: ${NESTOR_IA_E2E_MONGODB:-essai}
+    tmpfs: [/data/db, /data/configdb]
     networks: [nestor-ia]
 
   sim:
@@ -118,7 +130,7 @@ services:
 
   tests:
     image: mcr.microsoft.com/playwright:v1.66.1-noble
-    depends_on: [hub, sim, deconz, freebox, nas, aws, tydom, firebase]
+    depends_on: [hub, sim, deconz, freebox, nas, aws, tydom, firebase, mongodb]
     working_dir: /depot
     environment:
       CI: "true"
@@ -137,6 +149,7 @@ services:
       NESTOR_IA_SIM_AWS_URL: http://aws:9104
       NESTOR_IA_SIM_FIREBASE_URL: http://firebase:9106
       NESTOR_IA_TYDOM_HOTE: 172.30.77.10:9443
+      NESTOR_IA_MONGODB_URL: mongodb://hub:${NESTOR_IA_E2E_MONGODB:-essai}@mongodb:27017/
       NESTOR_IA_SIM_TYDOM_URL: http://tydom:9105
       NESTOR_IA_CHIFFREMENT_CLE: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
     volumes:

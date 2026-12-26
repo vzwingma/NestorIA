@@ -83,6 +83,12 @@ type Notifications interface {
 	Mesures() []modele.Mesure
 }
 
+// Historique des mesures (historique.Service).
+type Historique interface {
+	Lire(ctx context.Context, d modele.DemandeHistorique) (*modele.Historique, error)
+	Mesures() []modele.Mesure
+}
+
 // Serveur de l'API locale.
 type Serveur struct {
 	Config      *config.Config
@@ -106,6 +112,7 @@ type Serveur struct {
 	Distant interface{ Mesures() []modele.Mesure }
 	// Notifications : nil si le hub n'en envoie pas (tests).
 	Notifications Notifications
+	Historique    Historique
 	Machine       Machine
 	Sauvegarde    Sauvegarde
 	Invites       *invites.Registre
@@ -162,6 +169,7 @@ func (s *Serveur) Routes() []Route {
 		{"GET", "/api/v1/scenarios", Ouverte, modele.Invite, s.listerScenarios},
 		{"PUT", "/api/v1/scenarios/{id}/etat", Ouverte, modele.Utilisateur, s.choisirEtatScenario},
 		{"GET", "/api/v1/mesures-techniques", Ouverte, modele.Invite, s.listerMesuresTechniques},
+		{"GET", "/api/v1/historique", Ouverte, modele.Utilisateur, s.lireHistorique},
 		{"GET", "/api/v1/alertes", Ouverte, modele.Utilisateur, s.listerAlertes},
 		{"GET", "/api/v1/notifications", Ouverte, modele.Utilisateur, s.lireNotifications},
 		{"PUT", "/api/v1/notifications/appareils/{id}", Ouverte, modele.Utilisateur, s.inscrireAppareil},

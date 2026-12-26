@@ -41,6 +41,7 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet. Cont
 | GET | `/api/v1/notifications` | Envoi réglé ou non, et téléphones inscrits sans leur adresse (rôle `utilisateur`) | 200, 401, 403 | 6.5 |
 | PUT | `/api/v1/notifications/appareils/{id}` | Inscrire un téléphone, renouveler son adresse ou le couper : `{ "adresse", "actives" }` (rôle `utilisateur`, journalisé) | 200, 400, 401, 403, 413, 500, 503 | 6.5 |
 | POST | `/api/v1/notifications/appareils/{id}/essai` | Envoyer une notification d'essai (rôle `utilisateur`) ; `notifications_non_reglees`, `introuvable`, `envoi_refuse` | 200, 401, 403, 404, 502, 503 | 6.5 |
+| GET | `/api/v1/historique` | Mesures d'une période, résumées ; `?series=`, `?periode=`, `?date=`, `?pas=` (rôle `utilisateur`) | 200, 400, 401, 403, 422, 503 | 5.6 |
 | GET | `/api/v1/supervision/zigbee` | Carte par pièce, et maillage s'il est connu | 200, 401 | 1.4 |
 | POST | `/api/v1/supervision/zigbee/maillage` | Demander un relevé du maillage, sans corps et sans attendre | 202, 401, 409, 503 | 1.4 |
 
@@ -132,7 +133,7 @@ Chaque route a un rôle minimal, `x-role-minimal` dans `openapi.yaml`, comparé 
 | Rôle minimal | Routes |
 |---|---|
 | `invite` | lire `hub`, `profil`, `maison`, `pieces`, `equipements`, `groupes`, `statuts`, `scenarios`, `mesures-techniques`, jours fériés ; commander équipements et groupes |
-| `utilisateur` | `alertes` et « laisser ouvert », mode, Été, état d'un scénario, `notifications` |
+| `utilisateur` | `historique` (séries du Raspberry Pi : `admin`), `alertes` et « laisser ouvert », mode, Été, état d'un scénario, `notifications` |
 | `admin` (administrateur) | `configuration`, `supervision/zigbee` et son relevé, `journal`, `equipements/hors-inventaire`, `openapi.yaml`, `invites` |
 
 ## Invités
@@ -216,6 +217,26 @@ En lecture, sauf « laisser ouvert » (plus bas) ; les valeurs possibles sont da
 - `statuts` porte aussi `{ "cle": "equipements_connectes", "valeur": "14", "equipements": { "declares": 17, "connectes": 14, "coupesAuMur": 3 } }`.
 - `mesures-techniques` rend dans l'ordre `freebox`, les appareils de `mesures.yaml` (`player`, `nas`), `deconz` (`normale`, `injoignable`, si un équipement l'utilise), `tydom`, `mosquitto`, `zigbee2mqtt` (mêmes valeurs, même condition) puis `raspberry_pi` (`normale`, `degradee`), avec `"pi": { "memoirePct": 50, "memoireDisponibleMo": 461, "memoireDisponibleMinMo": 440, "processeurPct": 12, "temperatureC": 48.3, "disquePct": 42 }`. `acces_distant` (`normale`, `injoignable`) vient en dernier, si l'accès distant est réglé. La mesure `nas` porte `sauvegardeLe`, la dernière sauvegarde réussie, dès qu'il y en a une.
 
+## Historique
+
+`GET /api/v1/historique?series=<uuid>.temperature,<uuid>.marche&periode=jour&date=2026-12-25`, 1 à 8 séries ; format des séries : [modele-donnees.md](modele-donnees.md#historique-des-mesures-e05-ad-70-à-ad-78).
+
+| `periode` | Intervalle (`pas`) |
+|---|---|
+| `jour` | 10 min |
+| `semaine` (dès le lundi) | 1 h, ou 10 min avec `pas=PT10M` : 4 séries au plus, sans `min` ni `max` |
+| `mois` | 3 h |
+| `annee` | 1 jour |
+
+```json
+{ "periode": "jour", "de": "2026-12-24T23:00:00Z", "a": "2026-12-25T23:00:00Z", "pas": "PT10M",
+  "debuts": ["2026-12-24T23:00:00Z", "…"],
+  "series": [ { "serie": "….marche", "unite": "proportion", "premiere": "2026-12-20T08:00:00Z",
+                "moy": [0.25, null], "min": [0, null], "max": [1, null], "nombre": [1, null] } ] }
+```
+
+Les bornes suivent l'heure de Paris. `moy` est pondérée par la durée ; `null` = pas de donnée. Pour `marche` et `ouvert`, `moy` est la part du temps allumé ou ouvert, et `nombre` compte les allumages ou ouvertures. Refus : 400 `requete_invalide`, 403 `role_insuffisant`, 422 `serie_inconnue`, 503 `historique_injoignable` (non réglé, ou sans réponse en 6 s ; les lectures passent une par une).
+
 ## Supervision Zigbee
 
 ```json
@@ -253,7 +274,7 @@ Ouvert à distance (`x-distante: true` dans `openapi.yaml`, comparé par un test
 
 | Ouvert | Fermé |
 |---|---|
-| Lire `maison`, `hub`, `profil`, `pieces`, `equipements`, `groupes`, `statuts`, `scenarios`, `mesures-techniques`, `alertes`, jours fériés | `equipements/hors-inventaire`, `openapi.yaml` |
+| Lire `maison`, `hub`, `profil`, `pieces`, `equipements`, `groupes`, `statuts`, `scenarios`, `mesures-techniques`, `historique`, `alertes`, jours fériés | `equipements/hors-inventaire`, `openapi.yaml` |
 | Commander équipements et groupes, volets compris ; régler mode, Été, état d'un scénario ; les trois routes `notifications` ; « laisser ouvert » | |
 
 Selon le réglage `NESTOR_IA_DISTANT_TECHNIQUE` du hub (`x-distante: reglage`, E06 AD-29) : `configuration`, `journal`, `supervision/zigbee` et son relevé de maillage. `oui` les ouvre ; absente ou autre, elles répondent 403 `hors_perimetre_distant`.
