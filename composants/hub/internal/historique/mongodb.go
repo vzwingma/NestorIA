@@ -66,7 +66,7 @@ func NouvelleMongo(adresse string) (*Mongo, error) {
 	motDePasse, avec := u.User.Password()
 	switch {
 	case (u.Scheme != "mongodb+srv" && u.Scheme != "mongodb") || u.Host == "" || strings.ContainsAny(adresse, "<>"):
-		return nil, errors.New("adresse attendue sous la forme mongodb+srv://utilisateur:mot-de-passe@hôte/")
+		return nil, errors.New("adresse mongodb+srv:// attendue, celle donnée par Atlas, avec l'utilisateur et le mot de passe")
 	case !avec || u.User.Username() == "" || motDePasse == "":
 		return nil, errors.New("utilisateur ou mot de passe absent")
 	case u.Scheme == "mongodb" && !chiffree(u) && !voisine(u.Hostname()):

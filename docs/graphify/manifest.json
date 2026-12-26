@@ -1986,9 +1986,9 @@
     "semantic_hash": ""
   },
   "docs/.archify/architecture-hub/candidate.json": {
-    "mtime": 1798246949.8105123,
-    "seen": 1798247003.427204,
-    "ast_hash": "415f1651c1d0ad1db1377372d82c3c6f",
+    "mtime": 1798247710.1882873,
+    "seen": 1798249082.4151187,
+    "ast_hash": "7a6b35ca6acfee5542f5706403ad7b69",
     "semantic_hash": ""
   },
   "docs/.archify/erd-modele/candidate.json": {
@@ -2208,9 +2208,9 @@
     "semantic_hash": ""
   },
   "tests/playwright/tests/suivre-la-maison.spec.ts": {
-    "mtime": 1798236489.219787,
-    "seen": 1798247003.4272377,
-    "ast_hash": "d2f3b3493112875651168a9e0449b6e3",
+    "mtime": 1798248402.5704858,
+    "seen": 1798249082.415155,
+    "ast_hash": "cfc1eb7ba4473e419248df18a0ac511f",
     "semantic_hash": ""
   },
   "tests/playwright/tests/suivre-les-phases.spec.ts": {
@@ -2898,9 +2898,9 @@
     "semantic_hash": ""
   },
   "docs/hub/api.md": {
-    "mtime": 1798246881.2835023,
-    "seen": 1798247003.4273493,
-    "ast_hash": "bd2f8e2b89c9cdb7cd8e765b9a677123",
+    "mtime": 1798248402.5752714,
+    "seen": 1798249082.4152684,
+    "ast_hash": "f60d83c54736670e7c81a493dece2e44",
     "semantic_hash": ""
   },
   "docs/hub/modele-donnees.md": {
@@ -3180,15 +3180,15 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/historique/mongodb.go": {
-    "mtime": 1798247227.077412,
-    "seen": 1798247707.3680828,
-    "ast_hash": "a5394fca6f5a978a2727362beaec9580",
+    "mtime": 1798249078.425909,
+    "seen": 1798249082.414996,
+    "ast_hash": "ecec0d5123240d449907a13f4e54a884",
     "semantic_hash": ""
   },
   "composants/hub/internal/historique/mongodb_test.go": {
-    "mtime": 1798247647.3473654,
-    "seen": 1798247707.3680837,
-    "ast_hash": "0f0b8980b32d378df5f26a1f9f9f1c7c",
+    "mtime": 1798247758.2080138,
+    "seen": 1798249082.4149976,
+    "ast_hash": "262f04dcba72f97692133dd32f86231f",
     "semantic_hash": ""
   },
   "composants/hub/internal/historique/series.go": {
