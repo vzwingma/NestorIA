@@ -3,7 +3,7 @@ title: 'Régler le chauffage et faire taire une ouverture oubliée (story 6.6)'
 type: feature
 ticket: '6'
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: '90cc45c'
 route: full
 route_source: auto
@@ -86,6 +86,8 @@ context:
 
 - 2026-12-25 : la story 3.3 d'E03 étant fusionnée, « Laisser ouvert » (E06-REQ-33, 83, AD-56) rejoint ce build avant la PR, pour une seule mise à jour du Pi (coordinateur). La ligne « Never » ci-dessus ne valait que pour le premier lot ; la conception validée couvre ce bouton.
 - 2026-12-25 : à l'étroit, l'onglet s'écrit « Temp. », lu « Températures » (AD-57).
+- 2026-12-25 : consigne essayée sur le vrai thermostat par VinZ & Caro. À distance, « Demandée » durait 10 s ; moins de 3 s après la PR 152 (AD-16 : lecture plus fréquente tant qu'une consigne est à confirmer), « c'est parfait ».
+- 2026-12-25 : nouvel APK sur le téléphone et « Laisser ouvert » sur une vraie alerte, essais annoncés faits par VinZ & Caro. Story terminée.
 
 ## Plan Change Log
 
