@@ -1,5 +1,5 @@
 ---
-title: "Conception technique de l'epic E05 : accès distant (stories 1 à 4 et 6)"
+title: "Conception technique de l'epic E05 : accès distant (stories 1 à 6)"
 template: arch-epic
 status: final
 created: "2026-12-22"
@@ -26,7 +26,7 @@ sources:
 
 # Conception technique de l'epic E05 : accès distant
 
-> **Story 1 : conception validée par VinZ & Caro le 22/12/2026, en service.** Story 2 (compte Google) : [conception validée le 23/12/2026](#story-2--se-connecter-avec-son-compte-google). **Story 3 (toute la maison) : [conception validée le 24/12/2026](#story-3--consulter-et-piloter-toute-la-maison-à-distance).** **Story 4 (appairage) : [conception validée le 25/12/2026](#story-4--appairer-un-téléphone-au-hub-en-local-et-en-https).** Story 6 (historique) : [conception validée le 25/12/2026](#story-6--conserver-lhistorique-des-mesures).
+> **Story 1 : conception validée par VinZ & Caro le 22/12/2026, en service.** Story 2 (compte Google) : [conception validée le 23/12/2026](#story-2--se-connecter-avec-son-compte-google). **Story 3 (toute la maison) : [conception validée le 24/12/2026](#story-3--consulter-et-piloter-toute-la-maison-à-distance).** **Story 4 (appairage) : [conception validée le 25/12/2026](#story-4--appairer-un-téléphone-au-hub-en-local-et-en-https).** **Story 5 (révoquer un téléphone) : [conception validée le 25/12/2026](#story-5--révoquer-un-téléphone-perdu-même-à-distance).** **Story 6 (historique) : [conception validée le 25/12/2026](#story-6--conserver-lhistorique-des-mesures).**
 
 ## Table of Contents
 
@@ -45,6 +45,7 @@ sources:
 - [Story 2 : se connecter avec son compte Google](#story-2--se-connecter-avec-son-compte-google) : AD-12 à AD-18, étapes humaines, choix
 - [Story 3 : consulter et piloter toute la maison à distance](#story-3--consulter-et-piloter-toute-la-maison-à-distance) : AD-19 à AD-24, étapes de livraison
 - [Story 4 : appairer un téléphone au hub](#story-4--appairer-un-téléphone-au-hub-en-local-et-en-https) : AD-50 à AD-57, codes, HTTPS, compte Google associé
+- [Story 5 : révoquer un téléphone perdu, même à distance](#story-5--révoquer-un-téléphone-perdu-même-à-distance) : AD-60 à AD-67
 - [Story 6 : conserver l'historique des mesures](#story-6--conserver-lhistorique-des-mesures) : AD-70 à AD-78, contrat de lecture, coût
 - [Spine impact and deferred](#spine-impact-and-deferred) : documents touchés, suite de l'epic
 - [Assumptions](#assumptions)
@@ -265,7 +266,7 @@ B est le meilleur repli si l'attente de la réponse (AD-2) déçoit. Détail : [
 - **Rule:** En story 2, chaque compte Google est rattaché à un compte Cognito existant avant sa première connexion (`AdminLinkProviderForUser`). Le `sujet` du journal reste le même.
 - **Why:** offre Essentials, gratuite jusqu'à 10 000 utilisateurs actifs par mois, Google compris. Elle permet aussi les clés d'accès (passkeys) de l'architecture.
 - **Limite:** avec Google, la double authentification est celle du compte Google : Cognito n'en demande pas d'autre.
-- **Limite:** un compte désactivé garde un jeton utilisable 1 h au plus. À revoir en story 5.
+- **Limite:** un compte désactivé garde un jeton utilisable 1 h au plus. La story 5 le supprime (AD-61).
 
 ### AD-7 — La clé privée naît et reste sur le hub
 - **Binds:** E05-REQ-03, INV-2
@@ -931,6 +932,198 @@ Choix de VinZ & Caro, 25/12/2026.
 | Sauvegarder la clé de l'autorité ? | Oui, chiffrée sur le NAS (AD-53) |
 
 Sources lues le 25/12/2026 : [sécurité réseau d'Android](https://developer.android.com/privacy-and-security/security-config), [« pre sign-up »](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-lambda-pre-sign-up.html), [délai des fonctions de Cognito](https://repost.aws/knowledge-center/cognito-lambda-trigger-errors), [`AdminAddUserToGroup`](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_AdminAddUserToGroup.html), [renouvellement des jetons](https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-refresh-token.html), [accès au réseau local dans Chrome](https://developer.chrome.com/blog/local-network-access).
+
+## Story 5 : révoquer un téléphone perdu, même à distance
+
+> **Conception validée par VinZ & Caro le 25/12/2026.** Rien n'est construit. Décisions AD-60 à AD-67, [ADR-0024](../../../../../docs/architecture/adr/0024-le-hub-refuse-les-sessions-distantes.md). Fiche : [Révoquer un téléphone perdu, même à distance](../tickets/story-revoquer-un-telephone-perdu-meme-a-distance.md).
+
+**En bref.** Un téléphone perdu a trois liens avec la maison : son jeton du hub, sa session Google et ses notifications. L'administrateur touche « Révoquer » une fois, à la maison ou depuis n'importe quel navigateur, et le hub coupe les trois. Le hub apprend donc à reconnaître chaque session distante, ce qu'il ne sait pas faire aujourd'hui.
+
+### Parcours de la story 5
+
+| Situation | Ce que fait l'administrateur | Effet |
+| --- | --- | --- |
+| Téléphone perdu | Sur le web ou sur un autre téléphone : Réglages → Téléphones → « Révoquer » | Jeton du hub, session distante et notifications refusés à la requête suivante |
+| Tablette ou navigateur perdu | Même écran, liste des sessions → « Fermer » | Cette session est refusée ; les autres continuent |
+| Compte Google volé, personne à écarter | « Suspendre l'accès » de la personne | Tous ses téléphones et toutes ses sessions sont refusés, et aucune nouvelle ne s'ouvre avant « Rouvrir » |
+| Téléphone retrouvé | L'appairer de nouveau (story 4) | Nouveau jeton ; l'ancien reste refusé |
+
+**Le bon réflexe, en premier : retirer aussi le téléphone de votre compte Google**, par « Localiser mon appareil ». Un voleur qui a déverrouillé le téléphone pourrait sinon rouvrir une session avec Google. Le wiki le dira.
+
+```mermaid
+sequenceDiagram
+  participant A as Administrateur (navigateur)
+  participant C as API distante (AWS)
+  participant H as Hub
+  participant T as Téléphone perdu
+  A->>C: révoquer ce téléphone
+  C->>H: requête relayée, avec la session de l'administrateur
+  H->>H: téléphone et ses sessions révoqués, notifications effacées, journal
+  H-->>A: téléphone révoqué
+  T->>C: lire la maison (jeton Cognito encore valable)
+  C->>H: requête, avec la session du téléphone
+  H-->>T: 401 acces_revoque, rien d'exécuté
+  T->>H: sur le Wi-Fi, jeton du hub
+  H-->>T: 401 acces_revoque
+```
+
+### Constats de la story 5
+
+| Constat (commit `fe6aa13`) | Conséquence |
+| --- | --- |
+| Le téléphone garde un jeton de renouvellement Google de 30 jours, en plus du jeton du hub | Révoquer le seul jeton du hub laisserait la maison commandable de l'extérieur, là où est un téléphone perdu (AD-60) |
+| La passerelle AWS vérifie la signature et la date du jeton Cognito, pas sa révocation : un jeton révoqué passe encore 1 h | Le refus doit venir du hub (AD-61) |
+| Le hub reçoit le `sujet` de la personne, sans savoir de quel appareil vient la requête | Le message porte aussi la session (AD-61) |
+| Tous les jetons d'une même connexion Cognito portent le même `origin_jti` ; le renouvellement tournant est actif | Il identifie la session, sans rien écrire dans AWS |
+| Le téléphone s'inscrit aux notifications sous un UUID choisi par lui | Avec la story 4 d'E06, il s'inscrira sous son identifiant au registre (AD-60) |
+| Chaque requête locale sans jeton valide écrit une ligne au journal, sur la carte SD | Un téléphone révoqué qui insiste ne doit pas la remplir (AD-65) |
+| Le retrait d'un invité (story 1 d'E07) : `PUT …/etat`, contrôle à chaque requête, liste sur le hub | Même modèle, même forme de route |
+
+### Modèle et API de la story 5
+
+Le registre des téléphones, `/donnees/appareils.json`, vient de la story 4. Cette story y remplit `revoqueLe` et `revoquePar`, et ajoute un second fichier, `/donnees/acces.json` :
+
+| Champ | Sens |
+| --- | --- |
+| `sessions[].id` | UUID donné par le hub, montré à l'écran |
+| `sessions[].empreinte` | SHA-256 d'`origin_jti` ; jamais montrée ni journalisée |
+| `sessions[].sujet` | Personne connectée |
+| `sessions[].appareil` | UUID du téléphone au registre ; absent pour un navigateur |
+| `sessions[].repere` | Facultatif, 30 caractères : « Tablette du salon » |
+| `sessions[].ouverteLe`, `vueLe`, `revoqueeLe` | Connexion Google ; dernier passage, au jour près ; fermeture |
+| `suspensions[]` | `sujet`, `par`, `le`, `rouverteLe` ; après réouverture, ce qui a été émis avant reste refusé |
+| `refuserAvant` | Toute session ouverte avant cette date est refusée ; posée par une restauration (AD-64) |
+
+| Route du hub | Rôle | Usage | À distance |
+| --- | --- | --- | --- |
+| `PUT /api/v1/appareils/{id}/etat` | Administrateur | `{"etat": "revoque"}` ; annule aussi un code en attente | Oui |
+| `GET /api/v1/sessions` | Administrateur | Sessions distantes ; celle qui demande est marquée `courante` | Oui |
+| `PUT /api/v1/sessions/{id}/etat` | Administrateur | `{"etat": "fermee"}` | Oui |
+| `PUT /api/v1/sessions/courante` | Utilisateur | Lier sa session à son téléphone, ou lui donner un repère | Oui, et seulement à distance |
+| `PUT /api/v1/profils/{id}/acces` | Administrateur | `{"etat": "suspendu"}` ou `{"etat": "ouvert"}` | Oui |
+
+Message d'AWS au hub, version 2 : deux champs de plus, `session` (`origin_jti`) et `connecteLe` (`auth_time`), lus dans le jeton Cognito. Refus nouveaux : 401 `acces_revoque`, 409 `dernier_administrateur`.
+
+### AD-60 — Révoquer un téléphone coupe ses trois accès d'un coup
+- **Binds:** E05-REQ-32, 60, 63, INV-3, E06 AD-46
+- **Prevents:** un téléphone « révoqué » qui ouvre encore les volets par AWS ou reçoit encore les alertes.
+- **Rule:** Le hub marque le téléphone révoqué, ferme les sessions distantes liées à lui et efface son inscription aux notifications. Le fichier est écrit avant la réponse.
+- **Rule:** La révocation est définitive. Pour revenir, le téléphone est appairé de nouveau, sous un nouvel identifiant.
+- **Rule:** Seul un administrateur révoque. Il peut révoquer le téléphone qu'il tient, après une confirmation à l'écran (E06).
+
+### AD-61 — Le hub reconnaît chaque session distante et peut la refuser
+- **Binds:** E05-REQ-33, 60, 61, 62, E05-REQ-12, ADR-0024
+- **Prevents:** l'heure pendant laquelle un jeton Cognito révoqué marche encore (limite notée en AD-6).
+- **Rule:** L'API distante transmet `origin_jti` et `auth_time`. Elle refuse un jeton qui n'a pas ces champs. Elle ne garde rien et ne reçoit aucun droit sur les comptes.
+- **Rule:** Le hub cherche la session à chaque requête, en mémoire. Première requête d'une session : il l'inscrit et l'écrit au journal. Révoquée, suspendue ou antérieure à `refuserAvant` : 401 `acces_revoque`, rien n'est exécuté.
+- **Rule:** Une session quitte la liste 31 jours après son ouverture : Cognito ne la renouvelle pas au-delà de 30 jours.
+- **Rule:** L'accès des invités ne change pas : il a déjà sa liste (E07 AD-4).
+
+| Critère | **A. Le hub refuse la session (retenu)** | B. Révoquer dans Cognito | C. Liste des révocations dans AWS |
+| --- | --- | --- | --- |
+| Effet | Requête suivante | 1 h au plus | Requête suivante |
+| Couper un seul appareil | Oui | Non : toute la personne, sauf avec le jeton du téléphone perdu | Oui |
+| Droits donnés à une fonction AWS | Aucun | Déconnecter les comptes | Écrire dans une base |
+| Ressource AWS de plus | Aucune | Aucune | Une table |
+| À construire | Moyen | Faible | Fort |
+
+### AD-62 — Le téléphone se déclare, et une session inconnue se voit
+- **Binds:** E05-REQ-60, 61, 62
+- **Prevents:** une session qu'on ne saurait pas rattacher au téléphone perdu.
+- **Rule:** Après la connexion Google, l'application lie sa session à son téléphone par `PUT /sessions/courante`. Le hub vérifie que le téléphone est actif et appartient à la même personne. Un lien fait ne se change pas.
+- **Rule:** Une session ouverte dans un navigateur, tablette comprise tant qu'elle passe par Google (AD-56), n'est liée à aucun appareil : la page donne un repère, par exemple « Chrome sur Windows ».
+- **Limite :** un voleur qui se reconnecte avec le compte Google ouvre une session neuve, sans lien. Elle apparaît dans la liste et au journal, et se ferme de la même façon. S'il recommence, l'administrateur suspend la personne.
+
+### AD-63 — Suspendre une personne, dans NestorIA
+- **Binds:** E05-REQ-34, 65, ADR-0021
+- **Prevents:** une fonction AWS qui surveille les comptes, pour deux personnes.
+- **Rule:** Le « compte désactivé » d'E05-REQ-34 est un profil suspendu dans NestorIA. Le hub révoque tous ses téléphones et toutes ses sessions, puis refuse à son nom toute nouvelle session, tout appairage et toute association d'un compte Google (AD-50, AD-55).
+- **Rule:** « Rouvrir » permet de se reconnecter et d'appairer de nouveau. Tout jeton ou session d'avant la réouverture reste refusé, accès provisoires compris.
+- **Rule:** Le dernier administrateur qui a un accès distant ne peut pas être suspendu : 409 `dernier_administrateur`. Aujourd'hui, c'est le profil `adulte-v`. Le profil de la tablette (AD-56), sans compte Google, ne compte pas.
+- **Limite :** désactiver un compte directement dans la console de Cognito coupe l'accès distant en 1 h au plus, mais pas les téléphones de la maison. Le geste à faire est donc celui de NestorIA.
+
+### AD-64 — Ce que devient une révocation après une panne
+- **Binds:** INV-3, E01 AD-38
+- **Prevents:** un téléphone révoqué qui revient avec une sauvegarde.
+- **Rule:** `acces.json` entre dans la sauvegarde quotidienne, sans secret. `sauvegarde restaurer` y pose `refuserAvant` à l'heure de la restauration : chacun se reconnecte une fois avec Google.
+- **Rule:** `appareils.json` n'est pas dans la sauvegarde (story 4) : une restauration ne ranime aucun téléphone. Après une perte de la carte SD, ils sont appairés de nouveau, comme le veut la nouvelle clé (ADR-0005).
+- **Rule:** `acces.json` illisible : il est mis de côté, toute session antérieure est refusée et les logs disent de refaire les suspensions.
+
+### AD-65 — Un ancien jeton rejoué révoque le téléphone et prévient
+- **Binds:** E05-REQ-35, 66, INV-6
+- **Prevents:** un jeton copié qui servirait en silence à côté du vrai téléphone.
+- **Rule:** Quand un téléphone a utilisé son nouveau jeton, l'ancien n'est plus attendu. S'il revient, le hub applique AD-60 et ouvre l'alerte `jeton_rejoue`, de gravité « erreur », notifiée aux administrateurs.
+- **Rule:** Un renouvellement dont la réponse s'est perdue n'est pas un rejeu : l'ancien jeton reste admis tant que le nouveau n'a pas servi, puis 1 minute pour les requêtes déjà parties (story 4).
+- **Rule:** Le message ne nomme personne : « Un ancien accès a été présenté : le téléphone est révoqué. » L'alerte se ferme seule après 7 jours, ou quand la personne appaire de nouveau un téléphone.
+- **Rule:** Au journal : une ligne par révocation, fermeture, suspension et réouverture, avec son auteur et son origine. Pour les requêtes d'un accès révoqué, une ligne par heure et par accès.
+
+### AD-66 — Maison hors ligne : le dire, ne rien garder dans AWS
+- **Binds:** E05-REQ-33, 64, AD-1
+- **Prevents:** un écran qui annonce « révoqué » alors que rien n'est fait.
+- **Rule:** Hub non connecté : l'API distante répond `hub_injoignable`, comme pour toute demande. L'application affiche « Pas encore révoqué », et l'administrateur recommence au retour de la maison.
+- **Why:** tant que la maison est hors ligne, le téléphone perdu ne peut rien commander à distance. Il ne resterait que votre Wi-Fi, donc un téléphone présent chez vous.
+- **Change E05-REQ-33**, qui demandait de garder la révocation jusqu'à la reconnexion. Choix de VinZ & Caro, 25/12/2026.
+
+| Critère | **A. Refuser et recommencer (retenu)** | B. Garder la demande dans AWS |
+| --- | --- | --- |
+| Risque pendant la coupure | Téléphone perdu sur votre Wi-Fi seulement | Le même |
+| Après la coupure | Un geste à refaire | Rien à faire |
+| Liste des téléphones, maison hors ligne | Non affichée | À copier dans AWS |
+| Nouveaux droits et messages dans AWS | Aucun | Message conservé, abonnement du hub, accusé |
+
+### AD-67 — Le hub d'abord, AWS ensuite
+- **Binds:** INV-7, E05-REQ-43
+- **Prevents:** un accès à distance coupé entre deux déploiements.
+- **Rule:** La CI met à jour le hub avant AWS. Le nouveau hub accepte un message sans `session` ; seule l'API distante écrit ces messages, un téléphone ne peut donc pas l'omettre.
+- **Rule:** Livraison en une PR, après la story 4. Les écrans viennent avec la story 4 d'E06 ; d'ici là, Bruno suffit pour révoquer.
+- **Retour arrière :** annuler la PR. Les téléphones révoqués le restent ; les sessions fermées et les suspensions ne sont plus appliquées tant que la PR est annulée.
+- **Étapes humaines :** aucune. Coût AWS : inchangé.
+
+### Partage avec les stories voisines
+
+| Sujet | Story 4 d'E05 | Cette story | Story 4 d'E06 |
+| --- | --- | --- | --- |
+| Registre, appairage, renouvellement, liste des téléphones | Oui | — | — |
+| Révocation, rejeu, sessions, suspension | — | Oui | — |
+| Écrans, confirmation, effacement des accès dans un téléphone révoqué | — | — | Oui |
+| Fin de l'accès provisoire par `jeton emettre` | Oui | — | Côté application |
+
+Points convenus avec la conception de la story 4, validée le même jour : un jeton de téléphone absent du registre est refusé ; un compte Google associé donne le `sujet` du profil, et un compte inconnu est refusé par le hub.
+
+**Limite jusqu'à la story 4 d'E06 :** les téléphones reliés aujourd'hui par l'accès provisoire ne sont pas au registre et ne se révoquent pas un par un sur le Wi-Fi. D'ici là, suspendre puis rouvrir la personne coupe aussi ces accès (AD-63). Pour l'unique administrateur, qui ne peut pas être suspendu, il faut encore recréer la clé du hub, comme aujourd'hui.
+
+### Tests et recette de la story 5
+
+- **Unitaires :** téléphone révoqué, session liée, notifications effacées ; ancien jeton avant et après le premier usage du nouveau ; dernier administrateur ; `refuserAvant` ; fichier illisible.
+- **Intégration :** chaque route avec les trois rôles, en local et par le canal distant ; lien refusé vers le téléphone d'une autre personne ; relecture après redémarrage ; une ligne de journal par heure.
+- **API distante :** `origin_jti` et `auth_time` transmis, jamais dans ses journaux ; jeton sans ces champs refusé.
+- **Playwright :** par l'API, deux sessions d'une même personne ; l'une est fermée, l'autre continue.
+- **Bruno :** une requête par route.
+- **Réel :** un téléphone en 4G est révoqué depuis un ordinateur ; sa commande suivante est refusée, puis aussi sur le Wi-Fi.
+
+### À vérifier au début du build de la story 5
+
+- `origin_jti` reste le même après un renouvellement tournant. AWS l'écrit pour le renouvellement classique ; la page du renouvellement tournant dit seulement que le champ est ajouté. S'il changeait, le lien serait refait à chaque renouvellement et la conception serait à revoir.
+- La passerelle AWS transmet bien `origin_jti` et `auth_time` à la fonction.
+- L'APK en service, devant un 401 `acces_revoque` : il ne doit pas renouveler son jeton en boucle.
+
+Sources lues le 25/12/2026 : [fin de session et révocation](https://docs.aws.amazon.com/cognito/latest/developerguide/token-revocation.html), [renouvellement tournant](https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-refresh-token.html), [`origin_jti`](https://repost.aws/knowledge-center/cognito-revoke-refresh-tokens).
+
+### Vérification de conception de la story 5
+
+- `architecture-hub` : un module `acces` (sessions et suspensions), appelé par `api` ; la révocation d'un téléphone reste dans le module de la story 4. À déclarer au build.
+- `erd-modele` : les entités « session distante » et « suspension ».
+- `architecture-globale` : rien de nouveau.
+- Contrôle d'écart non lancé : aucun code n'est modifié.
+- Au build : `openapi.yaml`, `contrat-distant.yaml`, `docs/hub/api.md`, `docs/hub/modele-donnees.md`, `docs/architecture/architecture.md` §7, wiki (« Téléphone perdu »).
+
+### Questions de la story 5, tranchées par la validation du 25/12/2026
+
+| Question | Décidé |
+| --- | --- |
+| Révoquer coupe-t-il aussi la session Google et les notifications ? | Oui, en un geste (AD-60) |
+| Maison hors ligne : garder la demande dans AWS, ou recommencer ? | Recommencer (AD-66) |
+| Qui peut révoquer ? | L'administrateur seul (AD-60) |
 
 ## Story 6 : conserver l'historique des mesures
 

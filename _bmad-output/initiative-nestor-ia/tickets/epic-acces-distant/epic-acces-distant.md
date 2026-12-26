@@ -105,9 +105,16 @@ Téléphones à la maison :
 Révocation :
 
 - **E05-REQ-32 — Révocation locale :** WHEN un administrateur révoque un téléphone en local, le hub shall refuser aussitôt ses requêtes.
-- **E05-REQ-33 — Révocation distante :** WHEN un administrateur révoque un téléphone à distance, le hub shall appliquer la révocation dès qu'il est connecté.
+- **E05-REQ-33 — Révocation distante :** WHEN un administrateur révoque un téléphone à distance, le hub shall appliquer la révocation aussitôt.
 - **E05-REQ-34 — Compte désactivé :** WHEN un compte est désactivé, le hub shall révoquer tous ses téléphones.
 - **E05-REQ-35 — Jeton rejoué :** IF un ancien jeton renouvelé est présenté, THEN le hub shall révoquer le téléphone et ouvrir une alerte.
+- **E05-REQ-60 — Accès distant du téléphone :** WHEN un administrateur révoque un téléphone, le hub shall refuser aussi ses requêtes distantes, dès la suivante.
+- **E05-REQ-61 — Sessions visibles :** WHEN un administrateur demande les accès, le hub shall lister les sessions distantes, avec leur personne, leur téléphone ou repère et leur dernier passage.
+- **E05-REQ-62 — Session fermée :** WHEN un administrateur ferme une session distante, le hub shall la refuser sans toucher aux autres.
+- **E05-REQ-63 — Notifications coupées :** WHEN un téléphone est révoqué, le hub shall ne plus lui envoyer de notification.
+- **E05-REQ-64 — Révocation, hub hors ligne :** IF le hub n'est pas connecté à AWS, THEN l'API distante shall répondre « hub_injoignable » sans annoncer la révocation.
+- **E05-REQ-65 — Accès rouvert :** WHEN un administrateur rouvre l'accès d'une personne suspendue, le hub shall accepter ses nouvelles connexions, sans rendre les anciennes.
+- **E05-REQ-66 — Journal des révocations :** Le hub shall journaliser chaque révocation, fermeture, suspension et réouverture avec son auteur, et une fois par heure au plus les requêtes d'un accès révoqué.
 
 Historique :
 
@@ -131,7 +138,7 @@ Historique :
 | **S2** | Se connecter avec son compte Google, pour les deux administrateurs | E05-REQ-20 à 22 | INV-3, INV-6 | — |
 | **S3** | Consulter et piloter toute la maison à distance | E05-REQ-23 à 25, 39, 40, 43 | INV-1, INV-3, INV-6 | OKR-3 |
 | **S4** | Appairer un téléphone au hub, en local et en HTTPS | E05-REQ-26 à 31, 41, 42, 50 à 54 | INV-1, INV-3, INV-6 | — |
-| **S5** | Révoquer un téléphone perdu, même de loin | E05-REQ-32 à 35 | INV-3, INV-6 | — |
+| **S5** | Révoquer un téléphone perdu, même de loin | E05-REQ-32 à 35, 60 à 66 | INV-3, INV-6 | — |
 | **S6** | Conserver l'historique des mesures dans le cloud | E05-REQ-36 à 38, 70 à 77 | INV-1, INV-3 | — |
 
 ## Done when
@@ -170,6 +177,7 @@ Historique :
 - Decision: 2026-12-23 (VinZ & Caro) — le second compte administrateur n'est pas créé à la main en story 2 : la story 4 l'enrôle par QR code et connexion Google. À sa conception, revoir le rattachement manuel (AD-13).
 - Decision: partage avec E06 — S4 livre le code, son état, les routes du hub et du cloud, et l'association du compte Google ; les écrans, le parcours et les textes sont dans la story 4 d'E06, construite après.
 - Decision: 2026-12-25 (VinZ & Caro) — conception de S4 validée, compte Google associé depuis le téléphone (AD-50 à AD-57, ADR-0023). Elle répond aux questions laissées ici : association du compte Google, code demandé à distance, état du code, tablette partagée.
+- Decision: 2026-12-25 (VinZ & Caro) — conception de S5 validée : E05-REQ-33 ne garde plus la révocation demandée quand la maison est hors ligne (E05-REQ-64, AD-66), et E05-REQ-60 à 66 s'ajoutent.
 - Assumption: S2 à S6 restent des entrées courtes. Chacune reçoit sa fiche et sa conception avant d'être construite.
 - Assumption: S1 à S3 n'attendent aucune autre story d'E01 à l'état planifié. S6 profite des mesures de la supervision (1.4) si elles existent.
 - Parked: reports d'E01 vers E05 (décision du 20/12/2026). Repris ici : jetons sans révocation (S5), API locale en HTTP (S4). Proposés ailleurs : authentification de Mosquitto, retiré du Pi jusqu'à la bascule Zigbee (E04) ; rotation du journal, avec son déplacement (E12) ; images publiées identiques aux images testées, fusion automatique Dependabot et sonde de santé (E12) ; rôle `enfant` sans effet, avec les écrans (E06). À valider.
