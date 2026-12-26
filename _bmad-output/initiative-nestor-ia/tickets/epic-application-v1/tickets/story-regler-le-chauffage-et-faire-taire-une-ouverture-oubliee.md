@@ -15,7 +15,7 @@ risk: medium
 
 # Régler le chauffage et faire taire une ouverture oubliée
 
-> **Conception validée par VinZ & Caro le 25/12/2026**, avec l'onglet « Températures ». Le build attend leur demande.
+> **Conception validée par VinZ & Caro le 25/12/2026**, avec l'onglet « Températures ». Livrée et vérifiée par VinZ & Caro le 25/12/2026.
 
 ## Description
 
