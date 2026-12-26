@@ -83,6 +83,7 @@ Verify: internet et bridge Node.js coupés, « Tous Volets » se ferme depuis le
 
 ## Notes
 
+- Decision: 2026-12-26 (VinZ & Caro) — les volets ouverts en grand s'arrêtent à 99 % : 99 % ou plus vaut 100 % (AD-7).
 - Conception validée par VinZ & Caro le 22/12/2026 : hub relié directement à la box. Isolation du chiffrement (E02-REQ-26, AD-2, AD-11) ajoutée à leur demande et validée le même jour.
 - Risque élevé : contrôle en plus des critères, essai de connexion du hub à la vraie box au tout début du build, avant d'écrire le reste. S'il échoue, retour à la conception.
 - Assumption: délais de 90 s (mouvement) et de 5 s (réponse de la box) ; à ajuster sur la vraie box.
