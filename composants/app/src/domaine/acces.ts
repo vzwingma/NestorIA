@@ -44,7 +44,8 @@ export function causeDe(reponse: { statut: number; corps: { motif?: string } } |
   const motif = reponse.corps.motif;
   if (reponse.statut === 0) return motif as Cause;
   if (motif === 'hub_injoignable' || motif === 'hub_a_mettre_a_jour') return motif;
-  return reponse.statut === 403 && motif === 'role_insuffisant' ? 'compte_inconnu' : 'muette';
+  // Compte hors du groupe (AWS), ou que le hub ne connaît pas (E05 AD-55).
+  return reponse.statut === 403 && (motif === 'role_insuffisant' || motif === 'compte_sans_profil') ? 'compte_inconnu' : 'muette';
 }
 
 /** Causes qu'une nouvelle lecture ne change pas : l'application attend un geste.

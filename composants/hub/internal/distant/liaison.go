@@ -51,7 +51,12 @@ type Options struct {
 	Servir func(ctx context.Context, q Requete, recu time.Time) (int, []byte)
 	// Role rend le rôle appliqué à cette personne, écrit au journal (E06 AD-62).
 	Role func(sujet, role string) string
-	Log  *slog.Logger
+	// Personne que désigne un compte ; faux s'il est inconnu. Nil : le compte
+	// est la personne.
+	Personne func(compte string) (string, bool)
+	// TicketAttendu répond au portier (E05 AD-55) ; nil : jamais.
+	TicketAttendu func() bool
+	Log           *slog.Logger
 
 	RepriseMin, RepriseMax, DelaiAlerte time.Duration
 }

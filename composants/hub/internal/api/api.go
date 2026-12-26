@@ -148,6 +148,8 @@ const (
 	Ouverte
 	// SelonReglage : ouverte si TechniqueADistance (E06 AD-29).
 	SelonReglage
+	// Seulement : ouverte à distance et fermée en local (E05 AD-55).
+	Seulement
 )
 
 // Routes renvoie la table des routes ; elle sert à l'enregistrement et aux
@@ -187,6 +189,8 @@ func (s *Serveur) Routes() []Route {
 		{"POST", "/api/v1/appareils", Ouverte, modele.Utilisateur, s.creerAppareil},
 		{"POST", cheminAppairage, Fermee, modele.Invite, s.echangerAppairage},
 		{"POST", "/api/v1/appareils/moi/jeton", Fermee, modele.Invite, s.renouvelerJeton},
+		{"POST", "/api/v1/appareils/moi/association", Fermee, modele.Utilisateur, s.creerTicket},
+		{"POST", cheminAssociation, Seulement, modele.Invite, s.associerCompte},
 		{"GET", "/api/v1/invites", Ouverte, modele.Administrateur, s.listerInvites},
 		{"POST", "/api/v1/invites", Ouverte, modele.Administrateur, s.creerInvite},
 		{"POST", "/api/v1/invites/{id}/code", Ouverte, modele.Administrateur, s.renouvelerCode},
@@ -203,7 +207,9 @@ func (s *Serveur) Handler() http.Handler {
 	mux := http.NewServeMux()
 	methodes := map[string][]string{}
 	for _, r := range s.Routes() {
-		if r.Chemin == cheminAppairage {
+		if r.Distante == Seulement {
+			mux.Handle(r.Methode+" "+r.Chemin, s.authentifier(distanceSeulement))
+		} else if r.Chemin == cheminAppairage {
 			mux.Handle(r.Methode+" "+r.Chemin, s.sansJeton(r.h))
 		} else {
 			mux.Handle(r.Methode+" "+r.Chemin, s.authentifier(s.reserver(r)))

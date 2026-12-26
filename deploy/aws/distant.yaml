@@ -262,6 +262,11 @@ Resources:
                 Condition:
                   StringEquals:
                     iot:Topic: !Sub nestor-ia/${HubId}/commandes
+              # La seule écriture dans l'annuaire : admettre au groupe un compte
+              # que le hub vient d'associer (E05 AD-55).
+              - Effect: Allow
+                Action: cognito-idp:AdminAddUserToGroup
+                Resource: !GetAtt Comptes.Arn
 
   Fonction:
     Type: AWS::Serverless::Function
@@ -283,6 +288,7 @@ Resources:
           HUB_ID: !Ref HubId
           IOT_ENDPOINT: !Ref EndpointIoT
           GROUPE: !Ref Administrateurs
+          ANNUAIRE_ID: !Ref Comptes
       Tags:
         projet: nestor-ia
       Events:
@@ -328,7 +334,8 @@ Resources:
             Method: POST
             Path: /invite/api/v1/{proxy+}
 
-  # Portier de l'annuaire : il n'écrit que ses journaux (AD-14).
+  # Portier de l'annuaire (AD-14) : il demande au hub si un compte est attendu
+  # (AD-55) et écrit ses journaux, rien d'autre.
   JournauxPortier:
     Type: AWS::Logs::LogGroup
     Properties:
@@ -354,6 +361,21 @@ Resources:
               - Effect: Allow
                 Action: ["logs:CreateLogStream", "logs:PutLogEvents"]
                 Resource: !GetAtt JournauxPortier.Arn
+              - Effect: Allow
+                Action: iot:Connect
+                Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:client/nestor-ia-api-*
+              - Effect: Allow
+                Action: iot:Subscribe
+                Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topicfilter/nestor-ia/${HubId}/reponses/*
+              - Effect: Allow
+                Action: iot:Receive
+                Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topic/nestor-ia/${HubId}/reponses/*
+              - Effect: Allow
+                Action: iot:SendDirectMessage
+                Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:client/${HubId}
+                Condition:
+                  StringEquals:
+                    iot:Topic: !Sub nestor-ia/${HubId}/commandes
 
   Portier:
     Type: AWS::Serverless::Function
@@ -364,9 +386,13 @@ Resources:
       Handler: bootstrap
       CodeUri: ../../composants/cloud/build-portier/
       Role: !GetAtt RolePortier.Arn
-      MemorySize: 128
-      # Cognito attend 5 s au plus.
+      # Plus de mémoire, donc un démarrage plus court : Cognito attend 5 s au plus.
+      MemorySize: 256
       Timeout: 5
+      Environment:
+        Variables:
+          HUB_ID: !Ref HubId
+          IOT_ENDPOINT: !Ref EndpointIoT
       LoggingConfig:
         LogGroup: !Ref JournauxPortier
       Tags:

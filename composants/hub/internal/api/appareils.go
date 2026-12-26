@@ -17,7 +17,14 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 )
 
-const cheminAppairage = "/api/v1/appareils/echange"
+const (
+	cheminAppairage   = "/api/v1/appareils/echange"
+	cheminAssociation = "/api/v1/comptes/association"
+	// CompteSansProfil : motif de refus d'un compte que le hub ne connaît pas.
+	CompteSansProfil = "compte_sans_profil"
+	// sujetTablette : sujet du profil de la tablette (config/profils.yaml).
+	sujetTablette = "tablette"
+)
 
 type vueProfilChoix struct {
 	ID      string         `json:"id"`
@@ -87,6 +94,8 @@ func (s *Serveur) refuserAppareil(w http.ResponseWriter, entree *journal.Entree,
 		refuser(http.StatusConflict, "trop_d_appareils", strconv.Itoa(appareils.Max)+" appareils au plus.")
 	case errors.Is(err, appareils.ErrHorloge):
 		refuser(http.StatusServiceUnavailable, "horloge_non_synchronisee", "Le hub n'est pas à l'heure : aucun accès ne peut être créé.")
+	case errors.Is(err, appareils.ErrTicket):
+		refuser(http.StatusUnauthorized, "code_invalide", "Ce ticket a déjà servi ou n'est plus valable.")
 	case errors.Is(err, appareils.ErrCode):
 		refuser(http.StatusUnauthorized, "code_invalide", "Ce code a déjà servi ou n'est plus valable.")
 	default:
@@ -213,4 +222,67 @@ func (s *Serveur) renouvelerJeton(w http.ResponseWriter, r *http.Request, rev *j
 		s.journaliser(*entree)
 		ecrireJSON(w, http.StatusOK, map[string]any{"jeton": j, "id": rev.Appareil, "finLe": fin})
 	}
+}
+
+// creerTicket remet à un téléphone appairé le ticket qui associera un compte
+// Google à sa personne (AD-55).
+func (s *Serveur) creerTicket(w http.ResponseWriter, r *http.Request, rev *jeton.Revendications) {
+	entree := s.entreeAppareil(r, rev, "compte_ticket")
+	if !s.lireCorps(w, r, entree, &struct{}{}, func() bool { return true }, "{}") {
+		return
+	}
+	if rev.Type != jeton.TypeTelephone || s.Config.Profils.De(rev.Subject).ID == "" {
+		s.refus(w, entree)(http.StatusForbidden, "role_insuffisant", "Seul un téléphone appairé associe un compte Google.")
+		return
+	}
+	// La tablette, partagée, n'a pas de compte Google (AD-56).
+	if rev.Subject == sujetTablette {
+		s.refus(w, entree)(http.StatusForbidden, "role_insuffisant", "La tablette n'associe pas de compte Google.")
+		return
+	}
+	t, fin, err := s.Appareils.Ticket(rev.Subject, rev.Appareil)
+	if err != nil {
+		s.refuserAppareil(w, entree, err)
+		return
+	}
+	entree.Valeur, entree.Resultat = rev.Appareil, journal.ResultatSucces
+	s.journaliser(*entree)
+	ecrireJSON(w, http.StatusCreated, map[string]any{"ticket": t, "finLe": fin})
+}
+
+// associerCompte : le compte connecté devient la personne du ticket, qui fait
+// seul foi. Ouverte à distance seulement.
+func (s *Serveur) associerCompte(w http.ResponseWriter, r *http.Request, rev *jeton.Revendications) {
+	entree := s.entreeAppareil(r, rev, "compte_associe")
+	var d struct {
+		Ticket string `json:"ticket"`
+	}
+	if !s.lireCorps(w, r, entree, &d, func() bool { return d.Ticket != "" }, `{"ticket": "…"}`) {
+		return
+	}
+	dist := distanteDe(r)
+	if dist == nil || dist.Compte == "" {
+		s.refus(w, entree)(http.StatusForbidden, "role_insuffisant", "Aucun compte connecté.")
+		return
+	}
+	// Le premier compte, rattaché dans la configuration, ne change pas.
+	if s.Config.Profils.De(dist.Compte).Sujet != "" {
+		s.refus(w, entree)(http.StatusConflict, "compte_deja_rattache", "Ce compte est déjà celui d'une personne de la maison.")
+		return
+	}
+	sujet, appareil, err := s.Appareils.Associer(d.Ticket, dist.Compte, func(sujet string) bool { return s.Config.Profils.De(sujet).ID != "" })
+	if err != nil {
+		s.refuserAppareil(w, entree, err)
+		return
+	}
+	entree.Auteur = &journal.Auteur{Sujet: sujet, Role: s.RoleApplique(sujet, jeton.RoleAdmin)}
+	// Quel téléphone a permis l'association (AD-57).
+	entree.Valeur, entree.Resultat = appareil, journal.ResultatSucces
+	s.journaliser(*entree)
+	ecrireJSON(w, http.StatusCreated, map[string]any{"profilId": s.Config.Profils.De(sujet).ID})
+}
+
+// distanceSeulement refuse en local une route réservée à AWS.
+func distanceSeulement(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
+	probleme(w, http.StatusForbidden, "a_distance_seulement", "Cette route ne s'appelle qu'avec un compte Google, hors du Wi-Fi.")
 }

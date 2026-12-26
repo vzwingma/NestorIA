@@ -45,6 +45,8 @@ const MOTIFS: Record<string, string> = {
   remplacee: 'remplacée par une commande plus récente',
   requete_invalide: 'demande invalide',
   role_insuffisant: 'profil insuffisant',
+  compte_sans_profil: 'compte sans profil',
+  compte_deja_rattache: 'compte déjà rattaché',
   sans_accuse: 'pas de réponse',
   thermostat_arrete: 'chauffage arrêté',
   trop_d_invites: 'trop d’invités',
