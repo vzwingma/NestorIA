@@ -35,7 +35,7 @@ Fichier obligatoire : la couleur d'accent de l'application et le rôle de chaque
 | `couleur` | énumération | oui | `jaune`, `bleu` |
 | `role` | énumération | oui | `administrateur` (tout, vues techniques, configuration et journal compris), `utilisateur` (la maison, ses réglages et ses alertes), `invite` (voir et commander, sans alerte ni réglage) ; au moins un administrateur |
 
-Une personne sans profil est un invité. Dans les jetons, l'API et le journal, `administrateur` s'écrit `admin`. Droits par route : [api.md](api.md#rôles).
+Une personne sans profil est un invité sur le Wi-Fi ; un compte sans profil ni [association](#comptes-associés-comptesjson) est refusé à distance. Dans les jetons, l'API et le journal, `administrateur` s'écrit `admin`. Droits par route : [api.md](api.md#rôles).
 
 ## Invités (`invites.json`)
 
@@ -70,6 +70,18 @@ Téléphones appairés, tenus par le hub dans son volume ; droits 0600, **hors d
 | `revoqueLe`, `revoquePar` | date, texte | non | réservés à la révocation |
 
 L'état se déduit des dates : `attendu`, `relie`, `expire`.
+
+## Comptes associés (`comptes.json`)
+
+Comptes Google associés depuis un téléphone appairé (E05 AD-55), tenus par le hub ; droits 0600, **sauvegardés** sur le NAS. Une association par personne et par compte : la nouvelle remplace l'ancienne. Illisible, le fichier est renommé `comptes.json.illisible` ; on le restaure de la sauvegarde ou on associe de nouveau.
+
+| Champ | Type | Obligatoire | Valeurs |
+|---|---|---|---|
+| `compte` | texte | oui | identifiant Cognito du compte (`sub`) |
+| `sujet` | texte | oui | personne de [`profils.yaml`](#profils-profilsyaml) |
+| `associeLe` | date | oui | date de l'association |
+
+Ni nom ni adresse. Le ticket d'association (10 minutes, une fois) reste en mémoire : après un redémarrage, on en redemande un.
 
 ## Équipement (`equipements.yaml`)
 
@@ -410,6 +422,7 @@ Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée,
 | `freebox.jeton` | Jeton de la Freebox, chiffré (AES-256-GCM) avec `NESTOR_IA_CHIFFREMENT_CLE` |
 | `tydom.acces` | Identifiant, mot de passe et empreinte du certificat de la box Tydom, chiffrés avec la même clé ; créé par `tydom autoriser` |
 | `appareils.json` | [Appareils](#appareils-appareilsjson) ; hors de la sauvegarde du NAS |
+| `comptes.json` | [Comptes associés](#comptes-associés-comptesjson) ; sauvegardé |
 | `heure.json` | Dernière heure sûre : un jeton de téléphone ne rajeunit pas après un redémarrage sans internet |
 | `autorite.cle`, `autorite.pem` | Autorité HTTPS de la maison (clé et certificat, chiffrés avec `NESTOR_IA_CHIFFREMENT_CLE`, sauvegardés) et son certificat public |
 | `distant.cle` | Clé privée de la liaison AWS (P-256), créée par `distant preparer`, chiffrée avec la même clé ; non sauvegardée |

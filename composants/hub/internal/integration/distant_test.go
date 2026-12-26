@@ -56,7 +56,7 @@ func TestCommandeADistance(t *testing.T) {
 	commandeID := uuid.Must(uuid.NewV7()).String()
 	corps, _ := json.Marshal(map[string]any{
 		"version": 1, "commandeId": commandeID, "emiseLe": time.Now().UTC(), "expireLe": time.Now().UTC().Add(4 * time.Second),
-		"auteur": map[string]any{"sujet": "sujet-e2e", "role": "admin"}, "nature": "humain",
+		"auteur": map[string]any{"sujet": "admin-e2e", "role": "admin"}, "nature": "humain",
 		"equipementId": lumiere, "capacite": "marche", "valeur": true,
 	})
 	res, err := http.Post(aws+"/commandes/hub-e2e", "application/json", bytes.NewReader(corps))
@@ -80,7 +80,7 @@ func TestCommandeADistance(t *testing.T) {
 		corps, _ := json.Marshal(map[string]any{
 			"version": 2, "commandeId": uuid.Must(uuid.NewV7()).String(),
 			"emiseLe": time.Now().UTC(), "expireLe": time.Now().UTC().Add(4 * time.Second),
-			"auteur": map[string]any{"sujet": "sujet-e2e", "role": "admin"}, "nature": "humain",
+			"auteur": map[string]any{"sujet": "admin-e2e", "role": "admin"}, "nature": "humain",
 			"methode": http.MethodGet, "chemin": chemin,
 		})
 		res, err := http.Post(aws+"/commandes/hub-e2e", "application/json", bytes.NewReader(corps))

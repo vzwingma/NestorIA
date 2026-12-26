@@ -128,7 +128,7 @@ Seule la consigne se commande : `{ "capacite": "consigne", "valeur": 19.5 }`, de
 
 ## Rôles
 
-Chaque route a un rôle minimal, `x-role-minimal` dans `openapi.yaml`, comparé par un test à la table du hub ; le hub le vérifie en un seul endroit, à la maison comme à distance ([ADR-0021](../architecture/adr/0021-role-porte-par-le-profil.md)). Le rôle appliqué est le plus bas entre celui du jeton et celui du [profil](modele-donnees.md#profils-profilsyaml) ; sans profil, c'est `invite`.
+Chaque route a un rôle minimal, `x-role-minimal` dans `openapi.yaml`, comparé par un test à la table du hub ; le hub le vérifie en un seul endroit, à la maison comme à distance ([ADR-0021](../architecture/adr/0021-role-porte-par-le-profil.md)). Le rôle appliqué est le plus bas entre celui du jeton et celui du [profil](modele-donnees.md#profils-profilsyaml) ; sans profil, c'est `invite` sur le Wi-Fi ; à distance, le compte est refusé (`compte_sans_profil`).
 
 | Rôle minimal | Routes |
 |---|---|
@@ -164,6 +164,10 @@ Un téléphone appairé a son propre jeton, que le hub connaît, liste et renouv
 | POST | `/api/v1/appareils` | `{}` pour soi, ou `{ "profilId": "…" }` → 201, l'appareil, son `code` et `codeFinLe` (utilisateur ; pour autrui, administrateur) |
 | POST | `/api/v1/appareils/echange` | `{ "code": "…", "nom": "Pixel 10" }` → `{ "jeton", "id", "finLe" }`, une seule fois ; sans jeton, en HTTPS, jamais à distance |
 | POST | `/api/v1/appareils/moi/jeton` | `{}` → nouveau jeton s'il reste moins de 30 jours, sinon 204 ; jamais à distance |
+| POST | `/api/v1/appareils/moi/association` | `{}` → 201 `{ "ticket", "finLe" }` ; téléphone appairé seulement (utilisateur), jamais à distance |
+| POST | `/api/v1/comptes/association` | `{ "ticket": "…" }` → 201 `{ "profilId" }` ; le ticket fait foi, **à distance seulement** (`x-distante: seulement`) ; `code_invalide`, `compte_deja_rattache` |
+
+**Associer un compte Google** (E05 AD-55) : le téléphone appairé demande un ticket (10 minutes, une fois, le dernier seul vaut), se connecte à Google, puis présente le ticket. Tant qu'un ticket est en cours, AWS laisse créer un compte Google inconnu, sans aucun droit. Ensuite, le compte et la personne ne font qu'un : droits, journal et notifications. Une nouvelle association remplace la précédente. Un compte sans profil ni association ne reçoit que 403 `compte_sans_profil` à distance.
 
 - Le QR code contient `nestor-ia:2:<code>` : code signé par le hub, 5 minutes, usage unique. Secours sans site ni internet, sur le Pi : `docker exec -it nestor-ia-hub /nestor-ia-hub appareil inviter --profil <alias> --qr`.
 - Le jeton vaut 90 jours. Après un renouvellement, l'ancien reste admis tant que le nouveau n'a pas servi, puis 1 minute ; une réponse perdue se redemande.
@@ -185,6 +189,9 @@ Un téléphone appairé a son propre jeton, que le hub connaît, liste et renouv
 | 409 | `alerte_resolue` | « laisser ouvert » sur une ouverture refermée entre-temps |
 | 409 | `trop_d_invites` | déjà 20 invités en cours |
 | 409 | `trop_d_appareils` | déjà 20 appareils attendus ou reliés |
+| 403 | `compte_sans_profil` | à distance : compte ni déclaré ni associé |
+| 403 | `a_distance_seulement` | `comptes/association` appelée sur le Wi-Fi |
+| 409 | `compte_deja_rattache` | le compte est déjà celui d'une personne (`config/profils.yaml`) |
 | 409 | `releve_en_cours` | un relevé du maillage est déjà en cours |
 | 409 | `remplacee` | une commande plus récente sur le même équipement a remplacé celle-ci |
 | 413 | `corps_trop_grand` | corps de commande ou de réglage de plus de 4 096 octets |
@@ -281,6 +288,8 @@ Motifs propres au canal distant :
 | Statut | `motif` | Cas | La maison a pu changer ? |
 |---|---|---|---|
 | 403 | `hors_perimetre_distant` | route ou équipement fermé à distance | non |
+| 403 | `compte_sans_profil` | compte sans profil ni association | non |
+| 403 | `a_distance_seulement` | route d'un compte appelée sur le Wi-Fi | — |
 | 503 | `hub_injoignable` | hub non connecté à AWS | non |
 | 503 | `hub_a_mettre_a_jour` | hub qui ne connaît pas encore les messages version 2 | non |
 | 502 | `reponse_trop_grande` | réponse du hub de plus de 100 ko | oui pour une commande |

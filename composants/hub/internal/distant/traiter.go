@@ -24,6 +24,9 @@ const (
 	RoleInsuffisant   = "role_insuffisant"
 	HorsPerimetre     = "hors_perimetre_distant"
 	ReponseTropGrande = "reponse_trop_grande"
+	compteSansProfil  = "compte_sans_profil"
+	rolePortier       = "portier"
+	cheminTicket      = "/api/v1/comptes/association"
 	echeanceMax       = 30 * time.Second // AD-3
 	tailleMaxCommande = 4096
 	tailleMaxRequete  = 32 << 10   // corps de 4096 octets et chemin de 512, une fois échappés en JSON
@@ -95,6 +98,14 @@ func (l *Liaison) relayer(ctx context.Context, brut []byte, recu time.Time) *Rep
 		l.refuserRequete(q, recu, motif, detail)
 		return rep.finir(statut, probleme(statut, motif, detail), recu)
 	}
+	// Jamais au journal : n'importe quelle tentative de connexion la provoque.
+	if q.Auteur.Role == rolePortier {
+		statut := http.StatusNotFound
+		if erreur == nil && !horsEcheance(q.ExpireLe, recu) {
+			statut = l.repondreAuPortier(q)
+		}
+		return rep.finir(statut, nil, recu)
+	}
 	switch {
 	case erreur != nil || q.Nature != journal.NatureHumain || (q.Auteur.Sujet == "") != (q.Auteur.Role == jeton.RoleInvite) ||
 		(q.Methode != http.MethodGet && q.Methode != http.MethodPost && q.Methode != http.MethodPut):
@@ -113,6 +124,16 @@ func (l *Liaison) relayer(ctx context.Context, brut []byte, recu time.Time) *Rep
 		corps = probleme(statut, ReponseTropGrande, "La réponse de la maison est trop grande.")
 	}
 	return rep.finir(statut, corps, recu)
+}
+
+// repondreAuPortier dit si une association de compte est en cours. Le portier
+// n'obtient rien d'autre, et n'écrit rien au journal.
+func (l *Liaison) repondreAuPortier(q Requete) int {
+	if q.Methode != http.MethodGet || q.Chemin != cheminTicket || q.Auteur.Sujet != "" ||
+		l.o.TicketAttendu == nil || !l.o.TicketAttendu() {
+		return http.StatusNotFound
+	}
+	return http.StatusOK
 }
 
 // executer rattrape une panique : à distance, rien ne doit arrêter le hub (AD-24).
@@ -191,6 +212,9 @@ func (l *Liaison) commander(ctx context.Context, brut []byte, recu time.Time) *R
 	case c.Auteur.Role != jeton.RoleAdmin:
 		return refuser(RoleInsuffisant, "Ce compte n'est pas admis à distance.")
 	}
+	if _, connu := l.personne(c.Auteur.Sujet); !connu {
+		return refuser(compteSansProfil, "Ce compte n'est associé à personne de la maison.")
+	}
 	e, ok := l.equipement(c.EquipementID)
 	if !ok {
 		return refuser(commandes.Introuvable, "Équipement inconnu.")
@@ -228,7 +252,15 @@ func (rep *Reponse) refus(r *commandes.Refus, recu time.Time) *Reponse {
 }
 
 func (l *Liaison) auteur(a Auteur) *journal.Auteur {
-	return &journal.Auteur{Sujet: a.Sujet, Role: l.o.Role(a.Sujet, a.Role)}
+	sujet, _ := l.personne(a.Sujet)
+	return &journal.Auteur{Sujet: sujet, Role: l.o.Role(sujet, a.Role)}
+}
+
+func (l *Liaison) personne(compte string) (string, bool) {
+	if l.o.Personne == nil || compte == "" {
+		return compte, true
+	}
+	return l.o.Personne(compte)
 }
 
 func (l *Liaison) equipement(id string) (modele.Equipement, bool) {

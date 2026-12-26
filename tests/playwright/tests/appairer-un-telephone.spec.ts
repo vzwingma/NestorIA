@@ -45,6 +45,12 @@ test('appairer un téléphone en HTTPS puis commander', async ({ playwright, req
     )
     .toBe(200);
   expect((await request.get('/api/v1/maison', { headers: { Authorization: `Bearer ${jeton}` } })).status()).toBe(403);
+  // E05-REQ-21 : le téléphone appairé obtient un ticket ; il ne s'utilise qu'à
+  // distance.
+  const ticket = await telephone.post('/api/v1/appareils/moi/association', { data: {} });
+  expect(ticket.status()).toBe(201);
+  const local = await request.post('/api/v1/comptes/association', { data: { ticket: 'x' } });
+  expect((await local.json()).motif).toBe('a_distance_seulement');
   await sansJeton.dispose();
   await telephone.dispose();
 });

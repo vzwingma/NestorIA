@@ -3,7 +3,7 @@
 openapi: 3.1.0
 info:
   title: NestorIA, API distante
-  version: 2.1.0
+  version: 2.2.0
   description: >-
     Relais de l'API locale du hub depuis l'extérieur, par AWS (E05 AD-19). Mêmes
     chemins, mêmes corps, mêmes statuts : voir composants/hub/internal/api/openapi.yaml.
@@ -43,7 +43,9 @@ paths:
             schema: { type: object }
       responses:
         <<: *reponses
+        "201": { $ref: "#/components/responses/Relayee" }
         "207": { $ref: "#/components/responses/Relayee" }
+        "401": { $ref: "#/components/responses/PasserelleOuRelais" }
         "413": { $ref: "#/components/responses/Probleme" }
     put:
       operationId: reglerADistance
@@ -111,6 +113,13 @@ components:
             type: object
             properties:
               message: { type: string }
+    PasserelleOuRelais:
+      description: Refus d'API Gateway, ou du hub (ticket d'association périmé).
+      content:
+        application/json:
+          schema: { type: object }
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Probleme" }
   schemas:
     Probleme:
       type: object
@@ -123,8 +132,9 @@ components:
         motif:
           description: >-
             Motif de l'API locale (docs/hub/api.md), ou motif propre au canal :
-            requete_invalide, role_insuffisant, corps_trop_grand, erreur_interne,
+            requete_invalide, role_insuffisant, compte_sans_profil, corps_trop_grand, erreur_interne,
             hub_injoignable, hub_a_mettre_a_jour, sans_reponse,
             hors_perimetre_distant, expiree, reponse_trop_grande,
-            code_invalide, pass_termine.
+            code_invalide, pass_termine. POST comptes/association est la seule
+            requête d'un compte hors du groupe (E05 AD-55).
           type: string

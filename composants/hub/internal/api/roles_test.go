@@ -27,8 +27,10 @@ func TestRoleMinimalDuContrat(t *testing.T) {
 		if r.Role == "" || op.Extensions["x-role-minimal"] != string(r.Role) {
 			t.Errorf("%s %s : %v dans openapi.yaml, « %s » dans le code", r.Methode, r.Chemin, op.Extensions["x-role-minimal"], r.Role)
 		}
-		// Les routes d'un téléphone refusent aussi le HTTP (E05 AD-51).
-		https := r.Chemin == "/api/v1/appareils/echange" || r.Chemin == "/api/v1/appareils/moi/jeton"
+		// Les routes d'un téléphone refusent aussi le HTTP (E05 AD-51), et celle
+		// d'un compte, le Wi-Fi (AD-55).
+		https := r.Chemin == "/api/v1/appareils/echange" || r.Chemin == "/api/v1/appareils/moi/jeton" ||
+			r.Chemin == "/api/v1/comptes/association"
 		if refus := op.Responses.Value("403") != nil; refus != (r.Role != modele.Invite || https) {
 			t.Errorf("%s %s : réponse 403 documentée : %v", r.Methode, r.Chemin, refus)
 		}
@@ -83,11 +85,16 @@ func TestChaqueRouteRefuseLesRolesPlusBas(t *testing.T) {
 			}
 			verifier := func(canal string, statut, avant int) {
 				t.Helper()
+				// Un compte sans profil n'a même pas le rôle invité à distance (E05 AD-55).
+				motif := "role_insuffisant"
+				if canal == "distante" && sujet == "inconnu" {
+					motif = "compte_sans_profil"
+				}
 				if statut != http.StatusForbidden || len(s.Journal.Dernieres(100)) != avant+lignes {
 					t.Errorf("%s %s, %s, %s : %d, %d lignes de journal", r.Methode, chemin, sujet, canal, statut, len(s.Journal.Dernieres(100))-avant)
 				}
 				if lignes == 1 {
-					if l := s.Journal.Dernieres(1)[0]; l.Auteur.Role != string(role) || l.Motif != "role_insuffisant" || l.Origine.Canal != canal {
+					if l := s.Journal.Dernieres(1)[0]; l.Auteur.Role != string(role) || l.Motif != motif || l.Origine.Canal != canal {
 						t.Errorf("journal : %+v", l)
 					}
 				}
