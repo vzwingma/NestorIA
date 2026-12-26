@@ -426,9 +426,9 @@
     "semantic_hash": ""
   },
   "composants/app/src/ui/Technique.tsx": {
-    "mtime": 1798277525.6480448,
-    "seen": 1798277554.2312422,
-    "ast_hash": "da6ecff2fb78056a38ae992d5a9036a7",
+    "mtime": 1798277843.0120335,
+    "seen": 1798277860.1951475,
+    "ast_hash": "e27eb269619382dc0f6ae3171b67b1de",
     "semantic_hash": ""
   },
   "composants/app/src/ui/Tuile.tsx": {
@@ -3252,9 +3252,9 @@
     "semantic_hash": ""
   },
   "composants/app/src/ui/composants.ts": {
-    "mtime": 1798277562.630393,
-    "seen": 1798277565.107517,
-    "ast_hash": "542d821fa18de0f286e2d9e1950c9bc9",
+    "mtime": 1798277843.0118048,
+    "seen": 1798277860.1951516,
+    "ast_hash": "8a13399c9c946a309c28cf118720ed32",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/tickets/story-consulter-l-historique-des-mesures-en-graphes.md": {
@@ -3279,6 +3279,24 @@
     "mtime": 1798275458.891012,
     "seen": 1798277554.2317157,
     "ast_hash": "efd8b01741c0ac5363cfa92eaf6853d9",
+    "semantic_hash": ""
+  },
+  "composants/app/assets/marques/delta-dore.png": {
+    "mtime": 1798277843.0113535,
+    "seen": 1798277860.1956155,
+    "ast_hash": "b5857a4fdef745d56b3b5627ce661617",
+    "semantic_hash": ""
+  },
+  "composants/app/assets/marques/free.png": {
+    "mtime": 1798277843.0097568,
+    "seen": 1798277860.195617,
+    "ast_hash": "f6b7bc1a0bdb7fc8b652601141d82a22",
+    "semantic_hash": ""
+  },
+  "composants/app/assets/marques/mongodb.png": {
+    "mtime": 1798277843.0067372,
+    "seen": 1798277860.1956182,
+    "ast_hash": "18caa2012f411b67a2cf41845573c3d7",
     "semantic_hash": ""
   },
   "composants/app/package-lock.json": {

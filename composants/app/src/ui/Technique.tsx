@@ -1,13 +1,13 @@
 // Vue « Technique » : le schéma des composants à leurs places (E06 AD-24).
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { jourEtHeure } from '../domaine/affichage';
 import { texteBilan } from '../domaine/etat';
 import { DROITE, HAUT, PI, type Composant, type EtatTechnique } from '../domaine/technique';
 import { c } from '../theme';
 import { Icone, relief, s } from './base';
-import { marqueDe } from './composants';
+import { marqueDe, type Marque } from './composants';
 import { APPARENCE, Ligne, st } from './Etat';
 
 function plusDe(composant: Composant | undefined): string[] {
@@ -18,6 +18,12 @@ function plusDe(composant: Composant | undefined): string[] {
   if (m?.pi?.disquePct !== undefined) out.push(`Disque ${m.pi.disquePct} %`);
   if (m?.pi?.memoireDisponibleMo !== undefined) out.push(`${m.pi.memoireDisponibleMo} Mo de mémoire disponible`);
   return out;
+}
+
+function Pastille({ marque }: Readonly<{ marque: Marque }>) {
+  if (marque.image) return <Image source={marque.image} style={d.image} accessible={false} />;
+  if (marque.logo) return <FontAwesome5 name={marque.icone} brand size={24} color={marque.couleur} />;
+  return <Icone name={marque.icone} size={24} color={marque.couleur} />;
 }
 
 export function Technique({
@@ -44,9 +50,7 @@ export function Technique({
         style={[d.boite, relief, style, { backgroundColor: a.fond, borderColor: bord, borderStyle: composant.niveau === 'sans' ? 'dashed' : 'solid' }]}
       >
         <View style={[d.marque, { backgroundColor: `${marque.couleur}2E` }]}>
-          {marque.logo
-            ? <FontAwesome5 name={marque.icone} brand size={24} color={marque.couleur} />
-            : <Icone name={marque.icone} size={24} color={marque.couleur} />}
+          <Pastille marque={marque} />
         </View>
         <View style={d.textes}>
           <Text style={[s.texte, { fontWeight: '700', color: a.encre }]}>{composant.nom}</Text>
@@ -155,6 +159,7 @@ const d = StyleSheet.create({
   rangee: { flexDirection: 'row', gap: 14, justifyContent: 'center' },
   boite: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', borderRadius: 10, padding: 10, gap: 10, minHeight: 56, backgroundColor: c.surface, flexDirection: 'row', alignItems: 'flex-start' },
   marque: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  image: { width: 40, height: 40, borderRadius: 10 },
   textes: { flex: 1, gap: 2 },
   trait: { width: 2, height: 28, alignSelf: 'center', borderLeftWidth: 2 },
   liaison: { position: 'absolute', right: '100%', top: '50%', width: 14, borderTopWidth: 2 },
