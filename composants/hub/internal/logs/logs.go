@@ -30,6 +30,7 @@ const (
 	Pi           = "Pi"
 	Distant      = "Distant"
 	Notification = "Notification"
+	Historique   = "Historique"
 )
 
 const (

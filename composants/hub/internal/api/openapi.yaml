@@ -943,6 +943,61 @@ paths:
                     type: array
                     items: { $ref: "#/components/schemas/MesureTechnique" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
+  /api/v1/historique:
+    get:
+      tags: [surveillance]
+      operationId: lireHistorique
+      x-role-minimal: utilisateur
+      x-distante: true
+      summary: Mesures d'une période, résumées par intervalle (E05 AD-75)
+      description: |
+        Moyenne pondérée par la durée, minimum et maximum de chaque intervalle,
+        compté depuis minuit à l'heure de la maison. « null » : pas de donnée.
+        Les séries raspberry_pi sont réservées à l'administrateur.
+      parameters:
+        - name: series
+          in: query
+          required: true
+          description: |
+            1 à 8 séries, séparées par des virgules : <uuid>.<capacite>
+            (temperature, humidite, consigne, marche, niveau, position, ouvert)
+            ou raspberry_pi.<champ> (temperatureC, processeurPct, memoirePct,
+            disquePct)
+          schema: { type: string }
+        - name: periode
+          in: query
+          required: true
+          description: Période calendaire qui contient « date » ; la semaine commence le lundi
+          schema: { type: string, enum: [jour, semaine, mois, annee] }
+        - name: date
+          in: query
+          required: true
+          description: Un jour de la période, à l'heure de la maison ; pas dans le futur
+          schema: { type: string, format: date }
+        - name: pas
+          in: query
+          required: false
+          description: PT10M avec « semaine » seulement, pour 4 séries au plus ; la réponse n'a alors ni min ni max
+          schema: { type: string, enum: [PT10M] }
+      responses:
+        "200":
+          description: Période résumée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Historique" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+        "422":
+          description: Équipement ou capacité absents de la configuration (motif serie_inconnue)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Base injoignable, muette depuis 6 s, ou historique non réglé (motif historique_injoignable)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
   /api/v1/alertes:
     get:
       tags: [surveillance]
@@ -1644,7 +1699,7 @@ components:
         status: { type: integer }
         motif:
           type: string
-          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible, releve_en_cours, role_insuffisant, hors_perimetre_distant, expiree, reponse_trop_grande, alerte_resolue, sans_rappel, erreur_interne, notifications_non_reglees, envoi_refuse, code_invalide, pass_termine, trop_d_invites, horloge_non_synchronisee]
+          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible, releve_en_cours, role_insuffisant, hors_perimetre_distant, expiree, reponse_trop_grande, alerte_resolue, sans_rappel, erreur_interne, notifications_non_reglees, envoi_refuse, code_invalide, pass_termine, trop_d_invites, horloge_non_synchronisee, serie_inconnue, historique_injoignable]
           description: hors_perimetre_distant, expiree et reponse_trop_grande n'existent qu'à distance
         detail: { type: string }
     Statut:
@@ -1775,13 +1830,48 @@ components:
         anomalies:
           type: array
           items: { type: string, enum: [muet, injoignable, pile_faible, lien_faible] }
+    Historique:
+      type: object
+      required: [periode, de, a, pas, debuts, series]
+      additionalProperties: false
+      properties:
+        periode: { type: string, enum: [jour, semaine, mois, annee] }
+        de: { type: string, format: date-time, description: Début de la période }
+        a: { type: string, format: date-time, description: "Fin de la période, même si elle est en cours" }
+        pas: { type: string, enum: [PT10M, PT1H, PT3H, P1D] }
+        debuts:
+          type: array
+          description: "Début de chaque intervalle ; s'arrête à maintenant pour une période en cours"
+          items: { type: string, format: date-time }
+        series:
+          type: array
+          items: { $ref: "#/components/schemas/SerieHistorique" }
+    SerieHistorique:
+      type: object
+      description: "Une valeur par intervalle, dans l'ordre de « debuts » ; null : pas de donnée"
+      required: [serie, unite, premiere, moy]
+      additionalProperties: false
+      properties:
+        serie: { type: string }
+        unite: { type: string, enum: [celsius, pourcent, proportion] }
+        premiere: { type: string, format: date-time, nullable: true, description: Première mesure connue }
+        moy:
+          type: array
+          description: "Moyenne ; pour marche et ouvert, part du temps allumé ou ouvert, de 0 à 1"
+          items: { type: number, nullable: true }
+        min: { type: array, items: { type: number, nullable: true } }
+        max: { type: array, items: { type: number, nullable: true } }
+        nombre:
+          type: array
+          description: "marche et ouvert seulement : allumages ou ouvertures dans l'intervalle"
+          items: { type: integer, minimum: 0, nullable: true }
     MesureTechnique:
       type: object
       description: État d'un appareil du réseau ; etat et misAJour absents s'il n'a jamais été lu
       required: [cle, nom]
       additionalProperties: false
       properties:
-        cle: { type: string, enum: [freebox, player, nas, deconz, tydom, mosquitto, zigbee2mqtt, raspberry_pi, acces_distant, notifications] }
+        cle: { type: string, enum: [freebox, player, nas, deconz, tydom, mosquitto, zigbee2mqtt, raspberry_pi, acces_distant, notifications, historique] }
         nom: { type: string }
         etat: { type: string, enum: [normale, degradee, injoignable] }
         connexion: { type: string, description: "freebox seule : up, going_up, going_down ou down" }
@@ -1806,7 +1896,7 @@ components:
       additionalProperties: false
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
-        type: { type: string, enum: [internet_coupe, freebox_muette, freebox_non_autorisee, horloge_non_synchronisee, equipement_muet, equipement_injoignable, pile_faible, lien_faible, passerelle_muette, pi_memoire, pi_processeur, pi_temperature, pi_disque, nas_injoignable, acces_distant_coupe, sauvegarde_en_echec, tydom_non_autorisee, ouverture_oubliee, ouverture_maison_vide, notifications_en_echec] }
+        type: { type: string, enum: [internet_coupe, freebox_muette, freebox_non_autorisee, horloge_non_synchronisee, equipement_muet, equipement_injoignable, pile_faible, lien_faible, passerelle_muette, pi_memoire, pi_processeur, pi_temperature, pi_disque, nas_injoignable, acces_distant_coupe, sauvegarde_en_echec, tydom_non_autorisee, ouverture_oubliee, ouverture_maison_vide, notifications_en_echec, historique_en_retard] }
         cible:
           type: object
           description: Objet concerné ; absent si l'alerte concerne le hub
