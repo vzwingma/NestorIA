@@ -4,7 +4,9 @@
 // interfaces (AD-10).
 //
 // Il remplace Devices_Lampes.lua, la partie lampes de Scene_3_Soiree.lua et
-// l'extinction de Scene_4_Nuit.lua.
+// l'extinction de Scene_4_Nuit.lua. Pour les volets et le chauffage, les
+// scènes Scene_0 à Scene_4 et les rejeux de Device_Presence_Domicile.lua et
+// Device_Mode_Domicile.lua (E03 AD-19 à AD-24).
 package scenarios
 
 import (
@@ -70,7 +72,9 @@ type Options struct {
 	Commandes   *commandes.Service
 	Calendrier  Calendrier
 	// Presence renvoie la présence publiée.
-	Presence   func() string
+	Presence func() string
+	// Reglages renvoie le mode et l'Été ; « normal » et « inactif » si absent.
+	Reglages   func() (mode, ete string)
 	Depot      *etats.Depot
 	Log        *slog.Logger
 	Maintenant func() time.Time
@@ -84,8 +88,8 @@ type Moteur struct {
 	groupes     map[string]modele.Groupe
 
 	// Lus et écrits par la seule boucle d'exécution.
-	presence string    // dernière présence connue
-	curseur  time.Time // échéances traitées jusqu'ici ; zéro sans heure sûre
+	contexte modele.Contexte // dernière présence connue, mode et Été
+	curseur  time.Time       // échéances traitées jusqu'ici ; zéro sans heure sûre
 
 	appuis chan appui
 
@@ -98,13 +102,17 @@ type appui struct {
 	recuLe              time.Time
 }
 
-// Nouveau reprend la présence conservée comme point de départ (AD-11).
+// Nouveau reprend la présence, le mode et l'Été conservés comme point de
+// départ (AD-11).
 func Nouveau(o Options) *Moteur {
 	if o.Periode <= 0 {
 		o.Periode = Periode
 	}
 	if o.Maintenant == nil {
 		o.Maintenant = time.Now
+	}
+	if o.Reglages == nil {
+		o.Reglages = func() (string, string) { return "normal", "inactif" }
 	}
 	m := &Moteur{o: o, equipements: map[string]modele.Equipement{}, groupes: map[string]modele.Groupe{}, appuis: make(chan appui, appuisEnAttente)}
 	for _, e := range o.Equipements {
@@ -113,8 +121,15 @@ func Nouveau(o Options) *Moteur {
 	for _, g := range o.Groupes {
 		m.groupes[g.ID] = g
 	}
-	m.presence = connue(o.Presence())
+	m.contexte = m.courant()
+	m.contexte.Presence = connue(m.contexte.Presence)
 	return m
+}
+
+// courant : la présence publiée, le mode et l'Été du moment.
+func (m *Moteur) courant() modele.Contexte {
+	mode, ete := m.o.Reglages()
+	return modele.Contexte{Presence: m.o.Presence(), Mode: mode, Ete: ete}
 }
 
 func connue(p string) string {
@@ -158,7 +173,7 @@ func (m *Moteur) appuyer(ctx context.Context, a appui) {
 		}
 		for _, d := range s.Quand {
 			if d.Bouton == a.equipementID && d.Appui == a.appui {
-				m.declencher(ctx, du{s: s, rang: i, libelle: d.Libelle(), prevueLe: a.recuLe})
+				m.declencher(ctx, du{s: s, rang: i, libelle: d.Libelle(), prevueLe: a.recuLe}, m.courant())
 				break
 			}
 		}
@@ -175,11 +190,15 @@ type du struct {
 }
 
 // Examiner traite les déclencheurs atteints, un scénario à la fois, dans
-// l'ordre des heures prévues. Appelée par la seule boucle (et les tests).
+// l'ordre des heures prévues, puis rejoue ce que la présence, le mode ou
+// l'Été ont changé. Appelée par la seule boucle (et les tests).
 func (m *Moteur) Examiner(ctx context.Context) {
+	_, sure := m.o.Calendrier.Phase()
+	// Le contexte avant l'heure : une phase qu'un choix de mode vient de faire
+	// commencer est alors vue au même examen que le changement (E03-REQ-45).
+	courant := m.courant()
 	maintenant := m.o.Maintenant()
 	var dus []du
-	_, sure := m.o.Calendrier.Phase()
 	switch {
 	case !sure:
 	case m.curseur.IsZero():
@@ -188,12 +207,15 @@ func (m *Moteur) Examiner(ctx context.Context) {
 		dus = m.echus(m.curseur, maintenant)
 		m.curseur = maintenant
 	}
-	if p := connue(m.o.Presence()); p != "" {
-		if m.presence != "" && p != m.presence {
-			dus = append(dus, m.deLaPresence(p, maintenant)...)
-		}
-		m.presence = p
+	avant, apres := m.contexte, courant
+	apres.Presence = connue(courant.Presence)
+	if apres.Presence == "" {
+		apres.Presence = avant.Presence
 	}
+	if avant.Presence != "" && apres.Presence != avant.Presence {
+		dus = append(dus, m.deLaPresence(apres.Presence, maintenant)...)
+	}
+	m.contexte = apres
 	slices.SortStableFunc(dus, func(a, b du) int {
 		if c := a.prevueLe.Compare(b.prevueLe); c != 0 {
 			return c
@@ -202,12 +224,76 @@ func (m *Moteur) Examiner(ctx context.Context) {
 	})
 	// Deux déclencheurs d'un scénario au même instant : une seule exécution.
 	dus = slices.CompactFunc(dus, func(a, b du) bool { return a.rang == b.rang && a.prevueLe.Equal(b.prevueLe) })
+	lances := map[int]bool{}
 	for _, d := range dus {
 		if ctx.Err() != nil {
 			return
 		}
-		m.declencher(ctx, d)
+		lances[d.rang] = true
+		m.declencher(ctx, d, courant)
 	}
+	if sure {
+		m.rejouer(ctx, avant, apres, lances)
+	}
+}
+
+// changement : ce qui diffère, pour le libellé du rejeu ; vide sinon. Une
+// première présence connue n'est pas un changement.
+func changement(avant, apres modele.Contexte) string {
+	switch {
+	case avant.Presence != "" && apres.Presence != avant.Presence:
+		return "presence"
+	case apres.Mode != avant.Mode:
+		return "mode"
+	case apres.Ete != avant.Ete:
+		return "ete"
+	}
+	return ""
+}
+
+// rejouer les scénarios dont « rejeu » contient la phase en cours : seules les
+// valeurs qui changent sont envoyées (AD-21). Un scénario que sa phase vient de
+// lancer ne l'est pas deux fois.
+func (m *Moteur) rejouer(ctx context.Context, avant, apres modele.Contexte, lances map[int]bool) {
+	cause := changement(avant, apres)
+	if cause == "" {
+		return
+	}
+	phase, _ := m.o.Calendrier.Phase()
+	for rang, s := range m.o.Scenarios {
+		if ctx.Err() != nil {
+			return
+		}
+		if lances[rang] || !slices.Contains(s.Rejeu, phase) || !m.actif(s.ID) {
+			continue
+		}
+		maintenant := m.o.Maintenant()
+		changees := m.changees(s, avant, apres, maintenant)
+		libelle := "rejeu:" + cause
+		depart := time.Now()
+		n, motif := m.agir(ctx, s.ID, changees, apres)
+		if n == 0 && motif == "" {
+			m.o.Log.Info(s.Nom + " : rien à changer (" + libelle + ")")
+			continue
+		}
+		m.noter(du{s: s, rang: rang, libelle: libelle, prevueLe: maintenant}, execution(n, motif, depart))
+	}
+}
+
+// changees : les actions dont la valeur existe après le changement et diffère
+// de celle d'avant, conditions du scénario comprises.
+func (m *Moteur) changees(s modele.Scenario, avant, apres modele.Contexte, maintenant time.Time) (out []modele.Action) {
+	if !m.remplies(s.Si, apres, maintenant) {
+		return nil
+	}
+	existait := m.remplies(s.Si, avant, maintenant)
+	for _, a := range s.Actions {
+		_, v := a.Retenue(apres)
+		if _, w := a.Retenue(avant); !existait || v != w {
+			out = append(out, a)
+		}
+	}
+	return out
 }
 
 // echus : les échéances horaires de ]de, a] des scénarios actifs.
@@ -323,12 +409,12 @@ func (m *Moteur) noter(d du, i issue) {
 	})
 }
 
-// remplies : les conditions au moment du lancement.
-func (m *Moteur) remplies(c *modele.Conditions, maintenant time.Time) bool {
+// remplies : les conditions, pour un contexte donné.
+func (m *Moteur) remplies(c *modele.Conditions, x modele.Contexte, maintenant time.Time) bool {
 	if c == nil {
 		return true
 	}
-	if c.Presence != "" && m.o.Presence() != c.Presence {
+	if !c.Remplies(x) {
 		return false
 	}
 	phase, sure := m.o.Calendrier.Phase()
@@ -338,7 +424,21 @@ func (m *Moteur) remplies(c *modele.Conditions, maintenant time.Time) bool {
 	return c.Avant == "" || sure && m.o.Calendrier.Avant(c.Minute, maintenant)
 }
 
-func (m *Moteur) declencher(ctx context.Context, d du) {
+// execution : l'issue d'un scénario qui a agi.
+func execution(n int, motif string, depart time.Time) issue {
+	delai := commandes.Millisecondes(time.Since(depart))
+	i := issue{resultat: journal.ResultatSucces, commandes: &n, delaiMs: &delai}
+	switch motif {
+	case "":
+	case commandes.ThermostatArrete:
+		i.resultat, i.motif = journal.ResultatRefus, motif
+	default:
+		i.resultat, i.motif = journal.ResultatEchec, motif
+	}
+	return i
+}
+
+func (m *Moteur) declencher(ctx context.Context, d du, x modele.Contexte) {
 	// Désactivé depuis l'examen : plus rien.
 	if !m.actif(d.s.ID) {
 		return
@@ -348,7 +448,7 @@ func (m *Moteur) declencher(ctx context.Context, d du) {
 	case !d.presence && debut.Sub(d.prevueLe) > retardMax:
 		m.noter(d, issue{resultat: journal.ResultatEchec, motif: Manque})
 		return
-	case !m.remplies(d.s.Si, debut):
+	case !m.remplies(d.s.Si, x, debut):
 		if d.presence { // un retour en pleine journée n'est pas un déclenchement
 			m.o.Log.Info(d.s.Nom + " : sans objet, " + declencheur(d.libelle))
 			return
@@ -357,45 +457,72 @@ func (m *Moteur) declencher(ctx context.Context, d du) {
 		return
 	}
 	depart := time.Now()
-	n, echec := m.agir(ctx, d.s)
-	delai := commandes.Millisecondes(time.Since(depart))
-	i := issue{resultat: journal.ResultatSucces, commandes: &n, delaiMs: &delai}
-	if echec != "" {
-		i.resultat, i.motif = journal.ResultatEchec, echec
-	}
-	m.noter(d, i)
+	n, motif := m.agir(ctx, d.s.ID, d.s.Actions, x)
+	m.noter(d, execution(n, motif, depart))
 }
 
 // agir exécute les actions dans l'ordre ; une action en échec n'arrête pas les
 // suivantes (E03-REQ-28). Renvoie le nombre d'équipements commandés et le
-// motif d'échec, s'il y en a un.
-func (m *Moteur) agir(ctx context.Context, s modele.Scenario) (n int, echec string) {
+// motif d'échec, s'il y en a un ; un chauffage arrêté ne masque pas un échec.
+func (m *Moteur) agir(ctx context.Context, scenarioID string, actions []modele.Action, x modele.Contexte) (n int, echec string) {
 	// La commande partie se termine même à l'arrêt du hub.
 	envoi := context.WithoutCancel(ctx)
-	for _, a := range s.Actions {
+	for _, a := range actions {
 		if ctx.Err() != nil {
 			return n, commandes.Annulee
 		}
-		nb, motif := m.action(envoi, s.ID, a)
+		nb, motif := m.action(envoi, scenarioID, a, x)
 		n += nb
-		if motif != "" && echec != commandes.JournalIndisponible {
+		if motif != "" && echec != commandes.JournalIndisponible && (motif != commandes.ThermostatArrete || echec == "") {
 			echec = motif
 		}
 	}
 	return n, echec
 }
 
-func (m *Moteur) action(ctx context.Context, scenarioID string, a modele.Action) (int, string) {
+// position d'un volet, ou celle qu'il vise s'il bouge (AD-20).
+func position(i modele.Instantane) (int, bool) {
+	if i.Mouvement != nil {
+		return i.Mouvement.Cible, true
+	}
+	if i.Disponibilite != modele.Disponible {
+		return 0, false
+	}
+	switch p := i.Etat[modele.Position].(type) {
+	case int:
+		return p, true
+	case float64:
+		return int(p), true
+	}
+	return 0, false
+}
+
+// ecarte : le volet que la borne de l'action laisse où il est. Position
+// inconnue : dans le doute, on ferme.
+func ecarte(a modele.Action, cible any, i modele.Instantane) bool {
+	v, ok := cible.(int)
+	if !ok || !a.SansRefermer && !a.SansRouvrir {
+		return false
+	}
+	p, connue := position(i)
+	if a.SansRefermer {
+		return !connue || p >= v
+	}
+	return connue && p <= v
+}
+
+func (m *Moteur) action(ctx context.Context, scenarioID string, a modele.Action, x modele.Contexte) (int, string) {
 	recu := m.o.Maintenant()
 	depart := time.Now()
 	entree := journal.Entree{
 		Heure: recu, Type: actionCommande, Origine: journal.Origine{Canal: canalRegle}, Nature: journal.NatureRegle,
 		Action: actionCommande, ScenarioID: scenarioID, EquipementID: a.EquipementID, GroupeID: a.GroupeID,
 	}
-	capacite, valeur := a.Commande()
+	capacite, valeur := a.Retenue(x)
 	if a.Inverser {
 		valeur = !m.allumee(a)
 	}
+	cible := valeur
 	if n, ok := valeur.(int); ok {
 		valeur = float64(n) // forme attendue d'une valeur lue en JSON
 	}
@@ -405,18 +532,22 @@ func (m *Moteur) action(ctx context.Context, scenarioID string, a modele.Action)
 	if a.GroupeID != "" {
 		commandable, ids = groupe.Commandable, groupe.EquipementIDs
 	}
-	if a.SeulementAllumees {
-		// AD-13 : tout ce qui n'est pas connu éteint.
-		ids = slices.DeleteFunc(slices.Clone(ids), func(id string) bool {
-			return m.o.Commandes.Pilote.Etat(id).Etat[modele.Marche] == false
-		})
-		if len(ids) == 0 {
-			return 0, ""
-		}
+	ids = slices.DeleteFunc(slices.Clone(ids), func(id string) bool {
+		i := m.o.Commandes.Pilote.Etat(id)
+		// AD-13 : avec seulementAllumees, tout ce qui n'est pas connu éteint.
+		return a.SeulementAllumees && i.Etat[modele.Marche] == false || ecarte(a, cible, i)
+	})
+	if len(ids) == 0 {
+		return 0, ""
 	}
 	v, refus := m.o.Commandes.Controler(&entree, capacite, valeur, commandable, "La cible n'a pas cette capacité commandable.")
 	if refus != nil {
 		return 0, motifScenario(refus.Motif)
+	}
+	// AD-23 : une consigne relancerait un chauffage coupé hors du hub.
+	if capacite == modele.Consigne && m.o.Commandes.Pilote.Etat(a.EquipementID).Etat[modele.Regime] == modele.RegimeArret {
+		m.o.Commandes.Refuser(&entree, commandes.ThermostatArrete, "Le thermostat est arrêté.")
+		return 0, commandes.ThermostatArrete
 	}
 	if a.GroupeID != "" {
 		equipements := make([]modele.Equipement, len(ids))
@@ -493,6 +624,7 @@ type Vue struct {
 
 func (m *Moteur) vue(s modele.Scenario, maintenant time.Time) Vue {
 	e := m.etat(s.ID)
+	s.Actions = m.retenues(s, maintenant)
 	v := Vue{Scenario: s, Etat: modele.ScenarioActif, Derniere: e.Derniere}
 	if e.Etat == modele.ScenarioInactif {
 		v.Etat = e.Etat
@@ -505,6 +637,22 @@ func (m *Moteur) vue(s modele.Scenario, maintenant time.Time) Vue {
 		}
 	}
 	return v
+}
+
+// retenues : les actions, avec pour les volets et le chauffage la valeur
+// que donne le moment (E03-REQ-61) ; aucune si les conditions sont fausses.
+func (m *Moteur) retenues(s modele.Scenario, maintenant time.Time) []modele.Action {
+	x := m.courant()
+	out := slices.Clone(s.Actions)
+	if !m.remplies(s.Si, x, maintenant) {
+		return out
+	}
+	for i, a := range out {
+		if c, v := a.Retenue(x); c == modele.Position || c == modele.Consigne {
+			out[i].ValeurRetenue = v
+		}
+	}
+	return out
 }
 
 // Lister les scénarios dans l'ordre du fichier.

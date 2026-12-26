@@ -38,3 +38,21 @@ scenarios:
       - { bouton: 01a2a300-0012-7000-8000-000000000012, appui: double }
     actions:
       - { groupeId: 01a2a300-0021-7000-8000-000000000021, inverser: true } # Lumières de chevet
+  # Volet : n'agit qu'avec l'Été actif, que seul son parcours laisse en place.
+  # Toutes les phases, pour ne pas dépendre de l'heure du test.
+  - id: 01a2a300-0030-7000-8000-000000000030
+    alias: volet-d-ete
+    nom: Volet de l’été
+    quand:
+      - { phase: petit_matin }
+      - { phase: reveil }
+      - { phase: journee }
+      - { phase: soiree }
+      - { phase: nuit }
+    rejeu: [petit_matin, reveil, journee, soiree, nuit]
+    si: { ete: actif }
+    actions:
+      - equipementId: 01a29b0c-9000-7000-8000-000000000002 # Volet de la chambre
+        position: 10
+        variantes:
+          - { si: { mode: vacances }, position: 20 }
