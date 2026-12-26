@@ -1,31 +1,28 @@
 // Réglage d'une lumière ou d'un volet (appui long).
 import { useRef, useState } from 'react';
 import { PanResponder, StyleSheet, Text, View } from 'react-native';
-import { placeDe, positionDe } from '../domaine/volet';
 import { c } from '../theme';
 import { Bouton, Feuille, s } from './base';
+import { VoletATirer } from './VoletATirer';
 
 /** La commande part quand le doigt se lève, pas pendant le geste. */
 function Curseur({
-  nom, valeur, accent, place, valeurDe, choisir,
+  nom, valeur, accent, choisir,
 }: Readonly<{
   nom: string;
   valeur: number;
   accent: string;
-  place: (v: number) => number;
-  valeurDe: (p: number) => number;
   choisir: (v: number) => void;
 }>) {
   const [geste, setGeste] = useState<number | null>(null);
   // Le PanResponder est créé une seule fois : recréé à chaque rendu, il perd le
   // geste en cours. Ce qui change passe par cette référence.
-  const vif = useRef({ largeur: 1, gauche: 0, valeurDe, choisir });
-  vif.current.valeurDe = valeurDe;
+  const vif = useRef({ largeur: 1, gauche: 0, choisir });
   vif.current.choisir = choisir;
   const [main] = useState(() => {
     const sous = (pageX: number) => {
-      const { largeur, gauche, valeurDe: de } = vif.current;
-      return de(Math.min(1, Math.max(0, (pageX - gauche) / largeur)));
+      const { largeur, gauche } = vif.current;
+      return Math.round(Math.min(1, Math.max(0, (pageX - gauche) / largeur)) * 100);
     };
     return PanResponder.create({
       onStartShouldSetPanResponder: () => true,
@@ -56,7 +53,7 @@ function Curseur({
       style={st.piste}
       {...main.panHandlers}
     >
-      <View pointerEvents="none" style={[st.plein, { width: `${place(affichee) * 100}%`, backgroundColor: accent }]} />
+      <View pointerEvents="none" style={[st.plein, { width: `${affichee}%`, backgroundColor: accent }]} />
       <Text pointerEvents="none" style={st.valeur}>{`${affichee} %`}</Text>
     </View>
   );
@@ -78,8 +75,7 @@ export function ReglageLumiere({
     <Feuille titre={nom} fermer={fermer}>
       <Text testID="etat-reglage" style={s.texte}>{etat}</Text>
       {variable && (
-        <Curseur nom="Intensité" valeur={niveau ?? 0} accent={accent} place={(v) => v / 100} valeurDe={(p) => Math.round(p * 100)}
-          choisir={(v) => commander('niveau', v)} />
+        <Curseur nom="Intensité" valeur={niveau ?? 0} accent={accent} choisir={(v) => commander('niveau', v)} />
       )}
       <Bouton titre={allumee ? 'Éteindre' : 'Allumer'} onPress={() => commander('marche', !allumee)} />
     </Feuille>
@@ -99,10 +95,10 @@ export function ReglageVolet({
   return (
     <Feuille titre={nom} fermer={fermer}>
       <Text testID="etat-reglage" style={s.texte}>{etat}</Text>
-      <Curseur nom="Position" valeur={position ?? 0} accent={accent} place={placeDe} valeurDe={positionDe} choisir={commander} />
+      <VoletATirer position={position ?? 0} accent={accent} choisir={commander} />
       <View style={s.ligne}>
         <Bouton large serre titre="Fermer" onPress={() => commander(0)} />
-        <Bouton large serre titre="5 %" onPress={() => commander(5)} />
+        <Bouton large serre titre="Entrouvrir" onPress={() => commander(10)} />
         <Bouton large serre titre="Ouvrir" onPress={() => commander(100)} />
       </View>
     </Feuille>

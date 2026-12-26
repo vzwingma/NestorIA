@@ -340,7 +340,7 @@ Coût : 0 € (dépôt public). Retour arrière : installer l'APK précédent, o
 
 ## Tests et recette
 
-- **Unitaires :** traduction des refus, paliers du curseur de volet, lecture du QR code, lecture tardive ignorée, champs inconnus acceptés.
+- **Unitaires :** traduction des refus, geste du volet dessiné, lecture du QR code, lecture tardive ignorée, champs inconnus acceptés.
 - **Playwright :** les cas de la [fiche](../tickets/story-voir-et-piloter-la-maison-sur-le-wifi.md#verification), contre la maison simulée.
 - **CI :** format, types, tests, vulnérabilités npm, types de l'API à jour. Sonar et Dependabot s'étendent à `composants/app`.
 - **Recette sur les deux téléphones :** scan, internet coupé, Wi-Fi coupé, refus de l'accès au réseau local, 100 commandes mesurées.

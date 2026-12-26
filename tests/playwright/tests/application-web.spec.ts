@@ -25,6 +25,7 @@ async function commander(page: Page, id: string, capacite: string, valeur: boole
   });
   expect(r.ok()).toBeTruthy();
 }
+const VOLETS = '01a29b0c-9000-7000-8000-000000000001';
 const SALON = '01a28e1d-9f6a-7b74-b2cd-02d7616c5602';
 
 test('un code étranger est refusé, puis le code du hub relie le téléphone', async ({ page }) => {
@@ -65,6 +66,30 @@ test('une lumière se commande, se règle, et un changement fait ailleurs se voi
   await expect(page.getByTestId('etat-reglage')).toHaveText('Éteinte');
 });
 
+test('un volet se tire, finement dans le bas, et s’entrouvre à 10 %', async ({ page }) => {
+  await relier(page);
+  const volet = tuile(page, 'Volet du salon');
+  await commander(page, VOLETS, 'position', 100);
+  await expect(volet).toHaveAccessibleName('Volet du salon, Ouvert', { timeout: 25000 });
+  await volet.click({ delay: 800 });
+  // Les trois boutons se partagent la largeur.
+  const largeurs = await Promise.all(['Fermer', 'Entrouvrir', 'Ouvrir'].map(async (nom) => (await page.getByRole('button', { name: nom, exact: true }).boundingBox())!.width));
+  expect(Math.max(...largeurs) - Math.min(...largeurs)).toBeLessThan(2);
+  await page.getByRole('button', { name: 'Entrouvrir' }).click();
+  await expect(page.getByTestId('etat-reglage')).toHaveText('Ouvert à 10 %', { timeout: 25000 });
+  // 14 px de doigt : 3 % ; la commande part au doigt levé.
+  const dessin = page.getByTestId('volet-a-tirer');
+  const place = (await dessin.boundingBox())!;
+  const x = place.x + place.width / 2;
+  const y = place.y + place.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 14, { steps: 7 });
+  await expect(dessin).toContainText('7 %');
+  await page.mouse.up();
+  await expect(page.getByTestId('etat-reglage')).toHaveText('Ouvert à 7 %', { timeout: 25000 });
+});
+
 test('tout éteindre et fermer les volets commandent les groupes', async ({ page }) => {
   await relier(page);
   await commander(page, SALON, 'marche', true);
@@ -73,7 +98,7 @@ test('tout éteindre et fermer les volets commandent les groupes', async ({ page
   await expect(tuile(page, 'Lumière du salon')).toHaveAccessibleName(/Éteinte/);
 
   // « ouvert » rendrait la position mémorisée par un parcours précédent (E02).
-  await commander(page, '01a29b0c-9000-7000-8000-000000000001', 'position', 100);
+  await commander(page, VOLETS, 'position', 100);
   await expect(tuile(page, 'Volet du salon')).toHaveAccessibleName('Volet du salon, Ouvert', { timeout: 25000 });
   await expect(tuile(page, 'Volet du salon').getByTestId('volet-lattes-0')).toBeVisible();
   // Le plan montre la même icône.
