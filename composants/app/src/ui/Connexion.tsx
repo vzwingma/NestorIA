@@ -1,7 +1,7 @@
 // « Relier ce téléphone » : QR code à la maison (E06-REQ-13, 14), compte Google
 // ailleurs (E06-REQ-24). La version web en ligne n'a que Google.
 import { useState } from 'react';
-import { Image, Platform, ScrollView, Text, TextInput, View } from 'react-native';
+import { Image, Platform, ScrollView, Text, TextInput } from 'react-native';
 import { lireCode } from '../domaine/appairage';
 import { useMaison } from '../donnees/maison';
 import { accents, c } from '../theme';

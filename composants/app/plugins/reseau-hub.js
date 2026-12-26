@@ -14,7 +14,7 @@ const RESSOURCE = 'nestor_ia_autorite';
 function certificat(texte) {
   if (!texte?.trim()) return null;
   const corps = /-----BEGIN CERTIFICATE-----([\s\S]*?)-----END CERTIFICATE-----/.exec(texte)?.[1];
-  const base64 = corps?.replaceAll('\\n', '').replaceAll('\\r', '').replaceAll(/\s/g, '') ?? '';
+  const base64 = corps?.replaceAll(String.raw`\n`, '').replaceAll(String.raw`\r`, '').replaceAll(/\s/g, '') ?? '';
   const lignes = base64.match(/.{1,64}/g)?.join('\n') ?? '';
   const pem = `-----BEGIN CERTIFICATE-----\n${lignes}\n-----END CERTIFICATE-----\n`;
   try {

@@ -58,7 +58,7 @@ export function baseDuJeton(jeton: string, http: string, https: string): string 
   return https.startsWith('https://') ? https : null;
 }
 
-const UN_JOUR = 24 * 3600_000;
+const UN_JOUR = 24 * 3_600_000;
 
 /** Le renouvellement est demandé une fois par jour au plus (E05 AD-52). */
 export const aDemander = (dernier: number | null, maintenant: number) =>
