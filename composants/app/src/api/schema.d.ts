@@ -374,6 +374,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profils": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Personnes pour qui créer un code d'appairage (E05 AD-50) */
+        get: operations["listerProfils"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appareils": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Téléphones appairés ou attendus (E05-REQ-54)
+         * @description Du plus récent au plus ancien. L'écran relit la liste pour savoir que le
+         *     code a servi. Aucun code ni jeton.
+         */
+        get: operations["listerAppareils"];
+        put?: never;
+        /**
+         * Crée un code d'appairage (E05-REQ-26, E05-REQ-50)
+         * @description Le code vaut 5 minutes et ne sert qu'une fois ; il s'échange sur le
+         *     Wi-Fi, en HTTPS. Le QR code contient « nestor-ia:2:<code> ». Sans
+         *     profilId, le code est pour soi ; pour un autre profil, administrateur
+         *     seulement. Journalisé, refus compris.
+         */
+        post: operations["creerAppareil"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appareils/echange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Échange un code d'appairage contre le jeton du téléphone (E05-REQ-28)
+         * @description Sans jeton : le code fait foi. En HTTPS seulement, jamais à distance.
+         */
+        post: operations["echangerAppairage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appareils/moi/jeton": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renouvelle le jeton du téléphone qui appelle (E05-REQ-30)
+         * @description Le hub décide seul, selon son horloge : un nouveau jeton s'il reste moins
+         *     de 30 jours, 204 sinon. L'ancien reste admis tant que le nouveau n'a pas
+         *     servi, puis 1 minute. 204 aussi pour un accès provisoire.
+         */
+        post: operations["renouvelerJeton"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invites": {
         parameters: {
             query?: never;
@@ -702,6 +789,29 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Appareil: {
+            id: components["schemas"]["Uuid"];
+            profilId?: components["schemas"]["Uuid"];
+            nom?: string;
+            /** @enum {string} */
+            etat: "attendu" | "relie" | "expire";
+            /** Format: date-time */
+            creeLe: string;
+            /** Format: date-time */
+            codeFinLe?: string;
+            /** Format: date-time */
+            relieLe?: string;
+            /** Format: date-time */
+            vuLe?: string;
+            /** Format: date-time */
+            finLe?: string;
+        };
+        JetonAppareil: {
+            jeton: string;
+            id: components["schemas"]["Uuid"];
+            /** Format: date-time */
+            finLe: string;
+        };
         Invite: {
             id: components["schemas"]["Uuid"];
             repere?: string;
@@ -994,7 +1104,7 @@ export interface components {
              * @description hors_perimetre_distant, expiree et reponse_trop_grande n'existent qu'à distance
              * @enum {string}
              */
-            motif: "non_authentifie" | "requete_invalide" | "introuvable" | "capacite_absente" | "valeur_invalide" | "injoignable" | "sans_accuse" | "annulee" | "remplacee" | "methode_non_prevue" | "corps_trop_grand" | "journal_indisponible" | "releve_en_cours" | "role_insuffisant" | "hors_perimetre_distant" | "expiree" | "reponse_trop_grande" | "alerte_resolue" | "sans_rappel" | "erreur_interne" | "notifications_non_reglees" | "envoi_refuse" | "code_invalide" | "pass_termine" | "trop_d_invites" | "horloge_non_synchronisee" | "serie_inconnue" | "historique_injoignable";
+            motif: "non_authentifie" | "requete_invalide" | "introuvable" | "capacite_absente" | "valeur_invalide" | "injoignable" | "sans_accuse" | "annulee" | "remplacee" | "methode_non_prevue" | "corps_trop_grand" | "journal_indisponible" | "releve_en_cours" | "role_insuffisant" | "hors_perimetre_distant" | "expiree" | "reponse_trop_grande" | "alerte_resolue" | "sans_rappel" | "erreur_interne" | "notifications_non_reglees" | "envoi_refuse" | "code_invalide" | "pass_termine" | "trop_d_invites" | "horloge_non_synchronisee" | "serie_inconnue" | "historique_injoignable" | "https_obligatoire" | "trop_d_appareils";
             detail: string;
         };
         /**
@@ -1939,6 +2049,284 @@ export interface operations {
                 };
             };
             /** @description Journal impossible à écrire, rien ne change (motif journal_indisponible) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    listerProfils: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Profils, sans leur sujet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        profils: {
+                            id: components["schemas"]["Uuid"];
+                            alias?: components["schemas"]["Alias"];
+                            /** @enum {string} */
+                            couleur: "jaune" | "bleu";
+                            /** @enum {string} */
+                            role: "admin" | "utilisateur" | "invite";
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+        };
+    };
+    listerAppareils: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Liste */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        appareils: components["schemas"]["Appareil"][];
+                    };
+                };
+            };
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+        };
+    };
+    creerAppareil: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    profilId?: components["schemas"]["Uuid"];
+                };
+            };
+        };
+        responses: {
+            /** @description Code créé */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        appareil: components["schemas"]["Appareil"];
+                        code: string;
+                        /** Format: date-time */
+                        codeFinLe: string;
+                    };
+                };
+            };
+            400: components["responses"]["Probleme"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+            404: components["responses"]["Probleme"];
+            /** @description 20 appareils au plus (motif trop_d_appareils) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Demande non enregistrée (motif erreur_interne) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Rien ne change (motifs journal_indisponible, horloge_non_synchronisee) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    echangerAppairage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                    /** @description Modèle du téléphone, jamais un nom de personne */
+                    nom?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Jeton du téléphone, 90 jours */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JetonAppareil"];
+                };
+            };
+            400: components["responses"]["Probleme"];
+            /** @description Code faux, déjà utilisé ou périmé (motif code_invalide) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Requête en HTTP (motif https_obligatoire) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description 20 appareils au plus (motif trop_d_appareils) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Demande non enregistrée (motif erreur_interne) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Rien ne change (motifs journal_indisponible, horloge_non_synchronisee) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    renouvelerJeton: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Nouveau jeton */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JetonAppareil"];
+                };
+            };
+            /** @description Rien à renouveler */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Probleme"];
+            401: components["responses"]["NonAuthentifie"];
+            /** @description Jeton de téléphone présenté en HTTP (motif https_obligatoire) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Demande non enregistrée (motif erreur_interne) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Rien ne change (motifs journal_indisponible, horloge_non_synchronisee) */
             503: {
                 headers: {
                     [name: string]: unknown;

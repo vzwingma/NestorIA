@@ -1,11 +1,14 @@
 openapi: 3.0.3
 info:
   title: NestorIA, API locale du hub
-  version: 0.12.0
+  version: 0.13.0
   description: |
     API REST locale du hub NestorIA, servie sur le réseau de la maison et
-    utilisable sans internet (INV-1). Toute route exige un jeton d'appareil
-    JWT signé EdDSA émis par le hub (ADR-0005, INV-3). Chaque commande est
+    utilisable sans internet (INV-1), en HTTP (port 8080) et en HTTPS (port
+    8443, autorité propre à la maison, E05 AD-53). Toute route, sauf l'échange
+    d'un code d'appairage, exige un jeton d'appareil JWT signé EdDSA émis par le
+    hub (ADR-0005, INV-3). Le jeton d'un téléphone appairé n'est accepté qu'en
+    HTTPS (403, motif https_obligatoire). Chaque commande est
     journalisée (INV-6).
 
     Modèle de données et valeurs possibles : docs/hub/modele-donnees.md.
@@ -47,6 +50,7 @@ tags:
   - name: surveillance
   - name: scenarios
   - name: invites
+  - name: appareils
   - name: contrat
 paths:
   /api/v1/hub:
@@ -673,6 +677,219 @@ paths:
               schema: { $ref: "#/components/schemas/Probleme" }
         "503":
           description: Journal impossible à écrire, rien ne change (motif journal_indisponible)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/profils:
+    get:
+      tags: [appareils]
+      operationId: listerProfils
+      x-role-minimal: admin
+      x-distante: true
+      summary: Personnes pour qui créer un code d'appairage (E05 AD-50)
+      responses:
+        "200":
+          description: Profils, sans leur sujet
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [profils]
+                additionalProperties: false
+                properties:
+                  profils:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, couleur, role]
+                      additionalProperties: false
+                      properties:
+                        id: { $ref: "#/components/schemas/Uuid" }
+                        alias: { $ref: "#/components/schemas/Alias" }
+                        couleur: { type: string, enum: [jaune, bleu] }
+                        role: { type: string, enum: [admin, utilisateur, invite] }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+  /api/v1/appareils:
+    get:
+      tags: [appareils]
+      operationId: listerAppareils
+      x-role-minimal: admin
+      x-distante: true
+      summary: Téléphones appairés ou attendus (E05-REQ-54)
+      description: |
+        Du plus récent au plus ancien. L'écran relit la liste pour savoir que le
+        code a servi. Aucun code ni jeton.
+      responses:
+        "200":
+          description: Liste
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [appareils]
+                additionalProperties: false
+                properties:
+                  appareils:
+                    type: array
+                    items: { $ref: "#/components/schemas/Appareil" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+    post:
+      tags: [appareils]
+      operationId: creerAppareil
+      x-role-minimal: utilisateur
+      x-distante: true
+      summary: Crée un code d'appairage (E05-REQ-26, E05-REQ-50)
+      description: |
+        Le code vaut 5 minutes et ne sert qu'une fois ; il s'échange sur le
+        Wi-Fi, en HTTPS. Le QR code contient « nestor-ia:2:<code> ». Sans
+        profilId, le code est pour soi ; pour un autre profil, administrateur
+        seulement. Journalisé, refus compris.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                profilId: { $ref: "#/components/schemas/Uuid" }
+      responses:
+        "201":
+          description: Code créé
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [appareil, code, codeFinLe]
+                additionalProperties: false
+                properties:
+                  appareil: { $ref: "#/components/schemas/Appareil" }
+                  code: { type: string }
+                  codeFinLe: { type: string, format: date-time }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+        "404": { $ref: "#/components/responses/Probleme" }
+        "409":
+          description: 20 appareils au plus (motif trop_d_appareils)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "500":
+          description: Demande non enregistrée (motif erreur_interne)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Rien ne change (motifs journal_indisponible, horloge_non_synchronisee)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/appareils/echange:
+    post:
+      tags: [appareils]
+      operationId: echangerAppairage
+      x-role-minimal: invite
+      security: []
+      summary: Échange un code d'appairage contre le jeton du téléphone (E05-REQ-28)
+      description: |
+        Sans jeton : le code fait foi. En HTTPS seulement, jamais à distance.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              additionalProperties: false
+              properties:
+                code: { type: string }
+                nom: { type: string, maxLength: 40, description: "Modèle du téléphone, jamais un nom de personne" }
+      responses:
+        "200":
+          description: Jeton du téléphone, 90 jours
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JetonAppareil" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401":
+          description: Code faux, déjà utilisé ou périmé (motif code_invalide)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "403":
+          description: Requête en HTTP (motif https_obligatoire)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "409":
+          description: 20 appareils au plus (motif trop_d_appareils)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "500":
+          description: Demande non enregistrée (motif erreur_interne)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Rien ne change (motifs journal_indisponible, horloge_non_synchronisee)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/appareils/moi/jeton:
+    post:
+      tags: [appareils]
+      operationId: renouvelerJeton
+      x-role-minimal: invite
+      summary: Renouvelle le jeton du téléphone qui appelle (E05-REQ-30)
+      description: |
+        Le hub décide seul, selon son horloge : un nouveau jeton s'il reste moins
+        de 30 jours, 204 sinon. L'ancien reste admis tant que le nouveau n'a pas
+        servi, puis 1 minute. 204 aussi pour un accès provisoire.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false }
+      responses:
+        "200":
+          description: Nouveau jeton
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JetonAppareil" }
+        "204": { description: "Rien à renouveler" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403":
+          description: Jeton de téléphone présenté en HTTP (motif https_obligatoire)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "500":
+          description: Demande non enregistrée (motif erreur_interne)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Rien ne change (motifs journal_indisponible, horloge_non_synchronisee)
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Probleme" }
@@ -1335,6 +1552,28 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Probleme" }
   schemas:
+    Appareil:
+      type: object
+      required: [id, etat, creeLe]
+      additionalProperties: false
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        profilId: { $ref: "#/components/schemas/Uuid" }
+        nom: { type: string }
+        etat: { type: string, enum: [attendu, relie, expire] }
+        creeLe: { type: string, format: date-time }
+        codeFinLe: { type: string, format: date-time }
+        relieLe: { type: string, format: date-time }
+        vuLe: { type: string, format: date-time }
+        finLe: { type: string, format: date-time }
+    JetonAppareil:
+      type: object
+      required: [jeton, id, finLe]
+      additionalProperties: false
+      properties:
+        jeton: { type: string }
+        id: { $ref: "#/components/schemas/Uuid" }
+        finLe: { type: string, format: date-time }
     Invite:
       type: object
       required: [id, creeLe, finLe, present, etat]
@@ -1699,7 +1938,7 @@ components:
         status: { type: integer }
         motif:
           type: string
-          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible, releve_en_cours, role_insuffisant, hors_perimetre_distant, expiree, reponse_trop_grande, alerte_resolue, sans_rappel, erreur_interne, notifications_non_reglees, envoi_refuse, code_invalide, pass_termine, trop_d_invites, horloge_non_synchronisee, serie_inconnue, historique_injoignable]
+          enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible, releve_en_cours, role_insuffisant, hors_perimetre_distant, expiree, reponse_trop_grande, alerte_resolue, sans_rappel, erreur_interne, notifications_non_reglees, envoi_refuse, code_invalide, pass_termine, trop_d_invites, horloge_non_synchronisee, serie_inconnue, historique_injoignable, https_obligatoire, trop_d_appareils]
           description: hors_perimetre_distant, expiree et reponse_trop_grande n'existent qu'à distance
         detail: { type: string }
     Statut:

@@ -14,3 +14,10 @@ profils:
     sujet: adulte-c
     couleur: bleu
     role: utilisateur
+  # Tablette de la famille : appairée comme un téléphone, sans compte Google
+  # (E05 AD-56). Le journal montre « tablette ».
+  - id: 01a2b5c0-0000-7000-8000-000000000003
+    alias: tablette
+    sujet: tablette
+    couleur: jaune
+    role: administrateur
