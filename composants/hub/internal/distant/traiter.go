@@ -98,8 +98,13 @@ func (l *Liaison) relayer(ctx context.Context, brut []byte, recu time.Time) *Rep
 		l.refuserRequete(q, recu, motif, detail)
 		return rep.finir(statut, probleme(statut, motif, detail), recu)
 	}
-	if q.Auteur.Role == rolePortier && erreur == nil && !horsEcheance(q.ExpireLe, recu) {
-		return rep.finir(l.repondreAuPortier(q), nil, recu)
+	// Jamais au journal : n'importe quelle tentative de connexion la provoque.
+	if q.Auteur.Role == rolePortier {
+		statut := http.StatusNotFound
+		if erreur == nil && !horsEcheance(q.ExpireLe, recu) {
+			statut = l.repondreAuPortier(q)
+		}
+		return rep.finir(statut, nil, recu)
 	}
 	switch {
 	case erreur != nil || q.Nature != journal.NatureHumain || (q.Auteur.Sujet == "") != (q.Auteur.Role == jeton.RoleInvite) ||

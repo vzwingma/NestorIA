@@ -22,6 +22,8 @@ const (
 	cheminAssociation = "/api/v1/comptes/association"
 	// CompteSansProfil : motif de refus d'un compte que le hub ne connaît pas.
 	CompteSansProfil = "compte_sans_profil"
+	// sujetTablette : sujet du profil de la tablette (config/profils.yaml).
+	sujetTablette = "tablette"
 )
 
 type vueProfilChoix struct {
@@ -233,7 +235,12 @@ func (s *Serveur) creerTicket(w http.ResponseWriter, r *http.Request, rev *jeton
 		s.refus(w, entree)(http.StatusForbidden, "role_insuffisant", "Seul un téléphone appairé associe un compte Google.")
 		return
 	}
-	t, fin, err := s.Appareils.Ticket(rev.Subject)
+	// La tablette, partagée, n'a pas de compte Google (AD-56).
+	if rev.Subject == sujetTablette {
+		s.refus(w, entree)(http.StatusForbidden, "role_insuffisant", "La tablette n'associe pas de compte Google.")
+		return
+	}
+	t, fin, err := s.Appareils.Ticket(rev.Subject, rev.Appareil)
 	if err != nil {
 		s.refuserAppareil(w, entree, err)
 		return
@@ -263,13 +270,14 @@ func (s *Serveur) associerCompte(w http.ResponseWriter, r *http.Request, rev *je
 		s.refus(w, entree)(http.StatusConflict, "compte_deja_rattache", "Ce compte est déjà celui d'une personne de la maison.")
 		return
 	}
-	sujet, err := s.Appareils.Associer(d.Ticket, dist.Compte, func(sujet string) bool { return s.Config.Profils.De(sujet).ID != "" })
+	sujet, appareil, err := s.Appareils.Associer(d.Ticket, dist.Compte, func(sujet string) bool { return s.Config.Profils.De(sujet).ID != "" })
 	if err != nil {
 		s.refuserAppareil(w, entree, err)
 		return
 	}
 	entree.Auteur = &journal.Auteur{Sujet: sujet, Role: s.RoleApplique(sujet, jeton.RoleAdmin)}
-	entree.Resultat = journal.ResultatSucces
+	// Quel téléphone a permis l'association (AD-57).
+	entree.Valeur, entree.Resultat = appareil, journal.ResultatSucces
 	s.journaliser(*entree)
 	ecrireJSON(w, http.StatusCreated, map[string]any{"profilId": s.Config.Profils.De(sujet).ID})
 }

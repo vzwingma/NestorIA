@@ -34,8 +34,9 @@ type Compte struct {
 }
 
 type ticket struct {
-	id  string
-	fin time.Time
+	id       string
+	appareil string // le téléphone qui l'a demandé, pour le journal
+	fin      time.Time
 }
 
 func (r *Registre) ouvrirComptes() {
@@ -52,7 +53,7 @@ func (r *Registre) ouvrirComptes() {
 }
 
 // Ticket d'association pour la personne sujet ; il remplace le précédent.
-func (r *Registre) Ticket(sujet string) (string, time.Time, error) {
+func (r *Registre) Ticket(sujet, appareil string) (string, time.Time, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if err := r.horlogeSure(); err != nil {
@@ -71,7 +72,7 @@ func (r *Registre) Ticket(sujet string) (string, time.Time, error) {
 		r.tickets = map[string]ticket{}
 	}
 	// En mémoire seulement : après un redémarrage, on en redemande un.
-	r.tickets[sujet] = ticket{id.String(), fin}
+	r.tickets[sujet] = ticket{id.String(), appareil, fin}
 	return t, fin, nil
 }
 
@@ -91,33 +92,34 @@ func (r *Registre) TicketAttendu() bool {
 
 // Associer le compte à la personne du ticket, qui ne sert qu'une fois. La
 // nouvelle association remplace celle de la même personne. connu dit si la
-// personne a toujours un profil.
-func (r *Registre) Associer(brut, compte string, connu func(sujet string) bool) (string, error) {
+// personne a toujours un profil. Rend la personne et le téléphone du ticket.
+func (r *Registre) Associer(brut, compte string, connu func(sujet string) bool) (string, string, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if err := r.horlogeSure(); err != nil {
-		return "", err
+		return "", "", err
 	}
 	rev, err := r.emetteur().VerifierType(brut, jeton.TypeAssociation)
 	if err != nil || compte == "" || !connu(rev.Subject) {
-		return "", ErrTicket
+		return "", "", ErrTicket
 	}
-	if k, ok := r.tickets[rev.Subject]; !ok || k.id != rev.ID {
-		return "", ErrTicket
+	k, ok := r.tickets[rev.Subject]
+	if !ok || k.id != rev.ID {
+		return "", "", ErrTicket
 	}
 	l := slices.DeleteFunc(slices.Clone(r.comptes), func(c Compte) bool { return c.Sujet == rev.Subject || c.Compte == compte })
 	l = append(l, Compte{Compte: compte, Sujet: rev.Subject, AssocieLe: r.maintenant()})
 	data, err := json.Marshal(l)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	if err := secrets.EcrireAtomique(r.o.CheminComptes, data); err != nil {
-		return "", err
+		return "", "", err
 	}
 	r.comptes = l
 	delete(r.tickets, rev.Subject)
 	r.noterHeure()
-	return rev.Subject, nil
+	return rev.Subject, k.appareil, nil
 }
 
 // Personne associée au compte.

@@ -311,6 +311,17 @@ func TestAssocierUnCompteGoogle(t *testing.T) {
 	exiger(t, compte(t, nouveau, "GET", "/api/v1/maison", nil), 403, "compte_sans_profil")
 	exiger(t, compte(t, "compte-google-3", "GET", "/api/v1/maison", nil), 200, "")
 
+	// La tablette, partagée, n'associe aucun compte.
+	var tabletteID any
+	for _, p := range exiger(t, appeler(t, "GET", "/api/v1/profils", nil, jetonOK), 200, "")["profils"].([]any) {
+		if x := p.(map[string]any); x["alias"] == "tablette" {
+			tabletteID = x["id"]
+		}
+	}
+	cree := exiger(t, appeler(t, "POST", "/api/v1/appareils", map[string]any{"profilId": tabletteID}, jetonOK), 201, "")
+	echange := exiger(t, appelerHTTPS(t, "POST", "/api/v1/appareils/echange", map[string]any{"code": cree["code"]}, ""), 200, "")
+	exiger(t, appelerHTTPS(t, "POST", demande, vide, echange["jeton"].(string)), 403, "role_insuffisant")
+
 	s := string(appeler(t, "GET", "/api/v1/journal?limite=100", nil, jetonOK).corps)
 	if !strings.Contains(s, "compte_ticket") || !strings.Contains(s, "compte_associe") || strings.Contains(s, ticket) {
 		t.Errorf("journal : lignes absentes, ou ticket écrit")

@@ -171,4 +171,31 @@ func TestQuestionDuPortier(t *testing.T) {
 	if r := b.demander(t, portier("/api/v1/maison")); r.Statut != http.StatusNotFound || len(s.recues) != 0 {
 		t.Errorf("le portier n'atteint pas l'API : %d", r.Statut)
 	}
+	perimee := func(m map[string]any) {
+		portier(ticket)(m)
+		m["expireLe"] = time.Now().UTC().Add(-time.Second)
+	}
+	if r := b.demander(t, perimee); r.Statut != http.StatusNotFound {
+		t.Errorf("question périmée : %d", r.Statut)
+	}
+}
+
+// E05 AD-55 : une commande de version 1 voit aussi la personne du compte.
+func TestCommandeSelonLeCompte(t *testing.T) {
+	b := monter(t, func(o *distant.Options) {
+		o.Personne = func(compte string) (string, bool) { return "adulte", compte == "associe" }
+	})
+	b.connecte(t)
+	for compte, motif := range map[string]string{"associe": "", "inconnu": "compte_sans_profil"} {
+		id, corps := commande(lampe, func(m map[string]any) { m["auteur"] = map[string]any{"sujet": compte, "role": "admin"} })
+		if r := b.envoyer(t, id, corps); r.Motif != motif {
+			t.Errorf("%s : %+v", compte, r)
+		}
+		if l := b.journal.Dernieres(1)[0]; l.Auteur.Sujet != "adulte" {
+			t.Errorf("%s : auteur %+v", compte, l.Auteur)
+		}
+	}
+	if n := b.pilote.nombre(); n != 1 {
+		t.Errorf("%d commandes envoyées", n)
+	}
 }
