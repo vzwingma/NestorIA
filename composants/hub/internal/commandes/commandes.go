@@ -33,6 +33,8 @@ const (
 	CoupeeAuMur = "coupee_au_mur"
 	// MembresEnEchec : au moins un membre d'un groupe a échoué.
 	MembresEnEchec = "membres_en_echec"
+	// ThermostatArrete : un scénario ne relance pas un chauffage (E03 AD-23).
+	ThermostatArrete = "thermostat_arrete"
 )
 
 // Issue d'une commande réussie (E05 AD-4). Une lumière est toujours

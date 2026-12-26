@@ -245,6 +245,7 @@ func demarrer() (func(), error) {
 			Scenarios: cfg.Scenarios, Equipements: cfg.Equipements, Groupes: cfg.Groupes,
 			Commandes:  &commandes.Service{Pilote: pilote, Journal: jl, Log: log},
 			Calendrier: calendrier, Depot: etats.Ouvrir("", log), Log: log,
+			Reglages: calendrier.Reglages,
 			Presence: func() string {
 				for _, s := range maison.Statuts() {
 					if s.Cle == presence.ClePresence {

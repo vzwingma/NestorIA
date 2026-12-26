@@ -73,8 +73,15 @@ export function Technique({
     <View testID="schema" style={{ gap: 0 }}>
       {presents(HAUT).length > 0 && (
         <>
-          <View style={d.rangee}>{presents(HAUT).map((k) => boite(k, { flex: 1, maxWidth: 320 }))}</View>
-          {trait(presents(HAUT))}
+          {/* Chaque service en ligne a son trait : le hub parle à chacun par la Freebox. */}
+          <View style={[d.rangee, { alignItems: 'stretch' }]}>
+            {presents(HAUT).map((k) => (
+              <View key={k} style={{ flex: 1, maxWidth: 320 }}>
+                {boite(k, { flexGrow: 1 })}
+                {trait([k])}
+              </View>
+            ))}
+          </View>
         </>
       )}
       {boite('freebox')}
