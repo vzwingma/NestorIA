@@ -39,6 +39,16 @@ const DelaiAccuse = 5 * time.Second
 // tolerance entre la position reçue et la position visée (Tydom_volets_getPosition).
 const tolerance = 1
 
+// ouvertDes : des volets ouverts en grand s'arrêtent à 99 %, jamais à 100 (AD-7).
+const ouvertDes = 99
+
+func pleine(position int) int {
+	if position >= ouvertDes {
+		return 100
+	}
+	return position
+}
+
 var reEndpoint = regexp.MustCompile(`^(0|[1-9][0-9]{0,17})/(0|[1-9][0-9]{0,17})$`)
 
 // Types admis par le protocole (AD-9).
@@ -310,12 +320,13 @@ func (v *volet) memoriser(position int) {
 func proche(a, b int) bool { return a-b <= tolerance && b-a <= tolerance }
 
 // recevoir applique une position donnée par la box. Appelé sous a.mu.
-func (v *volet) recevoir(position int, maintenant time.Time) {
+func (v *volet) recevoir(recue int, maintenant time.Time) {
+	position := pleine(recue)
 	if v.position == nil || *v.position != position || v.stableLe.IsZero() {
 		v.stableLe = maintenant
 	}
 	v.position, v.misAJour = &position, maintenant.UTC()
-	if m := v.mouvement; m != nil && proche(m.Cible, position) {
+	if m := v.mouvement; m != nil && proche(m.Cible, recue) {
 		v.mouvement = nil
 		v.memoriser(m.Cible)
 	}
@@ -385,7 +396,7 @@ func (v *volet) cible(c modele.Capacite, valeur any) (int, error) {
 	switch x := valeur.(type) {
 	case int:
 		if c == modele.Position {
-			return x, nil
+			return pleine(x), nil
 		}
 	case bool:
 		if c != modele.Ouvert {
@@ -395,7 +406,7 @@ func (v *volet) cible(c modele.Capacite, valeur any) (int, error) {
 		case !x:
 			return 0, nil
 		case v.memoire != nil:
-			return *v.memoire, nil
+			return pleine(*v.memoire), nil
 		}
 		return 100, nil
 	}

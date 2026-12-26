@@ -27,7 +27,7 @@ Boutons (25/12/2026) : survolé ou appuyé, un bouton prend la couleur du profil
 | --- | --- | --- |
 | Maison | Onglet, ouverture | Bandeau de la phase : phase, résumé, « Tout éteindre », « Fermer les volets » ; plan de l'appartement avec son contour de présence ; pièce choisie, ses tuiles et ses groupes ; les autres groupes de la maison dans un cadre |
 | Réglage d'une lumière | Appui long | Nom, état, curseur d'intensité si la lumière en a une, Éteindre, Allumer |
-| Réglage d'un volet | Appui long | Nom, position, curseur, Fermer, 5 %, Ouvrir |
+| Réglage d'un volet | Appui long | Nom, position, volet dessiné à tirer, puis Fermer, Entrouvrir (10 %), Ouvrir à largeur égale |
 | Températures (story 6) | Onglet, ou appui sur la tuile du thermostat | Cadran de l'application actuelle : arc et curseur à glisser, consigne au centre, boutons − et + d'un demi-degré ; mesure ; état de la demande ; « Hors gel, 10° » ; bornes de 10 à 30 °C (story 2.2) ; puis température et humidité de chaque pièce |
 | Alertes | Onglet | Nombre d'alertes en cours, sans sous-titre ; trois filtres à cocher ensemble, « erreurs », « alertes », « terminées », le nombre en grand au-dessus du nom ; au départ erreurs et alertes ; les terminées, estompées. Pour l'administrateur sur écran large, le journal du hub à droite ([maquette](mockups/alertes-et-journal.png)) : une phrase par demande, son auteur, trois filtres « Commandes », « Scénarios », « Refus » (story 10) |
 | Réglages | Onglet | Synthèse de NestorIA : en ligne ou hors ligne, version du hub, durée de la dernière réponse ; puis des catégories, chacune avec son titre et sa carte : « Maison » (mode, Été), « Ce téléphone », en dernier sur le téléphone (version de l’application, puis notifications, puis accès). Une nouvelle catégorie s'ajoute à la suite. Sur grand écran, les catégories se partagent toute la largeur : « Maison » et « Accès » à la même hauteur, « Invités » au moins aussi haute, qui grandit avec sa liste ; un invité retiré n'y reste que le temps de confirmer le geste ; filtres du journal et vues de l'État de même largeur ; pour un invité, Mode et Été sur deux lignes alignées, avec une icône et la valeur à droite |
@@ -208,7 +208,7 @@ Les noms des pièces, équipements et groupes viennent du hub, sans être modifi
 | Tout éteindre | Commande le groupe `toutes-lumieres`. Pas de confirmation. Sans lumière allumée, un appui ne fait rien. |
 | Fermer les volets | Commande le groupe `tous-volets`. Demande confirmation : « Fermer tous les volets ? », « 2 volets sont ouverts. Vérifiez que personne n'est sur le balcon. », Annuler, Fermer. Volets tous fermés : aucune question, aucune commande. |
 | Curseur | La commande part quand le doigt se lève, pas pendant le geste. |
-| Curseur de volet | Paliers 0, 10, 50 et 100 %, à distance égale, comme dans l'application actuelle. |
+| Volet dessiné | Volet sombre, jour clair derrière, barre à la couleur du profil. Le dessin est à l'échelle ; on le tire depuis n'importe quel point, un appui sans bouger ne change rien. Sous 25 %, il avance deux fois moins vite que le doigt et se règle au pour cent près ; au-dessus, il s'arrête tous les 5 %. |
 | Bandeau | Sa couleur suit la phase publiée par le hub, jamais l'heure du téléphone. Il nomme la phase en cours, sans fil des phases : elle est calculée et ne se change pas ici. |
 | Accent | Jaune ou bleu, selon le profil de la personne dans le hub. L'application ne propose pas d'en changer. Sans profil : jaune. |
 | Bouton absent | Si le groupe n'existe pas dans la configuration, le bouton n'apparaît pas. |

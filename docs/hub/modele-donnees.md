@@ -139,7 +139,7 @@ Une lumière variable (`marche` + `niveau`) et un volet (`ouvert` + `position`) 
 
 Exemple : volet ouvert à 50 %. « Fermer » : position réelle 0 %, `ouvert: false`, position mémorisée 50. « Ouvrir » : retour à 50 %. « Position 80 » : 80 %, mémorisée.
 
-Volet (E02 AD-7) : `etat.position` est la dernière position reçue, 0 quand il est fermé ; la position mémorisée est gardée à part. Une position au-dessus de 1 % est mémorisée quand elle est la cible atteinte, ou n'a pas changé depuis 10 s (télécommande). Une position de passage n'est donc jamais mémorisée.
+Volet (E02 AD-7) : `etat.position` est la dernière position reçue, 0 quand il est fermé ; la position mémorisée est gardée à part. Une position au-dessus de 1 % est mémorisée quand elle est la cible atteinte, ou n'a pas changé depuis 10 s (télécommande). Une position de passage n'est donc jamais mémorisée. Des volets ouverts en grand s'arrêtent à 99 % : 99 % ou plus vaut 100 %.
 
 Mouvement (E02 AD-6) : après l'accord de la box, `mouvement` porte la `cible` et l'heure `depuis` ; il disparaît à l'arrivée, à 1 % près, ou au bout de 90 s.
 
