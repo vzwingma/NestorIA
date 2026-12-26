@@ -20,13 +20,15 @@ services:
     environment:
       NESTOR_IA_HUB_ID: hub-e2e
       NESTOR_IA_CONFIG: /config-tests
+      # Adresse fixe du hub : l'autorité ne signe que pour 192.168.0.0/16.
+      NESTOR_IA_HTTPS_ADRESSE: 192.168.77.200
       NESTOR_IA_BROKER: tcp://mosquitto:1883
       NESTOR_IA_DECONZ_URL: http://deconz:9102
       NESTOR_IA_DECONZ_CLE: cle-e2e
       NESTOR_IA_FREEBOX_URL: http://freebox:9103
       # Un relevé par seconde au lieu de 10 s (AD-24) : tests plus rapides.
       NESTOR_IA_FREEBOX_PERIODE: 1s
-      NESTOR_IA_TYDOM_HOTE: 172.30.77.10:9443
+      NESTOR_IA_TYDOM_HOTE: 192.168.77.10:9443
       # Clé nulle, propre aux tests.
       NESTOR_IA_CHIFFREMENT_CLE: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       NESTOR_IA_TELEPHONES: aa:bb:cc:00:00:01
@@ -45,6 +47,9 @@ services:
       NESTOR_IA_HISTORIQUE_URL: mongodb://hub:${NESTOR_IA_E2E_MONGODB:-essai}@mongodb:27017/
       NESTOR_IA_HISTORIQUE_PERIODE: 1s
     ports: !reset []
+    networks:
+      nestor-ia:
+        ipv4_address: 192.168.77.200
 
   mosquitto:
     image: eclipse-mosquitto:2.0.23@sha256:6a332cc7a8dbe011cbc076180cbb76b37c6f0f55809682ea08e7980ef0112ad9
@@ -126,7 +131,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     networks:
       nestor-ia:
-        ipv4_address: 172.30.77.10
+        ipv4_address: 192.168.77.10
 
   tests:
     image: mcr.microsoft.com/playwright:v1.66.1-noble
@@ -135,6 +140,7 @@ services:
     environment:
       CI: "true"
       NESTOR_IA_URL: http://hub:8080
+      NESTOR_IA_URL_HTTPS: https://192.168.77.200:8443
       NESTOR_IA_BROKER: tcp://mosquitto:1883
       NESTOR_IA_DECONZ_URL: http://deconz:9102
       NESTOR_IA_DONNEES: /donnees
@@ -148,7 +154,7 @@ services:
       NESTOR_IA_SAUVEGARDE_MOT_DE_PASSE: essai
       NESTOR_IA_SIM_AWS_URL: http://aws:9104
       NESTOR_IA_SIM_FIREBASE_URL: http://firebase:9106
-      NESTOR_IA_TYDOM_HOTE: 172.30.77.10:9443
+      NESTOR_IA_TYDOM_HOTE: 192.168.77.10:9443
       NESTOR_IA_MONGODB_URL: mongodb://hub:${NESTOR_IA_E2E_MONGODB:-essai}@mongodb:27017/
       NESTOR_IA_SIM_TYDOM_URL: http://tydom:9105
       NESTOR_IA_CHIFFREMENT_CLE: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
@@ -176,4 +182,4 @@ networks:
     internal: true
     ipam:
       config:
-        - subnet: 172.30.77.0/24
+        - subnet: 192.168.77.0/24

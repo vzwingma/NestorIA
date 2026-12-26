@@ -13,12 +13,14 @@ import (
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
+	"encoding/json"
 	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -39,6 +41,10 @@ const (
 	TypeInvitation = "invitation"
 	// TypePass : accès d'un invité, par AWS seulement (E07 AD-2).
 	TypePass = "invite"
+	// TypeAppairage : code d'appairage d'un téléphone, à usage unique (E05 AD-50).
+	TypeAppairage = "appairage"
+	// TypeTelephone : jeton d'un téléphone inscrit au registre (E05 AD-51).
+	TypeTelephone = "telephone"
 )
 
 // Rôles reconnus.
@@ -207,6 +213,46 @@ func (e *Emetteur) EmettreInvite(typ, sujet, id string, fin time.Time) (string, 
 	})
 }
 
+// EmettreAppairage signe le code d'appairage du futur appareil id (E05 AD-50).
+func (e *Emetteur) EmettreAppairage(sujet, id string, fin time.Time) (string, error) {
+	return e.signer(Revendications{
+		Type: TypeAppairage, Role: RoleAdmin,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Issuer: e.HubID, Subject: sujet, ID: id,
+			IssuedAt: jwt.NewNumericDate(e.maintenant()), ExpiresAt: jwt.NewNumericDate(fin),
+		},
+	})
+}
+
+// EmettreTelephone signe le jeton d'un téléphone inscrit (E05 AD-51). Le rôle
+// du jeton n'est qu'un plafond : le profil décide (ADR-0021).
+func (e *Emetteur) EmettreTelephone(sujet, appareil string, generation int, fin time.Time) (string, error) {
+	return e.signer(Revendications{
+		Type: TypeTelephone, Role: RoleAdmin, Appareil: appareil, Generation: generation,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Issuer: e.HubID, Subject: sujet,
+			IssuedAt: jwt.NewNumericDate(e.maintenant()), ExpiresAt: jwt.NewNumericDate(fin),
+		},
+	})
+}
+
+// TypeDe lit le type annoncé par un jeton, sans rien vérifier : il ne sert qu'à
+// choisir la vérification, qui contrôle ensuite signature et type.
+func TypeDe(brut string) string {
+	var annonce struct {
+		Type string `json:"typ"`
+	}
+	parties := strings.Split(brut, ".")
+	if len(parties) != 3 {
+		return ""
+	}
+	data, err := base64.RawURLEncoding.DecodeString(parties[1])
+	if err != nil || json.Unmarshal(data, &annonce) != nil {
+		return ""
+	}
+	return annonce.Type
+}
+
 func (e *Emetteur) signer(rev Revendications) (string, error) {
 	t := jwt.NewWithClaims(jwt.SigningMethodEdDSA, rev)
 	t.Header["kid"] = e.Cle.KID
@@ -220,10 +266,13 @@ var ErrJeton = errors.New("jeton invalide")
 // Verifier contrôle un jeton d'appareil.
 func (e *Emetteur) Verifier(brut string) (*Revendications, error) {
 	rev, err := e.VerifierType(brut, TypeAppareil)
-	if err == nil && rev.Appareil == "" {
+	if err != nil {
+		return nil, err
+	}
+	if rev.Appareil == "" {
 		return nil, fmt.Errorf("%w : appareil manquant", ErrJeton)
 	}
-	return rev, err
+	return rev, nil
 }
 
 // VerifierType contrôle un jeton : algorithme EdDSA seul, kid courant,

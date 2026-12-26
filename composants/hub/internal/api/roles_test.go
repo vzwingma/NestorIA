@@ -27,7 +27,9 @@ func TestRoleMinimalDuContrat(t *testing.T) {
 		if r.Role == "" || op.Extensions["x-role-minimal"] != string(r.Role) {
 			t.Errorf("%s %s : %v dans openapi.yaml, « %s » dans le code", r.Methode, r.Chemin, op.Extensions["x-role-minimal"], r.Role)
 		}
-		if refus := op.Responses.Value("403") != nil; refus != (r.Role != modele.Invite) {
+		// Les routes d'un téléphone refusent aussi le HTTP (E05 AD-51).
+		https := r.Chemin == "/api/v1/appareils/echange" || r.Chemin == "/api/v1/appareils/moi/jeton"
+		if refus := op.Responses.Value("403") != nil; refus != (r.Role != modele.Invite || https) {
 			t.Errorf("%s %s : réponse 403 documentée : %v", r.Methode, r.Chemin, refus)
 		}
 	}

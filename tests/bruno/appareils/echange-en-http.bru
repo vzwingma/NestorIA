@@ -1,0 +1,20 @@
+meta {
+  name: Échange refusé en HTTP
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/appareils/echange
+  body: json
+  auth: none
+}
+
+body:json {
+  { "code": "code-bruno", "nom": "Essai Bruno" }
+}
+
+assert {
+  res.status: eq 403
+  res.body.motif: eq https_obligatoire
+}

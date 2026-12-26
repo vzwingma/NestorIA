@@ -30,6 +30,7 @@ docs/.archify/**/*.html
 docs/.archify/**/*.finalize*.json
 docs/.archify/**/*.browser-check.json
 docs/.archify/**/*.delivery.json
+docs/.archify/**/*.delivery-pending.json
 docs/.archify/**/review-*/
 docs/.archify/**/analysis/raw-facts.json
 docs/.archify/**/analysis/review.json

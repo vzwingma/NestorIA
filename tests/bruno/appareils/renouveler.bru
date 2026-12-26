@@ -1,0 +1,24 @@
+meta {
+  name: Renouveler (accès provisoire : rien à faire)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/appareils/moi/jeton
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 204
+
+}
