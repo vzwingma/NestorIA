@@ -115,6 +115,28 @@ Validé par VinZ & Caro le 25/12/2026. Images : [onglet Températures](mockups/o
 
 TalkBack lit « Consigne, 21 degrés, réglable » ; les gestes de volume changent d'un pas.
 
+## Historique en graphes (story 7)
+
+> Validé par VinZ & Caro le 25/12/2026. Web et tablette seulement, pas sur le téléphone (VinZ & Caro, 25/12/2026). Images, valeurs inventées : [une pièce](mockups/historique-piece.png), [semaine et mois](mockups/historique-semaine-et-mois.png), [toute la maison](mockups/historique-maison.png).
+
+| Élément | Règle |
+| --- | --- |
+| Accès | Onglet « Températures » : appui sur une pièce, marquée d'une petite courbe ; « Voir l'historique » sous le cadran. Raspberry Pi : détail du composant, vue Technique |
+| Haut de l'écran | Flèche de retour ; « Toute la maison », une puce par pièce, puis « Chauffage » ; Jour, Semaine, Mois, Année ; « précédent », la période en toutes lettres, « suivant » |
+| Graphes | Température à gauche, humidité à droite. Mois et Année : moyenne de chaque jour et bande claire du minimum au maximum |
+| Toucher un graphe | Un trait vertical ; l'heure et la valeur s'écrivent en haut à droite, sur les deux graphes |
+| Résumé | « Min 18,8° à 0:30 », « Moy. 20,6° », « Max 21,7° à 16:40 » |
+| Sans donnée | Courbe coupée, zone hachurée, « Pas de donnée » ; avant la première mesure, « Pas encore de mesure » |
+| Comparer | « Comparer aux autres pièces » : les autres en gris, la pièce choisie à la couleur d'accent |
+| Lumières, volets, ouvertures | Jour : une bande par équipement, sa hauteur suit l'intensité ou la position. Semaine : une carte par équipement, une ligne par jour. Mois et Année : des barres, heures par jour. À droite : « Allumée 5 h 20 », « Ouverte 4 fois, 20 min », « Pas ouverte » |
+| Toute la maison | Toutes les bandes d'un jour, pièce par pièce ; les autres périodes sont grisées |
+| Chauffage | Consigne en marches pointillées, mesure en trait plein, avec leur légende |
+| Chargement | Ancien graphe estompé ; au premier, cadre vide |
+| Historique injoignable | « L'historique ne répond pas. », « Réessayer » ; le reste de l'écran marche |
+| Téléphone, écran étroit, invité | Pièces sans appui ni petite courbe, pas d'historique |
+
+Un lecteur d'écran lit « Température du Salon, jeudi 24 décembre, minimum 18,8, moyenne 20,6, maximum 21,7 degrés, réglable » ; les flèches du clavier avancent d'un point.
+
 ## Écran des scénarios (story 8)
 
 > Validé par VinZ & Caro le 25/12/2026. Exigences E06-REQ-32, 38, 39 et 57 à 59.
