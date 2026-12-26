@@ -13,7 +13,7 @@ test('un administrateur voit la présence, la Freebox, le Player et les alertes'
       const { mesures } = await (await request.get('/api/v1/mesures-techniques')).json();
       return mesures.map((m: { cle: string; etat: string }) => `${m.cle}:${m.etat}`);
     }, { timeout: 30_000 })
-    .toEqual(['freebox:normale', 'player:normale', 'nas:normale', 'deconz:normale', 'tydom:normale', 'mosquitto:normale', 'zigbee2mqtt:normale', 'raspberry_pi:normale', 'acces_distant:normale', 'notifications:normale']);
+    .toEqual(['freebox:normale', 'player:normale', 'nas:normale', 'deconz:normale', 'tydom:normale', 'mosquitto:normale', 'zigbee2mqtt:normale', 'raspberry_pi:normale', 'acces_distant:normale', 'notifications:normale', 'historique:normale']);
 
   const r = await request.get('/api/v1/alertes?etat=ouverte');
   expect(r.status()).toBe(200);
