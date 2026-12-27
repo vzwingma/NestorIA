@@ -1369,6 +1369,28 @@ Déployer l'image suffit ; aucune variable, aucune étape dans Portainer, aucun 
 - Sirène, caméra, appel ou mode alarme : NestorIA prévient, ce n'est pas un système d'alarme.
 - Notifications sur le web et la tablette (E06 AD-47), Signal (E11).
 
+## Story 6 : actions réelles sur les cartes des scénarios
+
+Proposée le 27/12/2026, à valider avant le code. Demande de VinZ & Caro : sur les cartes, les actions réalisées (passé) et prévues (à venir) à la place de la règle (« selon la présence et le mode »). Le détail du scénario garde la règle.
+
+Constat : le hub n'expose que l'issue du dernier déclenchement, pas les ordres envoyés (ils ne sont qu'au journal), et ne calcule `valeurRetenue` que pour les volets et le chauffage.
+
+| Carte | Contenu |
+| --- | --- |
+| Passée, lancée | les ordres envoyés, un par cible |
+| Passée, en échec | les ordres, et chaque équipement qui n'a pas suivi |
+| Passée, non lancée ou manquée ; désactivée | « Aucune action » |
+| À venir | les ordres que donnent la présence, le mode et l'Été du moment |
+| À venir, conditions non remplies | « Rien ne partira : » et la cause |
+
+- **AD-51, ordres retenus** — `derniere.actions` : `[{equipementId | groupeId, capacite, valeur, echecs: [equipementId]}]`, écrit par le moteur avec l'issue et gardé avec elle. Liste vide : rien n'a été envoyé (volet déjà en place compris). Une exécution antérieure à la mise à jour n'a pas ce champ : la carte garde la règle jusqu'au déclenchement suivant.
+- **AD-52, ordres prévus** — `prochaine.actions` (même forme, sans `echecs`) et `prochaine.motif: conditions_non_remplies`, calculés à chaque lecture de `GET /api/v1/scenarios` sur la présence, le mode et l'Été du moment seulement ; `phases` et `avant` se jugent à l'heure prévue. Une action `inverser` ou `seulementAllumees` dépend de l'état des lumières à cet instant : la carte garde son texte.
+- **AD-53, application** — la carte lit `derniere.actions` ou `prochaine.actions` et se relit dès que la présence, le mode ou l'Été changent. Le détail est inchangé.
+
+Exigences : E03-REQ-85 (ordres réalisés lisibles), E03-REQ-86 (ordres prévus recalculés), E03-REQ-87 (échec visible sur la carte, avec l'équipement).
+
+Déploiement : le hub change, le Pi se met à jour seul ; le champ ajouté au fichier d'état est facultatif, un retour à l'image précédente reste possible. Aucune configuration ne change.
+
 ## Spine impact and deferred
 
 Pas d'`arch-spine`. Story 3.1 : pas d'ADR, car ces choix se défont sans migration. Story 3.2 : [ADR-0011](../../../../../docs/architecture/adr/0011-scenarios-declares-dans-la-configuration.md), proposé, car le format des scénarios engage les stories suivantes et l'IA (E10). Au build, la story 3.1 a mis à jour `openapi.yaml`, [docs/hub/api.md](../../../../../docs/hub/api.md), [docs/hub/modele-donnees.md](../../../../../docs/hub/modele-donnees.md), la pile `deploy/pi/docker-compose.yml` et, dans le wiki, la page Déploiement.
