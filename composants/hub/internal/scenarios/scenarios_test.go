@@ -470,3 +470,49 @@ func TestScenarioInactif(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// vueDe : un scénario tel qu'il est publié.
+func (b *banc) vueDe(id string) scenarios.Vue {
+	for _, v := range b.moteur.Lister() {
+		if v.ID == id {
+			return v
+		}
+	}
+	b.t.Fatalf("scénario %s absent", id)
+	return scenarios.Vue{}
+}
+
+// E03 AD-51 : les ordres envoyés sont gardés avec l'issue ; AD-52 : ceux du
+// prochain déclenchement suivent la présence du moment.
+func TestOrdresEnvoyesEtPrevus(t *testing.T) {
+	b := nouveauBanc(t, le(12, 22, 12, 0), "presents")
+	p := b.vueDe(soir).Prochaine
+	if p == nil || p.Actions == nil || len(*p.Actions) == 0 || p.Motif != "" {
+		t.Fatalf("présents, ordres attendus : %+v", p)
+	}
+	b.presence = "absents"
+	b.moteur.Examiner(context.Background())
+	if p = b.vueDe(soir).Prochaine; p.Actions == nil || len(*p.Actions) != 0 || p.Motif != scenarios.ConditionsNonTenues {
+		t.Fatalf("absents, aucun ordre attendu : %+v", p)
+	}
+	b.jusqua(le(12, 22, 20, 0))
+	if d := b.vueDe(soir).Derniere; d == nil || d.Actions == nil || len(*d.Actions) != 0 {
+		t.Fatalf("non lancé : liste vide attendue : %+v", d)
+	}
+	b.devient("presents")
+	d := b.vueDe(soir).Derniere
+	if d.Actions == nil || len(*d.Actions) == 0 || len((*d.Actions)[0].Echecs) != 0 {
+		t.Fatalf("lancé au retour : %+v", d)
+	}
+}
+
+// E03-REQ-87 : l'équipement qui n'a pas suivi est nommé.
+func TestOrdreEnEchecNommeLEquipement(t *testing.T) {
+	b := nouveauBanc(t, le(12, 22, 12, 0), "presents")
+	b.maison.muets[tvG] = true
+	b.jusqua(le(12, 22, 20, 0))
+	d := b.vueDe(soir).Derniere
+	if d == nil || d.Actions == nil || !slices.ContainsFunc(*d.Actions, func(o modele.Ordre) bool { return slices.Contains(o.Echecs, tvG) }) {
+		t.Fatalf("échec de la TV gauche attendu : %+v", d)
+	}
+}

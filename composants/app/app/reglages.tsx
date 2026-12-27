@@ -1,8 +1,10 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Dimensions, Image, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Dimensions, Image, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { heure, statut, versionLisible } from '../src/domaine/affichage';
+import { lireCode } from '../src/domaine/appairage';
 import { dateDeFin } from '../src/domaine/invites';
 import { NOMS_ROLES, suffit } from '../src/domaine/role';
 import { vuesTechniques } from '../src/domaine/technique';
@@ -14,6 +16,8 @@ import { useFenetre } from '../src/ui/fenetre';
 import { Invites } from '../src/ui/Invites';
 import { LigneNotifications } from '../src/ui/Notifications';
 import { portraits } from '../src/ui/portraits';
+import { Scanner, useScanner } from '../src/ui/Scanner';
+import { Telephones } from '../src/ui/Telephones';
 
 /** Un réglage écrit, pour qui ne le change pas (E06 AD-64). */
 const lecture = (v: unknown, noms: Record<string, [string, NomIcone]>) => {
@@ -28,6 +32,43 @@ function EtatLu({ nom, valeur, icone, accent }: Readonly<{ nom: string; valeur: 
       <Text style={[s.texte, r.nomLu]}>{nom}</Text>
       <Text style={[s.texte, r.valeurLue]}>{valeur}</Text>
     </View>
+  );
+}
+
+/** Un téléphone encore à l'accès provisoire s'appaire d'ici ; un téléphone
+ *  appairé y associe un compte Google (E06-REQ-26, 37). */
+function ActionsDuTelephone() {
+  const m = useMaison();
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState('');
+  const { scan, scanner, fermer } = useScanner(() => setErreur("Autorisez l'appareil photo."));
+  const agir = async (action: () => Promise<string | null>) => {
+    setEnCours(true);
+    setErreur('');
+    setErreur((await action()) ?? '');
+    setEnCours(false);
+  };
+  const lu = (contenu: string) => {
+    fermer();
+    const code = lireCode(contenu);
+    if (code?.genre !== 'appairage') return setErreur("Ce n'est pas un code d'appairage de NestorIA.");
+    void agir(() => m.appairer(code.valeur));
+  };
+  return (
+    <>
+      {m.appairable && !m.appaire && <Bouton titre="Appairer ce téléphone" desactive={enCours} onPress={() => { setErreur(''); void scanner(); }} />}
+      {m.appaire && m.distantPossible && !m.google && (
+        <Bouton titre="Associer un compte Google" desactive={enCours} onPress={() => void agir(m.associerGoogle)} />
+      )}
+      {!!erreur && <Text accessibilityLiveRegion="polite" style={[s.texte, { color: c.panneEncre }]}>{erreur}</Text>}
+      {scan && (
+        <Modal onRequestClose={fermer}>
+          <View style={{ flex: 1, backgroundColor: c.fond }}>
+            <Scanner lu={lu} annuler={fermer} />
+          </View>
+        </Modal>
+      )}
+    </>
   );
 }
 
@@ -47,13 +88,17 @@ export default function EcranReglages() {
       fond={actuelle === valeur ? accent.fond : c.controle} encre={actuelle === valeur ? accent.encre : c.encre} />
   );
 
+  let etatAcces = m.accesMaison ? 'enregistré' : 'non enregistré';
+  if (m.appaire) etatAcces = 'appairé';
+
   // Ce que cet appareil a enregistré pour entrer : dans « Ce téléphone », ou en
   // colonne sur un grand écran.
   const acces = (
     <>
       {(Platform.OS !== 'web' || m.accesMaison) && (
-        <Text style={s.texte}>{`À la maison : ${m.accesMaison ? 'enregistré' : 'non enregistré'}`}</Text>
+        <Text style={s.texte}>{`À la maison : ${etatAcces}`}</Text>
       )}
+      {Platform.OS !== 'web' && !m.finInvite && <ActionsDuTelephone />}
       {!!m.finInvite && (
         <>
           <Text style={s.texte}>{`Accès invité jusqu'au ${dateDeFin(m.finInvite)}`}</Text>
@@ -162,6 +207,13 @@ export default function EcranReglages() {
           </View>
         )}
       </View>
+
+      {/* Web et tablette, administrateur (E06-REQ-36). */}
+      {Platform.OS === 'web' && suffit(m.role, 'admin') && (
+        <View style={r.bloc}>
+          <Telephones />
+        </View>
+      )}
 
       {!large && (
         <View style={r.bloc}>

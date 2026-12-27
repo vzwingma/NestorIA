@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  actionCourte, actionDetail, autres, conditions, delai, etatDe, phasesProches, PHASES, placeDe, prochain, quand, titreSansHeure, type Scenario,
+  actionCourte, actionDetail, autres, conditions, delai, etatDe, lignesCarte, phasesProches, PHASES, placeDe, prochain, quand, titreSansHeure, type Scenario,
 } from '../src/domaine/scenarios.ts';
 
 process.env.TZ = 'Europe/Paris';
@@ -112,4 +112,24 @@ test('le délai accompagne l’heure : à venir ou passé', () => {
   assert.equal(delai(ancien, etatDe(ancien, phases, maintenant), maintenant), 'il y a 2 j');
   const inactif = scenario([{ phase: 'nuit' }], { etat: 'inactif' });
   assert.equal(delai(inactif, etatDe(inactif, phases, maintenant), maintenant), '');
+});
+
+test('la carte montre les ordres envoyés ou prévus, et sinon « Aucune action » (E03 AD-53)', () => {
+  const moment = { presence: 'absents', mode: 'vacances', ete: 'inactif' };
+  const lire = (s: Scenario) => lignesCarte(s, etatDe(s, phases, maintenant), noms, moment).map((l) => l.texte);
+  const regle = { actions: [{ equipementId: 'e', niveau: 20 }] };
+  const passe = scenario([{ phase: 'journee' }], { ...regle, derniere: {
+    declencheur: 'phase:journee', prevueLe: le(27, '08:05'), heure: le(27, '08:05'), resultat: 'echec', motif: 'membres_en_echec',
+    actions: [{ groupeId: 'v', capacite: 'position', valeur: 20, echecs: ['e'] }],
+  } });
+  assert.deepEqual(lire(passe), ['Tous Volets à 20 %', 'Lumière TV G. n’a pas suivi']);
+  const ecarte = scenario([{ phase: 'reveil' }], { ...regle, ...fait('phase:reveil', le(27, '07:45'), 'refus', 'conditions_non_remplies') });
+  assert.deepEqual(lire(ecarte), ['Aucune action']);
+  const prevu = (plus: object) =>
+    scenario([{ phase: 'nuit' }], { ...regle, si: { presence: 'presents' }, prochaine: { declencheur: 'phase:nuit', prevueLe: le(27, '23:00'), ...plus } });
+  assert.deepEqual(lire(prevu({ actions: [{ equipementId: 'e', capacite: 'niveau', valeur: 40 }] })), ['Lumière TV G. à 40 %']);
+  assert.deepEqual(lire(prevu({ actions: [], motif: 'conditions_non_remplies' })), ['Rien ne partira : la maison est vide']);
+  // Un hub qui ne donne pas les ordres : la règle reste.
+  assert.deepEqual(lire(prevu({})), ['Lumière TV G. à 20 %']);
+  assert.deepEqual(lire(scenario([{ phase: 'nuit' }], { ...regle, etat: 'inactif' })), ['Aucune action']);
 });

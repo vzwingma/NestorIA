@@ -3,7 +3,7 @@ title: 'Piloter les volets et le chauffage selon la phase, le mode et la présen
 type: 'feature'
 ticket: 4
 created: '2026-12-23'
-status: 'built'
+status: done
 route: 'full'
 route_source: 'auto'
 baseline_revision: '269b1a46d49510d1f45c9bc695143a8f7afbf43b'
@@ -67,4 +67,4 @@ Relecture directe du diff. Un point gardé en limite : un choix de mode qui tomb
 - `go vet ./...`, `go test ./internal/...` (dont `-race` sur `scenarios` et `integration`) : réussis.
 - `config verifier --config ../../config` : valide.
 - Parcours Docker sans internet (Playwright, Bruno) : par la CI.
-- Reste : recette sur le Pi et correctifs Domoticz le même jour (mise en service dans l'arch-epic).
+- 2026-12-26 : fusion (PR 108) et scripts Domoticz désactivés. 2026-12-27 : soirée et nuit jugées bonnes par VinZ & Caro ; story close sur leur confirmation, sans attendre la semaine d’observation prévue par la fiche.

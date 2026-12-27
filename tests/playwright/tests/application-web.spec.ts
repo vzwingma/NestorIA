@@ -54,12 +54,13 @@ test('une lumière se commande, se règle, et un changement fait ailleurs se voi
   await commander(page, SALON, 'niveau', 40);
   await expect(lumiere).toHaveAccessibleName(/40 %/, { timeout: 6000 });
   await lumiere.click({ delay: 800 });
-  // Le curseur se fait glisser : la commande part quand le doigt se lève.
-  const place = (await page.getByTestId('curseur').boundingBox())!;
-  await page.mouse.move(place.x + place.width * 0.2, place.y + place.height / 2);
+  // L'ampoule se tire de bas en haut : la commande part quand le doigt se lève.
+  // Le verre va de 6 à 212 points sous son bord haut.
+  const place = (await page.getByTestId('ampoule').boundingBox())!;
+  await page.mouse.move(place.x + place.width / 2, place.y + 170);
   await page.mouse.down();
-  await page.mouse.move(place.x + place.width * 0.8, place.y + place.height / 2, { steps: 8 });
-  await expect(page.getByTestId('curseur')).toContainText('80 %');
+  await page.mouse.move(place.x + place.width / 2, place.y + 212 - 206 * 0.8, { steps: 8 });
+  await expect(page.getByTestId('ampoule')).toContainText('80 %');
   await page.mouse.up();
   await expect(page.getByTestId('etat-reglage')).toHaveText('Allumée, 80 %', { timeout: 6000 });
   await page.getByRole('button', { name: 'Éteindre', exact: true }).click();
@@ -354,6 +355,8 @@ test('les scénarios ne sont lus qu’à l’écran ; on désactive puis réacti
   await page.getByRole('button', { name: 'Désactiver', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Réactiver', exact: true })).toBeVisible();
   await expect(page.getByTestId('bandeau-scenarios')).toContainText('1 scénario désactivé');
+  // Désactivé, la carte n'annonce aucun ordre (E03 AD-53).
+  await expect(scenario(page, 'Extinction de 1 h')).toContainText('Aucune action');
   await page.getByRole('button', { name: 'Réactiver', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Désactiver', exact: true })).toBeVisible();
   await expect(page.getByTestId('bandeau-scenarios')).not.toContainText('désactivé');

@@ -51,7 +51,8 @@ function Ecrans() {
   const visibles = onglets.length - caches.length;
   const serre = width / (visibles * fontScale) < LARGEUR_ONGLET;
   if (m.acces === 'chargement') return null;
-  if (m.acces !== 'ok') return <Connexion />;
+  // Juste après un appairage, la proposition d'associer Google (E06-REQ-37).
+  if (m.acces !== 'ok' || m.proposerGoogle) return <Connexion />;
   return (
     <View testID="ecrans" style={[{ flex: 1 }, m.role === 'invite' && { width: '100%', maxWidth: LARGEUR_INVITE, alignSelf: 'center' }]}>
       <Tabs
