@@ -204,9 +204,9 @@ test('sur un écran large, le plan est à gauche et la pièce à droite', async 
 test('une température peu fiable se remarque sur tous les écrans', async ({ page }) => {
   await page.route('**/api/v1/maison', async (route) => {
     const corps = await (await route.fetch()).json();
-    const capteur = corps.equipements.find((e: { type: string }) => e.type === 'capteur_climat');
+    const piece = corps.pieces.find((p: { plan?: object }) => p.plan);
+    const capteur = corps.equipements.find((e: { type: string; pieceId: string }) => e.type === 'capteur_climat' && e.pieceId === piece.id);
     capteur.disponibilite = 'disponible';
-    const piece = corps.pieces.find((p: { id: string }) => p.id === capteur.pieceId);
     piece.nom = 'Pièce muette';
     piece.mesure = { equipementId: capteur.id, temperature: 20.31, humidite: 48 };
     corps.alertes = [{
