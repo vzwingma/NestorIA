@@ -9,8 +9,8 @@ import { heure, nomPhase, pluriel, statut } from '../src/domaine/affichage';
 import { PHRASES_CAUSE } from '../src/domaine/refus';
 import { suffit } from '../src/domaine/role';
 import {
-  actionCourte, actionDetail, autres, conditions, delai, dernier, etatDe, heureDe, phasesProches, placeDe, PHASES, prochain, quand, quandCourt, titreSansHeure,
-  type Etat, type Noms, type Phase, type Place, type Scenario,
+  actionDetail, autres, conditions, delai, dernier, etatDe, heureDe, lignesCarte, phasesProches, placeDe, PHASES, prochain, quand, quandCourt, titreSansHeure,
+  type Etat, type LigneCarte, type Noms, type Phase, type Place, type Scenario,
 } from '../src/domaine/scenarios';
 import { useMaison } from '../src/donnees/maison';
 import { c, phases as couleurs } from '../src/theme';
@@ -52,6 +52,7 @@ const st = StyleSheet.create({
   nom: { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: c.trait, fontWeight: '700' },
   actions: { marginTop: 6, gap: 3 },
   puceListe: { flexDirection: 'row', gap: 6 },
+  note: { fontStyle: 'italic' },
   autres: { flexDirection: 'row', gap: 6, marginTop: 8 },
   autresTexte: { flex: 1, fontSize: 13, fontStyle: 'italic' },
   pastille: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 4, marginTop: 10, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: 1 },
@@ -59,8 +60,8 @@ const st = StyleSheet.create({
   libelle: { width: 90 },
 });
 
-function Carte({ scenario, place, etat, noms, maintenant, estompee, ouvrir }: Readonly<{
-  scenario: Scenario; place: Place; etat: Etat; noms: Noms; maintenant: Date; estompee: boolean; ouvrir: () => void;
+function Carte({ scenario, place, etat, noms, lignes, maintenant, estompee, ouvrir }: Readonly<{
+  scenario: Scenario; place: Place; etat: Etat; noms: Noms; lignes: LigneCarte[]; maintenant: Date; estompee: boolean; ouvrir: () => void;
 }>) {
   const echec = etat.genre === 'echec';
   const eteinte = estompee && !echec;
@@ -68,7 +69,6 @@ function Carte({ scenario, place, etat, noms, maintenant, estompee, ouvrir }: Re
   // En estompé, le texte secondaire reprend la couleur principale.
   const douce = eteinte || echec ? encre : c.encreDouce;
   const titre = place.heure ?? titreSansHeure(scenario, noms);
-  const passe = etat.genre !== 'prevu' && etat.genre !== 'desactive';
   const [icone, couleur] = ICONES[etat.genre];
   const aussi = autres(scenario, noms);
   const attente = delai(scenario, etat, maintenant);
@@ -76,7 +76,7 @@ function Carte({ scenario, place, etat, noms, maintenant, estompee, ouvrir }: Re
     <Pressable
       testID="scenario"
       accessibilityRole="button"
-      accessibilityLabel={[titre || 'Sans heure', scenario.nom, etat.texte, attente].filter(Boolean).join(', ')}
+      accessibilityLabel={[titre || 'Sans heure', scenario.nom, ...lignes.map((l) => l.texte), etat.texte, attente].filter(Boolean).join(', ')}
       onPress={ouvrir}
       style={[st.carte, relief, echec && { backgroundColor: c.panne, borderColor: c.panneTrait },
         etat.genre === 'desactive' && st.desactivee, eteinte && ESTOMPE]}
@@ -87,12 +87,15 @@ function Carte({ scenario, place, etat, noms, maintenant, estompee, ouvrir }: Re
       </View>
       <Text style={[s.texte, st.nom, { color: encre }]}>{scenario.nom}</Text>
       <View style={st.actions}>
-        {scenario.actions.map((a) => (
-          <View key={JSON.stringify(a)} style={st.puceListe}>
-            <Text style={[s.doux, { color: douce }]}>•</Text>
-            <Text style={[s.doux, { color: douce, flex: 1 }]}>{actionCourte(a, noms, passe)}</Text>
-          </View>
-        ))}
+        {lignes.map((l) => {
+          const teinte = l.genre === 'echec' ? c.panneIcone : douce;
+          return (
+            <View key={`${l.genre}-${l.texte}`} style={st.puceListe}>
+              {l.genre !== 'note' && <Text style={[s.doux, { color: teinte }]}>{l.genre === 'echec' ? '✕' : '•'}</Text>}
+              <Text style={[s.doux, { color: teinte, flex: 1 }, l.genre === 'note' && st.note]}>{l.texte}</Text>
+            </View>
+          );
+        })}
       </View>
       {!!aussi && (
         <View style={st.autres}>
@@ -129,8 +132,11 @@ export default function EcranScenarios() {
   const [envoi, setEnvoi] = useState(false);
   const fenetre = useFenetre();
   const large = ecranLarge(fenetre);
+  const lu = (cle: 'presence' | 'mode' | 'ete') => String(statut(m.maison?.statuts ?? [], cle)?.valeur ?? '');
+  const moment = { presence: lu('presence'), mode: lu('mode'), ete: lu('ete') };
   const lecture = useQuery({
-    queryKey: ['scenarios', m.voie],
+    // Les ordres prévus suivent la présence, le mode et l'Été : ils se relisent avec eux.
+    queryKey: ['scenarios', m.voie, moment.presence, moment.mode, moment.ete],
     queryFn: m.lireScenarios,
     enabled: m.actif && !m.injoignable && !!m.voie && m.voie !== 'aucune' && visible,
     refetchInterval: m.periodeScenarios,
@@ -150,7 +156,7 @@ export default function EcranScenarios() {
     .sort((a, b) => a.place.rang - b.place.rang);
   const phaseConnue = PHASES.includes(actuelle);
   const carte = (x: (typeof places)[number], estompee = false) => (
-    <Carte key={x.scenario.id} {...x} noms={noms} maintenant={maintenant} estompee={estompee} ouvrir={() => setOuvert(x.scenario.id)} />
+    <Carte key={x.scenario.id} {...x} noms={noms} lignes={lignesCarte(x.scenario, x.etat, noms, moment)} maintenant={maintenant} estompee={estompee} ouvrir={() => setOuvert(x.scenario.id)} />
   );
   const choisi = scenarios.find((x) => x.id === ouvert);
   const attente = envoi || (!!choisi && m.attente.has(choisi.id));

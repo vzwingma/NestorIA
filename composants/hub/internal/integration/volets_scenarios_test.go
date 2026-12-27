@@ -45,4 +45,9 @@ func TestScenarioVoletRejeuEte(t *testing.T) {
 		e := j["entrees"].([]any)
 		return len(e) == 1 && e[0].(map[string]any)["declencheur"] == "rejeu:ete" && e[0].(map[string]any)["resultat"] == "succes"
 	})
+	// E03-REQ-85 : l'ordre envoyé se lit sur le scénario.
+	ordres, _ := scenario(t, scenarioVolet)["derniere"].(map[string]any)["actions"].([]any)
+	if len(ordres) != 1 || ordres[0].(map[string]any)["valeur"] != 10.0 {
+		t.Fatalf("ordre envoyé : %v", ordres)
+	}
 }

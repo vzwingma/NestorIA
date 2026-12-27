@@ -1371,7 +1371,7 @@ Déployer l'image suffit ; aucune variable, aucune étape dans Portainer, aucun 
 
 ## Story 6 : actions réelles sur les cartes des scénarios
 
-Proposée le 27/12/2026, à valider avant le code. Demande de VinZ & Caro : sur les cartes, les actions réalisées (passé) et prévues (à venir) à la place de la règle (« selon la présence et le mode »). Le détail du scénario garde la règle.
+Validée par VinZ & Caro le 27/12/2026. Demande de VinZ & Caro : sur les cartes, les actions réalisées (passé) et prévues (à venir) à la place de la règle (« selon la présence et le mode »). Le détail du scénario garde la règle.
 
 Constat : le hub n'expose que l'issue du dernier déclenchement, pas les ordres envoyés (ils ne sont qu'au journal), et ne calcule `valeurRetenue` que pour les volets et le chauffage.
 
