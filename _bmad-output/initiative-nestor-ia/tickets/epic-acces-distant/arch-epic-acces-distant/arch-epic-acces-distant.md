@@ -1370,6 +1370,67 @@ Une session d'agent ne crée rien dans Atlas et ne manipule pas ce mot de passe.
 
 Sources lues le 25/12/2026 : [limites du cluster gratuit](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/), [limites des collections « time series »](https://www.mongodb.com/docs/manual/core/timeseries/timeseries-limitations/).
 
+## Story 7 : présence par les téléphones appairés, adresse Google affichée
+
+> **Conception proposée le 27/12/2026, NON validée.** Rien n'est construit. Décisions AD-80 à AD-84, [ADR-0027](../../../../../docs/architecture/adr/0027-presence-par-les-telephones-appaires.md).
+
+**En bref.** Appairer un téléphone suffit pour qu'il compte dans la présence : `NESTOR_IA_TELEPHONES` disparaît. La Freebox reste le détecteur (Wi-Fi). La liste des téléphones montre l'adresse Google de la personne à la place de l'alias du profil.
+
+```mermaid
+sequenceDiagram
+  participant T as Téléphone appairé
+  participant H as Hub
+  participant F as Freebox
+  T->>H: échange ou renouvellement (HTTPS, Wi-Fi)
+  H->>F: quelle adresse MAC porte cette IP ?
+  F-->>H: adresse MAC
+  H->>H: garde l'empreinte, rien d'autre
+  loop toutes les 10 s
+    H->>F: appareils en Wi-Fi
+    H->>H: compare les empreintes, présents ou absents
+  end
+```
+
+### AD-80 — Les téléphones de la présence sont ceux qui sont appairés
+- **Binds:** E05-REQ-80, E01 AD-24, AD-25
+- **Rule:** Comptent les téléphones reliés, non révoqués, d'un profil autre que la tablette. Ni la tablette, ni un navigateur, ni un invité.
+- **Rule:** `NESTOR_IA_TELEPHONES` est retirée du code, de la pile et de la documentation, sans secours (choix de VinZ & Caro, 27/12/2026).
+
+### AD-81 — L'adresse MAC se relève sans action de la personne
+- **Binds:** E05-REQ-81
+- **Rule:** À l'échange du code, puis au plus une fois par jour à l'ouverture de l'application sur le Wi-Fi, le hub prend l'adresse IP de la requête du téléphone et lit son adresse MAC dans la Freebox (`lan/browser/pub`). Un téléphone déjà appairé n'est pas à refaire.
+- **Rule:** Le hub ne garde qu'une empreinte HMAC-SHA-256, avec une clé tirée de `NESTOR_IA_CHIFFREMENT_CLE`, dans `appareils.json`, donc dans la sauvegarde chiffrée. Jamais l'adresse dans un fichier, l'API, le journal ou les logs.
+- **Rule:** Android garde la même adresse aléatoire pour un même réseau. Si elle change (réseau oublié, téléphone réinitialisé), le relevé suivant la remplace.
+- **À prouver avant le reste :** derrière Docker, le hub voit bien l'adresse du téléphone, pas celle du pont. Sinon, l'application envoie son adresse Wi-Fi dans la requête.
+
+### AD-82 — Sans certitude, la maison n'est pas « Absents »
+- **Binds:** E05-REQ-82
+- **Rule:** « Présents » dès qu'un téléphone compté est en Wi-Fi. « Absents » seulement si chaque profil adulte a au moins un téléphone compté avec une empreinte, et qu'aucun n'est en Wi-Fi. Sinon « inconnue », comme aujourd'hui sans liste.
+- **Rule:** Les délais actuels (deux relevés) et la présence d'un invité ne changent pas.
+- **Effet :** tant qu'un adulte n'est pas appairé, aucune automatisation d'absence ne part ; les Réglages disent qui manque.
+
+| Critère | **A. « inconnue » tant qu'un adulte manque (retenu)** | B. Compter seulement les téléphones appairés |
+| --- | --- | --- |
+| Second adulte pas encore appairé, seul à la maison | Rien ne s'éteint ni ne baisse | La maison passe en « Absents » avec lui dedans |
+| Maison vide pendant la transition | Pas détectée | Détectée si l'adulte appairé est parti |
+
+### AD-83 — L'adresse Google à la place de l'alias
+- **Binds:** E05-REQ-83
+- **Rule:** Un appareil connecté à Google envoie son adresse au hub (`PUT /api/v1/profil/courriel`, local ou distant). Le hub la garde par personne dans `comptes.json`, donc dans la sauvegarde chiffrée. Jamais dans le journal ni les logs.
+- **Rule:** `GET /appareils` et `GET /profils`, réservés à l'administrateur, la rendent ; l'application l'affiche à la place de l'alias, et l'alias tant qu'elle est inconnue.
+- **Rule:** L'adresse est déclarée par l'application : elle ne sert qu'à l'affichage, jamais aux droits.
+- **Change :** `comptes.json` disait « ni nom ni adresse ».
+
+### AD-84 — Une livraison, dans l'ordre
+- **Rule:** PR 1, hub et API distante : met à jour le Pi seule, rien à faire dans la console AWS. Avant sa fusion, appairer chaque téléphone adulte. PR 2, application : envoi de l'adresse et affichage, nouvel APK.
+- **Retour arrière :** annuler la PR 1 et remettre la variable dans Portainer.
+
+### Tests et recette de la story 7
+
+- Unitaires : empreinte, IP inconnue de la Freebox, profil adulte sans téléphone, tablette exclue, révoqué exclu.
+- Intégration, Bruno, Playwright : relevé avec la fausse Freebox (IP et MAC), route du courriel par rôle.
+- Réel : les deux téléphones partis, la maison passe en « Absents » ; un seul rentre, « Présents ».
+
 ## Spine impact and deferred
 
 Mis à jour au build, pas dans cette PR : `docs/hub/api.md`, `docs/hub/modele-donnees.md`, `docs/exploitation/deploiement.md`, `openapi.yaml` (nouvelles valeurs de mesure et d'alerte), `AGENTS.md`, l'index des ADR, `tickets.toml` de l'initiative si besoin, les diagrammes et le wiki.
