@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { borner, cadran, etatChauffage, phraseReglage, placeSurArc, pointSurArc, prochainReglage, releve, sansSuite, valeurAuDoigt } from '../src/domaine/chauffage.ts';
+import { borner, cadran, etatChauffage, lire, phraseReglage, placeSurArc, pointSurArc, prochainReglage, releve, sansSuite, valeurAuDoigt } from '../src/domaine/chauffage.ts';
 import { suiteRappels } from '../src/domaine/affichage.ts';
 import { Envoi } from '../src/domaine/envoi.ts';
 import { phraseDeRefus } from '../src/domaine/refus.ts';
@@ -61,13 +61,22 @@ test('le prochain réglage automatique (E06-REQ-81)', () => {
   assert.equal(prochainReglage([], 't'), null);
 });
 
-test('les mesures des pièces (E06-REQ-86)', () => {
+test('les mesures des pièces, et celles à ne pas croire (E06-REQ-86)', () => {
+  const maintenant = Date.parse('2026-01-10T12:00:00Z');
   const piece = (mesure?: object) => ({ id: 'p', nom: 'Salon', mesure }) as never;
-  const capteur = (disponibilite: string) => [{ id: 'c', disponibilite }] as never;
-  assert.equal(releve(piece(), []), null);
-  assert.equal(releve(piece({ equipementId: 'c' }), capteur('inconnue'))!.temperature, 'Inconnu');
-  const r = releve(piece({ equipementId: 'c', temperature: 21.2, humidite: 45.4, misAJour: new Date(2026, 0, 10, 8, 12).toISOString() }), capteur('injoignable'))!;
-  assert.deepEqual([r.temperature, r.humidite, r.ancienne], ['21,2°', 'Humidité 45 %', 'Mesure de 08:12']);
+  const maison = (capteur: object, ...alertes: object[]) => ({ equipements: [{ id: 'c', disponibilite: 'disponible', ...capteur }], alertes }) as never;
+  const lue = (...m: Parameters<typeof maison>) => releve(piece({ equipementId: 'c', temperature: 21.2, humidite: 45.4 }), maison(...m), maintenant)!;
+  assert.equal(releve(piece(), maison({}), maintenant), null);
+  const vide = releve(piece({ equipementId: 'c' }), maison({ disponibilite: 'injoignable' }), maintenant)!;
+  assert.deepEqual([lire(vide), vide.douteuse], ['Inconnu', false]);
+  assert.equal(lire(lue({ misAJour: '2026-01-09T12:00:00Z' })), '21,2°, Humidité 45 %');
+  assert.equal(lire(lue({ disponibilite: 'injoignable' })), '21,2°, Humidité 45 %, mesure peu fiable');
+  const alerte = (type: string, etat = 'ouverte', id = 'c') => ({ type, etat, cible: { genre: 'equipement', id } });
+  // Muet : la passerelle le dit pourtant joignable.
+  assert.equal(lue({}, alerte('equipement_muet')).douteuse, true);
+  assert.equal(lue({}, alerte('equipement_muet', 'resolue'), alerte('equipement_muet', 'ouverte', 'x'), alerte('pile_faible')).douteuse, false);
+  // Un invité ne reçoit pas les alertes : 24 heures sans nouvelles suffisent.
+  assert.equal(lue({ misAJour: '2026-01-09T11:59:59Z' }).douteuse, true);
 });
 
 test('le bouton « Laisser ouvert » (E06-REQ-33, 83)', () => {

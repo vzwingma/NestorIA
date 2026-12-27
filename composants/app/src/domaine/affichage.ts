@@ -1,5 +1,6 @@
 // Ce que l'écran écrit (E06-REQ-01, 08, 10 ; EXPERIENCE.md).
-import type { Alerte, Equipement, Groupe, Piece, Statut } from './types';
+import { mesureDouteuse } from './chauffage.ts';
+import type { Alerte, Equipement, Groupe, Maison, Piece, Statut } from './types';
 
 export const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
@@ -63,15 +64,17 @@ export function groupesDe(groupes: Groupe[], equipements: Equipement[], pieceId:
   return { ici, autres };
 }
 
-export type Fait = { genre: 'temperature' | 'lumieres' | 'volets'; texte: string; court: string };
+export type Fait = { genre: 'temperature' | 'lumieres' | 'volets'; texte: string; court: string; douteuse?: boolean };
 
 /** Ce qu'une case du plan montre : température, lumières allumées, volets. Les pannes restent aux Alertes. */
-export function resumePiece(piece: Piece, equipements: Equipement[]): Fait[] {
+export function resumePiece(piece: Piece, maison: Pick<Maison, 'equipements' | 'alertes'>): Fait[] {
+  const { equipements } = maison;
   const ici = equipements.filter((e) => e.pieceId === piece.id);
   const faits: Fait[] = [];
   if (piece.mesure?.temperature !== undefined) {
     const t = `${nombre(piece.mesure.temperature)}°`;
-    faits.push({ genre: 'temperature', texte: t, court: t });
+    const douteuse = mesureDouteuse(piece.mesure.equipementId, maison);
+    faits.push({ genre: 'temperature', texte: douteuse ? `${t}, mesure peu fiable` : t, court: t, douteuse });
   }
   const allumees = ici.filter((e) => estLumiere(e) && e.etat.marche && e.disponibilite !== 'injoignable').length;
   if (allumees) {

@@ -1,6 +1,6 @@
 // Le cadran, ses textes et les mesures des pièces (E06 AD-51 à AD-57).
 import type { Scenario } from './scenarios';
-import type { Equipement, LimitesConsigne, Piece } from './types';
+import type { Equipement, LimitesConsigne, Maison, Piece } from './types';
 
 const nombre = (n: number) => n.toLocaleString('fr-FR');
 export const degres = (n: number) => `${nombre(n)}°`;
@@ -92,15 +92,35 @@ export function phraseReglage(r: { heure: string; valeur: number }, maintenant =
   return `Réglage automatique ${jour}à ${hhmm(d)} : ${degres(r.valeur)}`;
 }
 
-export type Releve = { piece: Piece; temperature: string; humidite?: string; ancienne?: string };
+/** Délai de l'alerte « muet » (config/supervision.yaml), pour un invité, qui ne reçoit pas les alertes. */
+const SILENCE_MS = 24 * 3_600_000;
+
+type Relevee = Pick<Maison, 'equipements' | 'alertes'>;
+
+/** Mesure à ne pas croire : capteur injoignable ou muet, même si la passerelle le dit joignable (AD-57). */
+export function mesureDouteuse(equipementId: string, { equipements, alertes }: Relevee, maintenant = Date.now()): boolean {
+  const e = equipements.find((x) => x.id === equipementId);
+  return (
+    e?.disponibilite === 'injoignable' ||
+    alertes.some((a) => a.etat === 'ouverte' && a.cible?.id === equipementId && (a.type === 'equipement_muet' || a.type === 'equipement_injoignable')) ||
+    (!!e?.misAJour && maintenant - Date.parse(e.misAJour) > SILENCE_MS)
+  );
+}
+
+export type Releve = { piece: Piece; temperature?: string; humidite?: string; douteuse: boolean };
 
 /** Mesures d'une pièce à capteur climat, lues dans `mesure` (AD-57). */
-export function releve(piece: Piece, equipements: Equipement[]): Releve | null {
+export function releve(piece: Piece, maison: Relevee, maintenant = Date.now()): Releve | null {
   const m = piece.mesure;
   if (!m) return null;
-  const injoignable = equipements.find((e) => e.id === m.equipementId)?.disponibilite === 'injoignable';
-  const r: Releve = { piece, temperature: typeof m.temperature === 'number' ? degres(m.temperature) : 'Inconnu' };
+  const r: Releve = { piece, douteuse: false };
+  if (typeof m.temperature === 'number') r.temperature = degres(m.temperature);
   if (typeof m.humidite === 'number') r.humidite = `Humidité ${nombre(Math.round(m.humidite))} %`;
-  if (injoignable && m.misAJour) r.ancienne = `Mesure de ${hhmm(new Date(m.misAJour))}`;
+  // Sans aucune valeur, il n'y a rien à mettre en doute.
+  r.douteuse = !!(r.temperature ?? r.humidite) && mesureDouteuse(m.equipementId, maison, maintenant);
   return r;
 }
+
+/** Une mesure lue par un lecteur d'écran. */
+export const lire = (r: Releve) =>
+  [r.temperature ?? 'Inconnu', r.humidite, r.douteuse && 'mesure peu fiable'].filter(Boolean).join(', ');

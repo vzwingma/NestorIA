@@ -39,7 +39,7 @@ test('états écrits en toutes lettres', () => {
 
 test('champs et types inconnus acceptés', () => {
   const equipements = [{ id: 'x', pieceId: 'p', type: 'sirene', disponibilite: 'disponible', etat: { nouveau: 1 }, plus: true }] as never;
-  assert.deepEqual(resumePiece({ id: 'p', nom: 'P', ordre: 1 }, equipements), []);
+  assert.deepEqual(resumePiece({ id: 'p', nom: 'P', ordre: 1 }, { equipements, alertes: [] }), []);
   const alertes = [{ etat: 'ouverte', type: 'futur' }, { etat: 'ouverte', gravite: 'alerte' }, { etat: 'resolue', gravite: 'erreur' }] as never;
   const coches = [['erreurs'], ['alertes'], ['terminees'], ['erreurs', 'alertes'], ['terminees', 'erreurs', 'alertes'], []];
   assert.deepEqual(coches.map((f) => filtrer(alertes, f as never).length), [1, 1, 1, 2, 3, 0]);
@@ -66,7 +66,14 @@ test('groupes de la pièce et autres groupes, sans les deux globaux', () => {
 
 test('case du plan : les pannes ne sont pas écrites', () => {
   const equipements = [{ pieceId: 'p', type: 'volet', disponibilite: 'injoignable', etat: { ouvert: false } }] as never;
-  assert.deepEqual(resumePiece({ id: 'p', nom: 'P', ordre: 1 }, equipements).map((f) => f.texte), ['Volets fermés']);
+  assert.deepEqual(resumePiece({ id: 'p', nom: 'P', ordre: 1 }, { equipements, alertes: [] }).map((f) => f.texte), ['Volets fermés']);
+});
+
+test('case du plan : une température peu fiable se remarque (E06-REQ-86)', () => {
+  const piece = { id: 'p', nom: 'P', ordre: 1, mesure: { equipementId: 'c', temperature: 20.31 } };
+  const fait = (disponibilite: string) => resumePiece(piece, { equipements: [{ id: 'c', disponibilite }] as never, alertes: [] })[0];
+  assert.deepEqual([fait('injoignable').texte, fait('injoignable').court, fait('injoignable').douteuse], ['20,31°, mesure peu fiable', '20,31°', true]);
+  assert.deepEqual([fait('disponible').texte, fait('disponible').douteuse], ['20,31°', false]);
 });
 
 test('icône de volet : lattes selon la position et le mouvement', () => {

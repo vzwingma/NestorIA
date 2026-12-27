@@ -5,9 +5,9 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   aUneTuile, estLumiere, estVolets, etatEquipement, etatGroupe, groupesDe,
-  nombre, nomPhase, pluriel, resumeVolets, statut,
+  nomPhase, pluriel, resumeVolets, statut,
 } from '../src/domaine/affichage';
-import { etatChauffage } from '../src/domaine/chauffage';
+import { etatChauffage, releve } from '../src/domaine/chauffage';
 import { dateDeFin } from '../src/domaine/invites';
 import type { Equipement, Groupe } from '../src/domaine/types';
 import { sensDe } from '../src/domaine/volet';
@@ -17,6 +17,7 @@ import { useFenetre } from '../src/ui/fenetre';
 import * as stockage from '../src/donnees/stockage';
 import { accents, c, phases } from '../src/theme';
 import { Bouton, Feuille, Icone, s, type NomIcone } from '../src/ui/base';
+import { Mesure } from '../src/ui/Mesure';
 import { CarteNotifications } from '../src/ui/Notifications';
 import { PanneauInjoignable } from '../src/ui/Injoignable';
 import { Plan } from '../src/ui/Plan';
@@ -168,7 +169,8 @@ export default function EcranMaison() {
 
   const ici = maison.equipements.filter((e) => e.pieceId === piece?.id);
   const ouvertures = ici.filter((e) => e.type === 'capteur_ouverture');
-  const { temperature, humidite } = piece?.mesure ?? {};
+  const mesures = piece ? releve(piece, maison) : null;
+  const mesuree = !!(mesures?.temperature ?? mesures?.humidite);
   const regle = maison.equipements.find((e) => e.id === reglage);
   const groupes = groupesDe(maison.groupes, maison.equipements, piece?.id ?? '');
 
@@ -213,17 +215,12 @@ export default function EcranMaison() {
     <View testID="piece" style={st.piece}>
     <Text style={s.section}>{piece.nom}</Text>
     {/* Mesures et ouvertures : à plat, pour ne pas les prendre pour des boutons. */}
-    {(temperature !== undefined || humidite !== undefined || ouvertures.length > 0) && (
+    {(mesuree || ouvertures.length > 0) && (
       <View testID="statut-piece" style={[st.statut, st.statutPiece]}>
-        {(temperature !== undefined || humidite !== undefined) && (
+        {mesuree && (
           <View testID="releves" accessible style={[s.ligne, { flexWrap: 'nowrap' }]}>
             <Icone name="thermometer" size={26} color={c.encreDouce} />
-            <View>
-              {temperature !== undefined && (
-                <Text style={[s.texte, { fontSize: 22, fontWeight: '700' }]}>{`${nombre(temperature)}°`}</Text>
-              )}
-              {humidite !== undefined && <Text style={[s.doux, { fontSize: 13 }]}>{`Humidité ${nombre(Math.round(humidite))} %`}</Text>}
-            </View>
+            <Mesure releve={mesures!} />
           </View>
         )}
         {ouvertures.length > 0 && (

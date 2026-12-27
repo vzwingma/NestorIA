@@ -3,13 +3,14 @@ import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { borner, cadran, degres, phraseReglage, prochainReglage, sansSuite, type Suivie } from '../domaine/chauffage';
+import { borner, cadran, degres, mesureDouteuse, phraseReglage, prochainReglage, sansSuite, type Suivie } from '../domaine/chauffage';
 import { Envoi } from '../domaine/envoi';
 import type { Equipement } from '../domaine/types';
 import { useMaison } from '../donnees/maison';
 import { accents, c } from '../theme';
 import { Bouton, s } from './base';
 import { Cadran } from './Cadran';
+import { Douteuse } from './Mesure';
 
 export function Chauffage({ thermostat: e }: Readonly<{ thermostat: Equipement }>) {
   const m = useMaison();
@@ -107,7 +108,9 @@ export function Chauffage({ thermostat: e }: Readonly<{ thermostat: Equipement }
       {mesure !== undefined && (
         <View accessible style={st.centre}>
           <Text style={s.doux}>Mesure du thermostat</Text>
-          <Text style={[s.texte, st.mesure]}>{degres(mesure)}</Text>
+          <Douteuse si={!!m.maison && mesureDouteuse(e.id, m.maison)}>
+            <Text style={[s.texte, st.mesure]}>{degres(mesure)}</Text>
+          </Douteuse>
         </View>
       )}
       {!!phrase && <Text testID="etat-consigne" accessibilityLiveRegion="polite" style={[s.texte, st.phrase]}>{phrase}</Text>}
