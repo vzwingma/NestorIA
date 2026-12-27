@@ -147,10 +147,24 @@ func (a Action) Retenue(x Contexte) (Capacite, any) {
 	return a.Commande()
 }
 
+// Ordre envoyé à une cible, ou qui le serait au prochain déclenchement.
+type Ordre struct {
+	EquipementID string   `json:"equipementId,omitempty"`
+	GroupeID     string   `json:"groupeId,omitempty"`
+	Capacite     Capacite `json:"capacite"`
+	Valeur       any      `json:"valeur"`
+	// Echecs : les équipements qui n'ont pas suivi.
+	Echecs []string `json:"echecs,omitempty"`
+}
+
 // Declenchement prévu d'un scénario.
 type Declenchement struct {
 	Declencheur string    `json:"declencheur"`
 	PrevueLe    time.Time `json:"prevueLe"`
+	// Actions : les ordres que donnent la présence, le mode et l'Été du
+	// moment ; absent quand ils dépendent de l'état des lumières (E03 AD-52).
+	Actions *[]Ordre `json:"actions,omitempty"`
+	Motif   string   `json:"motif,omitempty"`
 }
 
 // Execution : dernier déclenchement d'un scénario.
@@ -160,6 +174,9 @@ type Execution struct {
 	Heure       time.Time `json:"heure"`
 	Resultat    string    `json:"resultat"`
 	Motif       string    `json:"motif,omitempty"`
+	// Actions : les ordres envoyés, liste vide si aucun ; absent pour une
+	// exécution notée avant leur enregistrement (E03 AD-51).
+	Actions *[]Ordre `json:"actions,omitempty"`
 }
 
 // PhaseDuCycle : heure prévue d'une phase du cycle en cours (E03-REQ-57).
