@@ -34,7 +34,7 @@ Un administrateur règle la consigne du chauffage dans l'onglet « Températures
 - **E06-REQ-83 — Rappels arrêtés :** WHILE les rappels d'une ouverture sont arrêtés, l'application shall l'indiquer à la place du bouton.
 - **E06-REQ-84 — Onglet Températures :** WHEN un administrateur ouvre l'onglet « Températures », l'application shall afficher le thermostat, puis la température et l'humidité de chaque pièce mesurée.
 - **E06-REQ-85 — Températures sur le plan :** WHERE l'écran est large et en paysage, l'onglet « Températures » shall afficher les mesures sur le plan et le thermostat à droite.
-- **E06-REQ-86 — Mesure ancienne :** IF le capteur d'une pièce est injoignable, THEN l'application shall afficher l'heure de sa dernière mesure.
+- **E06-REQ-86 — Mesure ancienne :** IF un capteur est injoignable ou muet, THEN l'application shall estomper ses mesures et les marquer d'une icône, sur tous les écrans.
 
 ## Invariants & Boundaries
 
@@ -60,7 +60,7 @@ Un administrateur règle la consigne du chauffage dans l'onglet « Températures
 | E06-REQ-82 | Régime `arret` | Avertissement, cadran utilisable | Test unitaire |
 | E06-REQ-84 | Onglet sur téléphone ; pièce sans capteur | Thermostat, puis une tuile par pièce mesurée ; aucune tuile pour l'autre | Playwright |
 | E06-REQ-85 | Même onglet à 1280 × 800 | Plan avec les mesures à gauche, thermostat à droite | Playwright |
-| E06-REQ-86 | Capteur injoignable ; capteur sans mesure | Mesure estompée avec son heure ; « Inconnu » | Test unitaire |
+| E06-REQ-86 | Capteur injoignable ou muet ; capteur sans mesure | Mesure estompée avec une icône ; « Inconnu » | Test unitaire, Playwright |
 | AD-57 | Cinq onglets à 360 px de large | Aucun nom coupé | Playwright, puis contrôle sur les deux téléphones |
 | E06-REQ-33, 83 | Ouverture oubliée, « Laisser ouvert » dans Alertes, puis dans la pièce | « Rappels arrêtés jusqu'à la fermeture » aux deux endroits ; plus de rappel | Playwright |
 | E06-REQ-33 | Ouverture refermée juste avant l'appui | « Déjà refermé. », l'alerte passe aux terminées | Playwright |

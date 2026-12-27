@@ -1080,7 +1080,7 @@ stateDiagram-v2
 - **Binds:** E06-REQ-84, 85, 86
 - **Prevents:** une vieille température prise pour l'actuelle, ou un nom d'onglet coupé.
 - **Rule:** Les mesures sont celles déjà lues pour l'accueil : aucune requête, aucun coût de plus.
-- **Rule:** Capteur injoignable : dernière mesure estompée, avec « Mesure de 08:12 ». Capteur qui n'a rien publié : « Inconnu ».
+- **Rule:** Capteur injoignable ou muet (alerte ouverte, ou 24 heures sans nouvelles pour un invité, qui ne reçoit pas les alertes) : mesure estompée avec une petite icône, sans son âge, qui se lit dans l'onglet État (VinZ & Caro, 27/12/2026). Partout : les deux plans, le panneau d'une pièce, les tuiles et la mesure du thermostat. Capteur qui n'a rien publié : « Inconnu ».
 - **Rule:** Une pièce sans capteur climat n'a pas de tuile. Sur le plan, elle garde son nom seul.
 - **Rule:** Ordre des onglets : Maison, Températures, Scénarios, État, Alertes, Réglages, sur le téléphone comme sur le web (VinZ & Caro, 26/12/2026). Sur téléphone, Alertes est réuni à État (AD-91). Chaque story ajoute le sien à sa place.
 - **À vérifier au build :** « Températures » entier avec 5 onglets sur les deux Samsung, à la taille de texte réglée. Sinon, raccourcir en « Temp. », lu en entier par TalkBack.

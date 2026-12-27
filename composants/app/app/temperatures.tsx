@@ -51,7 +51,7 @@ export default function EcranTemperatures() {
             {thermostats}
             <View testID="mesures" style={st.tuiles}>
               {maison.pieces.map((p) => {
-                const r = releve(p, maison.equipements);
+                const r = releve(p, maison);
                 return r && (
                   <View key={p.id} accessible style={st.tuile}>
                     <Text numberOfLines={2} style={[s.texte, st.nom]}>{p.nom}</Text>

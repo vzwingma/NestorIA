@@ -103,7 +103,7 @@ Validé par VinZ & Caro le 25/12/2026. Images : [onglet Températures](mockups/o
 | Élément | Règle |
 | --- | --- |
 | Onglet « Températures » | Téléphone : le thermostat, puis trois tuiles par ligne, une par pièce mesurée. Écran large : plan avec température et humidité à gauche, thermostat dans le panneau à droite. Les mesures se lisent, sans appui |
-| Mesure ancienne | Capteur injoignable : valeur estompée, « Mesure de 08:12 ». Jamais reçue : « Inconnu ». Sans capteur : pas de tuile, le nom seul sur le plan |
+| Mesure peu fiable | Capteur injoignable ou muet : valeur estompée avec une petite icône d'horloge, partout ; son âge se lit dans l'onglet État (VinZ & Caro, 27/12/2026). Jamais reçue : « Inconnu ». Sans capteur : pas de tuile, le nom seul sur le plan |
 | Tuile du thermostat, dans le Salon | « Chauffage, 21° ». En attente : « 21°, 19,5° demandés ». Régime arrêté : « Arrêté ». Un appui ouvre l'onglet « Températures » |
 | Cadran | Dans l'onglet, sur les deux formats. Seul le curseur glisse ; « − » et « + » changent d'un pas. Départ au doigt levé, ou 1 s après le dernier appui |
 | Titre du cadran | « À envoyer », « Demandée » ou « Consigne » |

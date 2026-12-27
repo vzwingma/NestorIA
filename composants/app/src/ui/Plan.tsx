@@ -2,17 +2,23 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { resumePiece, statut, type Fait } from '../domaine/affichage';
-import { releve } from '../domaine/chauffage';
+import { lire, releve } from '../domaine/chauffage';
 import type { Equipement, Maison, Piece } from '../domaine/types';
 import { sensDe } from '../domaine/volet';
 import { c } from '../theme';
 import { Icone } from './base';
 import { useFenetre } from './fenetre';
 import { IconeVolet } from './IconeVolet';
-import { Mesure } from './Mesure';
+import { Douteuse, Mesure } from './Mesure';
 
 function Ligne({ fait, encre, volets }: Readonly<{ fait: Fait; encre: string; volets: Equipement[] }>) {
-  if (fait.genre === 'temperature') return <Text style={[s.temperature, { color: encre }]}>{fait.court}</Text>;
+  if (fait.genre === 'temperature') {
+    return (
+      <Douteuse si={!!fait.douteuse} couleur={encre === c.encre ? undefined : encre}>
+        <Text style={[s.temperature, { color: encre }]}>{fait.court}</Text>
+      </Douteuse>
+    );
+  }
   return (
     <View style={s.fait}>
       {/* Un volet, une icône : la même que sur sa tuile. */}
@@ -85,9 +91,9 @@ export function Plan({
   let contour = c.absents;
   if (!injoignable && presence === 'presents') contour = c.presents;
   const mesure = (p: Piece, place: object) => {
-    const r = releve(p, maison.equipements);
+    const r = releve(p, maison);
     return (
-      <View key={p.id} accessible accessibilityLabel={[p.nom, r?.temperature, r?.humidite, r?.ancienne].filter(Boolean).join(', ')} style={[s.case, place]}>
+      <View key={p.id} accessible accessibilityLabel={[p.nom, r && lire(r)].filter(Boolean).join(', ')} style={[s.case, place]}>
         <View style={[s.piece, { backgroundColor: c.surface }]}>
           <Text numberOfLines={2} style={[s.nom, { color: c.encre }]}>{p.nom}</Text>
           {r && <Mesure releve={r} grande />}
@@ -97,7 +103,7 @@ export function Plan({
   };
   const piece = (p: Piece, place: object) => {
     if (mesures) return mesure(p, place);
-    const lignes = resumePiece(p, maison.equipements);
+    const lignes = resumePiece(p, maison);
     const allumee = lignes.some((l) => l.genre === 'lumieres');
     const encre = allumee ? accent!.encre : c.encre;
     const volets = maison.equipements.filter((e) => e.pieceId === p.id && e.type === 'volet');

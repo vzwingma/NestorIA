@@ -200,6 +200,30 @@ test('sur un écran large, le plan est à gauche et la pièce à droite', async 
   expect(Math.abs(plan.height - panneau.height)).toBeLessThan(2);
 });
 
+// Un capteur muet, que la passerelle dit joignable : sa mesure est estompée partout (E06-REQ-86).
+test('une température peu fiable se remarque sur tous les écrans', async ({ page }) => {
+  await page.route('**/api/v1/maison', async (route) => {
+    const corps = await (await route.fetch()).json();
+    const piece = corps.pieces.find((p: { plan?: object }) => p.plan);
+    const capteur = corps.equipements.find((e: { type: string; pieceId: string }) => e.type === 'capteur_climat' && e.pieceId === piece.id);
+    capteur.disponibilite = 'disponible';
+    piece.nom = 'Pièce muette';
+    piece.mesure = { equipementId: capteur.id, temperature: 20.31, humidite: 48 };
+    corps.alertes = [{
+      id: '01a29939-0000-7000-8000-000000000009', type: 'equipement_muet', etat: 'ouverte', gravite: 'erreur',
+      message: 'Capteur muet', ouverteLe: '2026-12-22T10:00:00Z', cible: { genre: 'equipement', id: capteur.id },
+    }];
+    await route.fulfill({ json: corps });
+  });
+  await relier(page, false);
+  const piece = page.getByTestId('plan').getByRole('button', { name: /^Pièce muette, 20,31°, mesure peu fiable/ });
+  await expect(piece.getByTestId('douteuse')).toHaveText(/20,31°/);
+  await piece.click();
+  await expect(page.getByTestId('releves').getByTestId('douteuse')).toHaveText(/20,31°/);
+  await onglet(page, 'Températures').click();
+  await expect(page.getByTestId('mesures').getByTestId('douteuse')).toHaveText(/20,31°/);
+});
+
 // Story 6.2, lot 1 : la vue Maison de l'onglet État. Les pannes sont posées
 // sur les réponses du hub, pour ne pas dépendre de ses délais d'alerte.
 /** Tout répond et aucune passerelle n'est en panne, quoi qu'aient laissé les autres parcours. */
