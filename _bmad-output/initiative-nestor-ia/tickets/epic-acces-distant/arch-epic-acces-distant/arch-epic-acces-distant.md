@@ -1399,7 +1399,7 @@ sequenceDiagram
 ### AD-81 — L'adresse MAC se relève sans action de la personne
 - **Binds:** E05-REQ-81
 - **Rule:** À l'échange du code, puis au plus une fois par jour à l'ouverture de l'application sur le Wi-Fi, le hub prend l'adresse IP de la requête du téléphone et lit son adresse MAC dans la Freebox (`lan/browser/pub`). Un téléphone déjà appairé n'est pas à refaire.
-- **Rule:** Le hub ne garde qu'une empreinte HMAC-SHA-256, avec une clé tirée de `NESTOR_IA_CHIFFREMENT_CLE`, dans `appareils.json`, donc dans la sauvegarde chiffrée. Jamais l'adresse dans un fichier, l'API, le journal ou les logs.
+- **Rule:** Le hub ne garde qu'une empreinte HMAC-SHA-256, avec une clé tirée de `NESTOR_IA_CHIFFREMENT_CLE`, dans `appareils.json`, donc dans la sauvegarde chiffrée. Jamais l'adresse dans un fichier, l'API, le journal ou les logs. Accord de VinZ & Caro le 27/12/2026.
 - **Rule:** Android garde la même adresse aléatoire pour un même réseau. Si elle change (réseau oublié, téléphone réinitialisé), le relevé suivant la remplace.
 - **À prouver avant le reste :** derrière Docker, le hub voit bien l'adresse du téléphone, pas celle du pont. Sinon, l'application envoie son adresse Wi-Fi dans la requête.
 
