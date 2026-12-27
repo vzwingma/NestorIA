@@ -2066,6 +2066,14 @@ components:
           properties:
             declencheur: { type: string }
             prevueLe: { type: string, format: date-time }
+            actions:
+              type: array
+              description: |
+                Ordres que donnent la présence, le mode et l'Été du moment (liste
+                vide : rien ne partira) ; absent quand un ordre dépend de l'état
+                des lumières.
+              items: { $ref: "#/components/schemas/OrdreScenario" }
+            motif: { type: string, enum: [conditions_non_remplies] }
         derniere:
           type: object
           required: [declencheur, prevueLe, heure, resultat]
@@ -2076,6 +2084,25 @@ components:
             heure: { type: string, format: date-time }
             resultat: { type: string, enum: [succes, refus, echec] }
             motif: { type: string }
+            actions:
+              type: array
+              description: |
+                Ordres envoyés (liste vide : aucun) ; absent pour une exécution
+                antérieure à leur enregistrement.
+              items: { $ref: "#/components/schemas/OrdreScenario" }
+    OrdreScenario:
+      type: object
+      required: [capacite, valeur]
+      additionalProperties: false
+      properties:
+        equipementId: { $ref: "#/components/schemas/Uuid" }
+        groupeId: { $ref: "#/components/schemas/Uuid" }
+        capacite: { type: string, enum: [marche, niveau, position, consigne] }
+        valeur: {}
+        echecs:
+          type: array
+          description: Équipements qui n'ont pas suivi
+          items: { $ref: "#/components/schemas/Uuid" }
     Probleme:
       type: object
       required: [type, title, status, motif, detail]

@@ -3,6 +3,7 @@
 import type { components } from '../api/schema';
 
 type Contrat = components['schemas']['Scenario'];
+type Ordre = components['schemas']['OrdreScenario'];
 type Variante = { si: { presence?: string; mode?: string; ete?: string }; position?: number; consigne?: number };
 /** Champs de la story 3.4 (PR 108), à retirer quand le contrat les porte. */
 type Action = Contrat['actions'][number] & {
@@ -260,6 +261,56 @@ export function actionCourte(a: Action, noms: Noms, passe: boolean): string {
   if (a.seulementAllumees && a.marche === false) return 'Lumières encore allumées éteintes';
   const pluriel = a.groupeId ? 's' : '';
   return `${nom} ${a.marche ? 'allumée' : 'éteinte'}${pluriel}`;
+}
+
+/** Une ligne d'une carte : un ordre, un équipement qui n'a pas suivi, ou une phrase. */
+export type LigneCarte = { genre: 'ordre' | 'echec' | 'note'; texte: string };
+type Moment = { presence?: string; mode?: string; ete?: string };
+
+const AUCUNE: LigneCarte[] = [{ genre: 'note', texte: 'Aucune action' }];
+// Issues pour lesquelles rien n'a été envoyé, même sans les ordres enregistrés.
+const SANS_ORDRE = new Set(['conditions_non_remplies', 'manque']);
+const CONTRAIRES: Record<string, Record<string, string>> = {
+  presence: { presents: 'la maison est vide', absents: 'quelqu’un est à la maison' },
+  mode: { normal: 'mode Vacances', vacances: 'hors Vacances' },
+  ete: { actif: 'l’Été est inactif', inactif: 'l’Été est actif' },
+};
+
+/** Pourquoi rien ne partira : les conditions que le moment ne remplit pas. */
+function causes(si: Scenario['si'], moment: Moment): string {
+  const textes = (['presence', 'mode', 'ete'] as const).flatMap((k) => {
+    const voulu = si?.[k];
+    return voulu && voulu !== moment[k] ? [CONTRAIRES[k][voulu] ?? 'conditions non remplies'] : [];
+  });
+  return textes.join(', ') || 'conditions non remplies';
+}
+
+function lignesOrdres(ordres: Ordre[], noms: Noms): LigneCarte[] {
+  if (!ordres.length) return AUCUNE;
+  return ordres.flatMap((o) => {
+    const action = { equipementId: o.equipementId, groupeId: o.groupeId, [o.capacite]: o.valeur } as Action;
+    const rates: LigneCarte[] = (o.echecs ?? []).map((id) => ({ genre: 'echec', texte: `${noms.get(id) ?? 'Équipement inconnu'} n’a pas suivi` }));
+    return [{ genre: 'ordre', texte: actionCourte(action, noms, false) } as LigneCarte, ...rates];
+  });
+}
+
+/**
+ * Les actions d'une carte : envoyées pour un déclenchement passé, prévues pour
+ * le prochain (E03 AD-53). La règle reste quand le hub ne sait pas les donner.
+ */
+export function lignesCarte(s: Scenario, etat: Etat, noms: Noms, moment: Moment): LigneCarte[] {
+  if (etat.genre === 'desactive') return AUCUNE;
+  const passe = etat.genre !== 'prevu';
+  const regle = s.actions.map((a): LigneCarte => ({ genre: 'ordre', texte: actionCourte(a, noms, passe && etat.genre !== 'aucun') }));
+  if (etat.genre === 'aucun') return regle;
+  if (!passe) {
+    const p = s.prochaine;
+    if (p?.motif) return [{ genre: 'note', texte: `Rien ne partira : ${causes(s.si, moment)}` }];
+    return p?.actions ? lignesOrdres(p.actions, noms) : regle;
+  }
+  const d = s.derniere;
+  if (d?.motif && SANS_ORDRE.has(d.motif)) return AUCUNE;
+  return d?.actions ? lignesOrdres(d.actions, noms) : regle;
 }
 
 /** Une action dans le détail : la valeur du moment, puis les autres. */

@@ -379,6 +379,8 @@ test('les scénarios ne sont lus qu’à l’écran ; on désactive puis réacti
   await page.getByRole('button', { name: 'Désactiver', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Réactiver', exact: true })).toBeVisible();
   await expect(page.getByTestId('bandeau-scenarios')).toContainText('1 scénario désactivé');
+  // Désactivé, la carte n'annonce aucun ordre (E03 AD-53).
+  await expect(scenario(page, 'Extinction de 1 h')).toContainText('Aucune action');
   await page.getByRole('button', { name: 'Réactiver', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Désactiver', exact: true })).toBeVisible();
   await expect(page.getByTestId('bandeau-scenarios')).not.toContainText('désactivé');

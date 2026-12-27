@@ -271,12 +271,12 @@ func (m *Moteur) rejouer(ctx context.Context, avant, apres modele.Contexte, lanc
 		changees := m.changees(s, avant, apres, maintenant)
 		libelle := "rejeu:" + cause
 		depart := time.Now()
-		n, motif := m.agir(ctx, s.ID, changees, apres)
+		n, ordres, motif := m.agir(ctx, s.ID, changees, apres)
 		if n == 0 && motif == "" {
 			m.o.Log.Info(s.Nom + " : rien à changer (" + libelle + ")")
 			continue
 		}
-		m.noter(du{s: s, rang: rang, libelle: libelle, prevueLe: maintenant}, execution(n, motif, depart))
+		m.noter(du{s: s, rang: rang, libelle: libelle, prevueLe: maintenant}, execution(n, ordres, motif, depart))
 	}
 }
 
@@ -362,6 +362,7 @@ type issue struct {
 	resultat, motif string
 	commandes       *int // équipements commandés ; absent sans exécution
 	delaiMs         *float64
+	ordres          []modele.Ordre
 }
 
 // declencheur en clair, d'après son libellé au journal.
@@ -404,8 +405,9 @@ func (m *Moteur) noter(d du, i issue) {
 	}
 	m.o.Commandes.Journaliser(e)
 	m.annoncer(d.s.Nom, i)
+	ordres := append([]modele.Ordre{}, i.ordres...)
 	m.modifier(d.s.ID, func(s *etats.Scenario) {
-		s.Derniere = &modele.Execution{Declencheur: d.libelle, PrevueLe: prevue, Heure: heure, Resultat: i.resultat, Motif: i.motif}
+		s.Derniere = &modele.Execution{Declencheur: d.libelle, PrevueLe: prevue, Heure: heure, Resultat: i.resultat, Motif: i.motif, Actions: &ordres}
 	})
 }
 
@@ -425,9 +427,9 @@ func (m *Moteur) remplies(c *modele.Conditions, x modele.Contexte, maintenant ti
 }
 
 // execution : l'issue d'un scénario qui a agi.
-func execution(n int, motif string, depart time.Time) issue {
+func execution(n int, ordres []modele.Ordre, motif string, depart time.Time) issue {
 	delai := commandes.Millisecondes(time.Since(depart))
-	i := issue{resultat: journal.ResultatSucces, commandes: &n, delaiMs: &delai}
+	i := issue{resultat: journal.ResultatSucces, commandes: &n, delaiMs: &delai, ordres: ordres}
 	switch motif {
 	case "":
 	case commandes.ThermostatArrete:
@@ -457,27 +459,30 @@ func (m *Moteur) declencher(ctx context.Context, d du, x modele.Contexte) {
 		return
 	}
 	depart := time.Now()
-	n, motif := m.agir(ctx, d.s.ID, d.s.Actions, x)
-	m.noter(d, execution(n, motif, depart))
+	n, ordres, motif := m.agir(ctx, d.s.ID, d.s.Actions, x)
+	m.noter(d, execution(n, ordres, motif, depart))
 }
 
 // agir exécute les actions dans l'ordre ; une action en échec n'arrête pas les
 // suivantes (E03-REQ-28). Renvoie le nombre d'équipements commandés et le
 // motif d'échec, s'il y en a un ; un chauffage arrêté ne masque pas un échec.
-func (m *Moteur) agir(ctx context.Context, scenarioID string, actions []modele.Action, x modele.Contexte) (n int, echec string) {
+func (m *Moteur) agir(ctx context.Context, scenarioID string, actions []modele.Action, x modele.Contexte) (n int, ordres []modele.Ordre, echec string) {
 	// La commande partie se termine même à l'arrêt du hub.
 	envoi := context.WithoutCancel(ctx)
 	for _, a := range actions {
 		if ctx.Err() != nil {
-			return n, commandes.Annulee
+			return n, ordres, commandes.Annulee
 		}
-		nb, motif := m.action(envoi, scenarioID, a, x)
+		nb, ordre, motif := m.action(envoi, scenarioID, a, x)
 		n += nb
+		if ordre != nil {
+			ordres = append(ordres, *ordre)
+		}
 		if motif != "" && echec != commandes.JournalIndisponible && (motif != commandes.ThermostatArrete || echec == "") {
 			echec = motif
 		}
 	}
-	return n, echec
+	return n, ordres, echec
 }
 
 // position d'un volet, ou celle qu'il vise s'il bouge (AD-20).
@@ -511,7 +516,7 @@ func ecarte(a modele.Action, cible any, i modele.Instantane) bool {
 	return connue && p <= v
 }
 
-func (m *Moteur) action(ctx context.Context, scenarioID string, a modele.Action, x modele.Contexte) (int, string) {
+func (m *Moteur) action(ctx context.Context, scenarioID string, a modele.Action, x modele.Contexte) (int, *modele.Ordre, string) {
 	recu := m.o.Maintenant()
 	depart := time.Now()
 	entree := journal.Entree{
@@ -538,16 +543,19 @@ func (m *Moteur) action(ctx context.Context, scenarioID string, a modele.Action,
 		return a.SeulementAllumees && i.Etat[modele.Marche] == false || ecarte(a, cible, i)
 	})
 	if len(ids) == 0 {
-		return 0, ""
+		return 0, nil, ""
 	}
+	ordre := &modele.Ordre{EquipementID: a.EquipementID, GroupeID: a.GroupeID, Capacite: capacite, Valeur: cible}
 	v, refus := m.o.Commandes.Controler(&entree, capacite, valeur, commandable, "La cible n'a pas cette capacité commandable.")
 	if refus != nil {
-		return 0, motifScenario(refus.Motif)
+		ordre.Echecs = ids
+		return 0, ordre, motifScenario(refus.Motif)
 	}
 	// AD-23 : une consigne relancerait un chauffage coupé hors du hub.
 	if capacite == modele.Consigne && m.o.Commandes.Pilote.Etat(a.EquipementID).Etat[modele.Regime] == modele.RegimeArret {
 		m.o.Commandes.Refuser(&entree, commandes.ThermostatArrete, "Le thermostat est arrêté.")
-		return 0, commandes.ThermostatArrete
+		ordre.Echecs = ids
+		return 0, ordre, commandes.ThermostatArrete
 	}
 	if a.GroupeID != "" {
 		equipements := make([]modele.Equipement, len(ids))
@@ -557,19 +565,26 @@ func (m *Moteur) action(ctx context.Context, scenarioID string, a modele.Action,
 		g, refus := m.o.Commandes.ExecuterGroupe(ctx, &entree, equipements, capacite, v, depart)
 		switch {
 		case refus != nil:
-			return 0, motifScenario(refus.Motif)
+			ordre.Echecs = ids
+			return 0, ordre, motifScenario(refus.Motif)
 		case g.EnEchec:
-			return len(ids), commandes.MembresEnEchec
+			for _, membre := range g.Membres {
+				if membre.Resultat != journal.ResultatSucces && membre.Motif != commandes.CoupeeAuMur {
+					ordre.Echecs = append(ordre.Echecs, membre.EquipementID)
+				}
+			}
+			return len(ids), ordre, commandes.MembresEnEchec
 		}
-		return len(ids), ""
+		return len(ids), ordre, ""
 	}
 	_, _, _, refus = m.o.Commandes.Executer(ctx, &entree, equipement, capacite, v, depart)
 	// Une lumière coupée au mur n'est pas un échec (E01 AD-21).
 	if refus != nil && !(refus.Motif == commandes.Injoignable && equipement.Murale &&
 		m.o.Commandes.Pilote.Etat(equipement.ID).Disponibilite == modele.Injoignable) {
-		return 1, commandes.MembresEnEchec
+		ordre.Echecs = ids
+		return 1, ordre, commandes.MembresEnEchec
 	}
-	return 1, ""
+	return 1, ordre, ""
 }
 
 // allumee : au moins une lumière disponible de la cible est allumée. Une
@@ -624,6 +639,7 @@ type Vue struct {
 
 func (m *Moteur) vue(s modele.Scenario, maintenant time.Time) Vue {
 	e := m.etat(s.ID)
+	declarees := s.Actions
 	s.Actions = m.retenues(s, maintenant)
 	v := Vue{Scenario: s, Etat: modele.ScenarioActif, Derniere: e.Derniere}
 	if e.Etat == modele.ScenarioInactif {
@@ -636,7 +652,30 @@ func (m *Moteur) vue(s modele.Scenario, maintenant time.Time) Vue {
 			v.Prochaine = &modele.Declenchement{Declencheur: d.Libelle(), PrevueLe: t[0]}
 		}
 	}
+	if v.Prochaine != nil {
+		m.prevoir(v.Prochaine, s.Si, declarees)
+	}
 	return v
+}
+
+// prevoir : les ordres du prochain déclenchement, d'après la présence, le mode
+// et l'Été du moment ; les phases et « avant » se jugent à son heure. Rien
+// n'est annoncé quand un ordre dépend de l'état des lumières (E03 AD-52).
+func (m *Moteur) prevoir(d *modele.Declenchement, si *modele.Conditions, actions []modele.Action) {
+	x := m.courant()
+	ordres := []modele.Ordre{}
+	switch {
+	case si != nil && !si.Remplies(x):
+		d.Motif = ConditionsNonTenues
+	case slices.ContainsFunc(actions, func(a modele.Action) bool { return a.Inverser || a.SeulementAllumees }):
+		return
+	default:
+		for _, a := range actions {
+			capacite, valeur := a.Retenue(x)
+			ordres = append(ordres, modele.Ordre{EquipementID: a.EquipementID, GroupeID: a.GroupeID, Capacite: capacite, Valeur: valeur})
+		}
+	}
+	d.Actions = &ordres
 }
 
 // retenues : les actions, avec pour les volets et le chauffage la valeur

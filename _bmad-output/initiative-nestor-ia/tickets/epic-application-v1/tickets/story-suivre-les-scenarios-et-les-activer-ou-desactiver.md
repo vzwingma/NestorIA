@@ -70,3 +70,4 @@ Verify: à distance, « Extinction de 1 h » désactivée ne part pas à 1 h, so
 - Assumption: risque ramené de moyen à faible, car le hub ne change pas.
 - Decision: 2026-12-25 (VinZ & Caro), après essai — délai à côté de l'heure, à venir comme passé ; cartes aérées, actions en liste ; « Aussi au retour » à part ; état en pastille de couleur ; voile du détail sur tout l'écran.
 - Decision: 2026-12-25 (VinZ & Caro), après livraison — l'onglet « Scénarios » est aussi dans l'application du téléphone ; annule le non-goal sur l'APK.
+- Decision: 2026-12-27 (VinZ & Caro) — les cartes montrent les actions réalisées et prévues, « Aucune action » sinon ; le détail garde la règle. Conception : arch-epic E03, Story 6 (AD-51 à 53).

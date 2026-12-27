@@ -1155,6 +1155,14 @@ export interface components {
                 declencheur: string;
                 /** Format: date-time */
                 prevueLe: string;
+                /**
+                 * @description Ordres que donnent la présence, le mode et l'Été du moment (liste
+                 *     vide : rien ne partira) ; absent quand un ordre dépend de l'état
+                 *     des lumières.
+                 */
+                actions?: components["schemas"]["OrdreScenario"][];
+                /** @enum {string} */
+                motif?: "conditions_non_remplies";
             };
             derniere?: {
                 declencheur: string;
@@ -1165,7 +1173,21 @@ export interface components {
                 /** @enum {string} */
                 resultat: "succes" | "refus" | "echec";
                 motif?: string;
+                /**
+                 * @description Ordres envoyés (liste vide : aucun) ; absent pour une exécution
+                 *     antérieure à leur enregistrement.
+                 */
+                actions?: components["schemas"]["OrdreScenario"][];
             };
+        };
+        OrdreScenario: {
+            equipementId?: components["schemas"]["Uuid"];
+            groupeId?: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            capacite: "marche" | "niveau" | "position" | "consigne";
+            valeur: unknown;
+            /** @description Équipements qui n'ont pas suivi */
+            echecs?: components["schemas"]["Uuid"][];
         };
         Probleme: {
             type: string;
