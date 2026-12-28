@@ -317,6 +317,16 @@ test('sur une tablette, les vues Technique, Zigbee et la configuration se lisent
   expect(historique.x).toBeGreaterThan(distant.x + distant.width);
   expect(Math.abs(historique.y - distant.y)).toBeLessThan(2);
   await expect(page.getByTestId('composant-deconz')).toContainText('équipements Zigbee sur');
+  // Le détail d'une passerelle liste ses équipements avec leur statut (AD-24).
+  const menes = page.getByTestId('equipements-techniques');
+  await expect(menes).toHaveCount(0);
+  await page.getByTestId('composant-deconz').click();
+  for (const nom of ['Lumière deCONZ du salon', 'Prise deCONZ du salon', 'Porte-fenêtre deCONZ du salon']) await expect(menes).toContainText(nom);
+  await page.getByTestId('composant-tydom').click();
+  for (const nom of ['Volet du salon', 'Volet de la chambre', 'Chauffage']) await expect(menes).toContainText(nom);
+  await expect(menes).not.toContainText('deCONZ');
+  await page.getByTestId('composant-tydom').click();
+  await expect(menes).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Configuration du hub' }).click();
   await page.getByRole('button', { name: /supervision\.yaml/ }).click();

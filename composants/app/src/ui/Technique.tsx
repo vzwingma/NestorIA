@@ -3,10 +3,11 @@ import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { jourEtHeure } from '../domaine/affichage';
-import { texteBilan } from '../domaine/etat';
-import { DROITE, HAUT, PI, type Composant, type EtatTechnique } from '../domaine/technique';
+import { texteBilan, type EtatMaison } from '../domaine/etat';
+import { DROITE, equipementsDe, HAUT, PI, type Composant, type EtatTechnique } from '../domaine/technique';
+import type { Equipement } from '../domaine/types';
 import { c } from '../theme';
-import { Icone, relief, s } from './base';
+import { Icone, relief, s, type NomIcone } from './base';
 import { marqueDe, type Marque } from './composants';
 import { APPARENCE, Ligne, st } from './Etat';
 
@@ -27,8 +28,17 @@ function Pastille({ marque }: Readonly<{ marque: Marque }>) {
 }
 
 export function Technique({
-  etat, large, titre, configuration, lu,
-}: Readonly<{ etat: EtatTechnique; large: boolean; titre: React.ReactNode; configuration: () => void; lu: boolean }>) {
+  etat, maison, equipements, icones, large, titre, configuration, lu,
+}: Readonly<{
+  etat: EtatTechnique;
+  maison: EtatMaison;
+  equipements: Equipement[];
+  icones: Record<Equipement['type'], NomIcone>;
+  large: boolean;
+  titre: React.ReactNode;
+  configuration: () => void;
+  lu: boolean;
+}>) {
   const [choisi, setChoisi] = useState('');
 
   const boite = (cle: string, style?: object) => {
@@ -112,6 +122,7 @@ export function Technique({
 
   const detail = choisi ? (etat.composants.get(choisi) ?? etat.autres.find((x) => x.id === choisi)) : undefined;
   const lignes = choisi ? etat.soucis.filter((x) => x.id === choisi) : etat.soucis;
+  const menes = equipementsDe(choisi, equipements, maison);
   const panneau = (
     <>
       <View testID="soucis-techniques" style={{ gap: 10 }}>
@@ -130,6 +141,16 @@ export function Technique({
           </View>
         )}
       </View>
+      {lu && menes.length > 0 && (
+        <View testID="equipements-techniques" style={{ gap: 10 }}>
+          <Text style={s.rubrique}>Équipements</Text>
+          <View style={st.cadre}>
+            {menes.map(({ constat, type }) => (
+              <Ligne key={`${constat.id}-${constat.texte}`} constat={constat} icone={icones[type]} />
+            ))}
+          </View>
+        </View>
+      )}
       <Pressable accessibilityRole="button" onPress={configuration} style={[d.configuration, relief]}>
         <Icone name="file-document-outline" size={20} color={c.encre} />
         <Text style={[s.texte, { fontWeight: '700', flex: 1 }]}>Configuration du hub</Text>
