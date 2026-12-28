@@ -1,7 +1,8 @@
 // Vue « Technique » de l'onglet État (E06 AD-21 à AD-24) : ce que le hub
 // surveille de l'installation, à des places fixes.
-import { petitEcran } from './affichage.ts';
-import { bilanDe, type Bilan, type Constat, type Niveau } from './etat.ts';
+import { etatEquipement, nombre as decimal, petitEcran } from './affichage.ts';
+import { degres } from './chauffage.ts';
+import { bilanDe, lignesDEquipements, type Bilan, type Constat, type EtatMaison, type LigneEquipement, type Niveau } from './etat.ts';
 import type { Role } from './role';
 import type { Alerte, Equipement, MesureTechnique } from './types';
 
@@ -71,6 +72,36 @@ function resumeSain(m: MesureTechnique, equipements: Equipement[]): string {
     default:
       return 'Répond';
   }
+}
+
+/** Ce qu'un équipement qui répond dit de lui ; vide pour un bouton. */
+function valeurLue(e: Equipement): string {
+  const { temperature, humidite, ouvert, consigne, regime } = e.etat;
+  const lue = temperature === undefined ? '' : degres(temperature);
+  switch (e.type) {
+    case 'bouton':
+      return '';
+    case 'capteur_climat':
+      return [lue, humidite !== undefined && `humidité ${decimal(Math.round(humidite))} %`].filter(Boolean).join(', ');
+    case 'capteur_ouverture':
+      if (ouvert === undefined) return '';
+      return ouvert ? 'Ouverte' : 'Fermée';
+    case 'thermostat':
+      if (regime === 'arret') return [lue, 'arrêté'].filter(Boolean).join(', ');
+      return [lue, consigne !== undefined && `consigne ${degres(consigne)}`].filter(Boolean).join(', ');
+    default:
+      return etatEquipement(e, false);
+  }
+}
+
+/** Les équipements menés par une passerelle, avec leur statut : ceux qui ne vont pas d'abord (AD-24). */
+export function equipementsDe(cle: string, equipements: Equipement[], etat: EtatMaison): LigneEquipement[] {
+  const siens = equipements.filter((e) => e.protocole === cle);
+  return lignesDEquipements(siens, etat).map((ligne) => {
+    const e = siens.find((x) => x.id === ligne.constat.id)!;
+    const valeur = ligne.constat.niveau === 'ok' ? valeurLue(e) : '';
+    return valeur ? { ...ligne, constat: { ...ligne.constat, texte: `${ligne.constat.texte} · ${valeur}` } } : ligne;
+  });
 }
 
 export function etatTechnique(

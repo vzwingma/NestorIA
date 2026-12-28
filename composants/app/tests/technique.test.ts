@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { etatTechnique, vuesTechniques } from '../src/domaine/technique.ts';
+import { etatMaison } from '../src/domaine/etat.ts';
+import { equipementsDe, etatTechnique, vuesTechniques } from '../src/domaine/technique.ts';
 import type { Alerte, CarteZigbee, Equipement, MesureTechnique, Piece } from '../src/domaine/types.ts';
 import { controle, COORDINATEUR, inconnus, liens, liensTraces, meilleurLien, places, titreCarte } from '../src/domaine/zigbee.ts';
 
@@ -43,6 +44,34 @@ test('AD-22 : une alerte sans cible va au hub, une cible inconnue reste listée'
   const e = etatTechnique([], alertes, [] as Equipement[], '0.1.0');
   assert.equal(e.composants.get('hub')?.niveau, 'surveiller');
   assert.deepEqual(e.soucis.map((s) => s.id), ['neuf', 'hub']);
+});
+
+test('AD-24 : une passerelle liste ses équipements, ceux qui ne vont pas d’abord', () => {
+  const eq = (id: string, type: string, etat: object, plus: object = {}) =>
+    ({ id, nom: id, type, etat, protocole: 'deconz', capacites: ['niveau'], disponibilite: 'disponible', ...plus }) as unknown as Equipement;
+  const tous = [
+    eq('lampe', 'lumiere', { marche: true, niveau: 40 }),
+    eq('murale', 'lumiere', { marche: true }, { disponibilite: 'injoignable' }),
+    eq('climat', 'capteur_climat', { temperature: 20.5, humidite: 54.6 }),
+    eq('porte', 'capteur_ouverture', { ouvert: false }),
+    eq('bouton', 'bouton', {}),
+    eq('muette', 'prise', { marche: true }, { disponibilite: 'injoignable' }),
+    eq('volet', 'volet', { position: 90, ouvert: true }, { protocole: 'tydom' }),
+    eq('chauffage', 'thermostat', { temperature: 19.5, consigne: 20 }, { protocole: 'tydom' }),
+  ];
+  const lire = (cle: string, mesures: MesureTechnique[] = []) =>
+    equipementsDe(cle, tous, etatMaison(tous, [], mesures, new Set(['murale']))).map((l) => `${l.constat.nom} : ${l.constat.texte}`);
+  assert.deepEqual(lire('deconz'), [
+    "muette : Injoignable, pas encore d'alerte",
+    'murale : Coupée au mur',
+    'lampe : Répond · Allumée, 40 %',
+    'climat : Répond · 20,5°, humidité 55 %',
+    'porte : Répond · Fermée',
+    'bouton : Répond',
+  ]);
+  assert.deepEqual(lire('tydom'), ['volet : Répond · Ouvert à 90 %', 'chauffage : Répond · 19,5°, consigne 20°']);
+  assert.deepEqual(lire('tydom', [mesure('tydom', 'injoignable')]), ['volet : Sans nouvelles', 'chauffage : Sans nouvelles']);
+  assert.deepEqual(lire('nas'), []);
 });
 
 const pieces = [{ id: 'p', nom: 'Salon', plan: { x: 0, y: 0, largeur: 50, hauteur: 100 } }] as unknown as Piece[];
