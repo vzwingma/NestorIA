@@ -1,0 +1,15 @@
+# Tarif de l'électricité (E08 AD-6) : option de base, prix TTC. Chaque jour est
+# compté au tarif en vigueur ; avant le premier, des kWh sans euros. Au prochain
+# changement de prix, ajoutez une ligne à la fin, sans modifier les autres.
+# abonnementAnEur, facultatif : abonnement TTC par an, réparti par jour.
+tarifs:
+  - { depuis: "2024-09-01", kwhEur: 0.20897 }
+  - { depuis: "2024-11-01", kwhEur: 0.21091 }
+  - { depuis: "2025-02-01", kwhEur: 0.22987 }
+  - { depuis: "2025-07-01", kwhEur: 0.22855 }
+  - { depuis: "2025-08-01", kwhEur: 0.22216 }
+  - { depuis: "2025-10-01", kwhEur: 0.21985 }
+  - { depuis: "2026-02-01", kwhEur: 0.22089 }
+  - { depuis: "2026-03-01", kwhEur: 0.22138 }
+  - { depuis: "2026-08-01", kwhEur: 0.22262 }
+  - { depuis: "2026-10-01", kwhEur: 0.22861, abonnementAnEur: 187.12 }

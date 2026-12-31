@@ -117,7 +117,9 @@
     },
     {"id": "appareil", "label": "appareil", "tag": "appareils.json", "row": 3, "col": 3, "attributes": [{"name": "id", "type": "uuid", "key": "pk"}, {"name": "sujet", "type": "texte", "key": "fk", "references": "profil.sujet"}, {"name": "nom", "type": "texte(40)?"}, {"name": "creeLe", "type": "date"}, {"name": "relieLe", "type": "date?"}, {"name": "finLe", "type": "date?"}, {"name": "generation", "type": "entier?"}, {"name": "etat (déduit)", "type": "enum"}]},
     {"id": "invite", "label": "invite", "tag": "invites.json", "row": 3, "col": 2, "attributes": [{"name": "id", "type": "uuid", "key": "pk"}, {"name": "repere", "type": "texte(30)?"}, {"name": "creePar", "type": "texte", "key": "fk", "references": "profil.sujet"}, {"name": "creeLe", "type": "date"}, {"name": "finLe", "type": "date"}, {"name": "present", "type": "booléen"}, {"name": "relieLe", "type": "date?"}, {"name": "retireLe", "type": "date?"}, {"name": "code", "type": "uuid?"}, {"name": "codeFinLe", "type": "date?"}, {"name": "etat (déduit)", "type": "enum"}]},
-    {"id": "mesures_jour", "label": "mesures", "tag": "MongoDB Atlas", "row": 0, "col": 2, "attributes": [{"name": "_id", "type": "serie|jour", "key": "pk"}, {"name": "jour", "type": "date (UTC)"}, {"name": "p", "type": "heure (ms) → valeur?"}]}
+    {"id": "mesures_jour", "label": "mesures", "tag": "MongoDB Atlas", "row": 0, "col": 2, "attributes": [{"name": "_id", "type": "serie|jour", "key": "pk"}, {"name": "jour", "type": "date (UTC)"}, {"name": "p", "type": "heure (ms) → valeur?"}]},
+    {"id": "energie_jour", "label": "energie", "tag": "MongoDB Atlas", "row": 0, "col": 3, "attributes": [{"name": "_id", "type": "jour (Paris)", "key": "pk"}, {"name": "jour", "type": "date (UTC)"}, {"name": "wh", "type": "entier?"}, {"name": "w", "type": "entier?[92, 96 ou 100]?"}]},
+    {"id": "tarif", "label": "tarif", "tag": "energie.yaml", "row": 1, "col": 3, "attributes": [{"name": "depuis", "type": "jour", "key": "pk"}, {"name": "kwhEur", "type": "nombre"}, {"name": "abonnementAnEur", "type": "nombre?"}]}
   ],
   "relationships": [
     { "id": "equipement_piece", "from": "equipement", "to": "piece", "label": "dans", "fromCardinality": "many", "toCardinality": "one" },
@@ -131,7 +133,8 @@
     { "id": "compte_profil", "from": "compte", "to": "profil", "label": "désigne", "fromCardinality": "one", "toCardinality": "one", "identifying": false },
     {"id": "appareil_profil", "from": "appareil", "to": "profil", "label": "appartient à", "fromCardinality": "many", "toCardinality": "one", "identifying": false},
     {"id": "invite_profil", "from": "invite", "to": "profil", "label": "créé par", "fromCardinality": "many", "toCardinality": "one", "identifying": false},
-    {"id": "mesures_equipement", "from": "mesures_jour", "to": "equipement", "label": "série", "fromCardinality": "many", "fromOptional": true, "toCardinality": "one", "identifying": false}
+    {"id": "mesures_equipement", "from": "mesures_jour", "to": "equipement", "label": "série", "fromCardinality": "many", "fromOptional": true, "toCardinality": "one", "identifying": false},
+    {"id": "energie_tarif", "from": "energie_jour", "to": "tarif", "label": "au tarif du jour", "fromCardinality": "many", "toCardinality": "one", "toOptional": true, "identifying": false}
   ],
   "cards": [
     { "dot": "cyan", "title": "Références", "items": ["Tout renvoi se fait par UUID, jamais par nom ni alias.", "Un id est unique parmi pièces, équipements et groupes."] },

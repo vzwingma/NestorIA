@@ -54,7 +54,7 @@ func TestPhasesDuDepot(t *testing.T) {
 		if c != attendu || c.Fuseau.String() != "Europe/Paris" {
 			t.Errorf("%s : %+v", dossier, c)
 		}
-		if publie := cfg.Fichiers[len(cfg.Fichiers)-3]; publie.Nom != FichierPhases {
+		if publie := cfg.Fichiers[len(cfg.Fichiers)-4]; publie.Nom != FichierPhases {
 			t.Errorf("%s : %s attendu avant la supervision et les scénarios, %s", dossier, FichierPhases, publie.Nom)
 		}
 	}

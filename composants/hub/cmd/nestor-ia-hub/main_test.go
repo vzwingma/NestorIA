@@ -64,6 +64,7 @@ func ecrireConfiguration(t *testing.T, protocoleEtAdresse string) string {
 			", type: lumiere_switch, protocole: " + protocoleEtAdresse + " }\n",
 		"groupes.yaml":   "groupes: []\n",
 		"mesures.yaml":   "mesures: []\n",
+		"energie.yaml":   "tarifs: []\n",
 		"phases.yaml":    phasesTest(t),
 		"scenarios.yaml": "scenarios: []\n",
 		"profils.yaml":   "profils:\n  - {id: 01a2b5c0-0000-7000-8000-000000000001, sujet: essai, couleur: bleu, role: administrateur}\n",
