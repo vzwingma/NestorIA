@@ -138,6 +138,7 @@ services:
     working_dir: /depot
     environment:
       CI: "true"
+      NESTOR_IA_LOT: ${NESTOR_IA_LOT:-}
       NESTOR_IA_URL: http://hub:8080
       NESTOR_IA_URL_HTTPS: https://192.168.77.200:8443
       NESTOR_IA_BROKER: tcp://mosquitto:1883

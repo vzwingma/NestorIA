@@ -363,6 +363,30 @@ test('sur un écran large, État met le plan à gauche et le détail à droite',
 
 // Lot 2 de la story 6.2 : vues techniques, sur tablette et ordinateur
 // seulement (E06-REQ-51, AD-29). Le téléphone est couvert plus haut.
+test('le Linky se lit sous la box Tydom, relié au hub (E08 AD-7)', async ({ page }) => {
+  await page.route('**/api/v1/mesures-techniques', async (route) => {
+    const reponse = await route.fetch();
+    const { mesures } = await reponse.json();
+    const autres = mesures.filter((m: { cle: string }) => !['tydom', 'linky'].includes(m.cle));
+    await route.fulfill({
+      response: reponse,
+      json: { mesures: [...autres, { cle: 'linky', nom: 'Linky', etat: 'normale' }, { cle: 'tydom', nom: 'Box Tydom', etat: 'normale' }] },
+    });
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await relier(page, false);
+  await onglet(page, 'État').click();
+  await page.getByTestId('vues').getByRole('button', { name: /^Technique/ }).click();
+  const linky = page.getByTestId('composant-linky');
+  await expect(linky).toContainText('Compteur Enedis');
+  await expect(linky).toContainText('Premier relevé attendu');
+  const tydom = (await page.getByTestId('composant-tydom').boundingBox())!;
+  const boite = (await linky.boundingBox())!;
+  expect(boite.y).toBeGreaterThan(tydom.y + tydom.height);
+  expect(Math.abs(boite.x - tydom.x)).toBeLessThan(2);
+  if (process.env.CAPTURE) await page.screenshot({ path: process.env.CAPTURE + '/technique.png' });
+});
+
 test('sur une tablette, les vues Technique, Zigbee et la configuration se lisent', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await relier(page, false);

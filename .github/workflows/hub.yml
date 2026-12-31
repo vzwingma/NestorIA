@@ -33,22 +33,41 @@ env:
     composants/hub/cmd composants/hub/internal config .dockerignore
     deploy/pi/docker-compose.yml .github/workflows/hub.yml
     :(exclude,glob)composants/hub/**/*_test.go
+  # Ce que les parcours de bout en bout n'utilisent pas. Une PR qui ne touche à
+  # rien d'autre les saute ; un chemin absent de cette liste les lance.
+  CHEMINS_SANS_PARCOURS: >-
+    docs _bmad _bmad-output .claude outils composants/cloud deploy/aws
+    .github/dependabot.yml .github/scripts .github/workflows/application.yml .github/workflows/dependances.yml
+    .github/workflows/release.yml .github/workflows/web.yml
+    *.md
 
 jobs:
   # Sur main : compare avec le commit de la dernière image publiée (étiquette
   # écrite sur deploy), pas avec la fusion précédente : le code d'une
-  # publication échouée ou remplacée dans la file est ainsi rattrapé.
+  # publication échouée ou remplacée dans la file est ainsi rattrapé. Sur une
+  # PR : faut-il jouer les parcours (CHEMINS_SANS_PARCOURS) ? Ailleurs (branche
+  # de version), toujours.
   perimetre:
-    name: Faut-il publier ?
+    name: Que faut-il lancer ?
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
     outputs:
       publier: ${{ steps.diff.outputs.publier }}
+      parcours: ${{ steps.parcours.outputs.parcours || steps.diff.outputs.publier || 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # commit de la dernière image publiée
+      # Le commit extrait est la fusion de la PR : son premier parent est main.
+      - id: parcours
+        if: github.event_name == 'pull_request'
+        run: |
+          parcours=true
+          read -ra exclus <<< "$CHEMINS_SANS_PARCOURS"
+          if git diff --quiet HEAD^1 HEAD -- . "${exclus[@]/#/:(exclude)}"; then parcours=false; fi
+          echo "parcours=$parcours" >> "$GITHUB_OUTPUT"
+          echo "Parcours de bout en bout : $parcours" >> "$GITHUB_STEP_SUMMARY"
       - id: diff
+        if: github.ref == 'refs/heads/main'
         env:
           FORCER: ${{ inputs.forcer }}
         run: |
@@ -167,6 +186,10 @@ jobs:
       - name: Vulnérabilités npm
         run: npm audit --audit-level=high
       - run: npm run web
+      # Code du téléphone (fichiers propres à Android compris) : l'APK n'est
+      # construit sur une PR que si la partie native change (application.yml).
+      - name: Code Android
+        run: npx expo export --platform android --output-dir "$RUNNER_TEMP/android"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: couverture-app
@@ -182,7 +205,7 @@ jobs:
   qualite:
     name: Analyse SonarQube Cloud
     runs-on: ubuntu-latest
-    needs: [tests, cloud, application, e2e]
+    needs: [perimetre, tests, cloud, application, e2e]
     if: always()
     env:
       # Ni forks ni Dependabot : ils ne reçoivent pas SONAR_TOKEN. Ni branche de
@@ -192,14 +215,13 @@ jobs:
         ${{ github.actor != 'dependabot[bot]' && !startsWith(github.ref, 'refs/heads/release/')
         && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     steps:
-      # Sur main, les parcours sont sautés quand il n'y a rien à publier.
+      # Les parcours ne peuvent manquer que si « perimetre » l'a décidé.
       - name: Tous les tests ont réussi
         env:
           RESULTATS: ${{ toJSON(needs) }}
-          SAUT_ADMIS: ${{ github.ref == 'refs/heads/main' }}
         run: |
           jq -r 'to_entries[] | "\(.key) : \(.value.result)"' <<< "$RESULTATS"
-          jq -e --argjson saut "$SAUT_ADMIS" 'to_entries | all(.value.result == "success"
+          jq -e '(.perimetre.outputs.parcours == "false") as $saut | to_entries | all(.value.result == "success"
             or ($saut and .key == "e2e" and .value.result == "skipped"))' <<< "$RESULTATS"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.ANALYSER == 'true'
@@ -230,12 +252,19 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   e2e:
-    name: Pile Docker sans internet (intégration, Bruno, Playwright)
+    name: Pile Docker sans internet, lot ${{ matrix.lot }} sur 3
     runs-on: ubuntu-latest
     # En parallèle des tests unitaires ; la publication attend les deux. Sur
     # main, seulement avant une publication : la PR a déjà passé ces tests.
     needs: perimetre
-    if: ${{ !cancelled() && (github.ref != 'refs/heads/main' || needs.perimetre.outputs.publier == 'true') }}
+    if: needs.perimetre.outputs.parcours == 'true'
+    # Une pile par lot, chacune sur sa machine : les parcours partagent l'état du
+    # hub et ne peuvent pas tourner en parallèle sur la même. Répartition :
+    # tests/playwright/playwright.config.ts ; intégration et Bruno : lot 3.
+    strategy:
+      fail-fast: false
+      matrix:
+        lot: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Version de Go de l'image publiée : tests et govulncheck portent sur la
@@ -296,12 +325,14 @@ jobs:
         run: npm ci
       # INV-9 : outillage de test sans vulnérabilité élevée ou critique.
       - name: Vulnérabilités npm
+        if: matrix.lot == 2
         working-directory: tests/playwright
         run: npm audit --audit-level=high
       # INV-9 : images sans vulnérabilité élevée ou critique corrigeable. Les
       # mêmes Dockerfile et sources produisent l'image publiée, donc un échec
       # ici bloque la publication.
       - name: Vulnérabilités de l'image du hub
+        if: matrix.lot == 2
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: nestor-ia-hub:e2e
@@ -309,6 +340,7 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
       - name: Vulnérabilités de l'image du simulateur
+        if: matrix.lot == 2
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: nestor-ia-sim:e2e
@@ -321,6 +353,7 @@ jobs:
       - name: Parcours
         env:
           NESTOR_IA_BIN_TESTS: ${{ runner.temp }}/bin
+          NESTOR_IA_LOT: ${{ matrix.lot }}
         run: |
           docker compose -f deploy/pi/docker-compose.yml -f deploy/pi/docker-compose.e2e.yml \
             up --abort-on-container-exit --exit-code-from tests
@@ -332,7 +365,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: rapport-playwright
+          name: rapport-playwright-${{ matrix.lot }}
           path: tests/playwright/playwright-report
           retention-days: 14
 

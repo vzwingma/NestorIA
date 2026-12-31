@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { etatMaison } from '../src/domaine/etat.ts';
-import { equipementsDe, etatTechnique, vuesTechniques } from '../src/domaine/technique.ts';
+import { DROITE, equipementsDe, etatTechnique, vuesTechniques } from '../src/domaine/technique.ts';
 import type { Alerte, CarteZigbee, Equipement, MesureTechnique, Piece } from '../src/domaine/types.ts';
 import { controle, COORDINATEUR, inconnus, liens, liensTraces, meilleurLien, places, titreCarte } from '../src/domaine/zigbee.ts';
 
@@ -116,4 +116,13 @@ test('AD-25 : un trait qui passerait sur un équipement est courbé', () => {
   const b = { x: 100, y: 0 };
   assert.ok(controle(a, b, [{ x: 50, y: 2 }], 10));
   assert.equal(controle(a, b, [{ x: 50, y: 40 }], 10), null);
+});
+
+test('le Linky a sa place, et dit quand son relevé est à jour (E08 AD-7)', () => {
+  const lire = (plus: Partial<MesureTechnique> = {}) =>
+    etatTechnique([mesure('linky', 'normale', plus)], [], [], undefined);
+  assert.equal(lire().composants.get('linky')?.resume, 'Premier relevé attendu');
+  assert.equal(lire({ misAJour: '2027-01-01T08:40:00Z' }).composants.get('linky')?.resume, 'Relevé à jour');
+  assert.deepEqual(lire().autres, []);
+  assert.deepEqual(DROITE, ['nas', 'tydom', 'linky']);
 });

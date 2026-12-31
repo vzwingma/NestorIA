@@ -28,7 +28,7 @@ function Pastille({ marque }: Readonly<{ marque: Marque }>) {
 }
 
 export function Technique({
-  etat, maison, equipements, icones, large, titre, configuration, lu, historique,
+  etat, maison, equipements, icones, large, titre, configuration, lu, depart = '', historique,
 }: Readonly<{
   etat: EtatTechnique;
   maison: EtatMaison;
@@ -38,10 +38,12 @@ export function Technique({
   titre: React.ReactNode;
   configuration: () => void;
   lu: boolean;
+  /** La fiche ouverte au retour des graphes. */
+  depart?: string;
   /** Graphes du Raspberry Pi (E06-REQ-107). */
   historique: () => void;
 }>) {
-  const [choisi, setChoisi] = useState('');
+  const [choisi, setChoisi] = useState(depart);
 
   const boite = (cle: string, style?: object) => {
     const composant = etat.composants.get(cle) ?? etat.autres.find((x) => x.id === cle);
@@ -106,8 +108,8 @@ export function Technique({
         <View style={{ flex: 1, gap: 14 }}>
           {presents(DROITE).map((k) => (
             <View key={k}>
-              {/* La box Tydom est menée par le hub, pas seulement par le réseau. */}
-              {k === 'tydom' && <View style={[d.liaison, { borderColor: etat.composants.get(k)?.niveau === 'panne' ? c.panneIcone : c.presents }]} />}
+              {/* La box Tydom et le Linky sont menés par le hub, pas seulement par le réseau. */}
+              {(k === 'tydom' || k === 'linky') && <View style={[d.liaison, { borderColor: etat.composants.get(k)?.niveau === 'panne' ? c.panneIcone : c.presents }]} />}
               {boite(k)}
             </View>
           ))}

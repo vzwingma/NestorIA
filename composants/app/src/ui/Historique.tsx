@@ -1,25 +1,28 @@
 // Écran « Historique » : une pièce, toute la maison, le chauffage ou le Raspberry Pi
 // (E06 AD-81 à AD-87). Web et tablette seulement.
 import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import {
-  aUnAvant, cheminHistorique, enCours, jourDe, PERIODES, titreDe, voisine,
+  aUnAvant, cheminHistorique, debutDe, jourDe, PERIODES, titreDe, voisine,
   type Historique as Reponse, type Periode, type Serie,
 } from '../domaine/historique';
 import { aBandes } from '../domaine/bandes';
-import { useMaison, type Valeur } from '../donnees/maison';
+import { suffit } from '../domaine/role';
+import { hier } from '../domaine/energie';
+import { useMaison } from '../donnees/maison';
 import type { Piece } from '../domaine/types';
-import { accents, c } from '../theme';
+import { accents, c, comparaison } from '../theme';
 import { Bouton, Icone, relief, s } from './base';
 import { AllumesDeLaPiece, ToutelaMaison, type Lues } from './Allumes';
+import { Electricite } from './Energie';
+import { ecranLarge, telephone } from './ecran';
+import { useFenetre } from './fenetre';
 import { Graphe, type Trace } from './Graphe';
+import { useLire } from './lecture';
 
-/** Une pièce, un thermostat, toute la maison ou le Raspberry Pi. */
-export type Sujet = { genre: 'piece' | 'chauffage'; id: string } | { genre: 'maison' | 'pi' };
-
-/** Une année comparée entre pièces prend quelques secondes (AD-86). */
-const DELAI = 12_000;
+/** Une pièce, un thermostat, toute la maison, l'électricité ou le Raspberry Pi. */
+export type Sujet = { genre: 'piece' | 'chauffage'; id: string } | { genre: 'maison' | 'electricite' | 'pi' };
 
 const PI: [string, string, boolean][] = [
   ['temperatureC', 'Température', false],
@@ -28,39 +31,11 @@ const PI: [string, string, boolean][] = [
   ['disquePct', 'Disque', true],
 ];
 
-// Le hub ne lit qu'un historique à la fois : les demandes se suivent.
-let file: Promise<unknown> = Promise.resolve();
-
-async function lire(requete: { current: Valeur['requete'] }, chemin: string, signal: AbortSignal): Promise<Reponse> {
-  // Au moment de partir : un choix abandonné n'est pas demandé, et la demande
-  // suit le chemin et l'accès du moment (E06-REQ-14, AD-15).
-  const suivante = file.then(() => {
-    signal.throwIfAborted();
-    return requete.current<Reponse>(chemin, { delai: DELAI });
-  });
-  file = suivante.catch(() => undefined);
-  const r = await suivante;
-  if (r?.statut !== 200) throw new Error(String(r?.statut ?? 0));
-  return r.corps;
-}
-
-/** Lu à la demande ; une période terminée reste en mémoire, une autre 5 min (AD-86). */
+/** Gardée seulement si la période était finie quand elle a été lue. */
 function useDemande(periode: Periode, jour: string) {
-  const m = useMaison();
-  const requete = useRef(m.requete);
-  requete.current = m.requete;
-  return (series: string[], fin = false) => ({
-    queryKey: ['historique', series.join(','), periode, jour, fin],
-    queryFn: ({ signal }: { signal: AbortSignal }) => lire(requete, cheminHistorique(series, periode, jour, fin), signal),
-    enabled: m.actif && (m.voie === 'locale' || m.voie === 'distante'),
-    // Gardée seulement si la période était finie quand elle a été lue.
-    staleTime: (q: { state: { data?: Reponse; dataUpdatedAt: number } }) =>
-      (q.state.data && Date.parse(q.state.data.a) <= q.state.dataUpdatedAt ? Infinity : 5 * 60_000),
-    gcTime: Infinity,
-    retry: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  });
+  const lire = useLire();
+  return (series: string[], fin = false) =>
+    lire<Reponse>(['historique', series.join(','), periode, jour, fin], cheminHistorique(series, periode, jour, fin), (h, quand) => Date.parse(h.a) <= quand);
 }
 
 /** Les bandes viennent de plusieurs requêtes, lues l'une après l'autre (AD-89). */
@@ -138,12 +113,21 @@ function Puce({ titre, choisie, accent, onPress, desactive = false }: Readonly<{
   );
 }
 
+const couleurDePiece = (pieces: Piece[], serie: string) =>
+  comparaison[pieces.findIndex((p) => serie.startsWith(p.mesure!.equipementId)) % comparaison.length];
+
 export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer: () => void }>) {
   const m = useMaison();
   const accent = accents[m.couleur];
   const [sujet, setSujet] = useState(depart);
-  const [periode, setPeriode] = useState<Periode>('jour');
-  const [jour, setJour] = useState(() => jourDe(Date.now()));
+  // Les écrans traversés : « Retour » revient au précédent (E06-REQ-118).
+  const [avantCelui, setAvantCelui] = useState<Sujet[]>([]);
+  // L'électricité s'ouvre sur le mois (E08 AD-8).
+  const [periode, setPeriode] = useState<Periode>(depart.genre === 'electricite' ? 'mois' : 'jour');
+  const [choisi, setChoisi] = useState(() => jourDe(Date.now()));
+  // Enedis publie le lendemain : pour l'électricité, hier est le dernier jour.
+  const dernier = sujet.genre === 'electricite' ? hier() : jourDe(Date.now());
+  const jour = choisi.localeCompare(dernier) > 0 ? dernier : choisi;
   const [compare, setCompare] = useState(false);
   const [curseur, setCurseur] = useState<number | null>(null);
   const [lues, setLues] = useState<{ cle: string; avant: boolean } | null>(null);
@@ -158,21 +142,32 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
   const thermostats = (m.maison?.equipements ?? []).filter((e) => e.type === 'thermostat');
   const cle = `${periode} ${jour} ${JSON.stringify(sujet)}`;
   // Le graphe qui remonte le plus loin l'emporte.
-  const bornes = useCallback(
-    (series: Serie[]) => {
-      const avant = aUnAvant(periode, jour, series);
-      setLues((l) => (l?.cle !== cle ? { cle, avant } : { cle, avant: l.avant || avant }));
-    },
-    [cle, periode, jour],
+  const reculer = useCallback(
+    (avant: boolean) => setLues((l) => (l?.cle !== cle ? { cle, avant } : { cle, avant: l.avant || avant })),
+    [cle],
   );
+  const bornes = useCallback((series: Serie[]) => reculer(aUnAvant(periode, jour, series)), [reculer, periode, jour]);
   const choix: Choix = { periode, jour, curseur, pointer, bornes };
   const avant = lues?.cle === cle ? lues.avant : false;
-  const apres = !enCours(periode, jour);
+  const apres = debutDe(periode, jour) < debutDe(periode, dernier);
   // Les bandes d'une pièce ou de la maison, avec les mêmes flèches.
   const useBandes = (paquets: string[][], periodeLue: Periode) => useLectures(paquets, periodeLue, jour, bornes);
+  const choisirSujet = (nouveau: Sujet) => {
+    setAvantCelui([]);
+    setSujet(nouveau);
+  };
+  const revenir = () => {
+    const precedent = avantCelui.at(-1);
+    if (!precedent) return fermer();
+    setAvantCelui(avantCelui.slice(0, -1));
+    pointer(null);
+    // « Toute la maison » se lit sur un jour.
+    if (precedent.genre === 'maison') setPeriode('jour');
+    setSujet(precedent);
+  };
   const changer = (j: string) => {
     pointer(null);
-    setJour(j);
+    setChoisi(j);
   };
 
   /** Température puis humidité, deux graphes côte à côte (AD-82). */
@@ -190,6 +185,8 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
       const trace = (x: Serie, couleur: string): Trace => ({
         serie: x, couleur, nom: demandees.find((p) => x.serie.startsWith(p.mesure!.equipementId))?.nom ?? '',
       });
+      // La couleur suit la pièce, quelle que soit la pièce choisie.
+      const couleurDeLaSerie = (serie: string) => couleurDePiece(pieces, serie);
       return (
         <Lecture
           key={mesure}
@@ -203,7 +200,7 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
                 lieu={piece.nom}
                 historique={h}
                 principales={[trace(ici, accent.fond)]}
-                autres={h.series.filter((x) => x !== ici).map((x) => trace(x, c.autre))}
+                autres={h.series.filter((x) => x !== ici).map((x) => trace(x, couleurDeLaSerie(x.serie)))}
                 curseur={curseur}
                 pointer={pointer}
               />
@@ -231,9 +228,14 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
         equipements={equipements}
         useLire={useBandes}
         accent={accent.fond}
-        ouvrir={(id) => setSujet({ genre: 'piece', id })}
+        ouvrir={(id) => {
+          setAvantCelui([...avantCelui, sujet]);
+          setSujet({ genre: 'piece', id });
+        }}
       />
     );
+  } else if (sujet.genre === 'electricite') {
+    graphes = <Electricite periode={periode} jour={jour} accent={accent.fond} reculer={reculer} />;
   } else if (sujet.genre === 'chauffage') {
     const series = [`${sujet.id}.temperature`, `${sujet.id}.consigne`];
     graphes = (
@@ -270,7 +272,7 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
   return (
     <ScrollView testID="historique" contentContainerStyle={s.ecran}>
       <View style={st.entete}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={fermer} style={[st.rond, relief]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={revenir} style={[st.rond, relief]}>
           <Icone name="chevron-left" size={26} color={c.encre} />
         </Pressable>
         <Text accessibilityRole="header" style={[s.titre, st.titre]}>{sujet.genre === 'pi' ? 'Historique du Raspberry Pi' : 'Historique'}</Text>
@@ -280,13 +282,14 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
       </View>
       {sujet.genre !== 'pi' && (
         <View testID="sujets" style={s.ligne}>
-          <Puce titre="Toute la maison" accent={accent} choisie={sujet.genre === 'maison'} onPress={() => { pointer(null); setPeriode('jour'); setSujet({ genre: 'maison' }); }} />
+          <Puce titre="Toute la maison" accent={accent} choisie={sujet.genre === 'maison'} onPress={() => { pointer(null); setPeriode('jour'); choisirSujet({ genre: 'maison' }); }} />
           {listees.map((p) => (
-            <Puce key={p.id} titre={p.nom} accent={accent} choisie={sujet.genre === 'piece' && sujet.id === p.id} onPress={() => setSujet({ genre: 'piece', id: p.id })} />
+            <Puce key={p.id} titre={p.nom} accent={accent} choisie={sujet.genre === 'piece' && sujet.id === p.id} onPress={() => choisirSujet({ genre: 'piece', id: p.id })} />
           ))}
           {thermostats.map((t) => (
-            <Puce key={t.id} titre={t.nom} accent={accent} choisie={sujet.genre === 'chauffage' && sujet.id === t.id} onPress={() => setSujet({ genre: 'chauffage', id: t.id })} />
+            <Puce key={t.id} titre={t.nom} accent={accent} choisie={sujet.genre === 'chauffage' && sujet.id === t.id} onPress={() => choisirSujet({ genre: 'chauffage', id: t.id })} />
           ))}
+          <Puce titre="Électricité" accent={accent} choisie={sujet.genre === 'electricite'} onPress={() => { pointer(null); setPeriode('mois'); setChoisi(jourDe(Date.now())); choisirSujet({ genre: 'electricite' }); }} />
         </View>
       )}
       <View style={st.periode}>
@@ -294,7 +297,7 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
         <Text testID="periode" style={[s.section, st.titre]}>{titreDe(periode, jour)}</Text>
         <Puce titre="Suivant ›" accent={accent} choisie={false} desactive={!apres} onPress={() => changer(voisine(periode, jour, 1))} />
         {/* Sur le web, « tirer vers le bas » n'existe pas (AD-86). */}
-        {!apres && <Puce titre="Actualiser" accent={accent} choisie={false} onPress={() => void client.invalidateQueries({ queryKey: ['historique'] })} />}
+        {!apres && <Puce titre="Actualiser" accent={accent} choisie={false} onPress={() => void client.invalidateQueries({ queryKey: [sujet.genre === 'electricite' ? 'energie' : 'historique'] })} />}
       </View>
       {sujet.genre === 'chauffage' && <Text style={s.doux}>Trait plein : température mesurée. Pointillés : consigne.</Text>}
       <View style={st.graphes}>{graphes}</View>
@@ -329,3 +332,10 @@ const st = StyleSheet.create({
   panne: { flexGrow: 1, flexBasis: 420, minHeight: 300, borderRadius: 16, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center', gap: 12 },
   comparer: { flexDirection: 'row', alignItems: 'center', gap: 16, alignSelf: 'flex-start', backgroundColor: c.surface, borderRadius: 14, padding: 14 },
 });
+
+/** L'historique se voit sur le web en écran large, jamais pour un invité (E06 AD-81). */
+export function useConsultable(): boolean {
+  const { role } = useMaison();
+  const fenetre = useFenetre();
+  return Platform.OS === 'web' && ecranLarge(fenetre) && !telephone() && suffit(role, 'utilisateur');
+}
