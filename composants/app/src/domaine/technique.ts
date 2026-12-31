@@ -25,7 +25,7 @@ export function vuesTechniques(
  */
 export const HAUT = ['acces_distant', 'api_distante', 'comptes_distants', 'notifications', 'historique'];
 export const PI = ['raspberry_pi', 'hub', 'mosquitto', 'zigbee2mqtt', 'deconz'];
-export const DROITE = ['nas', 'tydom'];
+export const DROITE = ['nas', 'tydom', 'linky'];
 const PLACEES = new Set([...HAUT, ...PI, ...DROITE, 'freebox', 'player']);
 
 export interface Composant extends Constat {
@@ -69,6 +69,8 @@ function resumeSain(m: MesureTechnique, equipements: Equipement[]): string {
       const chauffages = siens.filter((e) => e.type === 'thermostat').length;
       return [volets && nombre(volets, 'volet'), chauffages && nombre(chauffages, 'chauffage')].filter(Boolean).join(', ') || 'Répond';
     }
+    case 'linky':
+      return m.misAJour ? 'Relevé à jour' : 'Premier relevé attendu';
     default:
       return 'Répond';
   }

@@ -144,8 +144,8 @@
     "semantic_hash": ""
   },
   "composants/app/src/api/schema.d.ts": {
-    "mtime": 1798716809.9289658,
-    "seen": 1798727823.3682117,
+    "mtime": 1798727838.9542553,
+    "seen": 1798727992.8881042,
     "ast_hash": "bdc7bfc433aae15b07ec385f39668ab3",
     "semantic_hash": ""
   },
@@ -216,9 +216,9 @@
     "semantic_hash": ""
   },
   "composants/app/src/domaine/technique.ts": {
-    "mtime": 1798708215.6371818,
-    "seen": 1798727823.3682303,
-    "ast_hash": "fc036d0cc8637dce416ed09c800f045c",
+    "mtime": 1798727949.8227901,
+    "seen": 1798727992.8881426,
+    "ast_hash": "a13cd2af6079d821850170b975bf074f",
     "semantic_hash": ""
   },
   "composants/app/src/domaine/types.ts": {
@@ -426,9 +426,9 @@
     "semantic_hash": ""
   },
   "composants/app/src/ui/Technique.tsx": {
-    "mtime": 1798716782.3369648,
-    "seen": 1798727823.3682761,
-    "ast_hash": "b8286702de6284fef373860eb863fed2",
+    "mtime": 1798727943.0826797,
+    "seen": 1798727992.8882234,
+    "ast_hash": "cbafc4b954c954f7dc9a5f74ee4c8c84",
     "semantic_hash": ""
   },
   "composants/app/src/ui/Tuile.tsx": {
@@ -528,9 +528,9 @@
     "semantic_hash": ""
   },
   "composants/app/tests/technique.test.ts": {
-    "mtime": 1798708215.63916,
-    "seen": 1798727823.3683014,
-    "ast_hash": "3db229a163b3b94061e495afb892d54d",
+    "mtime": 1798727949.823253,
+    "seen": 1798727992.888273,
+    "ast_hash": "942f04e384656d3dad0c2a7e0c4e58ea",
     "semantic_hash": ""
   },
   "composants/app/tsconfig.json": {
@@ -2166,9 +2166,9 @@
     "semantic_hash": ""
   },
   "tests/playwright/tests/application-web.spec.ts": {
-    "mtime": 1798710852.0194218,
-    "seen": 1798727823.3686154,
-    "ast_hash": "1312a024470cdbcae61dee34551477e9",
+    "mtime": 1798727963.2034132,
+    "seen": 1798727992.8888493,
+    "ast_hash": "b7057fd2ea4a5973f72d647fb8f563ce",
     "semantic_hash": ""
   },
   "tests/playwright/tests/application.spec.ts": {
@@ -3336,9 +3336,9 @@
     "semantic_hash": ""
   },
   "composants/app/src/ui/composants.ts": {
-    "mtime": 1798708215.6382966,
-    "seen": 1798727823.368282,
-    "ast_hash": "2da3ccdf5eba6d6997d6434562480859",
+    "mtime": 1798727943.0823746,
+    "seen": 1798727992.888234,
+    "ast_hash": "1c37bd5e33800a3a21dc1d66567a99ca",
     "semantic_hash": ""
   },
   "composants/app/assets/marques/asustor.png": {
@@ -3540,9 +3540,9 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-energie-linky/tickets/story-voir-la-consommation-et-son-cout-en-graphes.md": {
-    "mtime": 1798709378.814272,
-    "seen": 1798727823.3686914,
-    "ast_hash": "cedd346fbdaa8263c1c53daea85488d3",
+    "mtime": 1798727988.6302607,
+    "seen": 1798727992.8889902,
+    "ast_hash": "84b03afe874550b76940d58347fb2f2b",
     "semantic_hash": ""
   },
   "docs/architecture/adr/0026-releve-linky-par-le-hub.md": {
@@ -3795,6 +3795,12 @@
     "mtime": 1798726122.424109,
     "seen": 1798727823.3686903,
     "ast_hash": "4de23a23d8b70ffb2bfb427e6036abeb",
+    "semantic_hash": ""
+  },
+  "composants/app/assets/marques/linky.png": {
+    "mtime": 1798727937.2262588,
+    "seen": 1798727992.88918,
+    "ast_hash": "5bd3d843fa78e8ea540da3df1c073895",
     "semantic_hash": ""
   },
   "composants/app/package-lock.json": {

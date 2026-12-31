@@ -50,3 +50,7 @@ Verify: novembre s'affiche en kWh et en euros, avec novembre de l'an dernier en 
 
 - conception — _bmad-output/initiative-nestor-ia/tickets/epic-energie-linky/arch-epic-energie-linky/arch-epic-energie-linky.md, AD-8
 - maquette — _bmad-output/initiative-nestor-ia/tickets/epic-energie-linky/arch-epic-energie-linky/mockups/energie.png
+
+## Ajout du 31/12/2026
+
+Demande de VinZ & Caro, livrée à part : dans la vue « Technique », le compteur Linky sous la box Tydom, relié au hub, avec l'icône fournie (sans son contour blanc). La mesure `linky` du hub existe depuis la story 1 (AD-7) ; seule l'application change.
