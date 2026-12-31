@@ -145,6 +145,11 @@ export const heure = (iso: string) =>
   new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 export const jourEtHeure = (iso: string) =>
   `${new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })} à ${heure(iso)}`;
+/** « Mise à jour… État de 08:32 » ; le jour est dit si ce n'est pas aujourd'hui. */
+export const phraseMiseAJour = (luLe: string, maintenant = new Date()) => {
+  const aujourdhui = new Date(luLe).toDateString() === maintenant.toDateString();
+  return aujourdhui ? `Mise à jour… État de ${heure(luLe)}` : `Mise à jour… État du ${jourEtHeure(luLe)}`;
+};
 
 /** Plus petit côté de l'écran sous 600 px : un téléphone (E06 AD-21). */
 export const petitEcran = ({ width, height }: { width: number; height: number }) => Math.min(width, height) < 600;

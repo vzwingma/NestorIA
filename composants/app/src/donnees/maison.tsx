@@ -32,6 +32,8 @@ export interface Valeur {
   maison: Maison | null;
   coupees: ReadonlySet<string>;
   injoignable: boolean;
+  /** L'état affiché est le dernier connu ; sa relecture est en cours (E06-REQ-117). */
+  miseAJour: boolean;
   voie: Voie | null;
   /** Pourquoi la maison ne répond pas, quand on le sait. */
   cause: Cause | null;
@@ -116,6 +118,9 @@ async function memePersonne(d: Distant, acces: string, jeton: string): Promise<b
   const dehors = await appeler<{ alias?: string }>(d.api, acces, '/profil', { delai: DELAI_LECTURE_DISTANTE });
   return ici?.statut === 200 && dehors?.statut === 200 && !!ici.corps.alias && ici.corps.alias === dehors.corps.alias;
 }
+
+/** Avant ce délai, l'indicateur de mise à jour ne ferait que clignoter. */
+const DELAI_MISE_A_JOUR = 300;
 
 const PASS_TERMINE = 'Votre accès invité est terminé.';
 const CONNEXION_PERDUE = 'Votre connexion Google a expiré. Connectez-vous à nouveau.';
@@ -408,6 +413,16 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
   const injoignable =
     acces === 'ok' && (voie === 'aucune' || attendUnGeste(cause) || echecs >= 2 || (echecs === 1 && !lu));
 
+  // À l'ouverture, au retour dans l'application et au changement de chemin :
+  // rien n'a encore été relu. Une relecture rapide n'est pas signalée.
+  const perimee = actif && !!maison && !lu && !injoignable;
+  const [miseAJour, setMiseAJour] = useState(false);
+  useEffect(() => {
+    if (!perimee) return setMiseAJour(false);
+    const t = setTimeout(() => setMiseAJour(true), DELAI_MISE_A_JOUR);
+    return () => clearTimeout(t);
+  }, [perimee]);
+
   // Profil : à l'ouverture et à chaque retour en ligne.
   useEffect(() => {
     if (!lisible || injoignable || !lu) return;
@@ -682,12 +697,12 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
   const motif = voie === 'aucune' && distant && !google && !pass ? 'google_requis' : cause;
   const valeur = useMemo<Valeur>(
     () => ({
-      acces, actif, reseauInterdit, maison, coupees, injoignable, voie, cause: motif, distantPossible: !!distant, accesMaison: !!jeton,
+      acces, actif, reseauInterdit, maison, coupees, injoignable, miseAJour, voie, cause: motif, distantPossible: !!distant, accesMaison: !!jeton,
       google, courriel, erreurGoogle, finInvite, invitation, erreurInvite, accepterInvitation, refuserInvitation, quitterInvite, couleur, role, alias, versionHub, dureeMs, attente, message, delais, relier, appairable: !!HUB_HTTPS, appaire: estTelephone(jeton), appareilId: appareilDeJeton(jeton), appairer, proposerGoogle, plusTard, associerGoogle, commander, commanderGroupe,
       regler, laisserOuvert, lireResolues, lireMesures, lireJournal, lireCarte, lireConfiguration, demanderMaillage, lireScenarios, choisirEtat, periodeScenarios, relire, requete, periode, geste, connecterGoogle, deconnecterGoogle,
     }),
     [
-      acces, actif, reseauInterdit, maison, coupees, injoignable, voie, motif, distant, jeton,
+      acces, actif, reseauInterdit, maison, coupees, injoignable, miseAJour, voie, motif, distant, jeton,
       google, courriel, erreurGoogle, finInvite, invitation, erreurInvite, accepterInvitation, refuserInvitation, quitterInvite, couleur, role, alias, versionHub, dureeMs, attente, message, delais, relier, appairer, proposerGoogle, plusTard, associerGoogle, commander, commanderGroupe,
       regler, laisserOuvert, lireResolues, lireMesures, lireJournal, lireCarte, lireConfiguration, demanderMaillage, lireScenarios, choisirEtat, periodeScenarios, relire, requete, periode, geste, connecterGoogle, deconnecterGoogle,
     ],

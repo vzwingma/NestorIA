@@ -66,7 +66,7 @@ after = [{ epic = 5, needs = "les comptes et l'accès distant" }, { epic = 6, ne
 id = 8
 slug = "epic-energie-linky"
 title = "Énergie Linky"
-description = "Historique de consommation et production consultable dans l'application."
+description = "Consommation d'électricité relevée chaque jour, avec son coût, consultable et comparable d'une année à l'autre sur le web et la tablette. Plus tard : une alerte si une journée sort de l'ordinaire."
 covers = ["E08", "CAP-8"]
 after = [{ epic = 5, needs = "l'historique dans le cloud" }]
 
