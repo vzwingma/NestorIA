@@ -5,10 +5,10 @@ go 1.27.5
 require (
 	github.com/aws/aws-lambda-go v1.55.1
 	github.com/aws/aws-sdk-go-v2 v1.51.2
-	github.com/aws/aws-sdk-go-v2/config v1.34.2
+	github.com/aws/aws-sdk-go-v2/config v1.34.3
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.3
 	github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider v1.83.0
-	github.com/aws/aws-sdk-go-v2/service/iotdataplane v1.44.2
+	github.com/aws/aws-sdk-go-v2/service/iotdataplane v1.44.3
 	github.com/eclipse/paho.mqtt.golang v1.5.2
 	github.com/getkin/kin-openapi v0.154.0
 	github.com/golang-jwt/jwt/v5 v5.4.0

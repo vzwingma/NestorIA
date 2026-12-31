@@ -263,7 +263,7 @@ function VuesDeLEtat() {
       );
   let contenu = vueMaison;
   if (vue === 'technique') {
-    contenu = <Technique etat={schema} large={large} titre={vues} lu={!!mesures.data} configuration={ouvrirConfiguration} />;
+    contenu = <Technique etat={schema} maison={etat} equipements={maison.equipements} icones={ICONES} large={large} titre={vues} lu={!!mesures.data} configuration={ouvrirConfiguration} />;
   } else if (vue === 'zigbee') {
     contenu = (
       <Zigbee carte={carte.data} pieces={maison.pieces} equipements={maison.equipements} etat={etat} large={large}
