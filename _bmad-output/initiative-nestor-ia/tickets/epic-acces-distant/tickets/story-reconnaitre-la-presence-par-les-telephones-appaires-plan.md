@@ -83,6 +83,13 @@ context:
 - `archify code-analysis check` sur `architecture-hub` : 0 erreur, 0 arête non déclarée, 7 modules non cartographiés (`cmd/nestor-ia-hub`, faux et simulateur). La comparaison à la révision de base n'est pas exploitable (copie extraite sans correspondance des composants).
 - Écart avec `docs/.archify/erd-modele/candidate.json` : `appareil.empreinte`, `appareil.releveLe` et le courriel par personne n'y figurent pas. Diagramme non modifié : REPLAN avec Sofia et validation de VinZ & Caro d'abord.
 
+## Partie application (PR 2, AD-84)
+
+- L'application connectée à Google déclare son adresse au hub (`src/donnees/maison.tsx`).
+- La liste des téléphones et le choix du profil montrent l'adresse, sinon l'alias.
+- Réglages, Téléphones : les adultes sans téléphone reconnu sont nommés (la tablette est reconnue à son alias `tablette`).
+- Livrée par le nouvel APK et la version web ; rien à changer sur le hub.
+
 ## Plan Change Log
 
 ## Review Triage Log

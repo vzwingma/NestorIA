@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import type { components, paths } from '../api/schema';
 import { heure } from '../domaine/affichage';
-import { contenuDuCode } from '../domaine/appairage';
+import { contenuDuCode, nomDuProfil, sansTelephoneReconnu } from '../domaine/appairage';
 import { dateDeFin, reste } from '../domaine/invites';
 import { PHRASE_PERDUE, phraseDeRefus } from '../domaine/refus';
 import { useMaison } from '../donnees/maison';
@@ -26,8 +26,6 @@ interface Code {
 /** Pendant l'affichage d'un QR code : savoir vite que le téléphone est relié. */
 const PERIODE_CODE = 3000;
 const PERIODE = 60_000;
-
-const nomDuProfil = (p: Profil | undefined) => p?.alias ?? 'Sans alias';
 
 function etatDe(a: Appareil): string {
   if (a.etat === 'attendu') return `Attendu, code valable jusqu'à ${heure(a.codeFinLe ?? a.creeLe)}`;
@@ -93,6 +91,8 @@ export function Telephones() {
   const montres = (appareils.data ?? []).filter((a) => a.etat !== 'expire');
   const relie = !!donne && montres.some((a) => a.id === donne.appareil.id && a.etat === 'relie');
   const bloque = attente || m.injoignable;
+  // Rien tant que les deux listes ne sont pas lues.
+  const manquants = appareils.data && profils.data ? sansTelephoneReconnu(profils.data, appareils.data) : [];
 
   const creer = async (pour: string) => {
     setAttente(true);
@@ -121,6 +121,11 @@ export function Telephones() {
             <Text style={s.doux}>{etatDe(a)}</Text>
           </View>
         ))}
+        {manquants.length > 0 && (
+          <Text testID="presence-incomplete" style={s.doux}>
+            {`La maison ne passe pas en « Absents » : aucun téléphone reconnu pour ${manquants.join(', ')}. Appairez-en un, puis ouvrez NestorIA sur le Wi-Fi.`}
+          </Text>
+        )}
         {!!erreur && !ouvert && <Text accessibilityLiveRegion="polite" style={[s.texte, { color: c.panneEncre }]}>{erreur}</Text>}
         <Bouton titre="Ajouter un téléphone" desactive={bloque} onPress={() => { setErreur(null); setProfilId(''); setOuvert(true); }} />
       </View>

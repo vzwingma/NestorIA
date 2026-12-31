@@ -13,7 +13,7 @@ import {
 import { attendUnGeste, causeDe, choisirVoie, INACTIVITE, rythme, type Cause, type Distant, type Voie } from '../domaine/acces';
 import { echecDEchange } from '../domaine/invites';
 import type { ListeScenarios } from '../domaine/scenarios';
-import { lireRole, type Role } from '../domaine/role';
+import { lireRole, type Role, suffit } from '../domaine/role';
 import { PHRASE_PERDUE, phraseDeRefus, PHRASES_CAUSE } from '../domaine/refus';
 import type { Alerte, Capacite, CarteZigbee, Couleur, EntreeJournal, Equipement, Groupe, Maison, MaisonRecue, MesureTechnique, ResultatGroupe, Configuration } from '../domaine/types';
 import * as connexion from './connexion';
@@ -440,6 +440,13 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
       }
     })();
   }, [lisible, injoignable, lu, voie, requete]);
+
+  // Un appareil connecté à Google dit son adresse au hub, qui l'affiche à
+  // l'administrateur (E05 AD-83). Ni un invité ni la tablette, partagée.
+  useEffect(() => {
+    if (!lisible || injoignable || !lu || !courriel || !suffit(role, 'utilisateur') || alias === 'tablette') return;
+    void requete('/profil/courriel', { methode: 'PUT', corps: { courriel } });
+  }, [lisible, injoignable, lu, voie, role, alias, courriel, requete]);
 
   const garderAcces = useCallback(
     async (nouveau: string) => {
