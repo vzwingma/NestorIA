@@ -57,4 +57,5 @@ Verify: après une semaine, chaque total est égal à celui du site d'Enedis.
 
 ## Notes
 
-- Assumption: Conso API accepte 365 jours de totaux par requête ; à vérifier par un appel de VinZ avant le build.
+- Constat (VinZ & Caro, 31/12/2026) : une requête `consommation_quotidienne` du 01/01/2025 au 01/01/2026 rend l'année entière, date de fin exclue.
+- Replan (31/12/2026) : VinZ & Caro donnent les prix du kWh depuis septembre 2024, sans l'abonnement. `abonnementAnEur` devient facultatif ; `abonnementEur` vaut `null` pour les périodes où il n'est pas connu.

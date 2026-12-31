@@ -7,7 +7,7 @@
     "output": "docs/.archify/architecture-hub/architecture-hub.html",
     "quality_profile": "showcase",
     "parentHref": "architecture-globale.html",
-    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "f0ee842614824cc4aa03126ecd82fbe79f06d93d" }
+    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "92cb283f70c662fce2e32a19a24d33e5211efdae" }
   },
   "layout": { "mode": "auto" },
   "components": [
@@ -57,7 +57,9 @@
     { "id": "relaistls", "type": "security", "label": "nestor-ia-tydom-tls", "sublabel": "processus à part, même conteneur", "sources": [{ "path": "composants/hub/cmd/nestor-ia-tydom-tls/main.go" }], "drilldowns": [{ "label": "Processus et conteneur", "href": "liaison-tydom.html" }] },
     { "id": "boxtydom", "type": "external", "label": "Box Tydom", "sublabel": "volets" },
     { "id": "historique", "type": "backend", "label": "Historique", "sublabel": "relevé, envoi, lecture résumée", "sources": [{ "path": "composants/hub/internal/historique/historique.go" }] },
-    { "id": "atlas", "type": "external", "label": "MongoDB Atlas", "sublabel": "mesures, 5 ans" }
+    { "id": "atlas", "type": "external", "label": "MongoDB Atlas", "sublabel": "mesures et électricité, 5 ans" },
+    { "id": "linky", "type": "backend", "label": "Linky", "sublabel": "relevé, budget, coût", "sources": [{ "path": "composants/hub/internal/linky/linky.go" }] },
+    { "id": "consoapi", "type": "external", "label": "Conso API", "sublabel": "relevés d'Enedis, à J+1" }
   ],
   "connections": [
     { "id": "requete", "from": "app", "to": "api", "label": "Requêtes + jeton", "variant": "emphasis" },
@@ -163,7 +165,11 @@
     { "id": "apinot", "from": "api", "to": "distant", "label": "Essai" },
     { "id": "hismod", "from": "historique", "to": "modele", "label": "Séries, états" },
     { "id": "hisal", "from": "historique", "to": "alertes", "label": "Ouvre, résout" },
-    { "id": "hisatlas", "from": "historique", "to": "atlas", "label": "TLS sortant", "variant": "security" }
+    { "id": "hisatlas", "from": "historique", "to": "atlas", "label": "TLS sortant", "variant": "security" },
+    { "id": "linhis", "from": "linky", "to": "historique", "label": "Même connexion" },
+    { "id": "linmod", "from": "linky", "to": "modele", "label": "Tarifs, périodes" },
+    { "id": "linal", "from": "linky", "to": "alertes", "label": "Ouvre, résout" },
+    { "id": "linconso", "from": "linky", "to": "consoapi", "label": "3 requêtes par jour au plus", "variant": "security" }
   ],
   "cards": [
     { "dot": "cyan", "title": "Hors internet", "items": ["Le hub pilote la maison en local ; MQTT, deCONZ, la box Tydom et la Freebox sont joignables sans internet."] },

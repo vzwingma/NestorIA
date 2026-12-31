@@ -18,6 +18,8 @@ export const c = {
   neutre: '#C3CAD6',
   /** Autres pièces d'un graphe (E06 AD-87). */
   autre: '#66738F',
+  /** Volet ouvert dans l'historique (E06 AD-88). */
+  volet: '#8595B5',
   panne: '#34101A',
   panneEncre: '#FFD7D7',
   panneIcone: '#FFB4B4',

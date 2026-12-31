@@ -20,7 +20,8 @@ import (
 )
 
 type reglagesHistorique struct {
-	base    historique.Base // nil : pas d'historique
+	base    historique.Base   // nil : pas d'historique
+	mongo   *historique.Mongo // la même, pour la consommation d'électricité
 	periode time.Duration
 }
 
@@ -44,7 +45,7 @@ func configurerHistorique() (reglagesHistorique, error) {
 	if err != nil {
 		return r, fmt.Errorf("NESTOR_IA_HISTORIQUE_URL : %w", err)
 	}
-	r.base = base
+	r.base, r.mongo = base, base
 	return r, nil
 }
 

@@ -67,6 +67,16 @@ context: ['_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-ep
 - E06-REQ-106: WHEN le chauffage est choisi, the application shall tracer consigne et mesure sur un graphe.
 - E06-REQ-107: WHERE les vues techniques sont proposées, the application shall offrir les quatre graphes du Raspberry Pi.
 
+**Seconde PR (bandes et « Toute la maison », AD-88, AD-89) :**
+- [x] `composants/app/src/domaine/bandes.ts` + `tests/bandes.test.ts` -- séries par équipement, paquets, bandes, durées, barres
+- [x] `composants/app/src/ui/Bandes.tsx`, `Allumes.tsx` -- bandes du jour et de la semaine, barres du mois et de l'année, « Toute la maison »
+- [x] `Historique.tsx`, `Plan.tsx`, `domaine/historique.ts` (`pas=PT10M`), `theme.ts` -- branchements
+- [x] `tests/playwright/tests/application-historique.spec.ts` -- jour, semaine, mois, toute la maison, requête ratée
+
+**Acceptance Criteria (seconde PR):**
+- E06-REQ-109: WHEN une pièce a des lumières, volets ou ouvertures, the application shall tracer leurs états sur la période, avec leur durée.
+- E06-REQ-110: WHEN « Toute la maison » est choisie, the application shall tracer tous les équipements par pièce, sur un jour.
+
 ## Implementation Notes
 
 Implémentation directe : un seul composant applicatif, contexte déjà chargé.
@@ -87,6 +97,16 @@ Passe 1 : 7 moyens, 3 mineurs, tous corrigés sauf mention.
 - mineur, patch : texte du lecteur d'écran sans la pièce ni la période.
 - mineur, patch : parcours ajoutés (autre fuseau, autre pièce comparée, « précédent » grisé).
 - mineur, rejeté : parcours « utilisateur sans graphes du Pi » ; il n'a pas la vue Technique, déjà couvert.
+
+Passe 2 (seconde PR), lentilles quick et ecart-conception :
+
+- moyen, patch : semaine en cours, une réponse plus longue que la première faisait planter la page ; chaque série garde le découpage de sa réponse.
+- moyen, patch : le pas en cours comptait entier (un jour entamé valait 24 h sur une année) ; il s'arrête à maintenant (test).
+- moyen, patch : lecture ratée des bandes sans « Réessayer » ni « Mettez à jour le hub ».
+- mineur, patch : heures mal placées les jours de changement d'heure ; prises traitées comme des lumières (hors AD-88) ; ternaires imbriqués.
+- mineur, patch : la moyenne d'une année se rapporte au temps connu.
+- mineur, rejeté : les bandes affichent « Lecture… » au lieu de garder l'ancien dessin estompé (AD-86) ; il faudrait mémoriser les réponses précédentes pour un instant d'attente.
+- mineur, rejeté : axe d'une semaine pris sur le lundi, décalé d'une heure sur le dimanche du changement d'heure.
 
 ## Verification
 

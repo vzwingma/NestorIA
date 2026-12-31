@@ -1,6 +1,7 @@
 // Plan de l'appartement, d'après la place des pièces donnée par le hub (E06 AD-11).
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { aBandes } from '../domaine/bandes';
 import { resumePiece, statut, type Fait } from '../domaine/affichage';
 import { lire, releve } from '../domaine/chauffage';
 import type { Equipement, Maison, Piece } from '../domaine/types';
@@ -92,6 +93,7 @@ export function Plan({
   const absents = !injoignable && presence === 'absents';
   let contour = c.absents;
   if (!injoignable && presence === 'presents') contour = c.presents;
+  const aUnHistorique = (p: Piece) => !!p.mesure || aBandes(maison.equipements, p.id).length > 0;
   const mesure = (p: Piece, place: object) => {
     const r = releve(p, maison);
     const nom = [p.nom, r && lire(r)].filter(Boolean).join(', ');
@@ -99,10 +101,10 @@ export function Plan({
       <View style={[s.piece, { backgroundColor: c.surface }]}>
         <Text numberOfLines={2} style={[s.nom, { color: c.encre }]}>{p.nom}</Text>
         {r && <Mesure releve={r} grande />}
-        {historique && p.mesure && <View style={s.courbe}><Icone name="chart-line" size={16} color={c.encreDouce} /></View>}
+        {historique && aUnHistorique(p) && <View style={s.courbe}><Icone name="chart-line" size={16} color={c.encreDouce} /></View>}
       </View>
     );
-    if (historique && p.mesure) {
+    if (historique && aUnHistorique(p)) {
       return (
         <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${nom}, voir l'historique`} onPress={() => historique(p.id)} style={[s.case, place]}>
           {contenu}

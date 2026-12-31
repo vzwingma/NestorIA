@@ -259,7 +259,8 @@ La mesure `freebox` est toujours suivie, sans déclaration.
 | Mesure `raspberry_pi` | `normale`, `degradee` (une alerte `pi_*` ouverte) ; détail dans `pi` |
 | Mesure `acces_distant` | `normale` (liaison AWS ouverte), `injoignable` (fermée) ; absente sans `NESTOR_IA_DISTANT_URL` |
 | Mesure `historique` | `normale`, `injoignable` (des mesures attendent leur envoi depuis plus de 15 min) ; absente sans `NESTOR_IA_HISTORIQUE_URL` |
-| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee`, `equipement_muet`, `equipement_injoignable`, `pile_faible`, `lien_faible`, `passerelle_muette`, `nas_injoignable`, `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque`, `acces_distant_coupe` (liaison AWS fermée 5 min, sauf si `internet_coupe`), `notifications_en_echec` (envoi des notifications en échec depuis 1 h, internet marchant), `historique_en_retard` (gravité `alerte` : des mesures attendent leur envoi depuis 24 h, internet marchant), `sauvegarde_en_echec` (sans cible : sauvegarde sans l'archive de Zigbee2MQTT, ou aucune réussite depuis 48 h), `tydom_non_autorisee` (accès à la box absent, illisible ou refusé, ou certificat changé ; ouverte aussitôt, remplace `passerelle_muette`), `ouverture_oubliee` et `ouverture_maison_vide` (gravité `alerte` ; cible : le capteur) |
+| Mesure `linky` | `normale`, `en_retard` (3 jours sans jour nouveau), `refuse` (jeton refusé) ; absente sans `NESTOR_IA_LINKY_JETON` et `NESTOR_IA_LINKY_PRM`, ou sans historique |
+| Alerte `type` | `internet_coupe`, `freebox_muette`, `freebox_non_autorisee`, `horloge_non_synchronisee`, `equipement_muet`, `equipement_injoignable`, `pile_faible`, `lien_faible`, `passerelle_muette`, `nas_injoignable`, `pi_memoire`, `pi_processeur`, `pi_temperature`, `pi_disque`, `acces_distant_coupe` (liaison AWS fermée 5 min, sauf si `internet_coupe`), `notifications_en_echec` (envoi des notifications en échec depuis 1 h, internet marchant), `historique_en_retard` (gravité `alerte` : des mesures attendent leur envoi depuis 24 h, internet marchant), `linky_refuse` (gravité `alerte` : Conso API refuse le jeton ; ouverte aussitôt), `linky_en_retard` (gravité `alerte` : aucun jour nouveau depuis 3 jours, internet marchant), `sauvegarde_en_echec` (sans cible : sauvegarde sans l'archive de Zigbee2MQTT, ou aucune réussite depuis 48 h), `tydom_non_autorisee` (accès à la box absent, illisible ou refusé, ou certificat changé ; ouverte aussitôt, remplace `passerelle_muette`), `ouverture_oubliee` et `ouverture_maison_vide` (gravité `alerte` ; cible : le capteur) |
 | Alerte `refermeeLe` | `ouverture_maison_vide` seulement : heure de la fermeture ; `depuis` y donne l'heure de l'ouverture, absent pour une fermeture seule |
 | Alerte `depuis`, `rappels` | `ouverture_oubliee` : heure de l'ouverture ; `nombre` de rappels émis, `dernierLe`, `prochainLe` (absent s'il n'y en a plus), `arretesLe` (« laisser ouvert ») |
 | Alerte `etat` | `ouverte`, `resolue` ; une seule alerte ouverte par type et cible, 200 résolues gardées |
@@ -292,6 +293,39 @@ Une série est `<uuid>.<capacite>` ou `raspberry_pi.<champ>` (`temperatureC`, `p
 - Relevé chaque seconde : un point à chaque changement (au plus un par 5 min pour la température, l'humidité et le Raspberry Pi) et toutes les heures sans changement. `null` quand l'équipement est injoignable ou qu'un capteur de climat est muet depuis 3 h. Un volet compte une fois immobile 10 s. Rien avant la première synchronisation de l'horloge depuis le démarrage ; ensuite le relevé continue, même sans internet.
 - Envoi toutes les 5 min ; en échec, nouvel essai après 1 min, puis de plus en plus espacé, 1 h au plus. Un point est gardé jusqu'à sa confirmation, 30 jours au plus.
 - À la lecture, une valeur compte jusqu'au point suivant, 2 h au plus.
+
+## Consommation d'électricité (E08 AD-1 à AD-7)
+
+Même base et même connexion que l'historique, collection `energie` ([ADR-0026](../architecture/adr/0026-releve-linky-par-le-hub.md)), un document par jour. Le numéro de compteur n'y figure pas.
+
+```json
+{ "_id": "2026-12-30", "jour": "2026-12-30T00:00:00Z", "wh": 5248, "w": [132, 128, 140] }
+```
+
+| Champ | Valeurs possibles |
+|---|---|
+| `_id` | Jour `AAAA-MM-JJ`, à l'heure de Paris |
+| `jour` | Le même en date, pour l'effacement après 5 ans |
+| `wh` | Énergie du jour, entier ; absente si des quarts d'heure manquent |
+| `w` | Puissance moyenne de chaque quart d'heure, en watts : 96 valeurs, 92 ou 100 au changement d'heure, `null` si elle manque ; absente pour un jour repris du passé |
+
+Relire un jour le réécrit. Un total repris du passé ou un jour incomplet ne remplace jamais un jour déjà complet.
+
+## Tarif de l'électricité (`energie.yaml`)
+
+```yaml
+tarifs:
+  - { depuis: "2026-08-01", kwhEur: 0.22262 }
+  - { depuis: "2026-10-01", kwhEur: 0.22861, abonnementAnEur: 187.12 }
+```
+
+| Champ | Valeurs possibles |
+|---|---|
+| `depuis` | Obligatoire. Premier jour du tarif, `AAAA-MM-JJ` ; du plus ancien au plus récent, sans doublon |
+| `kwhEur` | Obligatoire. Prix TTC du kWh en euros, de 0 (exclu) à 2 ; option de base |
+| `abonnementAnEur` | Facultatif. Abonnement TTC par an en euros, de 0 à 2000, réparti par jour |
+
+Chaque jour est compté au tarif en vigueur ; avant le premier, des kWh sans euros. Liste obligatoire, `tarifs: []` si aucun.
 
 ## Phases, mode et Été
 
@@ -430,6 +464,7 @@ Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée,
 | `etats.json` | Présence, mesures, alertes, phase, mode, Été, état et dernier déclenchement des scénarios, et dernière sauvegarde (à chaque changement) et états des équipements (au plus une fois par minute et à l'arrêt) ; illisible, il est renommé `etats.json.illisible` |
 | `historique.jsonl` | Mesures en attente d'envoi depuis plus de 15 minutes, ou à l'arrêt ; droits 0600, effacé une fois tout envoyé, hors de la sauvegarde du NAS |
 | `invites.json` | [Invités](#invités-invitesjson) ; illisible, il est renommé `invites.json.illisible` et les invités sont à recréer ; après une restauration, un nouveau code relie chaque téléphone |
+| `linky.json` | Requêtes du jour à Conso API, heure du relevé, avancement de la reprise du passé (E08 AD-2) ; droits 0600, hors de la sauvegarde du NAS. Absent ou illisible : le hub attend le lendemain, car il ne sait plus ce qui est déjà parti |
 | `notifications.json` | Téléphones inscrits aux notifications (identifiant, adresse d'envoi Firebase, `actives`, sujet du jeton, dates) et ce qui leur a été envoyé ; droits 0600, hors de la sauvegarde du NAS : chaque téléphone se réinscrit |
 
 Au redémarrage, un équipement reprend son dernier état (niveau mémorisé compris) sans qu'aucune commande soit envoyée.
