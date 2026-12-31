@@ -152,3 +152,17 @@ after = [2, 9]
 hitl = false
 risk = "low"
 refine = true
+
+[[entry]]
+id = 12
+type = "story"
+title = "Piloter un groupe de volets ou de lumières"
+description = "Une personne voit l'état de chaque membre d'un groupe et le pilote comme une unité ; un groupe mixte se voit et n'est jamais commandé au hasard."
+verify = "Un groupe de deux volets, l'un ouvert et l'autre fermé, est écrit « Mixte » ; un appui ouvre son panneau sans rien commander, et « Tout fermer » ferme les deux."
+covers = ["E06-REQ-111", "E06-REQ-112", "E06-REQ-113", "E06-REQ-114", "E06-REQ-115", "E06-REQ-116"]
+okrs = ["OKR-4"]
+invariants = ["INV-3", "INV-6"]
+after = [1]
+hitl = false
+risk = "low"
+refine = true

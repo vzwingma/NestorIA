@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { lireCode } from '../src/domaine/appairage.ts';
-import { etatEquipement, filtrer, groupesDe, resumePiece, versionLisible } from '../src/domaine/affichage.ts';
+import { estMixte, etatEquipement, etatGroupe, filtrer, joignables, groupesDe, resumePiece, versionLisible } from '../src/domaine/affichage.ts';
 import { phraseDeRefus } from '../src/domaine/refus.ts';
 import { lattesPleines, sensDe, tirer } from '../src/domaine/volet.ts';
 
@@ -85,4 +85,24 @@ test('icône de volet : lattes selon la position et le mouvement', () => {
   assert.deepEqual(lattesPleines(0, false, { sens: 'ouvre', pas: 1 }), [true, true, false]);
   assert.equal(sensDe(100, 0), 'ouvre');
   assert.equal(sensDe(0, undefined), 'ferme');
+});
+
+test('groupe mixte écrit, avec ses seuls membres disponibles (E06-REQ-112, 114)', () => {
+  const equipements = [
+    { id: 'a', etat: { ouvert: true, marche: true } }, { id: 'b', etat: { ouvert: false, marche: false } }, { id: 'c', etat: {} },
+  ] as never;
+  const groupe = (famille: string, etat: object) => ({ famille, etat, equipementIds: ['a', 'b', 'c'], indisponibles: ['c'] }) as never;
+  const binaire = (mixte: boolean, valeur = true) => ({ mixte, valeur });
+  const cas = [
+    groupe('volets', { ouvert: binaire(true), position: { mixte: true, min: 0, max: 90 } }),
+    groupe('volets', { ouvert: binaire(false), position: { mixte: true, min: 10, max: 90 } }),
+    groupe('volets', { ouvert: binaire(false), position: { mixte: false, valeur: 100 } }),
+    groupe('lumieres', { marche: binaire(true) }),
+    groupe('lumieres', {}),
+  ];
+  assert.deepEqual(cas.map((g) => etatGroupe(g, equipements)), [
+    'Mixte : 1 ouvert sur 2', 'Mixte : de 10 à 90 %', 'Ouverts', 'Mixte : 1 allumée sur 2', 'Inconnu',
+  ]);
+  assert.deepEqual(cas.map(estMixte), [true, true, false, true, false]);
+  assert.equal(joignables(cas[0], equipements).length, 2);
 });
