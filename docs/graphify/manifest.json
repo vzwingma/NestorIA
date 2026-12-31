@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "composants/app/src/domaine/affichage.ts": {
-    "mtime": 1798709282.4672318,
-    "seen": 1798709296.4091861,
-    "ast_hash": "c9ea4fb4617080be7a1d884a14d32e32",
+    "mtime": 1798710120.2367978,
+    "seen": 1798710131.4412332,
+    "ast_hash": "b31df8a13e3863245d4ab991a808ef7e",
     "semantic_hash": ""
   },
   "composants/app/src/domaine/chauffage.ts": {

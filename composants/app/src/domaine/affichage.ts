@@ -148,7 +148,7 @@ export const jourEtHeure = (iso: string) =>
 /** « Mise à jour… État de 08:32 » ; le jour est dit si ce n'est pas aujourd'hui. */
 export const phraseMiseAJour = (luLe: string, maintenant = new Date()) => {
   const aujourdhui = new Date(luLe).toDateString() === maintenant.toDateString();
-  return `Mise à jour… État ${aujourdhui ? `de ${heure(luLe)}` : `du ${jourEtHeure(luLe)}`}`;
+  return aujourdhui ? `Mise à jour… État de ${heure(luLe)}` : `Mise à jour… État du ${jourEtHeure(luLe)}`;
 };
 
 /** Plus petit côté de l'écran sous 600 px : un téléphone (E06 AD-21). */

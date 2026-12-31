@@ -1,7 +1,7 @@
 # Graph Report - nestoria  (2026-12-31)
 
 ## Corpus Check
-- 541 files · ~505,366 words
+- 541 files · ~505,370 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 109 file(s) not represented in the graph (top: .bru 90, (none) 8, .toml 8)
 
@@ -11,7 +11,7 @@
 - Token cost: 415,041 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `badb3d61`
+- Built from commit: `babdb63d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1615,7 +1615,7 @@ Cohesion: 0.50
 Nodes (4): API distante, Messages entre AWS et le hub, Refus et échecs, Story seam contracts
 
 ## Knowledge Gaps
-- **4 isolated node(s):** `github.com/vzwingma/NestorIA/composants/cloud`, `NODE_EXTRA_CA_CERTS`, `github.com/vzwingma/NestorIA/composants/hub`, `expo/tsconfig.base`
+- **4 isolated node(s):** `github.com/vzwingma/NestorIA/composants/cloud`, `github.com/vzwingma/NestorIA/composants/hub`, `expo/tsconfig.base`, `NODE_EXTRA_CA_CERTS`
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2457 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **26 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1623,16 +1623,16 @@ Nodes (4): API distante, Messages entre AWS et le hub, Refus et échecs, Story s
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Code Map` connect `appeler` to `types.ts`, `Adaptateur`, `story-fiabiliser-la-confirmation-des-commandes-deconz-plan.md`?**
-  _High betweenness centrality (0.094) - this node is a cross-community bridge._
-- **What connects `github.com/vzwingma/NestorIA/composants/cloud`, `NODE_EXTRA_CA_CERTS`, `github.com/vzwingma/NestorIA/composants/hub` to the rest of the system?**
+  _High betweenness centrality (0.097) - this node is a cross-community bridge._
+- **What connects `github.com/vzwingma/NestorIA/composants/cloud`, `github.com/vzwingma/NestorIA/composants/hub`, `expo/tsconfig.base` to the rest of the system?**
   _4 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `go_pkg_time` be split into smaller, more focused modules?**
   _Cohesion score 0.05952544023864968 - nodes in this community are weakly interconnected._
 - **Why does `Niveau` connect `types.ts` to `etat.tsx`, `appeler`?**
-  _High betweenness centrality (0.077) - this node is a cross-community bridge._
+  _High betweenness centrality (0.080) - this node is a cross-community bridge._
 - **Should `etat.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.051842972729997 - nodes in this community are weakly interconnected._
-- **Why does `Conception technique de l'epic E06 : application v1` connect `Conception technique de l'epic E06 : application v1` to `Story 5 : être prévenu d'une alerte sur son téléphone`, `Story 6 : régler le chauffage et faire taire une ouverture oubliée`, `valeurRetenue`, `Invariants and decisions`, `Story 3 : l'application hors de la maison et sur le web`, `Être prévenu d'une alerte sur son téléphone`, `Story 7 : l'historique des mesures en graphes`, `Invariants and decisions`, `Story 10 : le journal à côté des alertes`, `Story 9 : trois profils, trois niveaux de droits`, `arch-epic-application-v1.md`?**
-  _High betweenness centrality (0.041) - this node is a cross-community bridge._
+- **Why does `services` connect `services` to `deconz`, `aws`, `sim`, `tests`, `nestor-ia`, `nas`, `mongodb`, `freebox`, `tydom`?**
+  _High betweenness centrality (0.045) - this node is a cross-community bridge._
 - **Should `Client` be split into smaller, more focused modules?**
   _Cohesion score 0.09815078236130868 - nodes in this community are weakly interconnected._
