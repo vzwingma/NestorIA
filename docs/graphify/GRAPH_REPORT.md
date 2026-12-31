@@ -1,7 +1,7 @@
 # Graph Report - nestoria  (2026-12-31)
 
 ## Corpus Check
-- 552 files · ~516,841 words
+- 552 files · ~516,865 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 110 file(s) not represented in the graph (top: .bru 90, .toml 9, (none) 8)
 
@@ -11,7 +11,7 @@
 - Token cost: 415,041 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a01e751b`
+- Built from commit: `9da0f661`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1679,13 +1679,13 @@ Nodes (6): ADR-0014 : Application Android et web avec Expo et React Native, Alte
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Code Map` connect `appeler` to `types.ts`, `Adaptateur`, `Capacite`, `story-fiabiliser-la-confirmation-des-commandes-deconz-plan.md`?**
-  _High betweenness centrality (0.100) - this node is a cross-community bridge._
+  _High betweenness centrality (0.079) - this node is a cross-community bridge._
 - **What connects `github.com/vzwingma/NestorIA/composants/cloud`, `github.com/vzwingma/NestorIA/composants/hub`, `expo/tsconfig.base` to the rest of the system?**
   _4 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `go_pkg_time` be split into smaller, more focused modules?**
   _Cohesion score 0.05859055106386147 - nodes in this community are weakly interconnected._
 - **Why does `Niveau` connect `types.ts` to `etat.tsx`, `appeler`?**
-  _High betweenness centrality (0.088) - this node is a cross-community bridge._
+  _High betweenness centrality (0.066) - this node is a cross-community bridge._
 - **Should `etat.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.05524309461317335 - nodes in this community are weakly interconnected._
 - **Why does `Code Map` connect `.reserver` to `etat.tsx`, `story-voir-ce-qui-ne-va-pas-dans-la-maison-lot2-plan.md`, `Charger`?**

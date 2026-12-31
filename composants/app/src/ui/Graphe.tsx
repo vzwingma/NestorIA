@@ -94,8 +94,12 @@ export function Graphe({
         return `${i ? 'L' : 'M'} ${milieu(p)} ${y(p.moy!)}`;
       })
       .join(' ');
-  const bande = (t: Point[]) =>
-    `${t.map((p, i) => `${i ? 'L' : 'M'} ${milieu(p)} ${y(p.max!)}`).join(' ')} ${[...t].reverse().map((p) => `L ${milieu(p)} ${y(p.min!)}`).join(' ')} Z`;
+  // Le maximum de gauche à droite, puis le minimum au retour.
+  const bande = (t: Point[]) => {
+    const haut = t.map((p, i) => `${i ? 'L' : 'M'} ${milieu(p)} ${y(p.max!)}`);
+    const bas = [...t].reverse().map((p) => `L ${milieu(p)} ${y(p.min!)}`);
+    return [...haut, ...bas, 'Z'].join(' ');
+  };
 
   const vise = curseur === null ? undefined : pointA(points, curseur);
   let lu = '';

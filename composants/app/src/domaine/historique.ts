@@ -138,7 +138,7 @@ export function trous(points: Point[]): { de: number; a: number }[] {
   for (const p of points) {
     if (p.moy !== null) continue;
     const dernier = out.at(-1);
-    if (dernier && dernier.a === p.de) dernier.a = p.a;
+    if (dernier?.a === p.de) dernier.a = p.a;
     else out.push({ de: p.de, a: p.a });
   }
   return out;

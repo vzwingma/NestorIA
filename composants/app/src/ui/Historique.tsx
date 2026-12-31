@@ -72,8 +72,8 @@ interface Choix {
 
 /** La lecture d'un graphe : attente, panne, ou dessin. */
 function Lecture({
-  series, choix, dessiner,
-}: Readonly<{ series: string[]; choix: Choix; dessiner: (h: Reponse) => React.ReactNode }>) {
+  series, choix, renderGraphe,
+}: Readonly<{ series: string[]; choix: Choix; renderGraphe: (h: Reponse) => React.ReactNode }>) {
   const q = useHistorique(series, choix.periode, choix.jour);
   // Une réponse d'un autre choix ne borne pas les flèches.
   const lue = q.isPlaceholderData ? undefined : q.data;
@@ -91,7 +91,7 @@ function Lecture({
     );
   }
   if (!q.data) return <View style={st.attente}><Text style={s.doux}>Lecture…</Text></View>;
-  return <View style={[st.graphe, q.isPlaceholderData && st.estompe]}>{dessiner(q.data)}</View>;
+  return <View style={[st.graphe, q.isPlaceholderData && st.estompe]}>{renderGraphe(q.data)}</View>;
 }
 
 function Puce({ titre, choisie, accent, onPress, desactive = false }: Readonly<{ titre: string; choisie: boolean; accent: { fond: string; encre: string }; onPress: () => void; desactive?: boolean }>) {
@@ -115,9 +115,10 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
   const [periode, setPeriode] = useState<Periode>('jour');
   const [jour, setJour] = useState(() => jourDe(Date.now()));
   const [compare, setCompare] = useState(false);
-  const [curseur, pointer] = useState<number | null>(null);
+  const [curseur, setCurseur] = useState<number | null>(null);
   const [lues, setLues] = useState<{ cle: string; avant: boolean } | null>(null);
   const client = useQueryClient();
+  const pointer = setCurseur;
 
   const pieces = (m.maison?.pieces ?? []).filter((p) => p.mesure);
   const thermostats = (m.maison?.equipements ?? []).filter((e) => e.type === 'thermostat');
@@ -158,7 +159,7 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
           key={mesure}
           series={series}
           choix={choix}
-          dessiner={(h) => {
+          renderGraphe={(h) => {
             const ici = h.series.find((x) => x.serie === series[0]) ?? h.series[0];
             return (
               <Graphe
@@ -185,7 +186,7 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
       <Lecture
         series={series}
         choix={choix}
-        dessiner={(h) => (
+        renderGraphe={(h) => (
           <Graphe
             titre="Chauffage"
             historique={h}
@@ -205,7 +206,7 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
         key={champ}
         series={[`raspberry_pi.${champ}`]}
         choix={choix}
-        dessiner={(h) => (
+        renderGraphe={(h) => (
           <Graphe titre={titre} historique={h} entiere={entiere} principales={[{ serie: h.series[0], nom: titre, couleur: accent.fond }]} curseur={curseur} pointer={pointer} />
         )}
       />
