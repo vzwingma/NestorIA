@@ -1,20 +1,22 @@
-// Écran « Historique » : les courbes d'une pièce, du chauffage ou du Raspberry Pi
+// Écran « Historique » : une pièce, toute la maison, le chauffage ou le Raspberry Pi
 // (E06 AD-81 à AD-87). Web et tablette seulement.
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import {
   aUnAvant, cheminHistorique, enCours, jourDe, PERIODES, titreDe, voisine,
   type Historique as Reponse, type Periode, type Serie,
 } from '../domaine/historique';
+import { aBandes } from '../domaine/bandes';
 import { useMaison, type Valeur } from '../donnees/maison';
 import type { Piece } from '../domaine/types';
 import { accents, c } from '../theme';
 import { Bouton, Icone, relief, s } from './base';
+import { AllumesDeLaPiece, ToutelaMaison, type Lues } from './Allumes';
 import { Graphe, type Trace } from './Graphe';
 
-/** Une pièce, un thermostat, ou le Raspberry Pi. */
-export type Sujet = { genre: 'piece' | 'chauffage'; id: string } | { genre: 'pi' };
+/** Une pièce, un thermostat, toute la maison ou le Raspberry Pi. */
+export type Sujet = { genre: 'piece' | 'chauffage'; id: string } | { genre: 'maison' | 'pi' };
 
 /** Une année comparée entre pièces prend quelques secondes (AD-86). */
 const DELAI = 12_000;
@@ -43,22 +45,49 @@ async function lire(requete: { current: Valeur['requete'] }, chemin: string, sig
 }
 
 /** Lu à la demande ; une période terminée reste en mémoire, une autre 5 min (AD-86). */
-function useHistorique(series: string[], periode: Periode, jour: string) {
+function useDemande(periode: Periode, jour: string) {
   const m = useMaison();
   const requete = useRef(m.requete);
   requete.current = m.requete;
-  return useQuery({
-    queryKey: ['historique', series.join(','), periode, jour],
-    queryFn: ({ signal }) => lire(requete, cheminHistorique(series, periode, jour), signal),
+  return (series: string[], fin = false) => ({
+    queryKey: ['historique', series.join(','), periode, jour, fin],
+    queryFn: ({ signal }: { signal: AbortSignal }) => lire(requete, cheminHistorique(series, periode, jour, fin), signal),
     enabled: m.actif && (m.voie === 'locale' || m.voie === 'distante'),
     // Gardée seulement si la période était finie quand elle a été lue.
-    staleTime: (q) => (q.state.data && Date.parse(q.state.data.a) <= q.state.dataUpdatedAt ? Infinity : 5 * 60_000),
+    staleTime: (q: { state: { data?: Reponse; dataUpdatedAt: number } }) =>
+      (q.state.data && Date.parse(q.state.data.a) <= q.state.dataUpdatedAt ? Infinity : 5 * 60_000),
     gcTime: Infinity,
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
-    placeholderData: keepPreviousData,
   });
+}
+
+/** Les bandes viennent de plusieurs requêtes, lues l'une après l'autre (AD-89). */
+function useLectures(paquets: string[][], periode: Periode, jour: string, bornes: (series: Serie[]) => void): Lues {
+  const demande = useDemande(periode, jour);
+  const lectures = useQueries({ queries: paquets.map((p) => demande(p, periode === 'semaine')) });
+  const series = new Map<string, Serie>();
+  const ratees = new Set<string>();
+  const reponses = new Map<string, Reponse>();
+  lectures.forEach((q, i) => {
+    q.data?.series.forEach((x) => {
+      series.set(x.serie, x);
+      reponses.set(x.serie, q.data);
+    });
+    if (q.isError && !q.data) paquets[i].forEach((nom) => ratees.add(nom));
+  });
+  const nombre = series.size;
+  useEffect(() => {
+    if (nombre) bornes([...series.values()]);
+    // Les séries changent avec leur nombre et avec le choix, porté par « bornes ».
+  }, [nombre, bornes]);
+    const ratee = lectures.find((q) => q.isError);
+  const panne = ratee && {
+    ancien: ratee.error?.message === '404',
+    relire: () => lectures.forEach((q) => q.isError && void q.refetch()),
+  };
+  return { h: lectures.find((q) => q.data)?.data, series, reponses, ratees, panne };
 }
 
 interface Choix {
@@ -74,7 +103,8 @@ interface Choix {
 function Lecture({
   series, choix, renderGraphe,
 }: Readonly<{ series: string[]; choix: Choix; renderGraphe: (h: Reponse) => React.ReactNode }>) {
-  const q = useHistorique(series, choix.periode, choix.jour);
+  const demande = useDemande(choix.periode, choix.jour);
+  const q = useQuery({ ...demande(series), placeholderData: keepPreviousData });
   // Une réponse d'un autre choix ne borne pas les flèches.
   const lue = q.isPlaceholderData ? undefined : q.data;
   const { bornes } = choix;
@@ -120,7 +150,11 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
   const client = useQueryClient();
   const pointer = setCurseur;
 
-  const pieces = (m.maison?.pieces ?? []).filter((p) => p.mesure);
+  const equipements = m.maison?.equipements ?? [];
+  // Les pièces qui ont quelque chose à montrer, et celles qui ont un capteur.
+  const toutes = [...(m.maison?.pieces ?? [])].sort((a, b) => a.ordre - b.ordre);
+  const listees = toutes.filter((p) => p.mesure || aBandes(equipements, p.id).length);
+  const pieces = listees.filter((p) => p.mesure);
   const thermostats = (m.maison?.equipements ?? []).filter((e) => e.type === 'thermostat');
   const cle = `${periode} ${jour} ${JSON.stringify(sujet)}`;
   // Le graphe qui remonte le plus loin l'emporte.
@@ -134,6 +168,8 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
   const choix: Choix = { periode, jour, curseur, pointer, bornes };
   const avant = lues?.cle === cle ? lues.avant : false;
   const apres = !enCours(periode, jour);
+  // Les bandes d'une pièce ou de la maison, avec les mêmes flèches.
+  const useBandes = (paquets: string[][], periodeLue: Periode) => useLectures(paquets, periodeLue, jour, bornes);
   const changer = (j: string) => {
     pointer(null);
     setJour(j);
@@ -178,9 +214,27 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
     });
   };
 
+  const desBandes = sujet.genre === 'piece' ? aBandes(equipements, sujet.id) : [];
   let graphes: React.ReactNode;
-  if (sujet.genre === 'piece') graphes = courbesDeLaPiece(sujet.id);
-  else if (sujet.genre === 'chauffage') {
+  if (sujet.genre === 'piece') {
+    graphes = (
+      <>
+        {courbesDeLaPiece(sujet.id)}
+        {desBandes.length > 0 && <AllumesDeLaPiece key={`${sujet.id}-${periode}`} equipements={desBandes} periode={periode} useLire={useBandes} accent={accent.fond} />}
+      </>
+    );
+  } else if (sujet.genre === 'maison') {
+    graphes = (
+      <ToutelaMaison
+        key={jour}
+        pieces={toutes}
+        equipements={equipements}
+        useLire={useBandes}
+        accent={accent.fond}
+        ouvrir={(id) => setSujet({ genre: 'piece', id })}
+      />
+    );
+  } else if (sujet.genre === 'chauffage') {
     const series = [`${sujet.id}.temperature`, `${sujet.id}.consigne`];
     graphes = (
       <Lecture
@@ -221,12 +275,13 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
         </Pressable>
         <Text accessibilityRole="header" style={[s.titre, st.titre]}>{sujet.genre === 'pi' ? 'Historique du Raspberry Pi' : 'Historique'}</Text>
         {PERIODES.map(([valeur, titre]) => (
-          <Puce key={valeur} titre={titre} accent={accent} choisie={periode === valeur} onPress={() => { pointer(null); setPeriode(valeur); }} />
+          <Puce key={valeur} titre={titre} accent={accent} choisie={periode === valeur} desactive={sujet.genre === 'maison' && valeur !== 'jour'} onPress={() => { pointer(null); setPeriode(valeur); }} />
         ))}
       </View>
       {sujet.genre !== 'pi' && (
         <View testID="sujets" style={s.ligne}>
-          {pieces.map((p) => (
+          <Puce titre="Toute la maison" accent={accent} choisie={sujet.genre === 'maison'} onPress={() => { pointer(null); setPeriode('jour'); setSujet({ genre: 'maison' }); }} />
+          {listees.map((p) => (
             <Puce key={p.id} titre={p.nom} accent={accent} choisie={sujet.genre === 'piece' && sujet.id === p.id} onPress={() => setSujet({ genre: 'piece', id: p.id })} />
           ))}
           {thermostats.map((t) => (
@@ -243,7 +298,7 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
       </View>
       {sujet.genre === 'chauffage' && <Text style={s.doux}>Trait plein : température mesurée. Pointillés : consigne.</Text>}
       <View style={st.graphes}>{graphes}</View>
-      {sujet.genre === 'piece' && pieces.length > 1 && (
+      {sujet.genre === 'piece' && pieces.length > 1 && pieces.some((p) => p.id === sujet.id) && (
         <View style={st.comparer}>
           <Text style={s.texte}>Comparer aux autres pièces</Text>
           <Switch
