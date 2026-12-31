@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import type { ExpoConfig } from 'expo/config';
+import { version } from './package.json';
 
 // Projet Firebase (E06 AD-47) : sans ce fichier, l'APK se construit sans
 // notifications. Il n'est pas versionné : le dépôt est public.
@@ -10,7 +11,7 @@ const config: ExpoConfig = {
   name: 'NestorIA',
   slug: 'nestor-ia',
   scheme: 'nestor-ia',
-  version: '1.0.0',
+  version,
   orientation: 'portrait',
   backgroundColor: '#0B1326',
   icon: './assets/icone-jaune.png',
@@ -19,7 +20,7 @@ const config: ExpoConfig = {
     // Ne change plus : différent de l'application actuelle (E06 AD-9).
     package: 'io.github.vzwingma.nestor.ia',
     // Croît à chaque construction, pour que l'APK remplace le précédent.
-    versionCode: Number(process.env.GITHUB_RUN_NUMBER ?? 1),
+    versionCode: Number(process.env.NESTOR_IA_VERSION_CODE ?? 1),
     // Ni jeton ni dernier état dans la sauvegarde Android.
     allowBackup: false,
     adaptiveIcon: { foregroundImage: './assets/icone-jaune.png', backgroundColor: '#172430' },
@@ -28,7 +29,7 @@ const config: ExpoConfig = {
     blockedPermissions: ['android.permission.RECORD_AUDIO'],
   },
   web: { bundler: 'metro', output: 'single', favicon: './assets/portrait-jaune.png' },
-  // Projet Expo (EAS), renseigné par le workflow Application.
+  // Projet Expo (EAS), renseigné par le workflow Release.
   extra: { notifications, ...(process.env.EAS_PROJECT_ID ? { eas: { projectId: process.env.EAS_PROJECT_ID } } : {}) },
   plugins: [
     'expo-router',

@@ -12,7 +12,7 @@ L'epic E06 livre une application pour deux téléphones Android, puis les mêmes
 - Une seule base TypeScript, avec **Expo et React Native**, produit l'APK Android et la version web. Elle vit dans ce dépôt, dans `composants/app/`.
 - Ses types viennent du contrat OpenAPI du hub.
 - L'APK embarque tout son code ; aucune mise à jour du code à distance.
-- L'APK est construit par GitHub Actions avec Gradle, sans Play Store ni service d'Expo (révisé le 23/12/2026 : EAS d'abord retenu, abandonné faute de crédit).
+- L'APK d'essai est construit par GitHub Actions avec Gradle, sans service d'Expo (révisé le 23/12/2026, faute de crédit) ; celui des versions taguées par Expo (EAS), depuis le workflow Release (révisé le 31/12/2026). Pas de Play Store.
 
 ## Alternatives
 

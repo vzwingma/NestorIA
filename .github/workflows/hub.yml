@@ -29,7 +29,7 @@ env:
   # .dockerignore), la pile et la publication elle-même. Une fusion qui ne
   # touche à rien d'autre ne publie pas : le hub du Pi ne redémarre pas.
   CHEMINS_PUBLICATION: >-
-    composants/hub/Dockerfile composants/hub/go.mod composants/hub/go.sum
+    composants/hub/Dockerfile composants/hub/VERSION composants/hub/go.mod composants/hub/go.sum
     composants/hub/cmd composants/hub/internal config .dockerignore
     deploy/pi/docker-compose.yml .github/workflows/hub.yml
     :(exclude,glob)composants/hub/**/*_test.go
@@ -185,10 +185,11 @@ jobs:
     needs: [tests, cloud, application, e2e]
     if: always()
     env:
-      # Ni forks ni Dependabot : ils ne reçoivent pas SONAR_TOKEN. L'analyse
-      # tourne de toute façon sur main après la fusion.
+      # Ni forks ni Dependabot : ils ne reçoivent pas SONAR_TOKEN. Ni branche de
+      # version : seuls les numéros y changent (workflow Release). L'analyse
+      # tourne de toute façon sur main ensuite.
       ANALYSER: >-
-        ${{ github.actor != 'dependabot[bot]'
+        ${{ github.actor != 'dependabot[bot]' && !startsWith(github.ref, 'refs/heads/release/')
         && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     steps:
       # Sur main, les parcours sont sautés quand il n'y a rien à publier.
@@ -359,7 +360,7 @@ jobs:
           username: ${{ secrets.DOCKERHUB_UTILISATEUR }}
           password: ${{ secrets.DOCKERHUB_JETON }}
       - name: Version
-        run: echo "VERSION=0.1.0-$(date -u +%Y%m%d)-${GITHUB_SHA::8}" >> "$GITHUB_ENV"
+        run: echo "VERSION=$(cat composants/hub/VERSION)-$(date -u +%Y%m%d)-${GITHUB_SHA::8}" >> "$GITHUB_ENV"
       # ARM64 seulement (Raspberry Pi), par compilation croisée : sans QEMU.
       - name: Image du hub
         id: hub

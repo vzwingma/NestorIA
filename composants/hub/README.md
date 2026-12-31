@@ -40,6 +40,7 @@ Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API lo
 | `cmd/nestor-ia-sim` | Simulateur Zigbee2MQTT des équipements dont l'adresse commence par `sim_` ; `nestor-ia-sim deconz` : faux deCONZ ; `nestor-ia-sim freebox` : fausse Freebox ; `nestor-ia-sim tydom` : fausse box Tydom ; `nestor-ia-sim nas` : faux NAS (WebDAV en HTTPS) ; `nestor-ia-sim aws` : faux AWS IoT Core |
 | `cmd/nestor-ia-tydom-tls` | Relais de chiffrement vers la box Tydom, lancé par le hub : seul programme à accepter sa clé de 512 bits, sans aucun secret (ADR-0007) |
 | `Dockerfile` | Images `hub` (production, publiée : `config/` en `/config`), `hub-tests` (la même plus `tests/config/` en `/config-tests`, pour la pile e2e, jamais publiée) et `sim` (distroless, non root, multi-architecture) ; contexte = racine du dépôt |
+| `VERSION` | Version du hub, écrite par le workflow Release (`docs/exploitation/deploiement.md#versions`) |
 | `internal/modele` | Capacités communes, types d'équipement, UUID |
 | `internal/config` | Chargement et validation de [`config/`](../../config) (YAML strict, fichier et ligne en cas d'erreur) ; registre des protocoles (nom, clé d'adresse, validation), alimenté par `cmd/` |
 | `internal/pilotage` | Aiguilleur `Multi` : chaque équipement vers l'adaptateur de son protocole ; hors inventaire agrégé |
