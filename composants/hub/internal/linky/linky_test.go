@@ -390,7 +390,7 @@ func TestTrouPerdu(t *testing.T) {
 	m.maintenant = m.maintenant.AddDate(0, 0, 30)
 	m.faux.Premier = "2026-11-25"
 	m.jusqua("2026-12-20", true)
-	if n := len(m.service.carnet.Trous); n != 0 {
+	if len(m.service.carnet.Trous) != 0 {
 		t.Fatalf("%+v", m.service.carnet.Trous)
 	}
 	if len(m.base.jours["2026-12-01"].W) != 96 {
