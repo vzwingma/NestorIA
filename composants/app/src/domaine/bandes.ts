@@ -85,6 +85,21 @@ export function bandes(etat: Point[], hauteur?: Point[], genre?: Genre): Bande[]
 /** Le pas en cours s'arrête à maintenant : la part donnée par le hub est celle du temps connu. */
 export const jusqua = (points: Point[], maintenant: number) => points.map((p) => ({ ...p, a: Math.min(p.a, Math.max(p.de, maintenant)) }));
 
+/** Ce qu'une bande dit à un instant ; rien après maintenant. */
+export function etatA(genre: Genre, t: number, etat: Point[], hauteur?: Point[]): string | null {
+  const i = etat.findIndex((p) => t >= p.de && t < p.a);
+  if (i < 0) return null;
+  const moy = etat[i].moy;
+  if (moy === null) return 'pas de donnée';
+  const [oui, non] = { lumiere: ['Allumée', 'Éteinte'], volet: ['Ouvert', 'Fermé'], ouverture: ['Ouverte', 'Fermée'] }[genre];
+  // Comme le dessin : un pas n'est rempli que de sa part.
+  if (!bandes(etat, hauteur, genre).some((b) => t >= b.de && t < b.a)) return non;
+  const h = hauteur?.[i]?.moy;
+  if (h === undefined || h === null) return oui;
+  const ouvert = genre === 'volet' ? moy : 1;
+  return `${oui} à ${Math.min(100, Math.round(h / ouvert))} %`;
+}
+
 /** Temps allumé ou ouvert, trous exclus. */
 export const temps = (etat: Point[]) => etat.reduce((n, p) => n + (p.moy ?? 0) * (p.a - p.de), 0);
 

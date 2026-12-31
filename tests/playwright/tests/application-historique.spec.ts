@@ -75,8 +75,8 @@ test('une pièce du plan ouvre ses courbes du jour, lisibles au doigt (E06-REQ-1
   const zone = temperature.getByRole('img').first();
   const boite = (await zone.boundingBox())!;
   await page.mouse.move(boite.x + boite.width / 2, boite.y + boite.height / 2);
-  await expect(temperature.getByTestId('lecture')).toHaveText(/^\d{1,2}:00, \d+(,\d)?°$/);
-  await expect(page.getByTestId('graphe-Humidité').getByTestId('lecture')).toHaveText(/^\d{1,2}:00, \d+ %$/);
+  await expect(temperature.getByTestId('infobulle')).toHaveText(/^\d{1,2}:00\d+(,\d)?°$/);
+  await expect(page.getByTestId('graphe-Humidité').getByTestId('infobulle')).toHaveText(/^\d{1,2}:00\d+ %$/);
 
   await page.getByRole('button', { name: 'Retour' }).click();
   await expect(page.getByTestId('plan-mesures')).toBeVisible();
@@ -96,7 +96,10 @@ test('les périodes, les flèches et la comparaison (E06-REQ-102, 105)', async (
   await expect.poll(() => demandes.findLast((u) => u.search.includes('temperature'))?.searchParams.get('periode')).toBe('semaine');
 
   await page.getByRole('switch', { name: 'Comparer aux autres pièces' }).click();
-  await expect(page.getByTestId('graphe-Température')).toContainText('autres pièces en gris');
+  // La légende nomme chaque pièce avec sa moyenne (E06-REQ-120).
+  const legende = page.getByTestId('graphe-Température').getByTestId('legende');
+  await expect(legende).toContainText(/Salon : \d+(,\d)?°/);
+  await expect(legende).toContainText(/Chambre : \d+(,\d)?°/);
   await expect.poll(() => demandes.findLast((u) => u.search.includes('temperature'))?.searchParams.get('series')?.split(',').length).toBeGreaterThan(1);
   // Une autre pièce choisie : elle passe devant, les autres restent en gris.
   const premiere = demandes.findLast((u) => u.search.includes('temperature'))!.searchParams.get('series')!.split(',')[0];
@@ -212,6 +215,50 @@ test('toute la maison, sur un jour, et une requête ratée ne prend pas les autr
   await expect(page.getByRole('button', { name: 'Semaine' })).toBeDisabled();
   await maison.getByRole('button', { name: 'Ouvrir Chambre' }).click();
   await expect(page.getByTestId('graphe-Température')).toBeVisible();
+});
+
+test('depuis l’onglet Maison, et « Retour » revient d’où l’on vient (E06-REQ-118)', async ({ page }) => {
+  await historique(page);
+  await relier(page);
+  await page.getByRole('button', { name: /^Chambre/ }).click();
+  await page.getByTestId('piece').getByRole('button', { name: "Voir l'historique" }).click();
+  await expect(page.getByTestId('bande-Fenêtre de la chambre')).toBeVisible();
+  await page.getByRole('button', { name: 'Retour' }).click();
+  // La pièce choisie est restée ouverte.
+  await expect(page.getByTestId('piece')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Historique de la maison' }).click();
+  await page.getByRole('button', { name: 'Ouvrir Chambre' }).click();
+  await expect(page.getByTestId('graphe-Température')).toBeVisible();
+  await page.getByRole('button', { name: 'Retour' }).click();
+  await expect(page.getByTestId('maison-entiere')).toBeVisible();
+  await page.getByRole('button', { name: 'Retour' }).click();
+  await expect(page.getByTestId('piece')).toBeVisible();
+});
+
+test('plein écran, et les valeurs de chaque pièce au curseur (E06-REQ-119, 120)', async ({ page }) => {
+  await historique(page);
+  await relier(page);
+  await ouvrirLaPremierePiece(page);
+  await page.getByRole('switch', { name: 'Comparer aux autres pièces' }).click();
+  await expect(page.getByTestId('graphe-Température').getByTestId('legende')).toBeVisible();
+  await page.getByRole('button', { name: 'Agrandir Température' }).click();
+  const plein = page.getByTestId('plein-ecran');
+  const courbe = plein.getByRole('img').first();
+  const boite = (await courbe.boundingBox())!;
+  expect(boite.height).toBeGreaterThan(300);
+  await page.mouse.move(boite.x + boite.width / 3, boite.y + boite.height / 2);
+  await expect(plein.getByTestId('infobulle')).toContainText(/Salon.*°.*Chambre.*°/);
+  await plein.getByRole('button', { name: 'Réduire' }).click();
+  await expect(plein).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Agrandir Lumières, volets, ouvertures' }).click();
+  const bande = page.getByTestId('plein-ecran').getByTestId('bande-Plafonnier du salon').or(page.getByTestId('plein-ecran').getByTestId(/^bande-/)).first();
+  const place = (await bande.getByRole('img').first().boundingBox())!;
+  await page.mouse.move(place.x + place.width / 8, place.y + place.height / 2);
+  await expect(bande.getByTestId('infobulle')).toContainText(/Allumée|Éteinte|Ouvert|Fermé/);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('plein-ecran')).toHaveCount(0);
 });
 
 test('écran étroit et invité : ni appui, ni demande (E06-REQ-101)', async ({ page, browser }) => {

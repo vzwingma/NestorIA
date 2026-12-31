@@ -11,7 +11,9 @@ import {
 import { debutDe, jourDe, moment, titreDe, voisine, type Periode } from '../domaine/historique';
 import { c } from '../theme';
 import { Bouton, relief, s } from './base';
+import { Carte } from './Carte';
 import { useLire } from './lecture';
+import { Zone } from './Zone';
 
 const HAUTEUR = 240;
 const GAUCHE = 40;
@@ -62,60 +64,45 @@ function resume(e: Energie): string[] {
 }
 
 function Barres({
-  liste, avant, periode, accent, titre,
-}: Readonly<{ liste: Barre[]; avant?: (number | null)[]; periode: Periode; accent: string; titre: string[] }>) {
-  const [largeur, setLargeur] = useState(0);
+  liste, avant, periode, accent, titre, hauteur,
+}: Readonly<{ liste: Barre[]; avant?: (number | null)[]; periode: Periode; accent: string; titre: string[]; hauteur: number }>) {
   const [vise, setVise] = useState<number | null>(null);
   const motif = useId();
   const traits = axe(Math.max(0, ...liste.map((b) => b.wh ?? 0), ...(avant ?? []).map((v) => v ?? 0)));
   const sommet = traits.at(-1)!;
-  const large = Math.max(0, largeur - GAUCHE);
-  const pas = large / liste.length;
-  const epais = Math.max(1, pas * (avant ? 0.38 : 0.7));
-  const x = (i: number) => GAUCHE + i * pas + (pas - epais * (avant ? 2 : 1)) / 2;
-  const y = (v: number) => HAUT + (1 - v / sommet) * (HAUTEUR - HAUT - BAS);
+  const y = (v: number) => HAUT + (1 - v / sommet) * (hauteur - HAUT - BAS);
 
   const choisie = vise === null ? undefined : liste[vise];
+  const lignes: { nom?: string; valeur: string; couleur?: string }[] = [];
   let lu = '';
   if (choisie) {
     const dernier = avant?.[vise!];
-    lu = `${nommer(choisie, periode)}, ${choisie.wh === null ? 'pas de donnée' : kwh(choisie.wh)}`;
-    if (dernier !== null && dernier !== undefined) lu += `, l'an dernier ${kwh(dernier)}`;
+    const ici = choisie.wh === null ? 'pas de donnée' : kwh(choisie.wh);
+    lu = `${nommer(choisie, periode)}, ${ici}`;
+    if (dernier === null || dernier === undefined) lignes.push({ valeur: ici });
+    else {
+      lu += `, l'an dernier ${kwh(dernier)}`;
+      lignes.push({ nom: 'Cette année', valeur: ici, couleur: accent }, { nom: "L'an dernier", valeur: kwh(dernier), couleur: c.autre });
+    }
   }
+  const bulle = choisie && { part: (vise! + 0.5) / liste.length, titre: nommer(choisie, periode), lignes };
 
   const borner = (i: number) => Math.min(liste.length - 1, Math.max(0, i));
-  // Version web seulement : la souris, le doigt ou les flèches du clavier.
-  const viser = (e: { currentTarget: unknown; nativeEvent: unknown }) => {
-    const boite = (e.currentTarget as Element).getBoundingClientRect();
-    const dans = (e.nativeEvent as PointerEvent).clientX - boite.left - GAUCHE;
-    setVise(dans < 0 || dans > large ? null : borner(Math.floor(dans / pas)));
+  const viser = (part: number | null) => setVise(part === null ? null : borner(Math.floor(part * liste.length)));
+  const fleche = (sens: -1 | 1) => {
+    const bout = sens > 0 ? 0 : liste.length - 1;
+    setVise(borner(vise === null ? bout : vise + sens));
   };
-  const touches = {
-    tabIndex: 0,
-    onPointerDown: viser,
-    onPointerMove: viser,
-    onKeyDown: (e: { key: string; preventDefault: () => void }) => {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      e.preventDefault();
-      const sens = e.key === 'ArrowLeft' ? -1 : 1;
-      const bout = sens > 0 ? 0 : liste.length - 1;
-      setVise(borner(vise === null ? bout : vise + sens));
-    },
-  } as object;
 
   return (
-    <>
-      <Text testID="lecture" style={[s.texte, st.lu]}>{lu || ' '}</Text>
-      <View
-        {...touches}
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={[...titre, lu].filter(Boolean).join(', ')}
-        style={st.zone}
-        onLayout={(e) => setLargeur(e.nativeEvent.layout.width)}
-      >
-        {large > 0 && (
-          <Svg width={largeur} height={HAUTEUR} pointerEvents="none">
+    <Zone hauteur={hauteur} gauche={GAUCHE} label={[...titre, lu].filter(Boolean).join(', ')} viser={viser} fleche={fleche} bulle={bulle}>
+      {(largeur) => {
+        const large = largeur - GAUCHE;
+        const pas = large / liste.length;
+        const epais = Math.max(1, pas * (avant ? 0.38 : 0.7));
+        const x = (i: number) => GAUCHE + i * pas + (pas - epais * (avant ? 2 : 1)) / 2;
+        return (
+          <Svg width={largeur} height={hauteur} pointerEvents="none">
             <Defs>
               <Pattern id={motif} width={8} height={8} patternUnits="userSpaceOnUse">
                 <Rect width={8} height={8} fill={c.surface} />
@@ -131,7 +118,7 @@ function Barres({
               </Texte>
             ))}
             {liste.map((b, i) => b.manque && (
-              <Rect key={b.de} testID="trou" x={GAUCHE + i * pas} y={HAUT} width={pas} height={HAUTEUR - HAUT - BAS} fill={`url(#${motif})`} />
+              <Rect key={b.de} testID="trou" x={GAUCHE + i * pas} y={HAUT} width={pas} height={hauteur - HAUT - BAS} fill={`url(#${motif})`} />
             ))}
             {liste.map((b, i) => {
               const v = avant?.[i];
@@ -143,14 +130,14 @@ function Barres({
               <Rect key={b.de} testID="barre" x={x(i) + (avant ? epais : 0)} y={y(b.wh)} width={epais} height={y(0) - y(b.wh)} fill={accent} opacity={vise === null || vise === i ? 1 : 0.6} />
             ))}
             {liste.map((b, i) => (
-              <Texte key={b.de} x={GAUCHE + (i + 0.5) * pas} y={HAUTEUR - 4} fill={c.encreDouce} fontFamily={POLICE} fontSize={11} textAnchor="middle">
+              <Texte key={b.de} x={GAUCHE + (i + 0.5) * pas} y={hauteur - 4} fill={c.encreDouce} fontFamily={POLICE} fontSize={11} textAnchor="middle">
                 {repere(b, i, periode)}
               </Texte>
             ))}
           </Svg>
-        )}
-      </View>
-    </>
+        );
+      }}
+    </Zone>
   );
 }
 
@@ -253,15 +240,11 @@ export function Electricite({
   const titre = [`Consommation, ${titreDe(e.periode, jourDe(Date.parse(e.de)))}`, ...resume(e)];
   return (
     <View style={[st.ligne, q.isPlaceholderData && st.estompe]}>
-      <View testID="graphe-Électricité" style={st.carte}>
-        <View style={st.entete}>
-          <Text style={s.intertitre}>Électricité, en kWh</Text>
-          {r && <Text style={s.doux}>l'an dernier en gris</Text>}
-        </View>
-        {vide
+      <Carte testID="graphe-Électricité" titre="Électricité, en kWh" note={r && <Text style={s.doux}>l'an dernier en gris</Text>} style={st.carte}>
+        {(plein) => (vide
           ? <View style={st.vide}><Text style={s.doux}>{vide}</Text></View>
-          : <Barres key={`${e.periode} ${e.de}`} liste={liste} avant={r?.avant} periode={e.periode} accent={accent} titre={titre} />}
-      </View>
+          : <Barres key={`${e.periode} ${e.de}`} liste={liste} avant={r?.avant} periode={e.periode} accent={accent} titre={titre} hauteur={plein ?? HAUTEUR} />)}
+      </Carte>
       <View testID="chiffres" style={st.chiffres}>
         <Chiffres e={e} />
         {(periode === 'mois' || periode === 'annee') && (
@@ -305,9 +288,6 @@ export function LigneElectricite({ ouvrir }: Readonly<{ ouvrir: () => void }>) {
 const st = StyleSheet.create({
   ligne: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, flexGrow: 1, flexBasis: '100%', alignItems: 'flex-start' },
   carte: { flexGrow: 3, flexBasis: 520, backgroundColor: c.surface, borderRadius: 16, padding: 14, gap: 6 },
-  entete: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
-  lu: { textAlign: 'right', fontWeight: '700' },
-  zone: { height: HAUTEUR, touchAction: 'pan-y' } as object,
   vide: { height: HAUTEUR, alignItems: 'center', justifyContent: 'center' },
   chiffres: { flexGrow: 1, flexBasis: 220, backgroundColor: c.surface, borderRadius: 16, padding: 14, gap: 12 },
   chiffre: { gap: 2 },

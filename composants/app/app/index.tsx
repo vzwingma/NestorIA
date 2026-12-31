@@ -8,6 +8,7 @@ import {
   nomPhase, pluriel, resumeVolets, statut,
 } from '../src/domaine/affichage';
 import { etatChauffage, releve } from '../src/domaine/chauffage';
+import { aBandes } from '../src/domaine/bandes';
 import { dateDeFin } from '../src/domaine/invites';
 import type { Equipement, Groupe } from '../src/domaine/types';
 import { sensDe } from '../src/domaine/volet';
@@ -15,6 +16,7 @@ import { useMaison } from '../src/donnees/maison';
 import { ecranLarge } from '../src/ui/ecran';
 import { useFenetre } from '../src/ui/fenetre';
 import * as stockage from '../src/donnees/stockage';
+import { Historique, useConsultable, type Sujet } from '../src/ui/Historique';
 import { accents, c, phases } from '../src/theme';
 import { Bouton, Feuille, Icone, s, type NomIcone } from '../src/ui/base';
 import { Mesure } from '../src/ui/Mesure';
@@ -68,6 +70,8 @@ export default function EcranMaison() {
   const [reglage, setReglage] = useState('');
   const [confirmation, setConfirmation] = useState(false);
   const [appris, setAppris] = useState(false);
+  const [historique, setHistorique] = useState<Sujet | null>(null);
+  const consultable = useConsultable();
 
   useEffect(() => {
     void stockage.lire<boolean>('appui-long').then((v) => setAppris(!!v));
@@ -252,6 +256,9 @@ export default function EcranMaison() {
           attente={false} bloquee={false} onPress={() => router.navigate('/temperatures')} />
       ))}
     </View>
+    {consultable && (piece.mesure || aBandes(maison.equipements, piece.id).length > 0) && (
+      <Bouton titre="Voir l'historique" onPress={() => setHistorique({ genre: 'piece', id: piece.id })} />
+    )}
     {!appris && <Text style={s.doux}>Appui long sur une tuile pour régler</Text>}
     {groupes.ici.length > 0 && (
       <>
@@ -266,9 +273,20 @@ export default function EcranMaison() {
     <View testID="maison" style={[st.maison, !large && { marginTop: 12 }]}>
       <Text style={s.intertitre}>{piece ? 'Autres groupes de la maison' : 'Groupes de la maison'}</Text>
       {large && raccourcis}
+      {consultable && <Bouton titre="Historique de la maison" onPress={() => setHistorique({ genre: 'maison' })} />}
       {groupes.autres.length > 0 && <View testID="groupes" style={s.ligne}>{groupes.autres.map(tuileGroupe)}</View>}
     </View>
   );
+  // La pièce choisie reste ouverte au retour (E06-REQ-118).
+  if (consultable && historique) {
+    return (
+      <View style={{ flex: 1, paddingTop: marge.top }}>
+        <Historique depart={historique} fermer={() => setHistorique(null)} />
+        <Surcouches />
+      </View>
+    );
+  }
+
   // Le plan et le panneau ont le même haut et le même bas.
   const hauteurPlan = Math.max(280, Math.min(zone.width * 0.9, zone.height));
 

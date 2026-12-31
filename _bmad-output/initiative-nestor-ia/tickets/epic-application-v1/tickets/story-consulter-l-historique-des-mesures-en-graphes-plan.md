@@ -3,7 +3,7 @@ title: "Consulter l'historique des mesures en graphes"
 type: feature
 ticket: '7'
 created: '2026-12-31'
-status: built
+status: in-review
 baseline_revision: '5a60c8fa9e9f5f56a4c1bc96068694ee229be106'
 route: full
 route_source: auto
@@ -76,6 +76,14 @@ context: ['_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-ep
 **Acceptance Criteria (seconde PR):**
 - E06-REQ-109: WHEN une pièce a des lumières, volets ou ouvertures, the application shall tracer leurs états sur la période, avec leur durée.
 - E06-REQ-110: WHEN « Toute la maison » est choisie, the application shall tracer tous les équipements par pièce, sur un jour.
+
+**Retours du 31/12 (REPLAN, AD-96 à AD-98) :**
+- [x] `app/index.tsx`, `temperatures.tsx`, `etat.tsx`, `Technique.tsx`, `Historique.tsx` -- entrées depuis la maison, retour
+- [x] `ui/Carte.tsx`, `ui/Zone.tsx` -- plein écran et infobulle, pour `Graphe.tsx`, `Bandes.tsx`, `Allumes.tsx`, `Energie.tsx`
+- [x] `theme.ts`, `Graphe.tsx` -- couleurs et légende des pièces comparées
+- [x] `application-historique.spec.ts`, `application-energie.spec.ts`
+
+**Acceptance Criteria (retours):** E06-REQ-118, 119, 120.
 
 ## Implementation Notes
 
