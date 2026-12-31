@@ -325,14 +325,14 @@ jobs:
         run: npm ci
       # INV-9 : outillage de test sans vulnérabilité élevée ou critique.
       - name: Vulnérabilités npm
-        if: matrix.lot == 1
+        if: matrix.lot == 2
         working-directory: tests/playwright
         run: npm audit --audit-level=high
       # INV-9 : images sans vulnérabilité élevée ou critique corrigeable. Les
       # mêmes Dockerfile et sources produisent l'image publiée, donc un échec
       # ici bloque la publication.
       - name: Vulnérabilités de l'image du hub
-        if: matrix.lot == 1
+        if: matrix.lot == 2
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: nestor-ia-hub:e2e
@@ -340,7 +340,7 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
       - name: Vulnérabilités de l'image du simulateur
-        if: matrix.lot == 1
+        if: matrix.lot == 2
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: nestor-ia-sim:e2e

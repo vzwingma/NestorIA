@@ -254,7 +254,7 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 ### AD-9 — APK d'essai par GitHub Actions, versions par Expo (révisé les 23 et 31/12/2026)
 - **Binds:** E06-REQ-17
 - **Prevents:** des essais bloqués par le quota d'un service tiers.
-- **Rule:** APK d'essai : un workflow GitHub lancé à la main sur `main` le construit avec Gradle et le joint à l'exécution, sans le service d'Expo.
+- **Rule:** APK d'essai : un workflow GitHub lancé à la main sur `main` le construit avec Gradle et le joint à l'exécution, sans le service d'Expo. Sur une PR, il n'est construit d'office que si la partie native change.
 - **Rule:** Versions taguées : le workflow Release écrit la version dans le hub et l'application, pose le tag, puis fait construire l'APK par Expo (EAS) avec les mêmes réglages (VinZ & Caro, 31/12/2026).
 - **Rule:** Une seule clé de signature, celle de VinZ & Caro, dans les secrets GitHub, pour les deux constructions : elles se remplacent sans désinstaller. Sans secret, l'APK d'essai est signé avec la clé de test d'Android.
 - **Rule:** L'identifiant Android est `io.github.vzwingma.nestor.ia`, différent de l'application actuelle : les deux cohabitent. Il ne change plus ensuite.
