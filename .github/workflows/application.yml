@@ -2,7 +2,10 @@ name: Application
 
 # APK d'essai, construit ici avec Gradle, sans le service d'Expo (E06 AD-9). Les
 # versions taguées sont construites par Expo : workflow Release.
-# Sur main, à la demande. Sur une PR qui touche à l'application, pour l'essayer avant la fusion.
+# À la demande : sur main, signé avec la clé de la maison ; sur une autre
+# branche, avec la clé de test d'Android. Sur une PR, seulement si la partie
+# native change (dépendances, réglages, plugins, images) : le reste de
+# l'application est vérifié par le workflow Hub en moins d'une minute.
 # Réglages facultatifs du dépôt :
 # - variable NESTOR_IA_HUB_URL : adresse du hub sur le Wi-Fi, fixée dans l'APK ;
 # - variable NESTOR_IA_AUTORITE : certificat public de l'autorité de la maison,
@@ -19,22 +22,37 @@ on:
     paths:
       - .github/workflows/application.yml
       - .github/scripts/reglages-apk.sh
-      - composants/app/**
+      - composants/app/package.json
+      - composants/app/package-lock.json
+      - composants/app/app.config.ts
+      - composants/app/app.json
+      - composants/app/plugins/**
+      - composants/app/assets/**
 
 permissions:
   contents: read
+
+# Un nouveau push arrête la construction précédente, sauf sur main.
+concurrency:
+  group: application-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   apk:
     name: APK Android
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     defaults:
       run:
         working-directory: composants/app
     env:
       EXPO_PUBLIC_HUB_URL: ${{ vars.NESTOR_IA_HUB_URL || 'http://192.168.1.83:8080' }}
       NESTOR_IA_AUTORITE: ${{ vars.NESTOR_IA_AUTORITE }}
+      # Code C++ des modules natifs : repris du cache s'il n'a pas changé.
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      CCACHE_DIR: /home/runner/.cache/ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_NOHASHDIR: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -45,6 +63,20 @@ jobs:
       - name: Java 17
         run: echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
       - run: npm ci
+      - name: ccache
+        run: |
+          sudo apt-get install --yes --no-install-recommends ccache
+          ccache --zero-stats
+      # Un cache écrit par une PR n'est lu que par elle : main ne reprend que
+      # ce que main a construit.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.cache/ccache
+          key: apk-${{ hashFiles('composants/app/package-lock.json', 'composants/app/app.config.ts', 'composants/app/plugins/**') }}
+          restore-keys: apk-
       - name: Réglages
         env:
           WEB_URL: ${{ vars.NESTOR_IA_WEB_URL }}
@@ -71,7 +103,12 @@ jobs:
             echo "::warning::APK signé avec la clé de test d'Android (docs/exploitation/deploiement.md)"
           fi
           # Téléphones de la maison : 64 bits seulement.
-          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a "${signature[@]}"
+          # Mémoire : la valeur par défaut (2 Go) ralentit R8. Lint : laissé aux
+          # versions construites par Expo.
+          ./gradlew assembleRelease --build-cache --exclude-task lintVitalRelease \
+            -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g" \
+            -PreactNativeArchitectures=arm64-v8a "${signature[@]}"
+          ccache --show-stats
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nestor-ia-apk
