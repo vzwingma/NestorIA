@@ -14,6 +14,30 @@ const COLONNES: [string, string[]][] = [
   ['Ouvertures', ['capteur_ouverture']], ['Interrupteurs', ['bouton']],
 ];
 
+/** Une pièce du plan : son rang, son nom et ce qu'elle contient, par type. */
+function dessinerPiece(p: { id: string; nom: string; ordre?: number }, ici: Equipement[], place: object) {
+  const comptes = new Map<string, number>();
+  for (const e of ici) {
+    const type = estLumiere(e as unknown as DuHub) || e.type === 'prise' ? 'lumiere' : e.type;
+    comptes.set(type, (comptes.get(type) ?? 0) + 1);
+  }
+  return (
+    <View key={p.id} style={[{ padding: 3 }, place]}>
+      <View style={{ flex: 1, backgroundColor: c.surface, borderRadius: 8, padding: 10, gap: 8 }}>
+        <Text style={k.fort}>{`${p.ordre}. ${p.nom}`}</Text>
+        <View style={k.grille}>
+          {[...comptes].map(([type, n]) => (
+            <View key={type} style={k.ligne}>
+              <Icone name={ICONES[type] ?? 'help-circle-outline'} size={24} color={c.aVenir} />
+              <Text style={k.fort}>{n}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export function Pieces({ l }: Readonly<{ l: Lecture }>) {
   const legende: [string, string][] = [
     ['lumiere', 'Lumières et prises'], ['volet', 'Volets'], ['capteur_climat', 'Température et humidité'],
@@ -26,28 +50,7 @@ export function Pieces({ l }: Readonly<{ l: Lecture }>) {
         contour={c.trait}
         hauteur={440}
         repere="plan-configuration"
-        rendre={(p, place) => {
-          const comptes = new Map<string, number>();
-          for (const e of l.equipements.filter((x) => x.pieceId === p.id)) {
-            const type = estLumiere(e as unknown as DuHub) || e.type === 'prise' ? 'lumiere' : e.type;
-            comptes.set(type, (comptes.get(type) ?? 0) + 1);
-          }
-          return (
-            <View key={p.id} style={[{ padding: 3 }, place]}>
-              <View style={{ flex: 1, backgroundColor: c.surface, borderRadius: 8, padding: 10, gap: 8 }}>
-                <Text style={k.fort}>{`${p.ordre}. ${p.nom}`}</Text>
-                <View style={k.grille}>
-                  {[...comptes].map(([type, n]) => (
-                    <View key={type} style={k.ligne}>
-                      <Icone name={ICONES[type] ?? 'help-circle-outline'} size={24} color={c.aVenir} />
-                      <Text style={k.fort}>{n}</Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-            </View>
-          );
-        }}
+        rendre={(p, place) => dessinerPiece(p, l.equipements.filter((e) => e.pieceId === p.id), place)}
       />
       <View style={k.grille}>
         {legende.map(([type, texte]) => <Ligne key={type} icone={ICONES[type]} texte={texte} couleur={c.encreDouce} doux />)}

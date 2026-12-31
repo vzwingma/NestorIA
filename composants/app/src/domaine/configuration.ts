@@ -171,7 +171,8 @@ export const enMinutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.sl
 export function heure(minutes: number): string {
   const m = ((minutes % 1440) + 1440) % 1440;
   const reste = m % 60;
-  return `${Math.floor(m / 60)} h${reste ? ` ${String(reste).padStart(2, '0')}` : ''}`;
+  const suite = reste ? ' ' + String(reste).padStart(2, '0') : '';
+  return `${Math.floor(m / 60)} h${suite}`;
 }
 
 export function duree(secondes: number): string {
@@ -235,7 +236,8 @@ export function journee(phases: Phase[], jour: 'ouvre' | 'repos', saison: Saison
 }
 
 export type Famille = 'lumieres' | 'volets' | 'chauffage';
-export type Colonne = string | 'absents' | 'presents' | 'autre';
+/** Une phase, « absents », « presents » ou « autre ». */
+export type Colonne = string;
 
 export function famille(a: Action): Famille {
   const valeurs = [a, ...(a.variantes ?? [])];

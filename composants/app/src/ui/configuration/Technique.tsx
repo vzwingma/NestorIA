@@ -224,8 +224,9 @@ export function Tarif({ tarifs }: Readonly<{ tarifs: LuTarif[] }>) {
   const dernier = tries.at(-1);
   if (!dernier) return <Text style={s.doux}>Aucun tarif.</Text>;
   const ecart = variation(tries, tries.length - 1);
+  const evolution = ecart === null ? '' : ', ' + pourcent(ecart);
   const chiffres: [string, string, string][] = [
-    ['Prix du kWh, TTC', `${ecrit(dernier.kwhEur, 4)} €`, `Depuis le ${dateEcrite(dernier.depuis)}${ecart === null ? '' : `, ${pourcent(ecart)}`}`],
+    ['Prix du kWh, TTC', `${ecrit(dernier.kwhEur, 4)} €`, `Depuis le ${dateEcrite(dernier.depuis)}${evolution}`],
   ];
   if (dernier.abonnementAnEur !== undefined) {
     chiffres.push(['Abonnement, TTC', `${ecrit(dernier.abonnementAnEur, 2)} €`, `Par an, soit ${ecrit(dernier.abonnementAnEur / 12, 2)} € par mois`]);
