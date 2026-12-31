@@ -31,9 +31,10 @@ function Jauge({ icone, nom, seuil, max, unite, bas = false, note }: Readonly<{ 
   );
 }
 
+/** Un bloc de même largeur que les autres de sa rangée (AD-102). */
 function Pas({ icone, titre, texte, fond, encre }: Readonly<{ icone: NomIcone; titre: string; texte: string; fond: string; encre: string }>) {
   return (
-    <View style={[k.ligne, { backgroundColor: fond, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }]}>
+    <View style={[k.ligne, { flex: 1, minWidth: 0, backgroundColor: fond, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }]}>
       <Icone name={icone} size={20} color={encre} />
       <View>
         <Text style={[k.fort, { color: encre }]}>{titre}</Text>
@@ -56,7 +57,7 @@ function Ouvertures({ l, ouvertures }: Readonly<{ l: Lecture; ouvertures: Ouvert
         return (
           <View key={cle} style={{ gap: 6 }}>
             <Text style={k.fort}>{groupe.map((x) => nomDe(l, x.equipementId)).join(', ')}</Text>
-            <View style={[k.grille, { gap: 6, alignItems: 'center' }]}>
+            <View style={{ flexDirection: 'row', gap: 6, alignItems: 'stretch' }}>
               <Pas icone="window-open-variant" titre="Ouverture" texte="le délai démarre" fond={c.surface} encre={c.encre} />
               <Pas icone="bell-alert-outline" titre={duree(o.alerteSecondes)} texte="alerte" fond={c.attention} encre="#1A1503" />
               {o.rappelsSecondes?.map((r) => <Pas key={r} icone="bell-ring-outline" titre={duree(r)} texte="rappel" fond={c.controle} encre={c.encre} />)}
