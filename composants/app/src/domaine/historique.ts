@@ -88,8 +88,9 @@ export function titreDe(periode: Periode, jour: string): string {
   return `Semaine du ${dit({ day: 'numeric', month: 'long' })} au ${fin.toLocaleDateString('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })}`;
 }
 
-export function cheminHistorique(series: string[], periode: Periode, jour: string): string {
-  return `/historique?series=${series.join(',')}&periode=${periode}&date=${jour}`;
+export function cheminHistorique(series: string[], periode: Periode, jour: string, fin = false): string {
+  // Sur une semaine, les bandes demandent un pas de 10 minutes.
+  return `/historique?series=${series.join(',')}&periode=${periode}&date=${jour}${fin ? '&pas=PT10M' : ''}`;
 }
 
 /** Un point d'un graphe : ce qui est connu de [de, a[. */

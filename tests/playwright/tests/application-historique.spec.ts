@@ -20,23 +20,26 @@ async function relier(page: Page, profil: keyof typeof JETONS = 'admin') {
 const onglet = (page: Page, nom: string) => page.getByRole('tab', { name: nom });
 const HEURE = 3_600_000;
 
-/** Une journée d'il y a longtemps, avec 12 h sans mesure si « troue ». */
+/** Une journée ou une semaine d'il y a longtemps, avec un trou au milieu si « troue ». */
 function reponse(url: URL, troue: boolean) {
   const periode = url.searchParams.get('periode')!;
-  const de = Date.parse('2026-01-09T23:00:00Z');
-  const pas = periode === 'jour' ? HEURE : 24 * HEURE;
-  const n = periode === 'jour' ? 24 : 7;
+  const fin = url.searchParams.get('pas') === 'PT10M';
+  const de = Date.parse('2026-01-04T23:00:00Z');
+  const [n, pas, nom] = fin ? [7 * 144, HEURE / 6, 'PT10M'] : periode === 'jour' ? [24, HEURE, 'PT1H'] : [7, 24 * HEURE, 'P1D'];
   const series = url.searchParams.get('series')!.split(',').map((serie, rang) => {
-    const unite = /temperature|consigne/i.test(serie) ? 'celsius' : 'pourcent';
+    const passages = /\.(marche|ouvert)$/.test(serie);
+    const unite = passages ? 'proportion' : /temperature|consigne/i.test(serie) ? 'celsius' : 'pourcent';
     const moy = Array.from({ length: n }, (_, i) => {
       if (troue && i >= n / 4 && i < (3 * n) / 4) return null;
+      // Allumé ou ouvert le premier quart du temps de chaque jour.
+      if (passages) return i % (fin ? 144 : n) < (fin ? 36 : n / 4) ? 1 : 0;
       if (serie.endsWith('.consigne')) return i < n / 2 ? 19 : 21;
       return (unite === 'celsius' ? 19 : 45) + rang + (i % 5) / 10;
     });
-    return { serie, unite, premiere: '2026-01-01T00:00:00Z', moy, min: moy, max: moy };
+    return { serie, unite, premiere: '2026-01-01T00:00:00Z', moy, ...(!fin && { min: moy, max: moy }), ...(passages && { nombre: moy.map((v, i) => (v && i === 0 ? 1 : 0)) }) };
   });
   return {
-    periode, de: new Date(de).toISOString(), a: new Date(de + n * pas).toISOString(), pas: periode === 'jour' ? 'PT1H' : 'P1D',
+    periode, de: new Date(de).toISOString(), a: new Date(de + n * pas).toISOString(), pas: nom,
     debuts: Array.from({ length: n }, (_, i) => new Date(de + i * pas).toISOString()), series,
   };
 }
@@ -66,7 +69,7 @@ test('une pièce du plan ouvre ses courbes du jour, lisibles au doigt (E06-REQ-1
   await expect(temperature).toContainText('Min 19°');
   await expect(temperature).toContainText('Max 19,4°');
   await expect(page.getByTestId('graphe-Humidité')).toContainText('Moy. 45 %');
-  expect(demandes.map((u) => u.searchParams.get('periode'))).toEqual(['jour', 'jour']);
+  expect(demandes.filter((u) => /temperature|humidite/.test(u.search)).map((u) => u.searchParams.get('periode'))).toEqual(['jour', 'jour']);
 
   // Pointer un graphe écrit l'heure et la valeur sur les deux.
   const zone = temperature.getByRole('img').first();
@@ -90,15 +93,15 @@ test('les périodes, les flèches et la comparaison (E06-REQ-102, 105)', async (
   await expect(page.getByRole('button', { name: 'Suivant ›' })).toBeEnabled();
   await page.getByRole('button', { name: 'Semaine' }).click();
   await expect(page.getByTestId('periode')).toContainText('Semaine du');
-  await expect.poll(() => demandes.at(-1)?.searchParams.get('periode')).toBe('semaine');
+  await expect.poll(() => demandes.findLast((u) => u.search.includes('temperature'))?.searchParams.get('periode')).toBe('semaine');
 
   await page.getByRole('switch', { name: 'Comparer aux autres pièces' }).click();
   await expect(page.getByTestId('graphe-Température')).toContainText('autres pièces en gris');
-  await expect.poll(() => demandes.at(-1)?.searchParams.get('series')?.split(',').length).toBeGreaterThan(1);
+  await expect.poll(() => demandes.findLast((u) => u.search.includes('temperature'))?.searchParams.get('series')?.split(',').length).toBeGreaterThan(1);
   // Une autre pièce choisie : elle passe devant, les autres restent en gris.
-  const premiere = demandes.at(-1)!.searchParams.get('series')!.split(',')[0];
-  await page.getByTestId('sujets').getByRole('button').nth(1).click();
-  await expect.poll(() => demandes.at(-1)?.searchParams.get('series')?.split(',')[0]).not.toBe(premiere);
+  const premiere = demandes.findLast((u) => u.search.includes('temperature'))!.searchParams.get('series')!.split(',')[0];
+  await page.getByTestId('sujets').getByRole('button').nth(2).click();
+  await expect.poll(() => demandes.findLast((u) => u.search.includes('temperature'))?.searchParams.get('series')?.split(',')[0]).not.toBe(premiere);
 });
 
 test('« Précédent » s’arrête à la première mesure (E06-REQ-102)', async ({ page }) => {
@@ -125,7 +128,7 @@ test('un trou se voit, et le chauffage montre la consigne (E06-REQ-34, 106)', as
   await page.getByRole('button', { name: "Voir l'historique", exact: true }).click();
   await expect(page.getByTestId('graphe-Chauffage')).toBeVisible();
   await expect(page.getByTestId('historique')).toContainText('Pointillés : consigne.');
-  expect(demandes.at(-1)?.searchParams.get('series')).toMatch(/\.temperature,.*\.consigne$/);
+  expect(demandes.filter((u) => u.search.includes('consigne')).at(-1)?.searchParams.get('series')).toMatch(/\.temperature,.*\.consigne$/);
 });
 
 test('historique injoignable ou hub ancien : la phrase, et le reste marche (E06-REQ-108)', async ({ page }) => {
@@ -159,6 +162,51 @@ test('le Raspberry Pi a ses quatre graphes, dans la vue Technique (E06-REQ-107)'
   }
   await page.getByRole('button', { name: 'Retour' }).click();
   await expect(page.getByTestId('schema')).toBeVisible();
+});
+
+test('allumé et ouvert : le jour, la semaine, puis des heures (E06-REQ-109)', async ({ page }) => {
+  const demandes = await historique(page);
+  await relier(page);
+  await ouvrirLaPremierePiece(page);
+  await page.getByTestId('sujets').getByRole('button', { name: 'Chambre' }).click();
+  const fenetre = page.getByTestId('bande-Fenêtre de la chambre');
+  await expect(fenetre.getByTestId('texte-bande')).toHaveText('Ouverte 1 fois, 6 h');
+  await expect(fenetre.getByTestId('allume')).toHaveCount(1);
+  await expect(page.getByTestId('bande-Plafonnier de la chambre')).toContainText('Allumée 6 h');
+  await expect(page.getByTestId('bande-Volet de la chambre')).toContainText('Ouvert 6 h');
+
+  await page.getByRole('button', { name: 'Semaine' }).click();
+  const carte = page.getByTestId('carte-Fenêtre de la chambre');
+  await expect(carte.getByTestId('allume')).toHaveCount(7);
+  const semaine = demandes.filter((u) => u.searchParams.get('pas') === 'PT10M');
+  expect(semaine.length).toBeGreaterThan(0);
+  expect(semaine.every((u) => u.searchParams.get('series')!.split(',').length <= 4)).toBeTruthy();
+
+  await page.getByRole('button', { name: 'Mois' }).click();
+  await expect(carte).toContainText('Ouvert, heures par jour');
+  await expect(carte.getByTestId('barre').first()).toBeVisible();
+});
+
+test('toute la maison, sur un jour, et une requête ratée ne prend pas les autres (E06-REQ-110)', async ({ page }) => {
+  await historique(page);
+  // La première requête de la page « Toute la maison » échouera.
+  let aCasser = 0;
+  await page.route('**/api/v1/historique?**', (route) => (aCasser-- > 0 ? route.fulfill({ status: 503, json: {} }) : route.fallback()));
+  await relier(page);
+  await onglet(page, 'Températures').click();
+  await page.getByRole('button', { name: "Voir l'historique", exact: true }).click();
+  await expect(page.getByTestId('graphe-Chauffage')).toBeVisible();
+  aCasser = 1;
+  await page.getByRole('button', { name: 'Toute la maison' }).click();
+  const maison = page.getByTestId('maison-entiere');
+  await expect(maison.getByTestId('maison-Chambre')).toContainText('Fenêtre de la chambre');
+  await expect(maison.getByTestId('maison-Salon')).toContainText('Volet du salon');
+  await expect(maison).toContainText('Pas lu');
+  await expect(maison.getByRole('button', { name: 'Réessayer' })).toBeVisible();
+  await expect(maison).toContainText('Allumée 6 h');
+  await expect(page.getByRole('button', { name: 'Semaine' })).toBeDisabled();
+  await maison.getByRole('button', { name: 'Ouvrir Chambre' }).click();
+  await expect(page.getByTestId('graphe-Température')).toBeVisible();
 });
 
 test('écran étroit et invité : ni appui, ni demande (E06-REQ-101)', async ({ page, browser }) => {
