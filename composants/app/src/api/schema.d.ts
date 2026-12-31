@@ -374,6 +374,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profil/courriel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Déclare l'adresse Google de l'appelant (E05-REQ-83)
+         * @description Envoyée par un appareil connecté à Google, gardée par personne et rendue
+         *     à l'administrateur seulement (GET /appareils et /profils). Elle ne sert
+         *     qu'à l'affichage, jamais aux droits. Jamais au journal ni dans les logs ;
+         *     seul un changement d'adresse est journalisé, sans elle.
+         */
+        put: operations["noterCourriel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profils": {
         parameters: {
             query?: never;
@@ -836,6 +859,8 @@ export interface components {
             id: components["schemas"]["Uuid"];
             profilId?: components["schemas"]["Uuid"];
             nom?: string;
+            /** @description Adresse Google de la personne, dans GET /appareils seulement */
+            courriel?: string;
             /** @enum {string} */
             etat: "attendu" | "relie" | "expire";
             /** Format: date-time */
@@ -848,6 +873,8 @@ export interface components {
             vuLe?: string;
             /** Format: date-time */
             finLe?: string;
+            /** @description Compte dans la présence ; absent sinon (E05 AD-82) */
+            reconnu?: boolean;
         };
         JetonAppareil: {
             jeton: string;
@@ -1210,8 +1237,9 @@ export interface components {
             cle: "presence" | "equipements_connectes" | "mode" | "ete" | "phase";
             nom: string;
             /**
-             * @description presence : presents, absents, inconnue (avant le premier relevé ou
-             *     sans téléphone déclaré). mode : normal, vacances. ete : actif,
+             * @description presence : presents, absents, inconnue (avant le premier relevé, ou
+             *     sans téléphone en Wi-Fi tant que chaque adulte n'a pas un téléphone
+             *     appairé et reconnu). mode : normal, vacances. ete : actif,
              *     inactif. phase : petit_matin, reveil, journee, soiree, nuit,
              *     inconnue (horloge jamais synchronisée depuis le démarrage).
              *     equipements_connectes : un nombre.
@@ -1234,7 +1262,10 @@ export interface components {
                 /** Format: date-time */
                 prevueLe: string;
             };
-            /** @description Nombres seulement, jamais lesquels */
+            /**
+             * @description Nombres seulement, jamais lesquels : téléphones appairés reconnus
+             *     (declares), et ceux d'entre eux en Wi-Fi (connectes)
+             */
             telephones?: {
                 declares: number;
                 connectes: number;
@@ -2152,6 +2183,60 @@ export interface operations {
             };
         };
     };
+    noterCourriel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    courriel: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Adresse gardée */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Probleme"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
+            /** @description Corps de plus de 4096 octets (motif corps_trop_grand) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Demande non enregistrée (motif erreur_interne) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Rien ne change (motif journal_indisponible) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
     listerProfils: {
         parameters: {
             query?: never;
@@ -2175,6 +2260,8 @@ export interface operations {
                             couleur: "jaune" | "bleu";
                             /** @enum {string} */
                             role: "admin" | "utilisateur" | "invite";
+                            /** @description Adresse Google, absente tant qu'elle est inconnue */
+                            courriel?: string;
                         }[];
                     };
                 };

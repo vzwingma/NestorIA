@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"net"
+	"net/netip"
 	"os"
 	"slices"
 	"sync"
@@ -87,6 +89,10 @@ type Appareil struct {
 	Generation       int       `json:"generation,omitempty"`
 	GenerationEmise  int       `json:"generationEmise,omitempty"`
 	PrecedenteJusqua time.Time `json:"precedenteJusqua,omitzero"`
+	// Empreinte à clé de l'adresse MAC, lue dans la Freebox le ReleveLe, pour
+	// la présence (AD-81) ; l'adresse elle-même n'est jamais gardée.
+	Empreinte string    `json:"empreinte,omitempty"`
+	ReleveLe  time.Time `json:"releveLe,omitzero"`
 	// Réservés à la révocation (story 5).
 	RevoqueLe  time.Time `json:"revoqueLe,omitzero"`
 	RevoquePar string    `json:"revoquePar,omitempty"`
@@ -120,6 +126,11 @@ type Options struct {
 	Synchronisee  func() (bool, error)
 	Maintenant    func() time.Time // time.Now par défaut
 	Log           *slog.Logger
+	// Adresses donne l'adresse MAC qui porte une adresse IP (la Freebox) ;
+	// nil : aucun téléphone n'est reconnu pour la présence.
+	Adresses func(context.Context, netip.Addr) (net.HardwareAddr, error)
+	// CleEmpreinte des adresses MAC (voir CleEmpreinte).
+	CleEmpreinte []byte
 }
 
 // Registre des appareils.
@@ -130,6 +141,10 @@ type Registre struct {
 	derniere time.Time // dernière heure sûre
 	comptes  []Compte
 	tickets  map[string]ticket // ticket en cours, par personne
+	// essais : dernière lecture tentée de la Freebox, par appareil.
+	essais  map[string]time.Time
+	releves sync.WaitGroup
+	ferme   bool
 }
 
 type fichierHeure struct {

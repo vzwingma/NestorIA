@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/appareils"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/etats"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/freebox"
@@ -25,50 +26,69 @@ import (
 	"github.com/vzwingma/NestorIA/composants/hub/internal/secrets"
 )
 
-// telephone déclaré dans la pile de tests (docker-compose.e2e.yml).
+// telephone : en Wi-Fi sur la fausse Freebox de la pile de tests
+// (docker-compose.e2e.yml) ; chaque adulte appairé par les tests porte son
+// adresse.
 const telephone = "aa:bb:cc:00:00:01"
 
 var urlFreebox string
 
 // demarrerSurveillance : mode interne, avec une fausse Freebox autorisée et
 // des cadences courtes.
-func demarrerSurveillance(cfg *config.Config, dir string, log *slog.Logger) (*presence.Moniteur, *alertes.Registre, func(), error) {
+func demarrerSurveillance(cfg *config.Config, dir string, log *slog.Logger) (*presence.Moniteur, *appareils.Registre, *alertes.Registre, func(), error) {
 	f := faux.Nouvelle()
 	f.Modifier(func(e *faux.Etat) { e.Stations[telephone] = "telephone-simule" })
 	srv := httptest.NewServer(f)
 	urlFreebox = srv.URL
 	client, err := freebox.Nouveau(srv.URL)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	b64, err := secrets.Generer()
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	cle, err := secrets.Lire(b64)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	ctx, annuler := context.WithCancel(context.Background())
 	jeton, _, err := client.DemanderAutorisation(ctx, "test", "integration")
 	if err != nil {
 		annuler()
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	chemin := filepath.Join(dir, freebox.FichierJeton)
 	if err := cle.Ecrire(chemin, []byte(jeton)); err != nil {
 		annuler()
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	registre := alertes.Nouveau(nil)
+	acces := &freebox.Acces{Client: client, Cle: cle, Chemin: chemin}
+	telephones := appareils.Ouvrir(appareils.Options{
+		Chemin: filepath.Join(dir, appareils.Fichier), CheminHeure: filepath.Join(dir, appareils.FichierHeure),
+		CheminComptes: filepath.Join(dir, appareils.FichierComptes), Jetons: emetteur, Log: log,
+		Synchronisee: func() (bool, error) { return true, nil },
+		Adresses:     acces.AdresseMAC, CleEmpreinte: appareils.CleEmpreinte(cle),
+	})
+	var adultes []string
+	for _, p := range cfg.Profils {
+		if p.Sujet != appareils.SujetTablette {
+			adultes = append(adultes, p.Sujet)
+		}
+	}
 	m := presence.Nouveau(presence.Options{
-		Source:     &freebox.Acces{Client: client, Cle: cle, Chemin: chemin},
-		Telephones: []string{telephone}, Mesures: cfg.Mesures, Alertes: registre,
+		Source: acces, Empreinte: telephones.Empreinte,
+		Telephones: func() presence.Comptes {
+			empreintes, complet := telephones.Telephones(adultes)
+			return presence.Comptes{Empreintes: empreintes, Complet: complet}
+		},
+		Mesures: cfg.Mesures, Alertes: registre,
 		Depot: etats.Ouvrir("", log), Log: log, Invite: lesInvites.UnPresent, Periode: 50 * time.Millisecond, Silence: 300 * time.Millisecond, DelaiPlayer: 300 * time.Millisecond,
 	})
 	fini := make(chan struct{})
 	go func() { defer close(fini); m.Surveiller(ctx) }()
-	return m, registre, func() { annuler(); <-fini; srv.Close() }, nil
+	return m, telephones, registre, func() { annuler(); <-fini; telephones.Fermer(); srv.Close() }, nil
 }
 
 func simulerFreebox(t *testing.T, champs map[string]any) map[string]any {

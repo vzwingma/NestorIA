@@ -54,3 +54,27 @@ test('appairer un téléphone en HTTPS puis commander', async ({ playwright, req
   await sansJeton.dispose();
   await telephone.dispose();
 });
+
+// E05-REQ-83 : l'adresse Google déclarée se lit à la place de l'alias, par
+// l'administrateur seulement.
+test('déclarer son adresse Google', async ({ request }) => {
+  const courriel = 'parcours@exemple.test';
+  const chemin = '/api/v1/profil/courriel';
+  const utilisateur = { Authorization: `Bearer ${process.env.NESTOR_IA_JETON_UTILISATEUR}` };
+  const invite = { Authorization: `Bearer ${process.env.NESTOR_IA_JETON_INVITE}` };
+  expect((await request.put(chemin, { data: { courriel }, headers: utilisateur })).status()).toBe(204);
+  expect((await request.put(chemin, { data: { courriel }, headers: invite })).status()).toBe(403);
+  expect((await request.put(chemin, { data: { courriel: 'pas-une-adresse' } })).status()).toBe(400);
+  const { profils } = await (await request.get('/api/v1/profils')).json();
+  expect(profils).toContainEqual(expect.objectContaining({ alias: 'utilisateur-test', courriel }));
+  expect((await request.get('/api/v1/profils', { headers: utilisateur })).status()).toBe(403);
+});
+
+// E05-REQ-80, 81 : les téléphones appairés par les tests d'intégration comptent
+// dans la présence, sans liste ; aucune adresse ne sort.
+test('compter les téléphones appairés dans la présence', async ({ request }) => {
+  test.skip(!https, 'pile de tests seulement : téléphones reconnus par la fausse Freebox');
+  const statuts = await request.get('/api/v1/statuts');
+  expect((await statuts.json()).statuts[0].telephones.declares).toBeGreaterThan(0);
+  expect((await statuts.text()).toLowerCase()).not.toContain('aa:bb:cc');
+});

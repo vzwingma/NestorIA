@@ -159,6 +159,7 @@ func (s *Serveur) Routes() []Route {
 	return []Route{
 		{"GET", "/api/v1/hub", Ouverte, modele.Invite, s.lireHub},
 		{"GET", "/api/v1/profil", Ouverte, modele.Invite, s.lireProfil},
+		{"PUT", "/api/v1/profil/courriel", Ouverte, modele.Utilisateur, s.noterCourriel},
 		{"GET", "/api/v1/maison", Ouverte, modele.Invite, s.lireMaison},
 		{"GET", "/api/v1/pieces", Ouverte, modele.Invite, s.listerPieces},
 		{"GET", "/api/v1/equipements", Ouverte, modele.Invite, s.listerEquipements},
@@ -293,7 +294,9 @@ func (s *Serveur) authentifier(h func(http.ResponseWriter, *http.Request, *jeton
 				s.refuserHTTP(w, r, recu)
 				return
 			} else {
-				rev, err = s.Appareils.Verifier(brut)
+				if rev, err = s.Appareils.Verifier(brut); err == nil {
+					s.releverTelephone(r, rev.Appareil)
+				}
 			}
 		}
 		if err != nil {
