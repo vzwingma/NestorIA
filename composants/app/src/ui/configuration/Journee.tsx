@@ -48,11 +48,11 @@ function Fiche({ pose, l, famille: f }: Readonly<{ pose: Pose; l: Lecture; famil
 
 export function Scenarios({ l, scenarios, phases }: Readonly<{ l: Lecture; scenarios: Scenario[]; phases: Lue[] }>) {
   const poses: Pose[] = scenarios.flatMap((sc) => sc.quand.map((d) => ({ s: sc, ...place(d, phases) })));
-  const fiches = (colonne: Colonne, f: Famille) =>
+  const fiches = (colonne: string, f: Famille) =>
     poses
       .filter((p) => p.colonne === colonne && p.s.actions.some((a) => famille(a) === f))
       .map((p) => <Fiche key={`${p.s.id}-${p.heure ?? ''}`} pose={p} l={l} famille={f} />);
-  const aPart: [Colonne, string][] = [['absents', 'Départ de la maison'], ['presents', 'Retour à la maison'], ['autre', 'Autres déclencheurs']];
+  const aPart: [string, string][] = [['absents', 'Départ de la maison'], ['presents', 'Retour à la maison'], ['autre', 'Autres déclencheurs']];
   return (
     <>
       <Carte>
