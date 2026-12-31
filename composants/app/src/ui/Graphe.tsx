@@ -149,7 +149,7 @@ export function Graphe({
     </View>
   );
 
-  const renderDessin = (hauteur: number) => (largeur: number) => {
+  const renderDessin = (hauteur: number, largeur: number) => {
     const large = Math.max(0, largeur - GAUCHE - DROITE);
     const x = (t: number) => GAUCHE + ((t - de) / (a - de)) * large;
     const y = (v: number) => HAUT + (1 - (v - axe.min) / (axe.max - axe.min)) * (hauteur - HAUT - BAS);
@@ -209,7 +209,7 @@ export function Graphe({
         <>
           {legende}
           <Zone hauteur={plein ?? HAUTEUR} gauche={GAUCHE} droite={DROITE} label={lecture} viser={viser} fleche={avancer} bulle={bulle}>
-            {renderDessin(plein ?? HAUTEUR)}
+            {(largeur) => renderDessin(plein ?? HAUTEUR, largeur)}
           </Zone>
           {resume && (
             <View style={st.resume}>
