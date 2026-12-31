@@ -82,11 +82,14 @@ fi
 
 # Ils appairent un téléphone par adulte et le font connaître à la fausse Freebox
 # (story 7 d'E05) : les parcours qui attendent « absents » en dépendent.
-echo "== Tests d'intégration (hub démarré) =="
-(cd composants/hub/internal/integration && "$NESTOR_IA_BIN/integration.test" -test.count=1)
+# En CI, dans le lot 3 seulement (tests/playwright/playwright.config.ts).
+if [[ -z "${NESTOR_IA_LOT:-}" || "$NESTOR_IA_LOT" == 3 ]]; then
+  echo "== Tests d'intégration (hub démarré) =="
+  (cd composants/hub/internal/integration && "$NESTOR_IA_BIN/integration.test" -test.count=1)
 
-echo "== Collection Bruno =="
-(cd tests/playwright && npm run --silent bruno)
+  echo "== Collection Bruno =="
+  (cd tests/playwright && npm run --silent bruno)
+fi
 
 echo "== Parcours Playwright =="
 (cd tests/playwright && npx playwright test)
