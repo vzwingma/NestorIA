@@ -335,15 +335,15 @@ func servir(o *options) error {
 	defer fermer()
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	telephones := ouvrirAppareils(ctx, o, jetons, fbx, log)
-	maison, superviseur, calendrier, releveur, quotidienne, registre, arreter := demarrerSurveillance(ctx, o, cfg, fbx, telephones, depot, pilote, log)
+	fbx.telephones = ouvrirAppareils(ctx, o, jetons, fbx, log)
+	maison, superviseur, calendrier, releveur, quotidienne, registre, arreter := demarrerSurveillance(ctx, o, cfg, fbx, depot, pilote, log)
 	defer arreter()
 	// Avant la fermeture de la session de la Freebox : les relevés se terminent.
-	defer telephones.Fermer()
+	defer fbx.telephones.Fermer()
 
 	srv := &api.Serveur{
 		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Config: cfg, Pilote: pilote,
-		Jetons: jetons, Invites: o.invites, Appareils: telephones, Journal: jl, Log: log, Version: version,
+		Jetons: jetons, Invites: o.invites, Appareils: fbx.telephones, Journal: jl, Log: log, Version: version,
 		LogCommandes: logs.Pour(log, logs.Commande), Noms: noms,
 		TechniqueADistance: techniqueADistance(log),
 		Maison:             maison, Phases: calendrier, Alertes: registre, Supervision: superviseur, Machine: releveur, Sauvegarde: quotidienne,

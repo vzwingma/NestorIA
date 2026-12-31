@@ -46,6 +46,8 @@ type reglagesFreebox struct {
 	client  *freebox.Client
 	cle     secrets.Cle
 	periode time.Duration
+	// telephones appairés, comptés dans la présence (E05 AD-80).
+	telephones *appareils.Registre
 }
 
 // periodeFreeboxMin : NESTOR_IA_FREEBOX_PERIODE ne sert qu'à accélérer les
@@ -176,7 +178,7 @@ func videDe(maison *presence.Moniteur) func() bool {
 
 // demarrerSurveillance lance la Freebox, la présence, l'horloge, les phases et
 // l'enregistrement des états ; arreter les attend et écrit les derniers états.
-func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, fbx reglagesFreebox, telephones *appareils.Registre, depot *etats.Depot, pilote *pilotage.Multi, log *slog.Logger) (*presence.Moniteur, *supervision.Superviseur, *phases.Moteur, *machine.Releveur, *sauvegarde.Sauvegarde, *alertes.Registre, func()) {
+func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, fbx reglagesFreebox, depot *etats.Depot, pilote *pilotage.Multi, log *slog.Logger) (*presence.Moniteur, *supervision.Superviseur, *phases.Moteur, *machine.Releveur, *sauvegarde.Sauvegarde, *alertes.Registre, func()) {
 	var conservees []alertes.Alerte
 	depot.Lire(func(c *etats.Contenu) { conservees = slices.Clone(c.Alertes) })
 	registre := alertes.Nouveau(conservees)
@@ -185,7 +187,7 @@ func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, f
 	registre.AChaqueChangement(func() {
 		depot.Modifier(func(c *etats.Contenu) { c.Alertes = registre.Conserver() })
 	})
-	comptes := telephonesComptes(telephones, cfg.Profils)
+	comptes := telephonesComptes(fbx.telephones, cfg.Profils)
 	if !comptes().Complet {
 		logs.Pour(log, logs.Presence).Info("chaque adulte n'a pas de téléphone reconnu : sans personne détectée, la présence reste inconnue")
 	}
@@ -194,7 +196,7 @@ func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, f
 	}
 	maison := presence.Nouveau(presence.Options{
 		Source:     fbx.acces(o.donnees),
-		Telephones: comptes, Empreinte: telephones.Empreinte,
+		Telephones: comptes, Empreinte: fbx.telephones.Empreinte,
 		Mesures: cfg.Mesures, Alertes: registre, Depot: depot,
 		Log: logs.Pour(log, logs.Freebox), LogPresence: logs.Pour(log, logs.Presence),
 		Periode: fbx.periode, Invite: o.invites.UnPresent,
