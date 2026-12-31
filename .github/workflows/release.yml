@@ -1,0 +1,283 @@
+name: Release
+
+# Publie une version : Actions → Release → Run workflow, sur main, avec
+# l'incrément voulu. Dans l'ordre :
+# 1. vérifie que main est testé et que les réglages sont là ;
+# 2. calcule la version (dernier tag + incrément), l'écrit dans les modules
+#    hub et application, teste ce commit sur une branche release/…, puis avance
+#    main dessus ; le workflow Hub publie l'image et met à jour le Pi ;
+# 3. pose le tag X.Y.Z sur l'image du hub et sur le dépôt ;
+# 4. fait construire l'APK par Expo (EAS) ;
+# 5. crée la release GitHub, avec ses notes.
+# Échec après le tag : « Re-run failed jobs », sans relancer Release.
+# Réglages et clé de signature : docs/exploitation/deploiement.md#versions.
+on:
+  workflow_dispatch:
+    inputs:
+      increment:
+        description: Incrément de version
+        type: choice
+        options: [correctif, mineure, majeure]
+        default: mineure
+      controle:
+        description: Contrôler seulement les réglages, sans rien publier
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+env:
+  IMAGE_HUB: docker.io/vzwingmann/nestor-ia-hub
+  EAS_CLI: eas-cli@28.5.0
+
+jobs:
+  verification:
+    name: main est prêt
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Branche main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::La release se lance depuis main"
+          exit 1
+      # Avant de toucher à quoi que ce soit : pas de tag sans APK.
+      - name: Réglages d'Expo et de la signature
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          NESTOR_IA_EAS_PROJET: ${{ vars.NESTOR_IA_EAS_PROJET }}
+          NESTOR_IA_ANDROID_CLES: ${{ secrets.NESTOR_IA_ANDROID_CLES }}
+          NESTOR_IA_ANDROID_MOT_DE_PASSE: ${{ secrets.NESTOR_IA_ANDROID_MOT_DE_PASSE }}
+          NESTOR_IA_AUTORITE: ${{ vars.NESTOR_IA_AUTORITE }}
+          NESTOR_IA_WEB_URL: ${{ vars.NESTOR_IA_WEB_URL }}
+          NESTOR_IA_GOOGLE_SERVICES: ${{ secrets.NESTOR_IA_GOOGLE_SERVICES }}
+        run: |
+          manque=0
+          for nom in EXPO_TOKEN "${!NESTOR_IA_@}"; do
+            if [ -z "${!nom}" ]; then echo "::error::Réglage absent : $nom"; manque=1; fi
+          done
+          exit "$manque"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: composants/app/package-lock.json
+      - name: La clé de signature s'ouvre avec son mot de passe
+        env:
+          CLES: ${{ secrets.NESTOR_IA_ANDROID_CLES }}
+          MOT_DE_PASSE: ${{ secrets.NESTOR_IA_ANDROID_MOT_DE_PASSE }}
+        run: |
+          base64 --decode <<< "$CLES" > "$RUNNER_TEMP/cles.p12"
+          keytool -list -keystore "$RUNNER_TEMP/cles.p12" -storepass:env MOT_DE_PASSE -alias nestor-ia > /dev/null || {
+            echo "::error::Clé illisible : fichier, mot de passe ou alias « nestor-ia » incorrect"
+            exit 1
+          }
+      # Jeton, identifiant, propriétaire et slug (app.config.ts) : Expo les compare.
+      - name: Le projet Expo correspond
+        working-directory: composants/app
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EAS_PROJECT_ID: ${{ vars.NESTOR_IA_EAS_PROJET }}
+        run: |
+          npm ci
+          npx --yes "$EAS_CLI" project:info
+      - name: Workflow Hub réussi sur ce commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          reussis=$(gh run list --workflow hub.yml --branch main --commit "$GITHUB_SHA" --status success --json databaseId --jq length)
+          if [ "$reussis" = 0 ]; then
+            echo "::error::Le workflow Hub n'a pas (encore) réussi sur le dernier commit de main"
+            exit 1
+          fi
+
+  version:
+    name: Numéros de version
+    runs-on: ubuntu-latest
+    needs: verification
+    if: ${{ !inputs.controle }}
+    permissions:
+      contents: read # écritures avec la clé DEPLOY_CLE_SSH
+      actions: write # lance et suit le workflow Hub
+    outputs:
+      version: ${{ steps.commit.outputs.version }}
+      commit: ${{ steps.commit.outputs.commit }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # tous les tags
+          # Un push fait avec cette clé déclenche Hub, contrairement à GITHUB_TOKEN.
+          ssh-key: ${{ secrets.DEPLOY_CLE_SSH }}
+      - name: Commit de version
+        id: commit
+        env:
+          INCREMENT: ${{ inputs.increment }}
+        run: |
+          version=$(.github/scripts/calculer-version.sh "$INCREMENT")
+          .github/scripts/ecrire-version.sh "$version"
+          # Rien à écrire si une release précédente s'est arrêtée avant le tag.
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -am "release: version $version"
+          fi
+          {
+            echo "version=$version"
+            echo "commit=$(git rev-parse HEAD)"
+          } >> "$GITHUB_OUTPUT"
+      # main exige des tests réussis : ils tournent d'abord sur une branche.
+      - name: Tests du commit de version
+        if: steps.commit.outputs.commit != github.sha
+        env:
+          BRANCHE: release/${{ steps.commit.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
+          COMMIT: ${{ steps.commit.outputs.commit }}
+        run: |
+          git push origin "HEAD:refs/heads/$BRANCHE"
+          gh workflow run hub.yml --ref "$BRANCHE"
+          .github/scripts/attendre-hub.sh "$COMMIT" workflow_dispatch
+      # Refusé si main a avancé entre-temps : relancer Release.
+      - name: Avance de main
+        if: steps.commit.outputs.commit != github.sha
+        run: git push origin HEAD:refs/heads/main
+      - name: Publication du hub
+        if: steps.commit.outputs.commit != github.sha
+        env:
+          COMMIT: ${{ steps.commit.outputs.commit }}
+        run: .github/scripts/attendre-hub.sh "$COMMIT" push
+
+  tag:
+    name: Tag du hub et du dépôt
+    runs-on: ubuntu-latest
+    needs: version
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      COMMIT: ${{ needs.version.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.commit }}
+          fetch-depth: 0
+          ssh-key: ${{ secrets.DEPLOY_CLE_SSH }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_UTILISATEUR }}
+          password: ${{ secrets.DOCKERHUB_JETON }}
+      # L'image déjà testée, signée et suivie par le Pi reçoit un nom de plus :
+      # même empreinte, donc même signature.
+      - name: Image du hub
+        run: |
+          image=$(git show origin/deploy:deploy/pi/docker-compose.yml | sed -nE "s#^ *image: (${IMAGE_HUB}:[^ ]+)#\1#p")
+          etiquette=${image%@*}
+          etiquette=${etiquette##*:}
+          empreinte=${image#*@}
+          if [[ "$etiquette" != "$VERSION"-* ]] || ! git merge-base --is-ancestor "${etiquette##*-}" "$COMMIT"; then
+            echo "::error::L'image publiée ($etiquette) n'est pas celle de la version $VERSION"
+            exit 1
+          fi
+          docker buildx imagetools create --tag "$IMAGE_HUB:$VERSION" "$IMAGE_HUB@$empreinte"
+          obtenue=$(docker buildx imagetools inspect "$IMAGE_HUB:$VERSION" --format '{{.Manifest.Digest}}')
+          if [ "$obtenue" != "$empreinte" ]; then
+            echo "::error::Empreinte inattendue : $obtenue"
+            exit 1
+          fi
+          echo "Hub : $IMAGE_HUB:$VERSION ($empreinte)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Tag du dépôt
+        run: git push origin "$COMMIT:refs/tags/$VERSION"
+
+  application:
+    name: APK par Expo
+    runs-on: ubuntu-latest
+    needs: [version, tag]
+    outputs:
+      page: ${{ steps.construction.outputs.page }}
+    defaults:
+      run:
+        working-directory: composants/app
+    env:
+      EXPO_PUBLIC_HUB_URL: ${{ vars.NESTOR_IA_HUB_URL || 'http://192.168.1.83:8080' }}
+      NESTOR_IA_AUTORITE: ${{ vars.NESTOR_IA_AUTORITE }}
+      EAS_PROJECT_ID: ${{ vars.NESTOR_IA_EAS_PROJET }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: composants/app/package-lock.json
+      - run: npm ci
+      - name: Réglages
+        env:
+          EXIGER: oui
+          WEB_URL: ${{ vars.NESTOR_IA_WEB_URL }}
+          SERVICES: ${{ secrets.NESTOR_IA_GOOGLE_SERVICES }}
+        run: ../../.github/scripts/reglages-apk.sh ./google-services.json
+      # Expo construit sur ses machines : les réglages y vont par eas.json, la
+      # clé par credentials.json (ignoré par git, donc absent des sources envoyées).
+      - name: Réglages et clé pour Expo
+        env:
+          CLES: ${{ secrets.NESTOR_IA_ANDROID_CLES }}
+          MOT_DE_PASSE: ${{ secrets.NESTOR_IA_ANDROID_MOT_DE_PASSE }}
+        run: |
+          jq '.build.production.env = (env | {EXPO_PUBLIC_HUB_URL, EXPO_PUBLIC_HUB_HTTPS_URL, EXPO_PUBLIC_DISTANT,
+            NESTOR_IA_AUTORITE, NESTOR_IA_VERSION_CODE, EAS_PROJECT_ID, GOOGLE_SERVICES_JSON})' eas.json > "$RUNNER_TEMP/eas.json"
+          cp "$RUNNER_TEMP/eas.json" eas.json
+          base64 --decode <<< "$CLES" > "$RUNNER_TEMP/cles.p12"
+          jq -n '{android: {keystore: {keystorePath: "\(env.RUNNER_TEMP)/cles.p12", keystorePassword: env.MOT_DE_PASSE,
+            keyAlias: "nestor-ia", keyPassword: env.MOT_DE_PASSE}}}' > credentials.json
+      - name: Construction
+        id: construction
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          resultat="$RUNNER_TEMP/construction.json"
+          npx --yes "$EAS_CLI" build --platform android --profile production \
+            --message "NestorIA $VERSION" --non-interactive --wait --json > "$resultat"
+          jq -e '.[0].status == "FINISHED"' "$resultat"
+          page=$(jq -r '.[0] | "https://expo.dev/accounts/\(.app.ownerAccount.name)/projects/\(.app.slug)/builds/\(.id)"' "$resultat")
+          echo "page=$page" >> "$GITHUB_OUTPUT"
+          echo "Application : $page" >> "$GITHUB_STEP_SUMMARY"
+          curl --fail --silent --show-error --location --proto '=https' --output "$RUNNER_TEMP/nestor-ia-$VERSION.apk" \
+            "$(jq -r '.[0].artifacts | .applicationArchiveUrl // .buildUrl' "$resultat")"
+      # Copie de secours : Expo ne garde pas ses APK indéfiniment.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nestor-ia-${{ needs.version.outputs.version }}-apk
+          path: ${{ runner.temp }}/nestor-ia-*.apk
+          if-no-files-found: error
+          retention-days: 90
+
+  github:
+    name: Release GitHub
+    runs-on: ubuntu-latest
+    needs: [version, application]
+    permissions:
+      contents: write
+    steps:
+      - name: Notes et release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          PAGE: ${{ needs.application.outputs.page }}
+        run: |
+          notes="- Hub : \`$IMAGE_HUB:$VERSION\` (Raspberry Pi, ARM64)
+          - Application Android : [construction Expo]($PAGE)"
+          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --verify-tag --title "NestorIA $VERSION" \
+            --generate-notes --notes "$notes"
