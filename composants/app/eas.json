@@ -1,13 +1,14 @@
 {
   "cli": {
     "version": ">= 28.0.0",
-    "appVersionSource": "remote"
+    "appVersionSource": "local"
   },
   "build": {
     "production": {
-      "autoIncrement": true,
+      "distribution": "internal",
+      "credentialsSource": "local",
       "android": {
-        "buildType": "apk"
+        "gradleCommand": ":app:assembleRelease -PreactNativeArchitectures=arm64-v8a"
       },
       "env": {}
     }

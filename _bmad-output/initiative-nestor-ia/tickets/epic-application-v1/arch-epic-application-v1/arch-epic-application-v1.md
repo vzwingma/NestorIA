@@ -251,13 +251,14 @@ Détail : [ADR-0014](../../../../../docs/architecture/adr/0014-application-expo-
 - **Rule:** Ce relais et cette version web ne sont pas publiés en story 1.
 - **Limite:** le scan, le Keystore, la règle HTTP et l'accès au réseau local n'existent pas dans un navigateur. Ils se vérifient sur un vrai téléphone, à la recette.
 
-### AD-9 — APK construit par GitHub Actions, à la demande (révisé le 23/12/2026)
+### AD-9 — APK d'essai par GitHub Actions, versions par Expo (révisé les 23 et 31/12/2026)
 - **Binds:** E06-REQ-17
-- **Prevents:** une construction bloquée par le quota d'un service tiers.
-- **Rule:** Un workflow GitHub lancé à la main sur `main` construit l'APK avec Gradle et le joint à l'exécution. Aucun appel au service de construction d'Expo.
-- **Rule:** La clé de signature vit dans les secrets GitHub ; sans secret, l'APK est signé avec la clé de test d'Android.
+- **Prevents:** des essais bloqués par le quota d'un service tiers.
+- **Rule:** APK d'essai : un workflow GitHub lancé à la main sur `main` le construit avec Gradle et le joint à l'exécution, sans le service d'Expo.
+- **Rule:** Versions taguées : le workflow Release écrit la version dans le hub et l'application, pose le tag, puis fait construire l'APK par Expo (EAS) avec les mêmes réglages (VinZ & Caro, 31/12/2026).
+- **Rule:** Une seule clé de signature, celle de VinZ & Caro, dans les secrets GitHub, pour les deux constructions : elles se remplacent sans désinstaller. Sans secret, l'APK d'essai est signé avec la clé de test d'Android.
 - **Rule:** L'identifiant Android est `io.github.vzwingma.nestor.ia`, différent de l'application actuelle : les deux cohabitent. Il ne change plus ensuite.
-- **Alternative écartée :** EAS, choisi d'abord, puis abandonné faute de crédit (VinZ & Caro, 23/12/2026).
+- **Alternatives écartées :** EAS pour tous les APK, abandonné faute de crédit (VinZ & Caro, 23/12/2026) ; une clé créée et gardée par Expo, car un APK d'essai et une version ne se remplaceraient plus.
 
 ### AD-10 — La couleur appartient au profil, dans la configuration du hub (demandé par VinZ & Caro le 23/12/2026)
 - **Binds:** E06-REQ-35, INV-3
