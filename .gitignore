@@ -35,6 +35,7 @@ docs/.archify/**/*.delivery.json
 docs/.archify/**/*.delivery-pending.json
 docs/.archify/**/review-*/
 docs/.archify/**/analysis/raw-facts.json
+docs/.archify/**/analysis/verification-history.json
 docs/.archify/**/analysis/review.json
 docs/.archify/**/analysis/verification-owner.json
 docs/.archify/**/analysis/view-context.json
