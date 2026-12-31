@@ -27,6 +27,8 @@ docs/graphify/????-??-??/
 
 # Archify : seuls les JSON utiles aux agents sont versionnés (candidate.json, analysis/module-graph|findings|overview.json)
 docs/.archify/**/*.html
+docs/.archify/architecture-hub/vue.json
+docs/.archify/analyse-code/analysis.previous/
 docs/.archify/**/*.finalize*.json
 docs/.archify/**/*.browser-check.json
 docs/.archify/**/*.delivery.json

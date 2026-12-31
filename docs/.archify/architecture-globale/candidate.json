@@ -8,7 +8,7 @@
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/vzwingma/NestorIA",
-      "revision": "92cb283f70c662fce2e32a19a24d33e5211efdae"
+      "revision": "c1a569a05ee92fbc6f898cd08d40ed4077fbf761"
     },
     "legend": {
       "entries": {
@@ -621,7 +621,7 @@
       "title": "Cible et transition",
       "items": [
         "Le schéma montre la cible (§4 de docs/architecture/architecture.md), pas encore tout ce qui tourne.",
-        "Aujourd'hui, le hub pilote le Zigbee par deCONZ, jusqu'à la bascule Zigbee2MQTT (E04) ; Domoticz garde les automatisations jusqu'à son arrêt (E12)."
+        "Aujourd'hui, le hub pilote le Zigbee par deCONZ, jusqu'à la bascule Zigbee2MQTT (E04) ; le hub joue déjà l'éclairage, les volets et le chauffage, et Domoticz reste en service jusqu'à son arrêt (E12)."
       ]
     },
     {
