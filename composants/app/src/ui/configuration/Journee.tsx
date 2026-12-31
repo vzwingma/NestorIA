@@ -2,7 +2,7 @@
 import { Text, View } from 'react-native';
 import {
   conditions, COUCHER, enMinutes, famille, heure, journee, NOMS_PHASES, nomDe, ORDRE_PHASES, place, PROTECTIONS, valeur,
-  type Action, type Colonne, type Famille, type Lecture, type Phase as Lue, type Saison, type Scenario,
+  type Action, type Famille, type Lecture, type Phase as Lue, type Saison, type Scenario,
 } from '../../domaine/configuration';
 import { c, phases as couleurs } from '../../theme';
 import { Icone, type NomIcone, s } from '../base';
@@ -12,7 +12,7 @@ const FAMILLES: [Famille, string, NomIcone][] = [
   ['lumieres', 'Lumières', 'lightbulb-group-outline'], ['volets', 'Volets', 'window-shutter'], ['chauffage', 'Chauffage', 'radiator'],
 ];
 
-type Pose = { s: Scenario; colonne: Colonne; heure?: string };
+type Pose = { s: Scenario; colonne: string; heure?: string };
 
 function Ordre({ a, l }: Readonly<{ a: Action; l: Lecture }>) {
   return (

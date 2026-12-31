@@ -236,8 +236,6 @@ export function journee(phases: Phase[], jour: 'ouvre' | 'repos', saison: Saison
 }
 
 export type Famille = 'lumieres' | 'volets' | 'chauffage';
-/** Une phase, « absents », « presents » ou « autre ». */
-export type Colonne = string;
 
 export function famille(a: Action): Famille {
   const valeurs = [a, ...(a.variantes ?? [])];
@@ -245,8 +243,9 @@ export function famille(a: Action): Famille {
   return valeurs.some((v) => v.consigne !== undefined) ? 'chauffage' : 'lumieres';
 }
 
-/** Où va un déclencheur dans la grille, et l'heure à écrire s'il en a une (AD-101). */
-export function place(d: Declencheur, phases: Phase[]): { colonne: Colonne; heure?: string } {
+/** Où va un déclencheur dans la grille, et l'heure à écrire s'il en a une (AD-101) :
+ * une phase, « absents », « presents » ou « autre ». */
+export function place(d: Declencheur, phases: Phase[]): { colonne: string; heure?: string } {
   if (d.phase && d.phase in NOMS_PHASES) return { colonne: d.phase };
   if (d.presence === 'absents' || d.presence === 'presents') return { colonne: d.presence };
   if (d.lever) {
