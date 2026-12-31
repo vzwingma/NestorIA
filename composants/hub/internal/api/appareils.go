@@ -80,7 +80,7 @@ func (s *Serveur) listerAppareils(w http.ResponseWriter, _ *http.Request, _ *jet
 	for _, a := range s.Appareils.Lister() {
 		v := s.vueAppareil(a)
 		v.Courriel = s.courriel(a.Sujet)
-		v.Reconnu = v.Etat == appareils.Relie && a.Empreinte != "" && a.Sujet != appareils.SujetTablette
+		v.Reconnu = v.Etat == appareils.Relie && s.Appareils.Reconnu(a) && a.Sujet != appareils.SujetTablette
 		vues = append(vues, v)
 	}
 	ecrireJSON(w, http.StatusOK, map[string]any{"appareils": vues})

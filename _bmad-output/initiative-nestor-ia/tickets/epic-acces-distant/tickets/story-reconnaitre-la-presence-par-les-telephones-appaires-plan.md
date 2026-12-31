@@ -3,7 +3,7 @@ title: 'Présence par les téléphones appairés et adresse Google (hub et accè
 type: feature
 ticket: '7'
 created: '2026-12-31'
-status: in-progress
+status: 'built'
 baseline_revision: '5aa025622b7a570259262d3ed06cc2534e6519ba'
 route: full
 route_source: auto
@@ -73,8 +73,9 @@ context:
 ## Implementation Notes
 
 - Registre : `internal/appareils/presence.go` (empreinte, relevé à part, téléphones comptés). Courriels : entrées `{sujet, courriel}` dans la liste de `comptes.json`, qui reste lisible par le hub précédent (retour arrière).
-- `appareils.json` entre dans la sauvegarde (plan, AD-81), ce qui revient sur la règle de la story 4 (« hors de la sauvegarde »). Garde-fou ajouté : la restauration ne remplace jamais un registre présent. La story 5 (révocation) doit en tenir compte.
-- Non prouvé ici (AD-81) : derrière Docker sur le Pi, le hub voit l'adresse du téléphone et non celle du pont.
+- `appareils.json` reste hors de la sauvegarde, comme depuis la story 4 (AD-51) : après une restauration, les téléphones s'appairent de nouveau.
+- Tout appareil relié d'un adulte compte, hors tablette : le registre n'a pas de type d'appareil (AD-80).
+- AD-81 prouvé le 31/12/2026 : le journal du Pi montre l'adresse Wi-Fi des deux téléphones, et non celle du pont Docker.
 - Vérifié le 31/12/2026 : `go test ./...` et `go vet` (hub), `-race` sur les paquets touchés, tests `cloud`, `config verifier`, types et tests de l'application. Pile Docker e2e non lancée (pas de démon) ; parcours appairage et courriel rejoués contre un hub local, horloge simulée.
 
 ## Vérification de conception
@@ -85,6 +86,14 @@ context:
 ## Plan Change Log
 
 ## Review Triage Log
+
+Relecture indépendante du 31/12/2026.
+
+- Adresse MAC prise sur une adresse passée : corrigé (adresse active seulement).
+- Empreintes d'une ancienne clé encore comptées : corrigé (marque de clé).
+- Tablette personnelle ou second appareil d'un adulte compté : accepté, noté ci-dessus.
+- Diagramme ERD modifié avant REPLAN : modification retirée.
+- Note fausse sur la sauvegarde : corrigée.
 
 ## Design Notes
 

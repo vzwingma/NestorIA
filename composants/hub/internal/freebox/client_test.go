@@ -97,7 +97,7 @@ func TestAdresseMAC(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for ip, attendu := range map[string]string{"192.168.1.20": "aa:00:00:00:00:03", "192.168.1.21": "aa:00:00:00:00:04", "192.168.1.22": "", "192.168.1.23": ""} {
+	for ip, attendu := range map[string]string{"192.168.1.20": "aa:00:00:00:00:03", "192.168.1.21": "", "192.168.1.22": "", "192.168.1.23": ""} {
 		mac, err := c.AdresseMAC(context.Background(), netip.MustParseAddr(ip))
 		if mac.String() != attendu || (attendu == "") != errors.Is(err, freebox.ErrAdresseInconnue) {
 			t.Errorf("%s : %v %v", ip, mac, err)

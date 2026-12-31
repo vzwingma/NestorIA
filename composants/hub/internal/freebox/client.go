@@ -268,14 +268,13 @@ type hote struct {
 var ErrAdresseInconnue = errors.New("Freebox : adresse inconnue du réseau local")
 
 // AdresseMAC de l'appareil actif qui porte l'adresse IP. La Freebox garde les
-// anciens appareils avec leurs adresses : un inactif ne compte pas, et une
-// adresse encore en service passe avant une adresse passée.
+// anciens appareils avec leurs adresses : ni un appareil inactif, ni une
+// adresse passée ne comptent, car un autre appareil a pu la reprendre.
 func (c *Client) AdresseMAC(ctx context.Context, ip netip.Addr) (net.HardwareAddr, error) {
 	var hotes []hote
 	if err := c.lire(ctx, cheminHotes, &hotes); err != nil {
 		return nil, err
 	}
-	var passee net.HardwareAddr
 	for _, h := range hotes {
 		if !h.Active || h.L2Ident.Type != "mac_address" {
 			continue
@@ -285,19 +284,12 @@ func (c *Client) AdresseMAC(ctx context.Context, ip netip.Addr) (net.HardwareAdd
 			continue
 		}
 		for _, l := range h.L3 {
-			if a, err := netip.ParseAddr(l.Adresse); err != nil || a.Unmap().WithZone("") != ip {
-				continue
-			}
-			if l.Active {
+			if a, err := netip.ParseAddr(l.Adresse); l.Active && err == nil && a.Unmap().WithZone("") == ip {
 				return mac, nil
 			}
-			passee = mac
 		}
 	}
-	if passee == nil {
-		return nil, ErrAdresseInconnue
-	}
-	return passee, nil
+	return nil, ErrAdresseInconnue
 }
 
 // Releve : une lecture complète de la Freebox.

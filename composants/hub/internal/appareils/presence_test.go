@@ -96,7 +96,13 @@ func TestEmpreinte(t *testing.T) {
 		}
 	}
 	// Relu du disque ; expiré ou révoqué : non compté.
+	cle := b.r.o.CleEmpreinte
 	b.ouvrir()
+	b.r.o.CleEmpreinte = []byte("autre cle")
+	if e, tous := b.r.Telephones([]string{"adulte"}); len(e) != 0 || tous {
+		t.Error("empreinte d'une ancienne clé comptée")
+	}
+	b.r.o.CleEmpreinte = cle
 	if e, _ := b.r.Telephones([]string{"adulte"}); len(e) != 1 {
 		t.Error("empreinte perdue")
 	}

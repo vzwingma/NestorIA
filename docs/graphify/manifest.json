@@ -1200,15 +1200,15 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/freebox/client.go": {
-    "mtime": 1798706516.141793,
-    "seen": 1798706745.5939126,
-    "ast_hash": "b886eb9c8e9ae0dc60520f1c602edb06",
+    "mtime": 1798707283.0411384,
+    "seen": 1798707381.6007035,
+    "ast_hash": "d059a66e971285c8eec877ef5773c4b7",
     "semantic_hash": ""
   },
   "composants/hub/internal/freebox/client_test.go": {
-    "mtime": 1798706574.3080506,
-    "seen": 1798706745.5939138,
-    "ast_hash": "169b6da22ce4d7dad0a857974ca55b4c",
+    "mtime": 1798707283.0485497,
+    "seen": 1798707381.6007044,
+    "ast_hash": "d9d8fa1511cab7007716eb9a06e86285",
     "semantic_hash": ""
   },
   "composants/hub/internal/freebox/faux/faux.go": {
@@ -1992,9 +1992,9 @@
     "semantic_hash": ""
   },
   "docs/.archify/erd-modele/candidate.json": {
-    "mtime": 1798707103.5234988,
-    "seen": 1798707118.062486,
-    "ast_hash": "4c51410247337b0a527177c6871483b5",
+    "mtime": 1798707283.0887353,
+    "seen": 1798707381.600908,
+    "ast_hash": "9b11c5cc007d900d5b6c1490f06381f4",
     "semantic_hash": ""
   },
   "docs/.archify/liaison-tydom/candidate.json": {
@@ -3258,9 +3258,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/api/appareils.go": {
-    "mtime": 1798707126.1535854,
-    "seen": 1798707185.707014,
-    "ast_hash": "420fd0c4e0343921cc9bab719b1d862b",
+    "mtime": 1798707283.0510488,
+    "seen": 1798707381.6006274,
+    "ast_hash": "b62ac588d5bfe9716ea683331b196f82",
     "semantic_hash": ""
   },
   "composants/hub/internal/appareils/appareils.go": {
@@ -3480,15 +3480,15 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/appareils/presence.go": {
-    "mtime": 1798706516.065845,
-    "seen": 1798706745.593861,
-    "ast_hash": "ea7d7d3511f50117276fa3da9c214caf",
+    "mtime": 1798707283.0507345,
+    "seen": 1798707381.6006532,
+    "ast_hash": "9920780a50cde0b40c919f76b5a0e55a",
     "semantic_hash": ""
   },
   "composants/hub/internal/appareils/presence_test.go": {
-    "mtime": 1798706568.1188886,
-    "seen": 1798706745.5938628,
-    "ast_hash": "255279a6e66c5819522b8e60efe82175",
+    "mtime": 1798707377.8964312,
+    "seen": 1798707381.6006541,
+    "ast_hash": "caef22d67a1ad87997e129d100d18aad",
     "semantic_hash": ""
   },
   "composants/hub/internal/integration/presence_test.go": {
@@ -3498,9 +3498,9 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/tickets/story-reconnaitre-la-presence-par-les-telephones-appaires-plan.md": {
-    "mtime": 1798707037.3797524,
-    "seen": 1798707118.0625625,
-    "ast_hash": "de262c5cb17971b48468f9a5e55739f6",
+    "mtime": 1798707283.0512836,
+    "seen": 1798707381.6010127,
+    "ast_hash": "5a0eea46cd0a21b067ade5be713d3239",
     "semantic_hash": ""
   },
   "docs/architecture/adr/0027-presence-par-les-telephones-appaires.md": {

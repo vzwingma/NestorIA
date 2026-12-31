@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/netip"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/secrets"
@@ -42,6 +43,19 @@ func CleEmpreinte(cle secrets.Cle) []byte {
 	return h.Sum(nil)
 }
 
+// marque de la clé, en tête de chaque empreinte : après un changement de clé,
+// les anciennes ne comptent plus et sont relevées de nouveau.
+func (r *Registre) marque() string {
+	h := hmac.New(sha256.New, r.o.CleEmpreinte)
+	_, _ = h.Write([]byte("marque"))
+	return hex.EncodeToString(h.Sum(nil)[:4]) + ":"
+}
+
+// Reconnu : l'appareil a une empreinte prise avec la clé actuelle.
+func (r *Registre) Reconnu(a Appareil) bool {
+	return len(r.o.CleEmpreinte) > 0 && strings.HasPrefix(a.Empreinte, r.marque())
+}
+
 // Empreinte d'une adresse MAC, quelle que soit son écriture ; vide sans clé ou
 // si l'adresse est illisible.
 func (r *Registre) Empreinte(adresse string) string {
@@ -51,7 +65,7 @@ func (r *Registre) Empreinte(adresse string) string {
 	}
 	h := hmac.New(sha256.New, r.o.CleEmpreinte)
 	_, _ = h.Write([]byte(mac.String()))
-	return hex.EncodeToString(h.Sum(nil))
+	return r.marque() + hex.EncodeToString(h.Sum(nil))
 }
 
 // Relever prend l'empreinte du téléphone id, qui vient d'envoyer une requête
@@ -69,7 +83,7 @@ func (r *Registre) Relever(id string, ip netip.Addr) {
 	if n < 0 || !compte(r.l[n], t) || r.l[n].Sujet == SujetTablette {
 		return
 	}
-	if a := r.l[n]; a.Empreinte != "" && t.Sub(a.ReleveLe) < jour {
+	if a := r.l[n]; r.Reconnu(a) && t.Sub(a.ReleveLe) < jour {
 		return
 	}
 	essai := r.o.Maintenant()
@@ -128,7 +142,7 @@ func (r *Registre) Telephones(adultes []string) ([]string, bool) {
 	empreintes := []string{}
 	reconnus := map[string]bool{}
 	for _, a := range r.l {
-		if a.Empreinte == "" || !compte(a, t) || a.Sujet == SujetTablette || !slices.Contains(adultes, a.Sujet) {
+		if !r.Reconnu(a) || !compte(a, t) || a.Sujet == SujetTablette || !slices.Contains(adultes, a.Sujet) {
 			continue
 		}
 		reconnus[a.Sujet] = true
