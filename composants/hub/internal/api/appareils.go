@@ -35,8 +35,6 @@ type vueProfilChoix struct {
 	Role    modele.Role    `json:"role"`
 	// Courriel : à l'administrateur seulement (AD-83).
 	Courriel string `json:"courriel,omitempty"`
-	// Reconnu : ce téléphone compte dans la présence (AD-80, AD-82).
-	Reconnu bool `json:"reconnu,omitempty"`
 }
 
 type vueAppareil struct {
@@ -51,6 +49,8 @@ type vueAppareil struct {
 	FinLe     *time.Time     `json:"finLe,omitempty"`
 	// Courriel de la personne, dans la liste de l'administrateur seulement.
 	Courriel string `json:"courriel,omitempty"`
+	// Reconnu : ce téléphone compte dans la présence (AD-80, AD-82).
+	Reconnu bool `json:"reconnu,omitempty"`
 }
 
 func siPosee(t time.Time) *time.Time {
