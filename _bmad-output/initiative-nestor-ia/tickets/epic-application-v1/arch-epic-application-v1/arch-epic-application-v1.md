@@ -1734,7 +1734,7 @@ flowchart LR
 - **Binds:** E06-REQ-122, 124, 125
 - **Prevents:** un écran qui paraît complet alors qu'un nouveau réglage n'y est pas.
 - **Rule:** Chaque élément a la liste des champs qu'il sait dessiner. Un champ, un type ou un fichier hors de cette liste affiche « Un réglage n'est pas dessiné ici » avec un lien vers « Fichier ».
-- **Rule:** Les champs `id`, `alias`, `adresse` et `sujet` sont connus et volontairement absents du dessin, sans message.
+- **Rule:** Les champs `id`, `alias`, `adresse`, `sujet` et les places `plan` des équipements et de la ConBee (vues sur la carte Zigbee, AD-25) sont connus et volontairement absents du dessin, sans message.
 - **Rule:** Un élément illisible s'ouvre sur « Fichier », avec la raison ; les autres se dessinent.
 - **Rule:** Un test lit les vrais fichiers de `config/` et échoue si un champ n'est ni dessiné ni déclaré absent. Un ajout à la configuration oblige donc à compléter l'écran.
 
@@ -1755,7 +1755,7 @@ flowchart LR
 
 - **Rule:** La position de la maison n'est jamais publiée par le hub. Les heures de coucher du soleil sont donc celles de Paris, fixes et écrites « vers ». La Soirée est bornée à 15 minutes avant la Nuit, comme dans le hub.
 - **Rule:** Un scénario lancé à une heure ou au lever du soleil se range dans la phase où tombe cette heure un jour ouvré ; le lever du soleil, en Journée.
-- **Rule:** Le tarif est dessiné avec le graphe existant de l'application, pas avec une bibliothèque nouvelle.
+- **Rule:** Le tarif est dessiné avec `react-native-svg`, comme les graphes de l'historique, sans bibliothèque nouvelle. Le composant `Graphe` ne convient pas : il ne connaît que des températures et des pourcentages sur un an au plus.
 
 ### AD-102 — Le visuel d'abord, le fichier à un appui
 - **Binds:** E06-REQ-122
