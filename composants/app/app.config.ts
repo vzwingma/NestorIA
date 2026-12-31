@@ -9,7 +9,8 @@ const notifications = !!firebase && existsSync(firebase);
 
 const config: ExpoConfig = {
   name: 'NestorIA',
-  slug: 'nestor-ia',
+  // Celui du projet Expo (VinZ & Caro) : EAS refuse une autre valeur.
+  slug: 'nestorai',
   scheme: 'nestor-ia',
   version,
   orientation: 'portrait',

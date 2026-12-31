@@ -19,6 +19,10 @@ on:
         type: choice
         options: [correctif, mineure, majeure]
         default: mineure
+      controle:
+        description: Contrôler seulement les réglages, sans rien publier
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -28,6 +32,7 @@ concurrency:
 
 env:
   IMAGE_HUB: docker.io/vzwingmann/nestor-ia-hub
+  EAS_CLI: eas-cli@28.5.0
 
 jobs:
   verification:
@@ -58,6 +63,33 @@ jobs:
             if [ -z "${!nom}" ]; then echo "::error::Réglage absent : $nom"; manque=1; fi
           done
           exit "$manque"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: composants/app/package-lock.json
+      - name: La clé de signature s'ouvre avec son mot de passe
+        env:
+          CLES: ${{ secrets.NESTOR_IA_ANDROID_CLES }}
+          MOT_DE_PASSE: ${{ secrets.NESTOR_IA_ANDROID_MOT_DE_PASSE }}
+        run: |
+          base64 --decode <<< "$CLES" > "$RUNNER_TEMP/cles.p12"
+          keytool -list -keystore "$RUNNER_TEMP/cles.p12" -storepass:env MOT_DE_PASSE -alias nestor-ia > /dev/null || {
+            echo "::error::Clé illisible : fichier, mot de passe ou alias « nestor-ia » incorrect"
+            exit 1
+          }
+      # Jeton, identifiant, propriétaire et slug (app.config.ts) : Expo les compare.
+      - name: Le projet Expo correspond
+        working-directory: composants/app
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EAS_PROJECT_ID: ${{ vars.NESTOR_IA_EAS_PROJET }}
+        run: |
+          npm ci
+          npx --yes "$EAS_CLI" project:info
       - name: Workflow Hub réussi sur ce commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -73,6 +105,7 @@ jobs:
     name: Numéros de version
     runs-on: ubuntu-latest
     needs: verification
+    if: ${{ !inputs.controle }}
     permissions:
       contents: read # écritures avec la clé DEPLOY_CLE_SSH
       actions: write # lance et suit le workflow Hub
@@ -215,7 +248,7 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           resultat="$RUNNER_TEMP/construction.json"
-          npx --yes eas-cli@28.5.0 build --platform android --profile production \
+          npx --yes "$EAS_CLI" build --platform android --profile production \
             --message "NestorIA $VERSION" --non-interactive --wait --json > "$resultat"
           jq -e '.[0].status == "FINISHED"' "$resultat"
           page=$(jq -r '.[0] | "https://expo.dev/accounts/\(.app.ownerAccount.name)/projects/\(.app.slug)/builds/\(.id)"' "$resultat")
