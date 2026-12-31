@@ -1,0 +1,23 @@
+meta {
+  name: Déclarer son adresse Google
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{baseUrl}}/api/v1/profil/courriel
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  { "courriel": "bruno@exemple.test" }
+}
+
+assert {
+  res.status: eq 204
+}

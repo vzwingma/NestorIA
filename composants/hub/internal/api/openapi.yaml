@@ -683,6 +683,48 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/profil/courriel:
+    put:
+      tags: [appareils]
+      operationId: noterCourriel
+      x-role-minimal: utilisateur
+      x-distante: true
+      summary: Déclare l'adresse Google de l'appelant (E05-REQ-83)
+      description: |
+        Envoyée par un appareil connecté à Google, gardée par personne et rendue
+        à l'administrateur seulement (GET /appareils et /profils). Elle ne sert
+        qu'à l'affichage, jamais aux droits. Jamais au journal ni dans les logs ;
+        seul un changement d'adresse est journalisé, sans elle.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [courriel]
+              additionalProperties: false
+              properties:
+                courriel: { type: string, maxLength: 254 }
+      responses:
+        "204": { description: Adresse gardée }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
+        "413":
+          description: Corps de plus de 4096 octets (motif corps_trop_grand)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "500":
+          description: Demande non enregistrée (motif erreur_interne)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Rien ne change (motif journal_indisponible)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
   /api/v1/profils:
     get:
       tags: [appareils]
@@ -711,6 +753,7 @@ paths:
                         alias: { $ref: "#/components/schemas/Alias" }
                         couleur: { type: string, enum: [jaune, bleu] }
                         role: { type: string, enum: [admin, utilisateur, invite] }
+                        courriel: { type: string, description: "Adresse Google, absente tant qu'elle est inconnue" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
         "403": { $ref: "#/components/responses/RoleInsuffisant" }
   /api/v1/appareils:
@@ -1674,12 +1717,16 @@ components:
         id: { $ref: "#/components/schemas/Uuid" }
         profilId: { $ref: "#/components/schemas/Uuid" }
         nom: { type: string }
+        courriel:
+          type: string
+          description: Adresse Google de la personne, dans GET /appareils seulement
         etat: { type: string, enum: [attendu, relie, expire] }
         creeLe: { type: string, format: date-time }
         codeFinLe: { type: string, format: date-time }
         relieLe: { type: string, format: date-time }
         vuLe: { type: string, format: date-time }
         finLe: { type: string, format: date-time }
+        reconnu: { type: boolean, description: "Compte dans la présence ; absent sinon (E05 AD-82)" }
     JetonAppareil:
       type: object
       required: [jeton, id, finLe]
@@ -2131,8 +2178,9 @@ components:
         valeur:
           type: string
           description: |
-            presence : presents, absents, inconnue (avant le premier relevé ou
-            sans téléphone déclaré). mode : normal, vacances. ete : actif,
+            presence : presents, absents, inconnue (avant le premier relevé, ou
+            sans téléphone en Wi-Fi tant que chaque adulte n'a pas un téléphone
+            appairé et reconnu). mode : normal, vacances. ete : actif,
             inactif. phase : petit_matin, reveil, journee, soiree, nuit,
             inconnue (horloge jamais synchronisée depuis le démarrage).
             equipements_connectes : un nombre.
@@ -2148,7 +2196,9 @@ components:
             prevueLe: { type: string, format: date-time }
         telephones:
           type: object
-          description: Nombres seulement, jamais lesquels
+          description: |
+            Nombres seulement, jamais lesquels : téléphones appairés reconnus
+            (declares), et ceux d'entre eux en Wi-Fi (connectes)
           required: [declares, connectes]
           additionalProperties: false
           properties:

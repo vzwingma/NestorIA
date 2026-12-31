@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
@@ -72,5 +74,33 @@ func TestCertificats(t *testing.T) {
 	}
 	if _, err := freebox.Nouveau("mafreebox"); err == nil {
 		t.Fatal("adresse acceptée")
+	}
+}
+
+// E05-REQ-81 : l'adresse MAC de l'appareil actif qui porte l'adresse IP.
+func TestAdresseMAC(t *testing.T) {
+	reponse := `{"success":true,"result":[
+		{"active":false,"l2ident":{"id":"AA:00:00:00:00:01","type":"mac_address"},"l3connectivities":[{"addr":"192.168.1.20","af":"ipv4","active":true}]},
+		{"active":true,"l2ident":{"id":"AA:00:00:00:00:02","type":"mac_address"},"l3connectivities":[{"addr":"192.168.1.20","af":"ipv4","active":false}]},
+		{"active":true,"l2ident":{"id":"AA:00:00:00:00:03","type":"mac_address"},"l3connectivities":[{"addr":"192.168.1.20","af":"ipv4","active":true}]},
+		{"active":true,"l2ident":{"id":"AA:00:00:00:00:04","type":"mac_address"},"l3connectivities":[{"addr":"192.168.1.21","af":"ipv4","active":false}]},
+		{"active":true,"l2ident":{"id":"x","type":"dhcp"},"l3connectivities":[{"addr":"192.168.1.22","af":"ipv4","active":true}]}]}`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "lan/browser/pub/") {
+			_, _ = w.Write([]byte(reponse))
+			return
+		}
+		_, _ = w.Write([]byte(`{"success":true,"result":{"challenge":"defi","session_token":"s"}}`))
+	}))
+	defer srv.Close()
+	c, err := freebox.Nouveau(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for ip, attendu := range map[string]string{"192.168.1.20": "aa:00:00:00:00:03", "192.168.1.21": "", "192.168.1.22": "", "192.168.1.23": ""} {
+		mac, err := c.AdresseMAC(context.Background(), netip.MustParseAddr(ip))
+		if mac.String() != attendu || (attendu == "") != errors.Is(err, freebox.ErrAdresseInconnue) {
+			t.Errorf("%s : %v %v", ip, mac, err)
+		}
 	}
 }

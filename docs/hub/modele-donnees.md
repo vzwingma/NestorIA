@@ -55,13 +55,14 @@ L'état se déduit des dates : `attendu` (pas encore relié), `actif`, `termine`
 
 ## Appareils (`appareils.json`)
 
-Téléphones appairés, tenus par le hub dans son volume ; droits 0600, **hors de la sauvegarde** : restaurer une vieille liste rendrait l'accès à un téléphone retiré. 20 appareils attendus ou reliés au plus. Un code jamais utilisé quitte la liste après 24 heures, un appareil expiré après 30 jours. Illisible, il est renommé `appareils.json.illisible` et les téléphones sont à appairer de nouveau.
+Téléphones appairés, tenus par le hub dans son volume ; droits 0600. **Pas sauvegardés** : une vieille liste rendrait l'accès à un téléphone retiré ; après une restauration, les téléphones sont à appairer de nouveau. 20 appareils attendus ou reliés au plus. Un code jamais utilisé quitte la liste après 24 heures, un appareil expiré après 30 jours. Illisible, il est renommé `appareils.json.illisible` et les téléphones sont à appairer de nouveau.
 
 | Champ | Type | Obligatoire | Valeurs possibles |
 |---|---|---|---|
 | `id` | UUID | oui | porté par le code puis par le jeton |
 | `sujet` | texte | oui | personne, le `sujet` de son profil |
 | `nom` | texte | non | modèle donné par le téléphone, 40 caractères, jamais un nom de personne |
+| `empreinte`, `releveLe` | texte, date | non | HMAC-SHA-256 de l'adresse MAC du téléphone, avec une clé dérivée de `NESTOR_IA_CHIFFREMENT_CLE`, et date de sa dernière lecture dans la Freebox ; jamais l'adresse ; la tablette n'en a pas |
 | `creePar`, `creeLe` | texte, date | oui | auteur du code (`pi` pour `appareil inviter`) et date |
 | `codeFinLe` | date | non | fin du code en attente, 5 minutes |
 | `relieLe`, `vuLe`, `finLe` | date | non | échange, dernier usage (au jour près), fin du jeton en cours |
@@ -73,7 +74,7 @@ L'état se déduit des dates : `attendu`, `relie`, `expire`.
 
 ## Comptes associés (`comptes.json`)
 
-Comptes Google associés depuis un téléphone appairé (E05 AD-55), tenus par le hub ; droits 0600, **sauvegardés** sur le NAS. Une association par personne et par compte : la nouvelle remplace l'ancienne. Illisible, le fichier est renommé `comptes.json.illisible` ; on le restaure de la sauvegarde ou on associe de nouveau.
+Comptes Google associés depuis un téléphone appairé (E05 AD-55) et adresses Google déclarées (AD-83), tenus par le hub ; droits 0600, **sauvegardés** sur le NAS. Une association par personne et par compte : la nouvelle remplace l'ancienne. Une liste d'entrées : une association (`compte`, `sujet`, `associeLe`) ou un courriel (`sujet`, `courriel`, un par personne). Illisible, le fichier est renommé `comptes.json.illisible` ; on le restaure de la sauvegarde ou on associe de nouveau.
 
 | Champ | Type | Obligatoire | Valeurs |
 |---|---|---|---|
@@ -249,7 +250,7 @@ La mesure `freebox` est toujours suivie, sans déclaration.
 
 | Objet | Valeurs |
 | --- | --- |
-| Statut `presence` | `presents` (un téléphone déclaré associé au Wi-Fi), `absents` (aucun sur 2 relevés complets), `inconnue` (avant le premier relevé ou sans téléphone) |
+| Statut `presence` | `presents` (un téléphone compté en Wi-Fi, ou un invité), `absents` (chaque adulte a un téléphone reconnu et aucun n'est en Wi-Fi, sur 2 relevés complets), `inconnue` (avant le premier relevé, ou personne en Wi-Fi tant qu'un adulte n'a pas de téléphone reconnu) |
 | Mesure `freebox` | `normale`, `degradee` (répond, connexion coupée), `injoignable` (aucun relevé complet depuis 30 s) |
 | Mesure `player` | `normale`, `injoignable` (inactif depuis 15 min sans interruption ; jamais d'alerte). En veille avec des reprises plus rapprochées, il reste `normale` |
 | Mesure `nas` | `normale`, `injoignable` ; `nas_injoignable` après 5 min, rien ne change si la Freebox ne répond plus |
@@ -263,7 +264,7 @@ La mesure `freebox` est toujours suivie, sans déclaration.
 | Alerte `depuis`, `rappels` | `ouverture_oubliee` : heure de l'ouverture ; `nombre` de rappels émis, `dernierLe`, `prochainLe` (absent s'il n'y en a plus), `arretesLe` (« laisser ouvert ») |
 | Alerte `etat` | `ouverte`, `resolue` ; une seule alerte ouverte par type et cible, 200 résolues gardées |
 
-Relevé toutes les 10 s (AD-24 ; 1 s dans la pile de tests, par `NESTOR_IA_FREEBOX_PERIODE`). Les adresses des téléphones viennent de `NESTOR_IA_TELEPHONES` seulement : jamais dans un fichier, l'API, le journal ou les logs.
+Relevé toutes les 10 s (AD-24 ; 1 s dans la pile de tests, par `NESTOR_IA_FREEBOX_PERIODE`). Les téléphones comptés sont ceux des [appareils](#appareils-appareilsjson) reliés, non expirés ni révoqués, d'un profil autre que `tablette` (un « adulte » est tout autre profil), comparés par leur empreinte : aucune adresse dans un fichier, l'API, le journal ou les logs ([ADR-0027](../architecture/adr/0027-presence-par-les-telephones-appaires.md)).
 
 ## Notifications des téléphones (E06 AD-41 à AD-50)
 
@@ -405,7 +406,7 @@ Relevé chaque minute, sans privilège. Une mesure illisible est absente et ne c
 
 ## Sauvegarde sur le NAS
 
-Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée, puis toutes les heures après un échec), le hub envoie une archive `tar.gz` chiffrée (AES-256-GCM) : `config/*.yaml`, `etats.json`, `journal.jsonl`, `freebox.jeton`, `tydom.acces`, `invites.json`, et `zigbee2mqtt.zip` si un équipement utilise Zigbee2MQTT (base, réseau et configuration, clé réseau comprise). Sans cette dernière, le reste est déposé pour le jour (jamais à la place de l'archive du mois), `sauvegarde_en_echec` s'ouvre et le hub réessaie une heure plus tard. Elle est déposée sous `nestor-ia-en-cours.tmp`, relue, comparée puis renommée.
+Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée, puis toutes les heures après un échec), le hub envoie une archive `tar.gz` chiffrée (AES-256-GCM) : `config/*.yaml`, `etats.json`, `journal.jsonl`, `freebox.jeton`, `tydom.acces`, `invites.json`, `autorite.cle`, `comptes.json`, et `zigbee2mqtt.zip` si un équipement utilise Zigbee2MQTT (base, réseau et configuration, clé réseau comprise). Sans cette dernière, le reste est déposé pour le jour (jamais à la place de l'archive du mois), `sauvegarde_en_echec` s'ouvre et le hub réessaie une heure plus tard. Elle est déposée sous `nestor-ia-en-cours.tmp`, relue, comparée puis renommée.
 
 | Fichier sur le NAS | Conservation |
 | --- | --- |
@@ -421,7 +422,7 @@ Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée,
 | `cle-jetons.pem`, `journal.jsonl` | Clé des jetons, journal |
 | `freebox.jeton` | Jeton de la Freebox, chiffré (AES-256-GCM) avec `NESTOR_IA_CHIFFREMENT_CLE` |
 | `tydom.acces` | Identifiant, mot de passe et empreinte du certificat de la box Tydom, chiffrés avec la même clé ; créé par `tydom autoriser` |
-| `appareils.json` | [Appareils](#appareils-appareilsjson) ; hors de la sauvegarde du NAS |
+| `appareils.json` | [Appareils](#appareils-appareilsjson) ; pas sauvegardé |
 | `comptes.json` | [Comptes associés](#comptes-associés-comptesjson) ; sauvegardé |
 | `heure.json` | Dernière heure sûre : un jeton de téléphone ne rajeunit pas après un redémarrage sans internet |
 | `autorite.cle`, `autorite.pem` | Autorité HTTPS de la maison (clé et certificat, chiffrés avec `NESTOR_IA_CHIFFREMENT_CLE`, sauvegardés) et son certificat public |

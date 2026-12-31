@@ -17,7 +17,8 @@ import (
 )
 
 const (
-	// FichierComptes des associations. Sauvegardé ; ni nom ni adresse.
+	// FichierComptes des associations et des courriels des personnes.
+	// Sauvegardé ; ni nom, et jamais de courriel au journal ni dans les logs.
 	FichierComptes = "comptes.json"
 	// ValiditeTicket d'association.
 	ValiditeTicket = 10 * time.Minute
@@ -26,11 +27,14 @@ const (
 // ErrTicket : ticket faux, déjà utilisé, remplacé ou périmé.
 var ErrTicket = errors.New("ticket faux, déjà utilisé ou périmé")
 
-// Compte du fournisseur d'identité, associé à une personne.
+// Compte du fournisseur d'identité, associé à une personne ; ou, sans compte,
+// le courriel déclaré par ses appareils (AD-83). Le fichier reste une liste,
+// lisible par le hub d'avant les courriels.
 type Compte struct {
-	Compte    string    `json:"compte"`
+	Compte    string    `json:"compte,omitempty"`
 	Sujet     string    `json:"sujet"`
-	AssocieLe time.Time `json:"associeLe"`
+	AssocieLe time.Time `json:"associeLe,omitzero"`
+	Courriel  string    `json:"courriel,omitempty"`
 }
 
 type ticket struct {
@@ -107,26 +111,63 @@ func (r *Registre) Associer(brut, compte string, connu func(sujet string) bool) 
 	if !ok || k.id != rev.ID {
 		return "", "", ErrTicket
 	}
-	l := slices.DeleteFunc(slices.Clone(r.comptes), func(c Compte) bool { return c.Sujet == rev.Subject || c.Compte == compte })
+	l := slices.DeleteFunc(slices.Clone(r.comptes), func(c Compte) bool { return c.Compte != "" && (c.Sujet == rev.Subject || c.Compte == compte) })
 	l = append(l, Compte{Compte: compte, Sujet: rev.Subject, AssocieLe: r.maintenant()})
-	data, err := json.Marshal(l)
-	if err != nil {
+	if err := r.ecrireComptes(l); err != nil {
 		return "", "", err
 	}
-	if err := secrets.EcrireAtomique(r.o.CheminComptes, data); err != nil {
-		return "", "", err
-	}
-	r.comptes = l
 	delete(r.tickets, rev.Subject)
 	r.noterHeure()
 	return rev.Subject, k.appareil, nil
+}
+
+func (r *Registre) ecrireComptes(l []Compte) error {
+	data, err := json.Marshal(l)
+	if err != nil {
+		return err
+	}
+	if err := secrets.EcrireAtomique(r.o.CheminComptes, data); err != nil {
+		return err
+	}
+	r.comptes = l
+	return nil
+}
+
+// NoterCourriel garde le courriel déclaré pour la personne sujet ; il remplace
+// le précédent. change est faux s'il était déjà connu.
+func (r *Registre) NoterCourriel(sujet, courriel string) (change bool, err error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.courriel(sujet) == courriel {
+		return false, nil
+	}
+	l := slices.DeleteFunc(slices.Clone(r.comptes), func(c Compte) bool { return c.Compte == "" && c.Sujet == sujet })
+	if err := r.ecrireComptes(append(l, Compte{Sujet: sujet, Courriel: courriel})); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// Courriel de la personne sujet ; vide s'il est inconnu.
+func (r *Registre) Courriel(sujet string) string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.courriel(sujet)
+}
+
+func (r *Registre) courriel(sujet string) string {
+	n := slices.IndexFunc(r.comptes, func(c Compte) bool { return c.Compte == "" && c.Sujet == sujet })
+	if n < 0 {
+		return ""
+	}
+	return r.comptes[n].Courriel
 }
 
 // Personne associée au compte.
 func (r *Registre) Personne(compte string) (string, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	n := slices.IndexFunc(r.comptes, func(c Compte) bool { return c.Compte == compte })
+	n := slices.IndexFunc(r.comptes, func(c Compte) bool { return c.Compte != "" && c.Compte == compte })
 	if n < 0 {
 		return "", false
 	}

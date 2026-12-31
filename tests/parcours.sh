@@ -80,6 +80,8 @@ if [[ -e "$restauration/cle-jetons.pem" ]]; then
   exit 1
 fi
 
+# Ils appairent un téléphone par adulte et le font connaître à la fausse Freebox
+# (story 7 d'E05) : les parcours qui attendent « absents » en dépendent.
 echo "== Tests d'intégration (hub démarré) =="
 (cd composants/hub/internal/integration && "$NESTOR_IA_BIN/integration.test" -test.count=1)
 

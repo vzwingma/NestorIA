@@ -60,11 +60,9 @@ func TestCommandesFreebox(t *testing.T) {
 	}
 }
 
-// Une valeur présente mais illisible est refusée en nommant la variable, sans
-// citer les adresses (AD-25).
+// Une valeur présente mais illisible est refusée en nommant la variable.
 func TestVariablesIllisibles(t *testing.T) {
 	for _, c := range []struct{ variable, valeur, url string }{
-		{"NESTOR_IA_TELEPHONES", "aa:bb:cc:00:00:01,pas-une-adresse", freebox.URLDefaut},
 		{"NESTOR_IA_CHIFFREMENT_CLE", "courte", freebox.URLDefaut},
 		{"NESTOR_IA_FREEBOX_URL", "", "mafreebox"},
 	} {
@@ -73,14 +71,10 @@ func TestVariablesIllisibles(t *testing.T) {
 				t.Setenv(c.variable, c.valeur)
 			}
 			_, err := configurerFreebox(&options{freeboxURL: c.url})
-			if err == nil || !strings.Contains(err.Error(), c.variable) || strings.Contains(err.Error(), "pas-une") {
+			if err == nil || !strings.Contains(err.Error(), c.variable) {
 				t.Fatal(err)
 			}
 		})
-	}
-	tels, err := lireTelephones(" AA:BB:CC:00:00:01, ,aa-bb-cc-00-00-01")
-	if err != nil || len(tels) != 1 || tels[0] != "aa:bb:cc:00:00:01" {
-		t.Fatal(tels, err)
 	}
 }
 
