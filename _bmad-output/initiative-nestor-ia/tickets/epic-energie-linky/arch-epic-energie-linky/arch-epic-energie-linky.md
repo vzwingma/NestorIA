@@ -87,7 +87,7 @@ sequenceDiagram
 | `pas` | `PT1H`, `P1D`, `P1M` |
 | `wh` | Énergie de l'intervalle ; `null` : aucune donnée. Un mois incomplet donne la somme des jours connus |
 | `eur` | Coût TTC, hors abonnement ; `null` sans donnée ou sans tarif |
-| `total` | Sommes ; `abonnementEur` au prorata des jours, `null` pour un jour ou une semaine. Total connu même sans détail par heure |
+| `total` | Sommes ; `abonnementEur` : abonnement annuel au prorata des jours, `null` pour un jour ou une semaine. Total connu même sans détail par heure |
 | `premiere`, `derniere` | Premier et dernier jour connus |
 | `detailDepuis` | Premier jour connu heure par heure |
 
@@ -165,7 +165,7 @@ Place : environ 1 Ko par jour, soit moins de 1 Mo par an. Effacement après 5 an
 ### AD-6 — Le tarif dans la configuration, daté
 - **Binds:** E08-REQ-05
 - **Prevents:** les factures passées recalculées au prix du jour.
-- **Rule:** `config/energie.yaml` donne, pour chaque date de début, le prix TTC du kWh et l'abonnement TTC par mois. Chaque jour est compté au tarif en vigueur. Avant le premier tarif : des kWh, pas d'euros.
+- **Rule:** `config/energie.yaml` donne, pour chaque date de début, le prix TTC du kWh et l'abonnement TTC par an, réparti par jour. Chaque jour est compté au tarif en vigueur. Avant le premier tarif : des kWh, pas d'euros.
 - **Limite:** un changement de prix, une ou deux fois par an en général, passe par une PR, comme le reste de la configuration. Le dépôt est public : votre prix et votre abonnement y seront lisibles.
 - **Limite:** le coût est une estimation, pas votre facture.
 
@@ -173,7 +173,7 @@ Place : environ 1 Ko par jour, soit moins de 1 Mo par an. Effacement après 5 an
 tarifs:
   - depuis: "2026-08-01"
     kwhEur: 0.1985          # exemple : tarif réglementé, option Base, 9 kVA
-    abonnementMoisEur: 19.88
+    abonnementAnEur: 238.56
 ```
 
 ### AD-7 — Domoticz d'abord coupé, puis le jeton
