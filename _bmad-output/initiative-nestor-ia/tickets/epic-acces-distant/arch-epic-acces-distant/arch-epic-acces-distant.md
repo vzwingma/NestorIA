@@ -1395,6 +1395,7 @@ sequenceDiagram
 - **Binds:** E05-REQ-80, E01 AD-24, AD-25
 - **Rule:** Comptent les téléphones reliés, non révoqués, d'un profil autre que la tablette. Ni la tablette, ni un navigateur, ni un invité.
 - **Rule:** `NESTOR_IA_TELEPHONES` est retirée du code, de la pile et de la documentation, sans secours (choix de VinZ & Caro, 27/12/2026).
+- **Écart temporaire :** tant que la variable reste déclarée, elle remplace les téléphones appairés. À retirer une fois ceux-ci reconnus.
 
 ### AD-81 — L'adresse MAC se relève sans action de la personne
 - **Binds:** E05-REQ-81
