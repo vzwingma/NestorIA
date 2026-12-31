@@ -17,7 +17,7 @@ async function ouvrirReglages(page: Page, jeton = process.env.NESTOR_IA_JETON ??
 
 test('un administrateur ajoute un téléphone et le voit dans la liste', async ({ page, playwright }) => {
   // L'adresse Google remplace l'alias du profil (E05-REQ-83).
-  const courriel = 'parcours@exemple.test'; // unique : les tests Go en déclarent d'autres
+  const courriel = 'ecran@exemple.test'; // propre à ce parcours : d'autres tests en déclarent pour d'autres personnes
   const declare = await page.request.put('/api/v1/profil/courriel', {
     headers: { Authorization: `Bearer ${process.env.NESTOR_IA_JETON ?? ''}` }, data: { courriel },
   });
