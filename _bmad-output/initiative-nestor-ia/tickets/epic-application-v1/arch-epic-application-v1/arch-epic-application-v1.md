@@ -42,6 +42,7 @@ sources:
 - [Story 8 : suivre et activer les scénarios](#story-8--suivre-et-activer-les-scénarios) : AD-31 à AD-35
 - [Story 9 : trois profils, trois niveaux de droits](#story-9--trois-profils-trois-niveaux-de-droits) : AD-61 à AD-66
 - [Story 10 : le journal à côté des alertes](#story-10--le-journal-à-côté-des-alertes) : AD-71 à AD-74
+- [Story 13 : la configuration en images](#story-13--la-configuration-en-images) : AD-99 à AD-102, à valider
 - [Spine impact and deferred](#spine-impact-and-deferred)
 - [Assumptions](#assumptions)
 - [Questions tranchées par la validation du 23/12/2026](#questions-tranchées-par-la-validation-du-23122026)
@@ -1702,6 +1703,74 @@ Aucune arête nouvelle attendue dans `architecture-hub` ; `erd-modele` : `auteur
 ### Vérification de conception de la story 12
 
 Aucune arête nouvelle ni donnée nouvelle : `architecture-hub` et `erd-modele` inchangés.
+
+## Story 13 : la configuration en images
+
+> **Écrans validés par VinZ & Caro le 31/12/2026 ; décisions AD-99 à AD-102 proposées, à valider.** E06-REQ-121 à 125. Fiche : [Voir la configuration du hub en images](../tickets/story-voir-la-configuration-du-hub-en-images.md). Écrans : [EXPERIENCE.md](../ux-epic-application-v1/EXPERIENCE.md#configuration-en-images-story-13) et [maquettes](https://claude.ai/artifact/WPG4EsvMBS9LyxGVdoMBnk).
+
+**En bref.** Application seule. `GET /configuration` donne déjà les neuf fichiers, à la maison comme à distance : l'application lit leur YAML et le dessine. Le Pi n'est pas mis à jour.
+
+```mermaid
+flowchart LR
+  H["GET /configuration<br/>neuf fichiers YAML"] --> L[Lecture du YAML<br/>dans l'application]
+  L -->|lu| V[Visuel]
+  L -->|illisible| F[Fichier, avec un message]
+  H --> F
+```
+
+### AD-99 — L'application lit le YAML, le hub ne change pas
+- **Binds:** E06-REQ-121, 124
+- **Prevents:** une route et un second format à tenir en phase avec `config/*.yaml`.
+- **Rule:** L'application analyse le `contenu` de chaque fichier avec la bibliothèque npm `yaml`, suivie par Dependabot. L'analyse est dans `composants/app/src/domaine/configuration.ts`, sans dépendance à l'affichage.
+- **Rule:** Les commentaires du YAML ne sont jamais interprétés : tout ce qui est dessiné vient d'un champ.
+- **Rule:** Les valeurs « masqué » reçues à distance (AD-30) sont du YAML valide ; adresses et `sujet` ne sont pas dessinés.
+
+| Option | Pour | Contre |
+| --- | --- | --- |
+| **A. Lire le YAML dans l'application (retenue)** | Pi non touché ; les fichiers restent la seule source | Une dépendance de plus dans l'application |
+| B. Le hub rend la configuration en JSON | Aucune analyse dans l'application | Route ou champs à documenter, masquer et tester ; mise à jour du Pi ; deux formats à tenir |
+
+### AD-100 — Ne jamais cacher un réglage
+- **Binds:** E06-REQ-122, 124, 125
+- **Prevents:** un écran qui paraît complet alors qu'un nouveau réglage n'y est pas.
+- **Rule:** Chaque élément a la liste des champs qu'il sait dessiner. Un champ, un type ou un fichier hors de cette liste affiche « Un réglage n'est pas dessiné ici » avec un lien vers « Fichier ».
+- **Rule:** Les champs `id`, `alias`, `adresse` et `sujet` sont connus et volontairement absents du dessin, sans message.
+- **Rule:** Un élément illisible s'ouvre sur « Fichier », avec la raison ; les autres se dessinent.
+- **Rule:** Un test lit les vrais fichiers de `config/` et échoue si un champ n'est ni dessiné ni déclaré absent. Un ajout à la configuration oblige donc à compléter l'écran.
+
+### AD-101 — Une forme par élément
+- **Binds:** E06-REQ-121, 123
+
+| Élément | Forme | Vient d'ailleurs que du fichier |
+| --- | --- | --- |
+| Pièces | Plan, ordre des pièces, nombre d'équipements par type | `equipements.yaml` |
+| Équipements | Tableau : une ligne par pièce, une colonne par rôle ; Zigbee ou Tydom ; lumière coupée au mur possible | `pieces.yaml` |
+| Groupes | Cadres emboîtés | `equipements.yaml`, `pieces.yaml` |
+| Scénarios | Grille : phases en colonnes ; lumières, volets, chauffage en lignes ; départ et retour à part | Noms des équipements et groupes |
+| Phases | Barres de 24 h : jour ouvré et de repos, au solstice d'hiver et d'été | Coucher du soleil donné en exemple |
+| Supervision | Jauges avec zone d'alerte ; étapes des ouvertures oubliées ; sauvegarde | Noms des équipements |
+| Appareils du réseau | Nom Freebox OS relié au nom NestorIA | — |
+| Profils | Une carte par profil ; tableau des droits par rôle | Droits de la story 9, écrits dans l'application |
+| Tarif | Prix en cours, abonnement, courbe et liste | — |
+
+- **Rule:** La position de la maison n'est jamais publiée par le hub. Les heures de coucher du soleil sont donc celles de Paris, fixes et écrites « vers ». La Soirée est bornée à 15 minutes avant la Nuit, comme dans le hub.
+- **Rule:** Un scénario lancé à une heure ou au lever du soleil se range dans la phase où tombe cette heure un jour ouvré ; le lever du soleil, en Journée.
+- **Rule:** Le tarif est dessiné avec le graphe existant de l'application, pas avec une bibliothèque nouvelle.
+
+### AD-102 — Le visuel d'abord, le fichier à un appui
+- **Binds:** E06-REQ-122
+- **Rule:** L'écran s'ouvre sur « Pièces », en « Visuel ». Le choix « Visuel » ou « Fichier » vaut pour tous les éléments tant que l'écran reste ouvert.
+- **Rule:** Sur un écran étroit, tableau et grille défilent sur le côté dans leur cadre ; la page ne défile pas sur le côté.
+- **Rule:** L'accès ne change pas : administrateur, tablette et ordinateur, lecture à l'ouverture seulement (AD-26, AD-27, AD-29, AD-64).
+
+### Livraison et tests de la story 13
+
+- Une PR, `composants/app` seul : le site web se met à jour seul. L'écran n'existe pas sur téléphone : aucun APK à installer.
+- **Unitaires :** lecture des neuf fichiers réels, textes, champs inconnus, YAML cassé, valeurs masquées. **Playwright :** chaque élément s'ouvre, « Fichier » montre le texte reçu.
+
+### Vérification de conception de la story 13
+
+Aucune arête nouvelle dans le hub ni donnée nouvelle : `architecture-hub` et `erd-modele` inchangés.
 
 ## Spine impact and deferred
 

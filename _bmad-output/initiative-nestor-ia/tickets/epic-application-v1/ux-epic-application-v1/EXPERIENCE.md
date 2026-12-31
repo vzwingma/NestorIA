@@ -46,7 +46,7 @@ Un onglet de plus, « État » ; sa place est fixée avec celle des autres ongle
 | Maison, à l'ouverture, partout | Bilan ; plan, chaque pièce avec son état ; « Ce qui ne va pas », ou les équipements de la pièce touchée ; télévision (Player Freebox) | [plan](mockups/etat-maison.png), [écran large](mockups/etat-maison-large.png), [pièce](mockups/etat-piece.png), [passerelle en panne](mockups/etat-passerelle.png) |
 | Technique (web et tablette) | Bilan ; schéma des composants et de leurs liaisons ; « Ce qui ne va pas », ou le détail du composant touché ; « Configuration du hub » | [schéma](mockups/etat-technique.png), [avec Mosquitto](mockups/etat-technique-mosquitto.png) |
 | Zigbee (web et tablette) | Nombre d'équipements qui répondent ; plan avec les équipements et leurs liens ; détail de la pièce touchée ; heure du relevé, « Refaire le relevé » | [carte](mockups/etat-zigbee-large.png) |
-| Configuration du hub (web et tablette) | Un fichier par ligne à gauche, avec un nom clair ; un appui montre son texte à droite ; aucune modification | [configuration](mockups/etat-configuration.png) |
+| Configuration du hub (web et tablette) | Un élément par ligne à gauche, avec un nom clair ; un appui le montre à droite ; aucune modification. En texte aujourd'hui, [en images](#configuration-en-images-story-13) avec la story 13 | [texte](mockups/etat-configuration.png) |
 
 | État d'un équipement ou d'un composant | Affichage | Compté |
 | --- | --- | --- |
@@ -95,6 +95,24 @@ Données par VinZ & Caro le 25/12/2026. En % de la pièce, depuis son coin haut 
 | Salle de bain | Temp Sdb | Inchangée | 49, 51 |
 
 La pièce « Chambre Bébé » devient « Chambre A » partout, comme les noms de ses équipements (VinZ & Caro, 25/12/2026) : changement de la configuration et de l'application, dans une PR à part.
+
+## Configuration en images (story 13)
+
+Écrans validés par VinZ & Caro le 31/12/2026. « Visuel » à l'ouverture, « Fichier » pour le texte ; lecture seule.
+
+| Élément | Ce qu'on voit | Image |
+| --- | --- | --- |
+| Pièces | Plan de l'appartement, ordre des pièces, nombre d'équipements par type | [image](mockups/configuration-pieces.png) |
+| Équipements | Tableau : pièces en lignes, rôles en colonnes ; bleu pour Zigbee, orange pour Tydom ; signe des lumières coupées au mur | [image](mockups/configuration-equipements.png) |
+| Groupes | Cadres emboîtés : chacun commande ce qu'il contient | [image](mockups/configuration-groupes.png) |
+| Scénarios | Grille de la journée : phases en colonnes ; lumières, volets, chauffage en lignes ; départ et retour dessous | [image](mockups/configuration-scenarios.png) |
+| Phases de la journée | Quatre barres de 24 h : jour ouvré et de repos, en hiver et en été | [image](mockups/configuration-phases.png) |
+| Supervision et sauvegarde | Jauges, zone d'alerte en rouge ; étapes des ouvertures oubliées ; heure de sauvegarde | [image](mockups/configuration-supervision.png) |
+| Appareils du réseau | Nom dans Freebox OS, relié au nom dans NestorIA | [image](mockups/configuration-mesures.png) |
+| Profils | Une carte par profil, à sa couleur ; tableau des droits par rôle | [image](mockups/configuration-profils.png) |
+| Tarif de l'électricité | Prix en cours, abonnement, courbe du prix, liste des tarifs | [image](mockups/configuration-energie.png) |
+
+La couleur ne porte jamais seule une information : la légende nomme Zigbee et Tydom, et chaque jauge écrit son seuil.
 
 ## Températures, chauffage et ouverture oubliée (story 6)
 
