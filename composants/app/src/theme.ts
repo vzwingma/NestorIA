@@ -16,6 +16,8 @@ export const c = {
   attention: '#F5C727',
   aVenir: '#8FD0F4',
   neutre: '#C3CAD6',
+  /** Autres pièces d'un graphe (E06 AD-87). */
+  autre: '#66738F',
   panne: '#34101A',
   panneEncre: '#FFD7D7',
   panneIcone: '#FFB4B4',

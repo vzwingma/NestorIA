@@ -16,9 +16,15 @@ async function ouvrirReglages(page: Page, jeton = process.env.NESTOR_IA_JETON ??
 }
 
 test('un administrateur ajoute un téléphone et le voit dans la liste', async ({ page, playwright }) => {
+  // L'adresse Google remplace l'alias du profil (E05-REQ-83).
+  const courriel = 'ecran@exemple.test'; // propre à ce parcours : d'autres tests en déclarent pour d'autres personnes
+  const declare = await page.request.put('/api/v1/profil/courriel', {
+    headers: { Authorization: `Bearer ${process.env.NESTOR_IA_JETON ?? ''}` }, data: { courriel },
+  });
+  expect(declare.status()).toBe(204);
   await ouvrirReglages(page);
   await page.getByRole('button', { name: 'Ajouter un téléphone' }).click();
-  await page.getByTestId('profils').getByRole('button', { name: 'admin-e2e' }).click();
+  await page.getByTestId('profils').getByRole('button', { name: courriel }).click();
   const reponse = page.waitForResponse((r) => r.url().endsWith('/api/v1/appareils') && r.request().method() === 'POST');
   await page.getByRole('button', { name: 'Afficher le QR code' }).click();
   const { code } = await (await reponse).json();
@@ -35,7 +41,7 @@ test('un administrateur ajoute un téléphone et le voit dans la liste', async (
   await nouveau.dispose();
   await expect(page.getByText('Téléphone ajouté')).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Terminé' }).click();
-  await expect(page.getByTestId('telephone').filter({ hasText: 'Pixel des parcours · admin-e2e' }).first()).toContainText('Relié');
+  await expect(page.getByTestId('telephone').filter({ hasText: `Pixel des parcours · ${courriel}` }).first()).toContainText('Relié');
 });
 
 test('un utilisateur ne peut pas ajouter de téléphone', async ({ page }) => {

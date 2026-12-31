@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  aDemander, appareilDeJeton, baseDuJeton, contenuDuCode, echecDAppairage, echecDAssociation, estTelephone, lireCode, nomDeModele, typeDeJeton,
+  aDemander, appareilDeJeton, baseDuJeton, contenuDuCode, echecDAppairage, echecDAssociation, estTelephone, lireCode, nomDeModele, nomDuProfil, sansTelephoneReconnu, typeDeJeton,
 } from '../src/domaine/appairage.ts';
 
 const jeton = (typ: string) => `e30.${Buffer.from(JSON.stringify({ typ })).toString('base64url')}.c2ln`;
@@ -52,4 +52,13 @@ test('l’identifiant au registre vient du jeton du téléphone', () => { // E05
   assert.equal(appareilDeJeton(avec({ typ: 'telephone', app: 'abc' })), 'abc');
   assert.equal(appareilDeJeton(avec({ typ: 'appareil', app: 'abc' })), null);
   assert.equal(appareilDeJeton(''), null);
+});
+
+test('adresse Google affichée, et adultes sans téléphone reconnu', () => { // E05-REQ-82, 83
+  assert.equal(nomDuProfil({ alias: 'adulte', courriel: 'a@exemple.test' }), 'a@exemple.test');
+  assert.equal(nomDuProfil({ alias: 'adulte' }), 'adulte');
+  assert.equal(nomDuProfil(undefined), 'Sans alias');
+  const profils = [{ id: '1', alias: 'un' }, { id: '2', alias: 'deux' }, { id: '3', alias: 'tablette' }];
+  assert.deepEqual(sansTelephoneReconnu(profils, [{ profilId: '1', reconnu: true }, { profilId: '2' }]), ['deux']);
+  assert.deepEqual(sansTelephoneReconnu(profils, [{ profilId: '1', reconnu: true }, { profilId: '2', reconnu: true }]), []);
 });

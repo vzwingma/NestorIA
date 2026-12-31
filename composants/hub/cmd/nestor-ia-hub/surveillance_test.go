@@ -63,6 +63,7 @@ func TestCommandesFreebox(t *testing.T) {
 // Une valeur présente mais illisible est refusée en nommant la variable.
 func TestVariablesIllisibles(t *testing.T) {
 	for _, c := range []struct{ variable, valeur, url string }{
+		{"NESTOR_IA_TELEPHONES", "aa:bb:cc:00:00:01,pas-une-adresse", freebox.URLDefaut},
 		{"NESTOR_IA_CHIFFREMENT_CLE", "courte", freebox.URLDefaut},
 		{"NESTOR_IA_FREEBOX_URL", "", "mafreebox"},
 	} {
@@ -71,7 +72,7 @@ func TestVariablesIllisibles(t *testing.T) {
 				t.Setenv(c.variable, c.valeur)
 			}
 			_, err := configurerFreebox(&options{freeboxURL: c.url})
-			if err == nil || !strings.Contains(err.Error(), c.variable) {
+			if err == nil || !strings.Contains(err.Error(), c.variable) || strings.Contains(err.Error(), "pas-une") {
 				t.Fatal(err)
 			}
 		})
@@ -105,5 +106,19 @@ func TestEtatsConserves(t *testing.T) {
 	got := etatsConserves(depot, []modele.Equipement{{ID: "a", Capacites: []modele.Capacite{modele.Marche}}, {ID: "b"}})
 	if len(got) != 1 || len(got["a"].Etat) != 1 || got["a"].Etat[modele.Marche] != true {
 		t.Fatalf("%+v", got)
+	}
+}
+
+// Secours : la liste déclarée compte seule, comme avant les téléphones appairés.
+func TestListeDeSecours(t *testing.T) {
+	t.Setenv("NESTOR_IA_TELEPHONES", " AA:BB:CC:00:00:01, ,aa-bb-cc-00-00-01")
+	r, err := configurerFreebox(&options{freeboxURL: freebox.URLDefaut})
+	if err != nil {
+		t.Fatal(err)
+	}
+	comptes, empreinte := r.comptage(nil)
+	c := comptes()
+	if !c.Complet || len(c.Empreintes) != 1 || c.Empreintes[0] != empreinte("AA-BB-CC-00-00-01") || empreinte("?") != "" {
+		t.Fatal(c)
 	}
 }
