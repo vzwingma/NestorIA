@@ -20,6 +20,11 @@ var muet = slog.New(slog.NewTextHandler(io.Discard, nil))
 
 const tel = "aa:bb:cc:00:00:01"
 
+// connus : des empreintes fixes ; l'adresse en minuscules en tient lieu.
+func connus(complet bool, empreintes ...string) func() Comptes {
+	return func() Comptes { return Comptes{Empreintes: empreintes, Complet: complet} }
+}
+
 type banc struct {
 	t *testing.T
 	m *Moniteur
@@ -29,7 +34,7 @@ type banc struct {
 
 func nouveau(t *testing.T, chemin string) *banc {
 	r := alertes.Nouveau(nil)
-	m := Nouveau(Options{Telephones: []string{tel}, Alertes: r, Depot: etats.Ouvrir(chemin, muet), Log: muet,
+	m := Nouveau(Options{Telephones: connus(true, tel), Empreinte: strings.ToLower, Alertes: r, Depot: etats.Ouvrir(chemin, muet), Log: muet,
 		Mesures: []modele.MesureDeclaree{{Cle: modele.MesurePlayer, Nom: "Player", NomFreebox: "Player"}}})
 	return &banc{t, m, r, time.Now()}
 }
@@ -187,7 +192,7 @@ func TestVersionAncienne(t *testing.T) {
 // jamais leur adresse (AD-25).
 func TestLogPresence(t *testing.T) {
 	var sortie strings.Builder
-	m := Nouveau(Options{Telephones: []string{tel}, Alertes: alertes.Nouveau(nil), Depot: etats.Ouvrir("", muet),
+	m := Nouveau(Options{Telephones: connus(true, tel), Empreinte: strings.ToLower, Alertes: alertes.Nouveau(nil), Depot: etats.Ouvrir("", muet),
 		Log: slog.New(slog.NewTextHandler(&sortie, nil))})
 	r := freebox.Releve{Connexion: "up", Stations: []freebox.Station{{MAC: strings.ToUpper(tel), Nom: "Pixel de Caro"}}}
 	m.Appliquer(r, nil, time.Now())
@@ -251,4 +256,58 @@ func TestInvitePresent(t *testing.T) {
 	b.presence(Presents)
 	b.releve(false, "up", true)
 	b.presence(Absents)
+}
+
+// E05-REQ-82 : tant qu'un adulte n'a pas de téléphone reconnu, la maison n'est
+// jamais « absents » ; un téléphone en Wi-Fi ou un invité suffit à « présents ».
+func TestAdulteSansTelephone(t *testing.T) {
+	chemin := filepath.Join(t.TempDir(), "etats.json")
+	b := nouveau(t, chemin)
+	b.releve(false, "up", true)
+	b.releve(false, "up", true)
+	b.presence(Absents)
+
+	// « absents » repris du disque sans certitude : « inconnue ».
+	b = nouveau(t, chemin)
+	b.m.o.Telephones = connus(false, tel)
+	b.releve(false, "up", true)
+	b.presence(Inconnue)
+
+	b.releve(true, "up", true)
+	b.presence(Presents)
+	b.releve(false, "up", true)
+	b.presence(Presents) // deux relevés, comme avant
+	for range 3 {
+		b.releve(false, "up", true)
+		b.presence(Inconnue)
+	}
+	// Le dernier adulte reconnu : le délai de départ repart.
+	b.m.o.Telephones = connus(true, tel)
+	b.releve(false, "up", true)
+	b.presence(Inconnue)
+	b.releve(false, "up", true)
+	b.presence(Absents)
+}
+
+// E05-REQ-82 : sans aucun téléphone reconnu, « inconnue », sauf invité.
+func TestAucunTelephone(t *testing.T) {
+	chemin := filepath.Join(t.TempDir(), "etats.json")
+	b := nouveau(t, chemin)
+	b.releve(true, "up", true)
+	b.presence(Presents)
+
+	m := Nouveau(Options{Alertes: b.r, Depot: etats.Ouvrir(chemin, muet), Log: muet})
+	b = &banc{t, m, b.r, time.Now()}
+	b.presence(Inconnue)
+	b.releve(false, "up", true)
+	b.releve(false, "up", true)
+	b.presence(Inconnue)
+	invite := true
+	b.m.o.Invite = func() bool { return invite }
+	b.releve(false, "up", true)
+	b.presence(Presents)
+	invite = false
+	b.releve(false, "up", true)
+	b.releve(false, "up", true)
+	b.presence(Inconnue)
 }

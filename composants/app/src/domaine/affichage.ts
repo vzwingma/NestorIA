@@ -35,17 +35,31 @@ export function etatEquipement(e: Equipement, coupee: boolean): string {
 
 export const estVolets = (g: Groupe) => g.famille === 'volets';
 
+/** Les membres que le groupe peut commander maintenant. */
+export const joignables = (g: Groupe, equipements: Equipement[]) =>
+  equipements.filter((e) => g.equipementIds.includes(e.id) && !g.indisponibles.includes(e.id));
+
+/** Lumières : l'une allumée, l'autre éteinte. Volets : pas tous à la même position. */
+export const estMixte = (g: Groupe) =>
+  estVolets(g) ? !!(g.etat.ouvert?.mixte || g.etat.position?.mixte) : !!g.etat.marche?.mixte;
+
 export function etatGroupe(g: Groupe, equipements: Equipement[]): string {
-  const membres = equipements.filter((e) => g.equipementIds.includes(e.id) && !g.indisponibles.includes(e.id));
+  const membres = joignables(g, equipements);
   if (estVolets(g)) {
-    const ouverts = membres.filter((e) => e.etat.ouvert).length;
     if (!g.etat.ouvert) return 'Inconnu';
-    if (g.etat.ouvert.mixte) return `${ouverts} sur ${membres.length} ouverts`;
+    if (g.etat.ouvert.mixte) {
+      const n = membres.filter((e) => e.etat.ouvert).length;
+      return `Mixte : ${n} ${n > 1 ? 'ouverts' : 'ouvert'} sur ${membres.length}`;
+    }
+    const p = g.etat.position;
+    if (p?.mixte) return `Mixte : de ${p.min} à ${p.max} %`;
     return g.etat.ouvert.valeur ? 'Ouverts' : 'Fermés';
   }
-  const allumes = membres.filter((e) => e.etat.marche).length;
   if (!g.etat.marche) return 'Inconnu';
-  if (g.etat.marche.mixte) return `${allumes} sur ${membres.length} allumées`;
+  if (g.etat.marche.mixte) {
+    const n = membres.filter((e) => e.etat.marche).length;
+    return `Mixte : ${n} ${n > 1 ? 'allumées' : 'allumée'} sur ${membres.length}`;
+  }
   return g.etat.marche.valeur ? 'Allumées' : 'Éteintes';
 }
 

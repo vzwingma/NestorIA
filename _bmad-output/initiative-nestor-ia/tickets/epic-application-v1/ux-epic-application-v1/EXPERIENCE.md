@@ -205,7 +205,8 @@ Les noms des pièces, équipements et groupes viennent du hub, sans être modifi
 | Filtre des alertes | Un seul choix à la fois, « Toutes » à l'ouverture. Le filtre choisi prend la couleur d'accent. Une erreur a une carte rouge sombre, une alerte une carte bleu nuit à icône jaune ; l'icône et le texte disent toujours le problème sans la couleur (E06 AD-12). |
 | Tuile de lumière | Un appui allume ou éteint. Un appui long ouvre le réglage, avec l'ampoule à régler seulement si la lumière a un `niveau`. |
 | Tuile de volet | Un appui ouvre un volet fermé, ou ferme un volet ouvert. Pendant un mouvement, un appui ouvre le réglage. |
-| Tuile de groupe | Même règle que son type. État mixte : un appui éteint ou ferme. |
+| Tuile de groupe | Même règle que son type, avec une icône par volet. Un groupe mixte est écrit « Mixte » et un appui ouvre son panneau sans rien commander. |
+| Panneau de groupe | Appui long. Nombre de membres pilotés et état de chacun, puis la commande d'un équipement seul appliquée au groupe, et « Tout fermer », « Tout entrouvrir », « Tout ouvrir » ou « Tout éteindre », « Tout allumer ». Sans confirmation (E06 AD-92 à 95). |
 | Tout éteindre | Commande le groupe `toutes-lumieres`. Pas de confirmation. Sans lumière allumée, un appui ne fait rien. |
 | Fermer les volets | Commande le groupe `tous-volets`. Demande confirmation : « Fermer tous les volets ? », « 2 volets sont ouverts. Vérifiez que personne n'est sur le balcon. », Annuler, Fermer. Volets tous fermés : aucune question, aucune commande. |
 | Curseur | La commande part quand le doigt se lève, pas pendant le geste. |
@@ -227,7 +228,7 @@ Les noms des pièces, équipements et groupes viennent du hub, sans être modifi
 | Équipement injoignable | Tuile rouge sombre, « Injoignable », sans commande |
 | Lumière coupée au mur | Tuile neutre, « Coupée au mur », sans commande ni alerte |
 | Valeur jamais reçue | « Inconnu », jamais « Éteinte » ni « Fermé » |
-| Groupe mixte | « 2 sur 4 allumées » |
+| Groupe mixte | « Mixte : 2 allumées sur 4 », « Mixte : 1 ouvert sur 2 », « Mixte : de 10 à 90 % » |
 | Groupe partiellement suivi | « 2 volets sur 4 n'ont pas suivi », avec leurs noms |
 | Maison injoignable | Accueil grisé sous un voile, encore lisible : c'est le dernier état connu. Un panneau rouge sombre au bas de l'écran donne la cause, l'heure et « Réessayer maintenant ». Il ne se ferme pas à la main ; il disparaît quand le hub répond. Les onglets restent utilisables. Dans Réglages : synthèse « Hors ligne », catégorie « Maison » grisée et bloquée |
 | Réseau local interdit à l'application | « Autorisez l'accès au réseau local », avec un bouton vers les réglages Android |

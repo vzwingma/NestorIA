@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { lireCode } from '../src/domaine/appairage.ts';
-import { etatEquipement, filtrer, groupesDe, phraseMiseAJour, resumePiece, versionLisible } from '../src/domaine/affichage.ts';
+import { estMixte, etatEquipement, etatGroupe, filtrer, joignables, groupesDe, phraseMiseAJour, resumePiece, versionLisible } from '../src/domaine/affichage.ts';
 import { phraseDeRefus } from '../src/domaine/refus.ts';
 import { lattesPleines, sensDe, tirer } from '../src/domaine/volet.ts';
 
@@ -91,4 +91,24 @@ test('mise à jour en cours : l’heure de l’état affiché, et son jour s’i
   const midi = new Date(2026, 11, 31, 12, 0);
   assert.equal(phraseMiseAJour(new Date(2026, 11, 31, 8, 32).toISOString(), midi), 'Mise à jour… État de 08:32');
   assert.equal(phraseMiseAJour(new Date(2026, 11, 30, 22, 5).toISOString(), midi), 'Mise à jour… État du 30/12 à 22:05');
+});
+
+test('groupe mixte écrit, avec ses seuls membres disponibles (E06-REQ-112, 114)', () => {
+  const equipements = [
+    { id: 'a', etat: { ouvert: true, marche: true } }, { id: 'b', etat: { ouvert: false, marche: false } }, { id: 'c', etat: {} },
+  ] as never;
+  const groupe = (famille: string, etat: object) => ({ famille, etat, equipementIds: ['a', 'b', 'c'], indisponibles: ['c'] }) as never;
+  const binaire = (mixte: boolean, valeur = true) => ({ mixte, valeur });
+  const cas = [
+    groupe('volets', { ouvert: binaire(true), position: { mixte: true, min: 0, max: 90 } }),
+    groupe('volets', { ouvert: binaire(false), position: { mixte: true, min: 10, max: 90 } }),
+    groupe('volets', { ouvert: binaire(false), position: { mixte: false, valeur: 100 } }),
+    groupe('lumieres', { marche: binaire(true) }),
+    groupe('lumieres', {}),
+  ];
+  assert.deepEqual(cas.map((g) => etatGroupe(g, equipements)), [
+    'Mixte : 1 ouvert sur 2', 'Mixte : de 10 à 90 %', 'Ouverts', 'Mixte : 1 allumée sur 2', 'Inconnu',
+  ]);
+  assert.deepEqual(cas.map(estMixte), [true, true, false, true, false]);
+  assert.equal(joignables(cas[0], equipements).length, 2);
 });

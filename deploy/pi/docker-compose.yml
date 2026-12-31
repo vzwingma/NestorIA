@@ -35,9 +35,6 @@ services:
       # Portainer, jamais dans le dépôt. Sans elle, pas de présence.
       NESTOR_IA_CHIFFREMENT_CLE: ${NESTOR_IA_CHIFFREMENT_CLE:-}
       NESTOR_IA_FREEBOX_URL: ${NESTOR_IA_FREEBOX_URL:-https://mafreebox.freebox.fr}
-      # Adresses Wi-Fi des téléphones, séparées par des virgules
-      # (« nestor-ia-hub freebox appareils ») : données privées, Portainer seul.
-      NESTOR_IA_TELEPHONES: ${NESTOR_IA_TELEPHONES:-}
       # Position approximative de la maison (« longitude,latitude » au dixième
       # de degré, ex. 2.3,48.9), pour l'heure du coucher du soleil : donnée
       # privée, Portainer seul. Sans elle, centre de la France.

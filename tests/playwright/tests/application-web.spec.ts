@@ -26,7 +26,10 @@ async function commander(page: Page, id: string, capacite: string, valeur: boole
   expect(r.ok()).toBeTruthy();
 }
 const VOLETS = '01a29b0c-9000-7000-8000-000000000001';
+const VOLET_CHAMBRE = '01a29b0c-9000-7000-8000-000000000002';
+const VOLETS_CHAMBRE = '01a29b0c-9000-7000-8000-000000000011';
 const SALON = '01a28e1d-9f6a-7b74-b2cd-02d7616c5602';
+const SALON_DECONZ = '01a29939-7590-79cd-85d3-3df55c013a10';
 
 test('un code étranger est refusé, puis le code du hub relie le téléphone', async ({ page }) => {
   await page.goto('/');
@@ -114,6 +117,40 @@ test('tout éteindre et fermer les volets commandent les groupes', async ({ page
   await expect(tuile(page, 'Volet du salon').getByTestId('volet-lattes-3')).toBeVisible();
   // Tout est fermé : le raccourci ne sert plus.
   await expect(page.getByRole('button', { name: 'Fermer les volets' })).toBeDisabled({ timeout: 15000 });
+});
+
+test('un groupe mixte ouvre son panneau sans rien commander (E06-REQ-112, 114, 116)', async ({ page }) => {
+  await relier(page);
+  await commander(page, SALON, 'marche', true);
+  await commander(page, SALON_DECONZ, 'marche', false);
+  const groupe = page.getByTestId('groupes-piece').getByRole('button', { name: /^Lumières du salon,/ });
+  await expect(groupe).toHaveAccessibleName(/Mixte : 1 allumée sur 2/, { timeout: 6000 });
+
+  const envoyees: unknown[] = [];
+  page.on('request', (r) => r.url().endsWith('/commandes') && envoyees.push(r.postDataJSON()));
+  await groupe.click();
+  await expect(page.getByTestId('membres')).toContainText('2 lumières pilotées');
+  expect(envoyees).toEqual([]);
+
+  await page.getByRole('button', { name: 'Tout éteindre' }).last().click();
+  await expect(groupe).toHaveAccessibleName(/Éteintes/, { timeout: 6000 });
+  expect(envoyees).toEqual([{ capacite: 'marche', valeur: false }]);
+});
+
+test('un appui long pilote le groupe de volets comme une unité (E06-REQ-111, 113, 115)', async ({ page }) => {
+  await relier(page, false);
+  await commander(page, VOLET_CHAMBRE, 'position', 100);
+  await page.getByRole('button', { name: /^Chambre,/ }).click();
+  const groupe = page.getByTestId('groupes-piece').getByRole('button', { name: /^Volets de la chambre,/ });
+  await expect(groupe).toHaveAccessibleName(/Ouverts/, { timeout: 25000 });
+  await expect(groupe.getByTestId('volet-lattes-0')).toBeVisible();
+
+  await groupe.click({ delay: 800 });
+  await expect(page.getByTestId('membres')).toContainText('1 volet piloté');
+  const envoi = page.waitForRequest((r) => r.url().endsWith(`/groupes/${VOLETS_CHAMBRE}/commandes`));
+  await page.getByRole('button', { name: 'Tout fermer' }).click();
+  expect((await envoi).postDataJSON()).toEqual({ capacite: 'position', valeur: 0 });
+  await expect(groupe).toHaveAccessibleName(/Fermés/, { timeout: 25000 });
 });
 
 test('une commande refusée laisse l’ancien état et dit la cause', async ({ page }) => {
