@@ -141,7 +141,12 @@ test('historique injoignable ou hub ancien : la phrase, et le reste marche (E06-
   await ouvrirLaPremierePiece(page);
   await expect(page.getByTestId('historique-panne').first()).toContainText("L'historique ne répond pas.");
   statut = 200;
-  for (const bouton of await page.getByRole('button', { name: 'Réessayer' }).all()) await bouton.click();
+  // Un bouton par graphe et un pour les bandes : chacun disparaît une fois relu.
+  const reessayer = page.getByRole('button', { name: 'Réessayer' });
+  await expect(async () => {
+    if (await reessayer.count()) await reessayer.first().click({ timeout: 1000 });
+    await expect(reessayer).toHaveCount(0, { timeout: 1000 });
+  }).toPass();
   await expect(page.getByTestId('graphe-Température')).toContainText('Min 19°');
   statut = 404;
   await page.getByRole('button', { name: 'Mois' }).click();
