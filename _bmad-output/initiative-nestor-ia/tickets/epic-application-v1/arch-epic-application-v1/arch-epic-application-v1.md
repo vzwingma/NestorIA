@@ -1652,6 +1652,42 @@ flowchart LR
 
 Aucune arête nouvelle attendue dans `architecture-hub` ; `erd-modele` : `auteur.alias` est calculé à la lecture, pas enregistré.
 
+## Story 12 : piloter un groupe
+
+> **Conception validée par VinZ & Caro** (réponses du 28/12/2026, « construit » le 31/12/2026). Décisions AD-92 à AD-95, E06-REQ-111 à 116. Fiche : [Piloter un groupe de volets ou de lumières](../tickets/story-piloter-un-groupe-de-volets-ou-de-lumieres.md).
+
+**En bref.** Application seule : le hub donne déjà l'état mixte d'un groupe (E01 AD-19, E02 AD-9) et sa route de commande.
+
+### AD-92 — Un groupe non mixte garde son appui simple
+- **Binds:** E06-REQ-113, E02 AD-9
+- **Rule:** L'appui simple éteint ou allume, ferme ou rouvre aux positions mémorisées, comme avant. L'appui long ouvre le panneau.
+- **Rule:** Pendant un mouvement de volet, l'appui simple ouvre aussi le panneau.
+
+### AD-93 — Un groupe mixte n'est jamais commandé par un appui simple
+- **Binds:** E06-REQ-112, 116
+- **Rule:** Volets mixtes : pas tous ouverts ou fermés, ou positions différentes. Lumières mixtes : allumées et éteintes. L'appui simple ouvre le panneau.
+- **Écarté :** deviner l'action d'après la phase de la journée.
+- **Remplace :** « État mixte : un appui éteint ou ferme » (EXPERIENCE.md).
+
+### AD-94 — Le panneau du groupe
+- **Binds:** E06-REQ-113 à 115
+- **Rule:** En haut, le nombre de membres disponibles et l'état de chaque membre ; un membre injoignable ou coupé au mur est listé, pas compté.
+- **Rule:** Dessous, la commande d'un équipement seul, appliquée au groupe : volet à tirer et « Tout fermer », « Tout entrouvrir » (10 %), « Tout ouvrir » (100 %) ; ampoule et 10, 50, 100 % si le groupe a un niveau, « Tout éteindre », « Tout allumer ».
+- **Rule:** La commande part de la moyenne des membres disponibles, avec « Mixte » à la place de la valeur tant qu'on ne la touche pas.
+
+### AD-95 — Sans confirmation
+- **Binds:** E06-REQ-113
+- **Rule:** Aucune commande d'un groupe depuis sa tuile ou son panneau ne demande de confirmation. « Fermer les volets », pour toute la maison, garde la sienne.
+
+### Livraison et tests de la story 12
+
+- Une PR, `composants/app` seul : un nouvel APK pour les téléphones, le site web se met à jour seul.
+- **Unitaires :** texte d'un groupe. **Playwright :** appui long, valeur envoyée au groupe, appui sur un groupe mixte.
+
+### Vérification de conception de la story 12
+
+Aucune arête nouvelle ni donnée nouvelle : `architecture-hub` et `erd-modele` inchangés.
+
 ## Spine impact and deferred
 
 Mis à jour au build, pas dans cette PR : `docs/architecture/architecture.md`, l'index des ADR, `docs/exploitation/deploiement.md`, `AGENTS.md` (commandes de `composants/app`, déploiement de l'APK), `sonar-project.properties`, `dependabot.yml`, les diagrammes et le wiki. Le `tickets.toml` de l'initiative doit aussi dire qu'E06 attend E02 (volets, chauffage) et E03 (phase, scénarios).
