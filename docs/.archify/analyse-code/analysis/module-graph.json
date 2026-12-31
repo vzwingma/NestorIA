@@ -2,14 +2,14 @@
   "schema_version": 1,
   "repository": {
     "revision": null,
-    "baseRevision": "9d736a3085b8fcdc61aa5795aebae169fc98aaf8",
+    "baseRevision": "13dce415e661bbeff0e11d604cc292ffef2836c8",
     "sourceKind": "working-tree",
     "root": "composants/hub",
     "url": "https://github.com/vzwingma/nestoria",
     "language": "go",
     "adapter": "go-parser@1.27.5",
     "adapterRevision": 7,
-    "snapshotId": "1393f78066278c45dab0f4163885d365cf65d7909964fb700799f8b40eea367d"
+    "snapshotId": "7a552d10bf4167a4bf8771a424c1a29a97e9114061b7a1248ad8d551835ca516"
   },
   "grouping": {
     "depth": 2,
@@ -29,7 +29,7 @@
       "label": "github.com/vzwingma/NestorIA/composants/hub/cmd/nestor-ia-hub",
       "path": "github.com/vzwingma/NestorIA/composants/hub/cmd/nestor-ia-hub",
       "files": 12,
-      "loc": 1659,
+      "loc": 1707,
       "fanIn": 0,
       "fanOut": 30,
       "instability": 1,
@@ -834,12 +834,12 @@
         },
         {
           "file": "cmd/nestor-ia-hub/surveillance.go",
-          "line": 20,
+          "line": 21,
           "to": "internal/appareils/appareils.go"
         },
         {
           "file": "cmd/nestor-ia-hub/surveillance.go",
-          "line": 20,
+          "line": 21,
           "to": "internal/appareils/comptes.go"
         }
       ]
@@ -1009,7 +1009,7 @@
         },
         {
           "file": "cmd/nestor-ia-hub/surveillance.go",
-          "line": 22,
+          "line": 23,
           "to": "internal/etats/etats.go"
         }
       ]
@@ -1035,12 +1035,12 @@
         },
         {
           "file": "cmd/nestor-ia-hub/surveillance.go",
-          "line": 23,
+          "line": 24,
           "to": "internal/freebox/acces.go"
         },
         {
           "file": "cmd/nestor-ia-hub/surveillance.go",
-          "line": 23,
+          "line": 24,
           "to": "internal/freebox/client.go"
         }
       ]
@@ -1294,12 +1294,12 @@
         },
         {
           "file": "cmd/nestor-ia-hub/surveillance.go",
-          "line": 26,
+          "line": 27,
           "to": "internal/machine/disque_linux.go"
         },
         {
           "file": "cmd/nestor-ia-hub/surveillance.go",
-          "line": 26,
+          "line": 27,
           "to": "internal/machine/machine.go"
         }
       ]
@@ -1382,12 +1382,12 @@
       "evidence": [
         {
           "file": "cmd/nestor-ia-hub/surveillance.go",
-          "line": 28,
+          "line": 29,
           "to": "internal/ouvertures/ouvertures.go"
         },
         {
           "file": "cmd/nestor-ia-hub/surveillance.go",
-          "line": 28,
+          "line": 29,
           "to": "internal/ouvertures/passages.go"
         }
       ]
@@ -1480,7 +1480,7 @@
         },
         {
           "file": "cmd/nestor-ia-hub/surveillance.go",
-          "line": 31,
+          "line": 32,
           "to": "internal/presence/presence.go"
         }
       ]
@@ -1589,7 +1589,7 @@
         },
         {
           "file": "cmd/nestor-ia-hub/surveillance.go",
-          "line": 34,
+          "line": 35,
           "to": "internal/supervision/supervision.go"
         }
       ]
@@ -1661,7 +1661,7 @@
         },
         {
           "file": "cmd/nestor-ia-hub/surveillance.go",
-          "line": 36,
+          "line": 37,
           "to": "internal/z2m/pont.go"
         }
       ]
@@ -3833,7 +3833,7 @@
     }
   ],
   "unresolved": {
-    "external": 1648,
+    "external": 1649,
     "outside": 0,
     "unknown": 0,
     "opaque": 0

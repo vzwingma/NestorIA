@@ -2,14 +2,14 @@
   "schema_version": 1,
   "repository": {
     "revision": null,
-    "baseRevision": "9d736a3085b8fcdc61aa5795aebae169fc98aaf8",
+    "baseRevision": "13dce415e661bbeff0e11d604cc292ffef2836c8",
     "sourceKind": "working-tree",
     "root": "composants/hub",
     "url": "https://github.com/vzwingma/nestoria",
     "language": "go",
     "adapter": "go-parser@1.27.5",
     "adapterRevision": 7,
-    "snapshotId": "1393f78066278c45dab0f4163885d365cf65d7909964fb700799f8b40eea367d"
+    "snapshotId": "7a552d10bf4167a4bf8771a424c1a29a97e9114061b7a1248ad8d551835ca516"
   },
   "rules": [
     "coupling/import-cycle",
@@ -2016,17 +2016,17 @@
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 19,
+            "line": 20,
             "to": "internal/alertes/alertes.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 19,
+            "line": 20,
             "to": "internal/alertes/passages.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 19,
+            "line": 20,
             "to": "internal/alertes/rappels.go"
           },
           {
@@ -2307,7 +2307,7 @@
           "internal/sauvegarde/sauvegarde.go",
           "internal/supervision/supervision.go"
         ],
-        "sha256": "154f00fe628783b7a708d9fab79fd6b0b89550ebd00e8382521f8d0c5e4ef600"
+        "sha256": "db5627bb02252c8de85f91fe67148083129c6fceaf5bb9555a343d08cd31d406"
       }
     },
     {
@@ -2570,17 +2570,17 @@
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 20,
+            "line": 21,
             "to": "internal/appareils/appareils.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 20,
+            "line": 21,
             "to": "internal/appareils/comptes.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 20,
+            "line": 21,
             "to": "internal/appareils/presence.go"
           },
           {
@@ -2632,7 +2632,7 @@
           "internal/appareils/comptes.go",
           "internal/appareils/presence.go"
         ],
-        "sha256": "c0a9547cc4d938825019893b431b8c7a62e87b9dfe71c03af4485a174436c55d"
+        "sha256": "be3aeaceebede38109d62720d06de209eb7db715c980c9a05bf0fb702045b7ee"
       }
     },
     {
@@ -3044,42 +3044,42 @@
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 21,
+            "line": 22,
             "to": "internal/config/config.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 21,
+            "line": 22,
             "to": "internal/config/energie.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 21,
+            "line": 22,
             "to": "internal/config/groupes.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 21,
+            "line": 22,
             "to": "internal/config/mesures.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 21,
+            "line": 22,
             "to": "internal/config/phases.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 21,
+            "line": 22,
             "to": "internal/config/profils.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 21,
+            "line": 22,
             "to": "internal/config/scenarios.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 21,
+            "line": 22,
             "to": "internal/config/supervision.go"
           },
           {
@@ -3235,7 +3235,7 @@
           "internal/config/scenarios.go",
           "internal/config/supervision.go"
         ],
-        "sha256": "154b8f0342813820ed3da831c3ac3632fcb8e90f8b78beb04aca4a87da28df6c"
+        "sha256": "e2474ad8a715ffd9b5586e0f470d4b263049b529687faa9963aae93ee4f34ca8"
       }
     },
     {
@@ -4054,62 +4054,62 @@
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 27,
+            "line": 28,
             "to": "internal/modele/calendrier.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 27,
+            "line": 28,
             "to": "internal/modele/energie.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 27,
+            "line": 28,
             "to": "internal/modele/groupe.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 27,
+            "line": 28,
             "to": "internal/modele/historique.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 27,
+            "line": 28,
             "to": "internal/modele/mesure.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 27,
+            "line": 28,
             "to": "internal/modele/modele.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 27,
+            "line": 28,
             "to": "internal/modele/noms.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 27,
+            "line": 28,
             "to": "internal/modele/pilotage.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 27,
+            "line": 28,
             "to": "internal/modele/scenario.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 27,
+            "line": 28,
             "to": "internal/modele/statut.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 27,
+            "line": 28,
             "to": "internal/modele/supervision.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 27,
+            "line": 28,
             "to": "internal/modele/valeur.go"
           },
           {
@@ -7191,7 +7191,7 @@
           "internal/z2m/pont.go",
           "internal/z2m/z2m.go"
         ],
-        "sha256": "63743c5aefcefaa4dc49d63d6607a2c9eddd33345ac6308b194f735ac7dc0f87"
+        "sha256": "2e50250c3a566dd465caf69e7c16513e27be69a5c182f422021729ebd5ee8dc3"
       }
     },
     {
@@ -7406,32 +7406,32 @@
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 29,
+            "line": 30,
             "to": "internal/phases/calcul.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 29,
+            "line": 30,
             "to": "internal/phases/echeances.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 29,
+            "line": 30,
             "to": "internal/phases/feries.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 29,
+            "line": 30,
             "to": "internal/phases/moteur.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 29,
+            "line": 30,
             "to": "internal/phases/position.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 29,
+            "line": 30,
             "to": "internal/phases/soleil.go"
           },
           {
@@ -7517,7 +7517,7 @@
           "internal/phases/position.go",
           "internal/phases/soleil.go"
         ],
-        "sha256": "59502f8ef231788e160309fcb857a720d74f7c6512b617e869d7bf941072a105"
+        "sha256": "5e47e5f6ed8d38642afce68cc59a96069a1061df307c776e63fcf4fc8672dcdf"
       }
     },
     {
@@ -7593,22 +7593,22 @@
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 32,
+            "line": 33,
             "to": "internal/sauvegarde/archive.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 32,
+            "line": 33,
             "to": "internal/sauvegarde/restauration.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 32,
+            "line": 33,
             "to": "internal/sauvegarde/sauvegarde.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 32,
+            "line": 33,
             "to": "internal/sauvegarde/webdav.go"
           }
         ],
@@ -7630,7 +7630,7 @@
           "internal/sauvegarde/sauvegarde.go",
           "internal/sauvegarde/webdav.go"
         ],
-        "sha256": "7c7562249a9dbdd0994580664a2944b72dc1615f92b38b83e9d035f1570ea1be"
+        "sha256": "aeb20e209a818475d76d231bb9fba576b8de58d63a6616cdf5ffdc2ebcc845f1"
       }
     },
     {
@@ -7706,37 +7706,37 @@
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 35,
+            "line": 36,
             "to": "internal/tydom/acces.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 35,
+            "line": 36,
             "to": "internal/tydom/liaison.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 35,
+            "line": 36,
             "to": "internal/tydom/relais.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 35,
+            "line": 36,
             "to": "internal/tydom/relais_linux.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 35,
+            "line": 36,
             "to": "internal/tydom/session.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 35,
+            "line": 36,
             "to": "internal/tydom/thermostat.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
-            "line": 35,
+            "line": 36,
             "to": "internal/tydom/tydom.go"
           },
           {
@@ -7832,7 +7832,7 @@
           "internal/tydom/thermostat.go",
           "internal/tydom/tydom.go"
         ],
-        "sha256": "9dcf012ce7f9e454103dd88d723382b2f3806279a913337181897892a6a09518"
+        "sha256": "8e3fa2dbcee90021dc75a173160c6433e06fbafed5adfe5881164db14620b4ab"
       }
     }
   ]

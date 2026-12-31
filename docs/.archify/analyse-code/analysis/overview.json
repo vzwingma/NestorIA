@@ -14,42 +14,19 @@
     "comparison": {
       "comparable": true,
       "reasons": [],
-      "new": [
-        "COMP-1002e1dd12a5",
-        "COMP-4b070524f897",
-        "COMP-695d05426dae",
-        "COMP-7faa8ab2523a",
-        "COMP-9b837086f1e0",
-        "COMP-a1b769b8fb2c",
-        "COMP-d5937e684874",
-        "COUP-1b195be2ad89",
-        "COUP-29419d508e27",
-        "COUP-81473a87219f",
-        "COUP-cbee011adc22",
-        "COUP-f68a3e421262"
-      ],
+      "new": [],
       "notDetected": [],
       "fixed": [],
       "evidenceChanged": [
-        "COMP-08be0d28bbac",
-        "COMP-3dea3aad80cb",
-        "COMP-7aa79fe54e39",
-        "COMP-8ddb618cb6d1",
-        "COMP-a2ea4d3cc6f5",
-        "COMP-b2e6fd26d914",
-        "COMP-f16132defbde",
-        "COMP-f3a49bfcfe3d",
+        "COUP-1b195be2ad89",
         "COUP-35c93d0d0997",
-        "COUP-35ed8ce635c8",
         "COUP-44340afc5dad",
         "COUP-64382ab9e177",
-        "COUP-6c416f363712",
         "COUP-7ac979c141e5",
-        "COUP-a53681200085",
-        "COUP-bbb65f6d901f",
+        "COUP-cbee011adc22",
         "COUP-ea4232557ee7"
       ],
-      "unchanged": 19
+      "unchanged": 41
     }
   },
   "groups": [
@@ -372,7 +349,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     },
     {
       "id": "COMP-f3a49bfcfe3d",
@@ -390,7 +367,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     },
     {
       "id": "COMP-1002e1dd12a5",
@@ -408,7 +385,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
       "id": "COMP-a2ea4d3cc6f5",
@@ -426,7 +403,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     },
     {
       "id": "COMP-70c63e9c9f02",
@@ -480,7 +457,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
       "id": "COMP-d7c82cee0694",
@@ -570,7 +547,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     },
     {
       "id": "COMP-add32c525223",
@@ -606,7 +583,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     },
     {
       "id": "COMP-3dea3aad80cb",
@@ -624,7 +601,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     },
     {
       "id": "COMP-7faa8ab2523a",
@@ -642,7 +619,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
       "id": "COMP-a76fc1b0557b",
@@ -678,7 +655,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     },
     {
       "id": "COMP-8ddb618cb6d1",
@@ -696,7 +673,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     },
     {
       "id": "COMP-3673ec99ae0a",
@@ -786,7 +763,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
       "id": "COMP-d5937e684874",
@@ -804,7 +781,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
       "id": "COMP-9b92616979da",
@@ -894,7 +871,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
       "id": "COMP-defd06476750",
@@ -930,7 +907,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
       "id": "COMP-1baf0985a830",
@@ -984,7 +961,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     },
     {
       "id": "COUP-7ac979c141e5",
@@ -1020,7 +997,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "evidence-changed"
     },
     {
       "id": "COUP-64382ab9e177",
@@ -1092,7 +1069,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
       "id": "COUP-a53681200085",
@@ -1110,7 +1087,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     },
     {
       "id": "COUP-bbb65f6d901f",
@@ -1128,7 +1105,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     },
     {
       "id": "COUP-f68a3e421262",
@@ -1146,7 +1123,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
       "id": "COUP-1b195be2ad89",
@@ -1164,7 +1141,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "evidence-changed"
     },
     {
       "id": "COUP-35ed8ce635c8",
@@ -1182,7 +1159,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     },
     {
       "id": "COUP-29419d508e27",
@@ -1200,7 +1177,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
       "id": "COUP-35c93d0d0997",
@@ -1252,7 +1229,7 @@
     },
     "otherLanguages": [],
     "unresolved": {
-      "external": 1648,
+      "external": 1649,
       "outside": 0,
       "unknown": 0,
       "opaque": 0
