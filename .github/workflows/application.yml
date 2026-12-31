@@ -53,6 +53,10 @@ jobs:
       CCACHE_DIR: /home/runner/.cache/ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_NOHASHDIR: "true"
+      # Compilateur et en-têtes sont réinstallés à chaque exécution : comparer leur
+      # contenu, pas leur date.
+      CCACHE_COMPILERCHECK: content
+      CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -75,7 +79,7 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
             ~/.cache/ccache
-          key: apk-${{ hashFiles('composants/app/package-lock.json', 'composants/app/app.config.ts', 'composants/app/plugins/**') }}
+          key: apk-${{ hashFiles('composants/app/package-lock.json', 'composants/app/app.config.ts', 'composants/app/plugins/**', '.github/workflows/application.yml') }}
           restore-keys: apk-
       - name: Réglages
         env:
