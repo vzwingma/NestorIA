@@ -1,10 +1,10 @@
 {
   "verdict": "attention",
   "counts": {
-    "findings": 36,
+    "findings": 48,
     "error": 0,
-    "warning": 2,
-    "info": 34,
+    "warning": 4,
+    "info": 44,
     "accepted": 0,
     "acceptedErrors": 0,
     "offDiagram": null
@@ -14,91 +14,80 @@
     "comparison": {
       "comparable": true,
       "reasons": [],
-      "new": [
-        "COMP-0c171b483235",
-        "COMP-1baf0985a830",
-        "COMP-3dea3aad80cb",
-        "COMP-430dff224fd6",
-        "COMP-6f944f50094e",
-        "COMP-7aa79fe54e39",
-        "COMP-8712837bf4e9",
-        "COMP-a03020fe463c",
-        "COMP-a2ea4d3cc6f5",
-        "COMP-b2e6fd26d914",
-        "COMP-d7c82cee0694",
-        "COMP-defd06476750",
-        "COMP-e45bc56ff507",
-        "COMP-f16132defbde",
-        "COMP-fc41cf7c3be8",
-        "COUP-35c93d0d0997",
-        "COUP-44340afc5dad",
-        "COUP-a53681200085"
-      ],
+      "new": [],
       "notDetected": [],
       "fixed": [],
       "evidenceChanged": [
-        "COMP-08be0d28bbac",
-        "COMP-70c63e9c9f02",
-        "COMP-8ddb618cb6d1",
-        "COMP-add32c525223",
-        "COMP-f3a49bfcfe3d",
-        "COUP-35ed8ce635c8",
+        "COUP-1b195be2ad89",
+        "COUP-35c93d0d0997",
+        "COUP-44340afc5dad",
         "COUP-64382ab9e177",
-        "COUP-6c416f363712",
         "COUP-7ac979c141e5",
-        "COUP-bbb65f6d901f",
+        "COUP-cbee011adc22",
         "COUP-ea4232557ee7"
       ],
-      "unchanged": 7
+      "unchanged": 41
     }
   },
   "groups": [
     {
       "code": "complexity/function",
       "severity": "warning",
-      "count": 27,
+      "count": 34,
       "ids": [
         "COMP-08be0d28bbac",
         "COMP-f3a49bfcfe3d",
+        "COMP-1002e1dd12a5",
+        "COMP-a2ea4d3cc6f5",
         "COMP-70c63e9c9f02",
         "COMP-a5e25539c83a",
+        "COMP-9b837086f1e0",
         "COMP-d7c82cee0694",
         "COMP-fc41cf7c3be8",
         "COMP-96a308d1135f",
         "COMP-e45bc56ff507",
+        "COMP-b2e6fd26d914",
         "COMP-add32c525223",
-        "COMP-a76fc1b0557b",
         "COMP-7aa79fe54e39",
-        "COMP-8ddb618cb6d1",
+        "COMP-3dea3aad80cb",
+        "COMP-7faa8ab2523a",
+        "COMP-a76fc1b0557b",
         "COMP-f16132defbde",
+        "COMP-8ddb618cb6d1",
         "COMP-3673ec99ae0a",
         "COMP-8712837bf4e9",
         "COMP-430dff224fd6",
         "COMP-a03020fe463c",
+        "COMP-4b070524f897",
+        "COMP-d5937e684874",
         "COMP-9b92616979da",
         "COMP-247451c89541",
         "COMP-ff4297ef16db",
         "COMP-0c171b483235",
-        "COMP-b2e6fd26d914",
+        "COMP-a1b769b8fb2c",
         "COMP-defd06476750",
-        "COMP-3dea3aad80cb",
+        "COMP-695d05426dae",
         "COMP-1baf0985a830",
-        "COMP-6f944f50094e",
-        "COMP-a2ea4d3cc6f5"
+        "COMP-6f944f50094e"
       ]
     },
     {
       "code": "coupling/internal-leak",
       "severity": "info",
-      "count": 8,
+      "count": 13,
       "ids": [
         "COUP-7ac979c141e5",
+        "COUP-cbee011adc22",
         "COUP-64382ab9e177",
         "COUP-44340afc5dad",
         "COUP-ea4232557ee7",
+        "COUP-81473a87219f",
         "COUP-a53681200085",
         "COUP-bbb65f6d901f",
+        "COUP-f68a3e421262",
+        "COUP-1b195be2ad89",
         "COUP-35ed8ce635c8",
+        "COUP-29419d508e27",
         "COUP-35c93d0d0997"
       ]
     },
@@ -114,7 +103,7 @@
   "priorities": [
     "COMP-08be0d28bbac",
     "COMP-f3a49bfcfe3d",
-    "COMP-70c63e9c9f02"
+    "COMP-1002e1dd12a5"
   ],
   "investigation": {
     "leads": [
@@ -122,69 +111,99 @@
         "id": "COMP-08be0d28bbac",
         "code": "complexity/function",
         "severity": "warning",
-        "message": "Charger in internal/config/config.go has cyclomatic complexity 28 (110 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
-        "where": "internal/config/config.go:153",
+        "message": "Charger in internal/config/config.go has cyclomatic complexity 30 (117 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+        "where": "internal/config/config.go:171",
         "symbol": "Charger",
         "impact": {
           "modules": 1,
-          "size": 28,
+          "size": 30,
           "fanIn": 3,
-          "files": 7
+          "files": 8
         }
       },
       {
         "id": "COMP-f3a49bfcfe3d",
         "code": "complexity/function",
         "severity": "warning",
-        "message": "lancer in cmd/nestor-ia-hub/main.go has cyclomatic complexity 26 (81 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
-        "where": "cmd/nestor-ia-hub/main.go:152",
+        "message": "lancer in cmd/nestor-ia-hub/main.go has cyclomatic complexity 27 (83 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+        "where": "cmd/nestor-ia-hub/main.go:162",
         "symbol": "lancer",
         "impact": {
           "modules": 1,
-          "size": 26,
+          "size": 27,
           "fanIn": 0,
-          "files": 8
+          "files": 12
         }
       },
       {
-        "id": "COMP-70c63e9c9f02",
+        "id": "COMP-1002e1dd12a5",
         "code": "complexity/function",
-        "severity": "info",
-        "message": "*Superviseur.appliquer in internal/supervision/supervision.go has cyclomatic complexity 23 (60 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
-        "where": "internal/supervision/supervision.go:355",
-        "symbol": "*Superviseur.appliquer",
+        "severity": "warning",
+        "message": "*Service.preparer in internal/notifications/notifications.go has cyclomatic complexity 25 (65 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+        "where": "internal/notifications/notifications.go:435",
+        "symbol": "*Service.preparer",
         "impact": {
           "modules": 1,
-          "size": 23,
+          "size": 25,
           "fanIn": 2,
-          "files": 1
+          "files": 4
         }
       }
     ],
     "architecture": {
-      "modules": 33,
-      "edges": 87,
+      "modules": 41,
+      "edges": 110,
       "hotspots": [
         {
           "id": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
           "path": "github.com/vzwingma/NestorIA/composants/hub/internal/modele",
-          "files": 10,
-          "loc": 763,
-          "fanIn": 17,
+          "files": 12,
+          "loc": 1029,
+          "fanIn": 20,
           "fanOut": 0,
           "instability": 0,
           "entry": [
             "internal/modele/calendrier.go",
-            "internal/modele/groupe.go",
-            "internal/modele/mesure.go"
+            "internal/modele/energie.go",
+            "internal/modele/groupe.go"
           ],
-          "readingWeight": 3944.653
+          "readingWeight": 5548.695
+        },
+        {
+          "id": "github-com-vzwingma-nestoria-composants-hub-internal-config",
+          "path": "github.com/vzwingma/NestorIA/composants/hub/internal/config",
+          "files": 8,
+          "loc": 1541,
+          "fanIn": 3,
+          "fanOut": 1,
+          "instability": 0.25,
+          "entry": [
+            "internal/config/config.go",
+            "internal/config/energie.go",
+            "internal/config/groupes.go"
+          ],
+          "readingWeight": 4623
+        },
+        {
+          "id": "github-com-vzwingma-nestoria-composants-hub-internal-api",
+          "path": "github.com/vzwingma/NestorIA/composants/hub/internal/api",
+          "files": 14,
+          "loc": 2191,
+          "fanIn": 1,
+          "fanOut": 13,
+          "instability": 0.929,
+          "entry": [
+            "internal/api/api.go",
+            "internal/api/appareils.go",
+            "internal/api/distant.go"
+          ],
+          "readingWeight": 4382
         },
         {
           "id": "github-com-vzwingma-nestoria-composants-hub-internal-tydom",
           "path": "github.com/vzwingma/NestorIA/composants/hub/internal/tydom",
           "files": 7,
-          "loc": 1470,
+          "loc": 1481,
           "fanIn": 2,
           "fanOut": 2,
           "instability": 0.5,
@@ -193,84 +212,55 @@
             "internal/tydom/liaison.go",
             "internal/tydom/relais.go"
           ],
-          "readingWeight": 3799.895
+          "readingWeight": 3828.329
         },
         {
-          "id": "github-com-vzwingma-nestoria-composants-hub-internal-config",
-          "path": "github.com/vzwingma/NestorIA/composants/hub/internal/config",
-          "files": 7,
-          "loc": 1253,
-          "fanIn": 3,
-          "fanOut": 1,
-          "instability": 0.25,
-          "entry": [
-            "internal/config/config.go",
-            "internal/config/groupes.go",
-            "internal/config/mesures.go"
-          ],
-          "readingWeight": 3759
-        },
-        {
-          "id": "github-com-vzwingma-nestoria-composants-hub-internal-deconz",
-          "path": "github.com/vzwingma/NestorIA/composants/hub/internal/deconz",
-          "files": 4,
-          "loc": 1363,
+          "id": "github-com-vzwingma-nestoria-composants-hub-internal-historique",
+          "path": "github.com/vzwingma/NestorIA/composants/hub/internal/historique",
+          "files": 5,
+          "loc": 1424,
           "fanIn": 2,
-          "fanOut": 1,
-          "instability": 0.333,
+          "fanOut": 2,
+          "instability": 0.5,
           "entry": [
-            "internal/deconz/client.go",
-            "internal/deconz/conversion.go",
-            "internal/deconz/deconz.go"
+            "internal/historique/file.go",
+            "internal/historique/historique.go",
+            "internal/historique/lecture.go"
           ],
-          "readingWeight": 3523.304
-        },
-        {
-          "id": "github-com-vzwingma-nestoria-composants-hub-internal-z2m",
-          "path": "github.com/vzwingma/NestorIA/composants/hub/internal/z2m",
-          "files": 2,
-          "loc": 938,
-          "fanIn": 2,
-          "fanOut": 1,
-          "instability": 0.333,
-          "entry": [
-            "internal/z2m/pont.go",
-            "internal/z2m/z2m.go"
-          ],
-          "readingWeight": 2424.695
+          "readingWeight": 3680.987
         }
       ],
       "hotspotRanking": "Connected modules ordered by loc * (1 + log2(1 + fanIn)), then fanIn, fanOut and id. A bounded reading order, not inferred business importance, defect severity or refactoring advice.",
       "strongestEdges": [
         {
-          "from": "github-com-vzwingma-nestoria-composants-hub-internal-config",
+          "from": "github-com-vzwingma-nestoria-composants-hub-internal-api",
           "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
-          "weight": 70,
-          "sample": "internal/config/config.go:25"
+          "weight": 96,
+          "sample": "internal/api/api.go:30"
         },
         {
-          "from": "github-com-vzwingma-nestoria-composants-hub-internal-tydom",
+          "from": "github-com-vzwingma-nestoria-composants-hub-internal-config",
           "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
-          "weight": 50,
-          "sample": "internal/tydom/liaison.go:26"
+          "weight": 96,
+          "sample": "internal/config/config.go:25"
         },
         {
           "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
           "to": "github-com-vzwingma-nestoria-composants-hub-internal-config",
-          "weight": 42,
-          "sample": "cmd/nestor-ia-hub/distant.go:19"
+          "weight": 80,
+          "sample": "cmd/nestor-ia-hub/appareils.go:18"
         },
         {
           "from": "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
           "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
-          "weight": 40,
-          "sample": "cmd/nestor-ia-hub/main.go:50"
+          "weight": 60,
+          "sample": "cmd/nestor-ia-hub/main.go:54"
         },
         {
-          "from": "github-com-vzwingma-nestoria-composants-hub-internal-api",
+          "from": "github-com-vzwingma-nestoria-composants-hub-internal-tydom",
           "to": "github-com-vzwingma-nestoria-composants-hub-internal-modele",
-          "weight": 30,
-          "sample": "internal/api/api.go:28"
+          "weight": 60,
+          "sample": "internal/tydom/liaison.go:26"
         }
       ],
       "structuralSignals": [
@@ -278,39 +268,52 @@
           "id": "COUP-6c416f363712",
           "code": "coupling/concentration",
           "severity": "info",
-          "message": "github.com/vzwingma/NestorIA/composants/hub/internal/modele: 19 of the other 32 modules depend on it directly or through other modules (59%). It depends on no other module, the usual shape of a shared kernel: keep it small and stable.",
+          "message": "github.com/vzwingma/NestorIA/composants/hub/internal/modele: 22 of the other 40 modules depend on it directly or through other modules (55%). It depends on no other module, the usual shape of a shared kernel: keep it small and stable.",
           "where": "module github-com-vzwingma-nestoria-composants-hub-internal-modele",
           "impact": {
             "modules": 1,
             "size": 0,
-            "fanIn": 17,
-            "files": 10
+            "fanIn": 20,
+            "files": 12
           }
         },
         {
           "id": "COUP-7ac979c141e5",
           "code": "coupling/internal-leak",
           "severity": "info",
-          "message": "github.com/vzwingma/NestorIA/composants/hub/internal/modele has no entry file: 17 modules import 10 of its 10 files directly (410 imports).",
-          "where": "cmd/nestor-ia-hub/main.go:50",
+          "message": "github.com/vzwingma/NestorIA/composants/hub/internal/modele has no entry file: 20 modules import 12 of its 12 files directly (660 imports).",
+          "where": "cmd/nestor-ia-hub/main.go:54",
           "impact": {
             "modules": 1,
             "size": 0,
-            "fanIn": 17,
-            "files": 10
+            "fanIn": 20,
+            "files": 12
+          }
+        },
+        {
+          "id": "COUP-cbee011adc22",
+          "code": "coupling/internal-leak",
+          "severity": "info",
+          "message": "github.com/vzwingma/NestorIA/composants/hub/internal/alertes has no entry file: 13 modules import 3 of its 3 files directly (69 imports).",
+          "where": "cmd/nestor-ia-hub/distant.go:16",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 13,
+            "files": 3
           }
         },
         {
           "id": "COUP-64382ab9e177",
           "code": "coupling/internal-leak",
           "severity": "info",
-          "message": "github.com/vzwingma/NestorIA/composants/hub/internal/config has no entry file: 3 modules import 7 of its 7 files directly (56 imports).",
-          "where": "cmd/nestor-ia-hub/distant.go:19",
+          "message": "github.com/vzwingma/NestorIA/composants/hub/internal/config has no entry file: 3 modules import 8 of its 8 files directly (104 imports).",
+          "where": "cmd/nestor-ia-hub/appareils.go:18",
           "impact": {
             "modules": 1,
             "size": 0,
             "fanIn": 3,
-            "files": 7
+            "files": 8
           }
         },
         {
@@ -318,25 +321,12 @@
           "code": "coupling/internal-leak",
           "severity": "info",
           "message": "github.com/vzwingma/NestorIA/composants/hub/internal/tydom has no entry file: 2 modules import 7 of its 7 files directly (28 imports).",
-          "where": "cmd/nestor-ia-hub/main.go:55",
+          "where": "cmd/nestor-ia-hub/main.go:59",
           "impact": {
             "modules": 1,
             "size": 0,
             "fanIn": 2,
             "files": 7
-          }
-        },
-        {
-          "id": "COUP-ea4232557ee7",
-          "code": "coupling/internal-leak",
-          "severity": "info",
-          "message": "github.com/vzwingma/NestorIA/composants/hub/internal/phases has no entry file: 2 modules import 6 of its 6 files directly (30 imports).",
-          "where": "cmd/nestor-ia-hub/main.go:51",
-          "impact": {
-            "modules": 1,
-            "size": 0,
-            "fanIn": 2,
-            "files": 6
           }
         }
       ]
@@ -353,13 +343,13 @@
       ],
       "impact": {
         "modules": 1,
-        "size": 28,
+        "size": 30,
         "fanIn": 3,
-        "files": 7
+        "files": 8
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     },
     {
       "id": "COMP-f3a49bfcfe3d",
@@ -371,13 +361,49 @@
       ],
       "impact": {
         "modules": 1,
-        "size": 26,
+        "size": 27,
         "fanIn": 0,
-        "files": 8
+        "files": 12
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
+    },
+    {
+      "id": "COMP-1002e1dd12a5",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-vzwingma-nestoria-composants-hub-internal-notifications"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 25,
+        "fanIn": 2,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open",
+      "since": "unchanged"
+    },
+    {
+      "id": "COMP-a2ea4d3cc6f5",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 14,
+        "fanIn": 0,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open",
+      "since": "unchanged"
     },
     {
       "id": "COMP-70c63e9c9f02",
@@ -395,7 +421,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     },
     {
       "id": "COMP-a5e25539c83a",
@@ -410,6 +436,24 @@
         "size": 22,
         "fanIn": 2,
         "files": 4
+      },
+      "relatedIds": [],
+      "status": "open",
+      "since": "unchanged"
+    },
+    {
+      "id": "COMP-9b837086f1e0",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-vzwingma-nestoria-composants-hub-internal-presence"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 20,
+        "fanIn": 2,
+        "files": 1
       },
       "relatedIds": [],
       "status": "open",
@@ -431,7 +475,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
       "id": "COMP-fc41cf7c3be8",
@@ -449,7 +493,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
       "id": "COMP-96a308d1135f",
@@ -485,7 +529,25 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
+    },
+    {
+      "id": "COMP-b2e6fd26d914",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 20,
+        "fanIn": 0,
+        "files": 12
+      },
+      "relatedIds": [],
+      "status": "open",
+      "since": "unchanged"
     },
     {
       "id": "COMP-add32c525223",
@@ -499,25 +561,7 @@
         "modules": 1,
         "size": 19,
         "fanIn": 3,
-        "files": 7
-      },
-      "relatedIds": [],
-      "status": "open",
-      "since": "evidence-changed"
-    },
-    {
-      "id": "COMP-a76fc1b0557b",
-      "code": "complexity/function",
-      "severity": "info",
-      "componentIds": [],
-      "moduleIds": [
-        "github-com-vzwingma-nestoria-composants-hub-internal-config"
-      ],
-      "impact": {
-        "modules": 1,
-        "size": 18,
-        "fanIn": 3,
-        "files": 7
+        "files": 8
       },
       "relatedIds": [],
       "status": "open",
@@ -533,13 +577,85 @@
       ],
       "impact": {
         "modules": 1,
-        "size": 18,
+        "size": 19,
         "fanIn": 2,
         "files": 5
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
+    },
+    {
+      "id": "COMP-3dea3aad80cb",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-vzwingma-nestoria-composants-hub-internal-scenarios"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 19,
+        "fanIn": 2,
+        "files": 1
+      },
+      "relatedIds": [],
+      "status": "open",
+      "since": "unchanged"
+    },
+    {
+      "id": "COMP-7faa8ab2523a",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-vzwingma-nestoria-composants-hub-internal-config"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 18,
+        "fanIn": 3,
+        "files": 8
+      },
+      "relatedIds": [],
+      "status": "open",
+      "since": "unchanged"
+    },
+    {
+      "id": "COMP-a76fc1b0557b",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-vzwingma-nestoria-composants-hub-internal-config"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 18,
+        "fanIn": 3,
+        "files": 8
+      },
+      "relatedIds": [],
+      "status": "open",
+      "since": "unchanged"
+    },
+    {
+      "id": "COMP-f16132defbde",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-vzwingma-nestoria-composants-hub-internal-config"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 18,
+        "fanIn": 3,
+        "files": 8
+      },
+      "relatedIds": [],
+      "status": "open",
+      "since": "unchanged"
     },
     {
       "id": "COMP-8ddb618cb6d1",
@@ -557,25 +673,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
-    },
-    {
-      "id": "COMP-f16132defbde",
-      "code": "complexity/function",
-      "severity": "info",
-      "componentIds": [],
-      "moduleIds": [
-        "github-com-vzwingma-nestoria-composants-hub-internal-config"
-      ],
-      "impact": {
-        "modules": 1,
-        "size": 17,
-        "fanIn": 3,
-        "files": 7
-      },
-      "relatedIds": [],
-      "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
       "id": "COMP-3673ec99ae0a",
@@ -611,7 +709,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
       "id": "COMP-430dff224fd6",
@@ -625,11 +723,11 @@
         "modules": 1,
         "size": 16,
         "fanIn": 3,
-        "files": 7
+        "files": 8
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
       "id": "COMP-a03020fe463c",
@@ -647,7 +745,43 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
+    },
+    {
+      "id": "COMP-4b070524f897",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-vzwingma-nestoria-composants-hub-internal-historique"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 16,
+        "fanIn": 2,
+        "files": 5
+      },
+      "relatedIds": [],
+      "status": "open",
+      "since": "unchanged"
+    },
+    {
+      "id": "COMP-d5937e684874",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-vzwingma-nestoria-composants-hub-internal-distant"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 16,
+        "fanIn": 2,
+        "files": 5
+      },
+      "relatedIds": [],
+      "status": "open",
+      "since": "unchanged"
     },
     {
       "id": "COMP-9b92616979da",
@@ -719,25 +853,25 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
-      "id": "COMP-b2e6fd26d914",
+      "id": "COMP-a1b769b8fb2c",
       "code": "complexity/function",
       "severity": "info",
       "componentIds": [],
       "moduleIds": [
-        "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub"
+        "github-com-vzwingma-nestoria-composants-hub-internal-config"
       ],
       "impact": {
         "modules": 1,
-        "size": 16,
-        "fanIn": 0,
+        "size": 15,
+        "fanIn": 3,
         "files": 8
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
       "id": "COMP-defd06476750",
@@ -755,25 +889,25 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
-      "id": "COMP-3dea3aad80cb",
+      "id": "COMP-695d05426dae",
       "code": "complexity/function",
       "severity": "info",
       "componentIds": [],
       "moduleIds": [
-        "github-com-vzwingma-nestoria-composants-hub-internal-scenarios"
+        "github-com-vzwingma-nestoria-composants-hub-internal-notifications"
       ],
       "impact": {
         "modules": 1,
         "size": 15,
         "fanIn": 2,
-        "files": 1
+        "files": 4
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
       "id": "COMP-1baf0985a830",
@@ -791,7 +925,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
       "id": "COMP-6f944f50094e",
@@ -805,29 +939,11 @@
         "modules": 1,
         "size": 15,
         "fanIn": 0,
-        "files": 8
+        "files": 12
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
-    },
-    {
-      "id": "COMP-a2ea4d3cc6f5",
-      "code": "complexity/function",
-      "severity": "info",
-      "componentIds": [],
-      "moduleIds": [
-        "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim"
-      ],
-      "impact": {
-        "modules": 1,
-        "size": 12,
-        "fanIn": 0,
-        "files": 3
-      },
-      "relatedIds": [],
-      "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
       "id": "COUP-6c416f363712",
@@ -840,12 +956,12 @@
       "impact": {
         "modules": 1,
         "size": 0,
-        "fanIn": 17,
-        "files": 10
+        "fanIn": 20,
+        "files": 12
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     },
     {
       "id": "COUP-7ac979c141e5",
@@ -858,8 +974,26 @@
       "impact": {
         "modules": 1,
         "size": 0,
-        "fanIn": 17,
-        "files": 10
+        "fanIn": 20,
+        "files": 12
+      },
+      "relatedIds": [],
+      "status": "open",
+      "since": "evidence-changed"
+    },
+    {
+      "id": "COUP-cbee011adc22",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-vzwingma-nestoria-composants-hub-internal-alertes"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 13,
+        "files": 3
       },
       "relatedIds": [],
       "status": "open",
@@ -877,7 +1011,7 @@
         "modules": 1,
         "size": 0,
         "fanIn": 3,
-        "files": 7
+        "files": 8
       },
       "relatedIds": [],
       "status": "open",
@@ -899,7 +1033,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "evidence-changed"
     },
     {
       "id": "COUP-ea4232557ee7",
@@ -920,6 +1054,24 @@
       "since": "evidence-changed"
     },
     {
+      "id": "COUP-81473a87219f",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-vzwingma-nestoria-composants-hub-internal-historique"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 2,
+        "files": 5
+      },
+      "relatedIds": [],
+      "status": "open",
+      "since": "unchanged"
+    },
+    {
       "id": "COUP-a53681200085",
       "code": "coupling/internal-leak",
       "severity": "info",
@@ -935,7 +1087,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "unchanged"
     },
     {
       "id": "COUP-bbb65f6d901f",
@@ -953,6 +1105,42 @@
       },
       "relatedIds": [],
       "status": "open",
+      "since": "unchanged"
+    },
+    {
+      "id": "COUP-f68a3e421262",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-vzwingma-nestoria-composants-hub-internal-notifications"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 2,
+        "files": 4
+      },
+      "relatedIds": [],
+      "status": "open",
+      "since": "unchanged"
+    },
+    {
+      "id": "COUP-1b195be2ad89",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-vzwingma-nestoria-composants-hub-internal-appareils"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 2,
+        "files": 3
+      },
+      "relatedIds": [],
+      "status": "open",
       "since": "evidence-changed"
     },
     {
@@ -967,11 +1155,29 @@
         "modules": 1,
         "size": 0,
         "fanIn": 1,
-        "files": 8
+        "files": 14
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
+    },
+    {
+      "id": "COUP-29419d508e27",
+      "code": "coupling/internal-leak",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "github-com-vzwingma-nestoria-composants-hub-internal-linky"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 1,
+        "files": 6
+      },
+      "relatedIds": [],
+      "status": "open",
+      "since": "unchanged"
     },
     {
       "id": "COUP-35c93d0d0997",
@@ -989,15 +1195,15 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "new"
+      "since": "evidence-changed"
     }
   ],
   "coverage": {
     "language": "go",
     "adapter": "go-parser@1.27.5",
     "files": {
-      "analyzed": 96,
-      "excludedByRole": 73,
+      "analyzed": 134,
+      "excludedByRole": 100,
       "excludedRoles": [
         "generated",
         "test"
@@ -1023,7 +1229,7 @@
     },
     "otherLanguages": [],
     "unresolved": {
-      "external": 1176,
+      "external": 1649,
       "outside": 0,
       "unknown": 0,
       "opaque": 0

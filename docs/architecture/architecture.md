@@ -26,12 +26,12 @@ L'installation actuelle compte 5 briques sur 3 machines pour environ 20 équipem
 | Domoticz (Docker) | NAS | Orchestration, UI, dispositifs virtuels, scripts dzVents ; accès externe par un proxy Apache (port ouvert sur la Freebox, certificat auto-signé) | Remplacé par le hub et l'application |
 | deCONZ + clé ConBee | Raspberry | Passerelle Zigbee (lumières, prises, capteurs) | Remplacé par Zigbee2MQTT sur la même clé ConBee III, en une seule bascule |
 | Tydom Bridge (Node.js) | Docker sur le NAS | Pilote la box Delta Dore Tydom (volets, thermostats) | Porté en module natif du hub : protocole de la bibliothèque tydom-client réimplémenté en Go (rétroconception déjà documentée) |
-| Suivi Linky | Plugin Python Domoticz (fork maintenu de DomoticzLinky, v3.1.0) | Consommation (pas de 15 min) et production (pas de 30 min) via Conso API, à J-1 | Connecteur Go planifié côté cloud, logique du plugin portée |
+| Suivi Linky | Plugin Python Domoticz (fork maintenu de DomoticzLinky, v3.1.0) | Consommation (pas de 15 min) et production (pas de 30 min) via Conso API, à J-1 | Relevé par le hub, consommation seule ([ADR-0026](adr/0026-releve-linky-par-le-hub.md)) |
 | Freebox | Box internet | Présence via téléphones connectés | Connecteur local du hub (API Freebox OS) |
 
 Problèmes à résoudre : trop de composants, Domoticz surchargé, ergonomie médiocre, scripts Lua difficiles à maintenir, groupes simulés par des dispositifs virtuels.
 
-**Linky** : le plugin actuel ([vzwingma/DomoticzLinky](https://github.com/vzwingma/DomoticzLinky)) interroge [Conso API](https://conso.boris.sh) (API Enedis « Mesure synchrone V2 », jeton personnel valable 3 ans), dans la limite de 3 requêtes par jour et par compteur. Les données arrivent avec un jour de décalage : Linky sert à l'historique et aux analyses de l'IA, pas au temps réel. Pas de module sur la prise TIC. Le connecteur cible reprend le budget d'appels, le calcul heures creuses / heures pleines, les en-têtes obligatoires et les 212 tests du plugin comme spécification.
+**Linky** : le plugin actuel ([vzwingma/DomoticzLinky](https://github.com/vzwingma/DomoticzLinky)) interroge [Conso API](https://conso.boris.sh) (API Enedis « Mesure synchrone V2 », jeton personnel valable 3 ans), dans la limite de 3 requêtes par jour et par compteur. Les données arrivent avec un jour de décalage : Linky sert à l'historique et aux analyses de l'IA, pas au temps réel. Pas de module sur la prise TIC. Le hub reprend le budget d'appels et les en-têtes obligatoires, au tarif de base.
 
 **Automatisations actuelles** : 32 scripts dzVents, environ 2 900 lignes ([domoticz/scripts/dzVents](https://github.com/vzwingma/domotique/tree/master/domoticz/scripts/dzVents)), rangés en 9 familles qui deviennent toutes des briques natives du hub.
 
@@ -76,7 +76,7 @@ flowchart TB
     AGENT[Agent IA Go<br/>Claude, outils du hub]
     SCLI[signal-cli<br/>petite instance ARM]
     IOT[AWS IoT Core<br/>MQTT, certificat client]
-    LINKY[Connecteur Linky Go<br/>Conso API, 3 appels/jour]
+    %% Le Linky est relevé par le hub, plus bas (ADR-0026)
   end
   subgraph Maison["Maison, en local"]
     subgraph RPI["Raspberry Pi 3"]
@@ -97,7 +97,7 @@ flowchart TB
   API --> IOT
   AGENT --> IOT
   HUB <-->|mesures, relecture| HIST[MongoDB Atlas<br/>historique]
-  LINKY --> HIST
+  HUB -->|3 requêtes par jour au plus| LINKY[Conso API<br/>relevés Linky d'Enedis]
   IOT <-->|connexion sortante chiffrée, aucun port ouvert| HUB
   HUB <--> MQ
   MQ <--> Z2M
@@ -110,7 +110,7 @@ flowchart TB
 
 **Hub local** (Raspberry Pi 3) : un hub en Go intègre Zigbee2MQTT (par un broker MQTT local), Tydom et Freebox, porte le modèle d'équipements, les groupes et les règles. Il publie l'état vers AWS IoT Core (MQTT sur TLS, certificat client) et reçoit les commandes distantes par ce même canal sortant.
 
-**Plan de contrôle AWS** : API de l'application, authentification, agent IA, client Signal et connecteur Linky, et un courriel quand la maison se tait. Les notifications des téléphones partent du hub, par Firebase ([ADR-0019](adr/0019-notifications-envoyees-par-le-hub-firebase.md)) ; l'historique aussi, vers MongoDB Atlas ([ADR-0025](adr/0025-historique-mongodb-atlas-tenu-par-le-hub.md)).
+**Plan de contrôle AWS** : API de l'application, authentification, agent IA et client Signal, et un courriel quand la maison se tait. Les notifications des téléphones partent du hub, par Firebase ([ADR-0019](adr/0019-notifications-envoyees-par-le-hub-firebase.md)) ; l'historique aussi, vers MongoDB Atlas ([ADR-0025](adr/0025-historique-mongodb-atlas-tenu-par-le-hub.md)). Le hub relève aussi le Linky chez Conso API ([ADR-0026](adr/0026-releve-linky-par-le-hub.md)).
 
 En local, l'application parle directement au hub ; depuis l'extérieur, l'application, le web et Signal passent par AWS, qui joint le hub par la connexion que celui-ci a ouverte.
 
@@ -159,7 +159,7 @@ Aucun port n'est ouvert sur la Freebox : tout l'accès distant passe par le cana
 - **Application ↔ AWS** : Cognito (passkeys ou mot de passe + second facteur), un compte par personne, jetons courts. Rôles : 2 administrateurs (un Android chacun) ; invité, limité dans le temps et à un périmètre choisi, sans règles ni IA ; enfant prévu, inactif pour l'instant.
 - **Accès invité** : un administrateur crée un invité depuis la version web ; un QR code de 5 minutes, à usage unique, ouvre la page web reliée avec le rôle `invite`, sans installation ni compte. Le hub signe le code et le pass et tient la liste ; AWS n'en garde rien et écarte les fausses signatures. Accès de 1 jour à 1 mois, retiré à tout moment. Un invité déclaré « reste à la maison » empêche le passage en Absents jusqu'à la fin de son accès. Détails : [ADR-0022](adr/0022-pass-invite-verifie-par-le-cloud-et-le-hub.md).
 - **En local** : l'application parle directement au hub (TLS, même identité), sans internet. Identité locale : le hub émet et vérifie lui-même des jetons Ed25519 (90 jours, renouvelés en local), chaque téléphone étant appairé une fois ; un téléphone appairé peut associer un compte Google à sa personne (ticket du hub : le portier n'admet la création du compte que pendant sa validité, et le hub garde l'association) ; le pass invité est émis par le hub et accepté à distance seulement. TLS local : autorité de certification privée NestorIA, limitée aux adresses privées et embarquée dans l'application Android ; le hub renouvelle seul son certificat de service (port 8443 ; le HTTP du port 8080 reste jusqu'à ce que chaque téléphone soit appairé). Détails et limites : [ADR-0005](adr/0005-jetons-identite-emis-par-le-hub.md).
-- **Secrets** (Tydom, Freebox, Linky, clé IA) : AWS Secrets Manager côté cloud, fichier chiffré côté hub, jamais dans le code.
+- **Secrets** (Tydom, Freebox, clé IA) : AWS Secrets Manager côté cloud, fichier chiffré côté hub, jamais dans le code. Jeton et numéro de compteur du Linky : variables de la pile Portainer.
 - **Traçabilité** : journal horodaté de chaque commande (qui, quoi, depuis où, humain ou IA).
 - **Mises à jour** : images signées, construites par CI, déployées sur le hub avec retour arrière possible.
 

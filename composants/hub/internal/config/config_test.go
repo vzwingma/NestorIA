@@ -50,6 +50,7 @@ func ecrire(t *testing.T, pieces, equipements string) string {
 	ecrireMesures(t, dir, "mesures: []\n")
 	ecrirePhases(t, dir, phasesOK)
 	ecrireSupervision(t, dir, supervisionOK)
+	ecrireEnergie(t, dir, "tarifs: []\n")
 	if err := os.WriteFile(filepath.Join(dir, FichierScenarios), []byte("scenarios: []\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +110,7 @@ func TestConfigurationsDuDepot(t *testing.T) {
 				t.Errorf("%s : %d équipements %s, attendu %d", c.dossier, protos[p], p, n)
 			}
 		}
-		if len(cfg.Groupes) != c.groupes || len(cfg.Fichiers) != 8 || cfg.Fichiers[0].Nom != FichierPieces || len(cfg.Empreinte) != 64 {
+		if len(cfg.Groupes) != c.groupes || len(cfg.Fichiers) != 9 || cfg.Fichiers[0].Nom != FichierPieces || len(cfg.Empreinte) != 64 {
 			t.Errorf("fichiers %v, empreinte %q", cfg.Fichiers, cfg.Empreinte)
 		}
 	}

@@ -116,11 +116,11 @@ func TestExpliquer(t *testing.T) {
 		{mongo.CommandError{Code: codeAtlas, Message: adresse}, "Atlas refuse la demande"},
 		{mongo.CommandError{Code: 9, Message: adresse}, "code 9"},
 	} {
-		if e := expliquer(c.err).Error(); !strings.Contains(e, c.attendu) || strings.Contains(e, adresse) {
+		if e := Expliquer(c.err).Error(); !strings.Contains(e, c.attendu) || strings.Contains(e, adresse) {
 			t.Errorf("%v : %s", c.err, e)
 		}
 	}
-	if expliquer(nil) != nil {
+	if Expliquer(nil) != nil {
 		t.Error("erreur inventée")
 	}
 }

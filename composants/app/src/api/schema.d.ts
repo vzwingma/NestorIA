@@ -677,6 +677,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/energie": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Électricité consommée sur une période, en Wh et en euros (E08 AD-5)
+         * @description Relevé du compteur Linky, publié par Enedis le lendemain : la journée en
+         *     cours n'est jamais connue. Le coût, hors abonnement, suit le tarif de
+         *     chaque jour (energie.yaml) ; c'est une estimation, pas la facture.
+         */
+        get: operations["lireEnergie"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/alertes": {
         parameters: {
             query?: never;
@@ -1372,13 +1394,65 @@ export interface components {
             /** @description marche et ouvert seulement : allumages ou ouvertures dans l'intervalle */
             nombre?: (number | null)[];
         };
+        Energie: {
+            /** @enum {string} */
+            periode: "jour" | "semaine" | "mois" | "annee";
+            /**
+             * Format: date-time
+             * @description Début de la période
+             */
+            de: string;
+            /**
+             * Format: date-time
+             * @description Fin de la période, même si elle est en cours
+             */
+            a: string;
+            /** @enum {string} */
+            pas: "PT1H" | "P1D" | "P1M";
+            /** @description Début de chaque intervalle ; s'arrête à maintenant pour une période en cours */
+            debuts: string[];
+            /** @description Énergie de chaque intervalle ; null : aucune donnée. Une heure ou un mois incomplets donnent la somme de ce qui est connu ; un jour incomplet n'a pas de total (null), ses heures se lisent avec periode=jour */
+            wh: (number | null)[];
+            /** @description Coût TTC hors abonnement ; null sans donnée, ou si un jour connu est sans tarif */
+            eur: (number | null)[];
+            total: components["schemas"]["TotalEnergie"];
+            /**
+             * Format: date
+             * @description Premier jour connu
+             */
+            premiere: string | null;
+            /**
+             * Format: date
+             * @description Dernier jour connu
+             */
+            derniere: string | null;
+            /**
+             * Format: date
+             * @description Premier jour connu heure par heure
+             */
+            detailDepuis: string | null;
+        };
+        /** @description Sommes des jours connus ; connues même sans détail par heure */
+        TotalEnergie: {
+            wh: number | null;
+            /** @description null aussi si un jour connu est sans tarif */
+            eur: number | null;
+            /** @description Au prorata des jours finis ; null pour un jour ou une semaine, ou si l'abonnement d'un des jours n'est pas connu */
+            abonnementEur: number | null;
+            joursConnus: number;
+            /** @description Jours finis de la période */
+            jours: number;
+        };
         /** @description État d'un appareil du réseau ; etat et misAJour absents s'il n'a jamais été lu */
         MesureTechnique: {
             /** @enum {string} */
-            cle: "freebox" | "player" | "nas" | "deconz" | "tydom" | "mosquitto" | "zigbee2mqtt" | "raspberry_pi" | "acces_distant" | "notifications" | "historique";
+            cle: "freebox" | "player" | "nas" | "deconz" | "tydom" | "mosquitto" | "zigbee2mqtt" | "raspberry_pi" | "acces_distant" | "notifications" | "historique" | "linky";
             nom: string;
-            /** @enum {string} */
-            etat?: "normale" | "degradee" | "injoignable";
+            /**
+             * @description en_retard et refuse : linky seule
+             * @enum {string}
+             */
+            etat?: "normale" | "degradee" | "injoignable" | "en_retard" | "refuse";
             /** @description freebox seule : up, going_up, going_down ou down */
             connexion?: string;
             /** @description freebox seule : version d'API annoncée */
@@ -1406,7 +1480,7 @@ export interface components {
         Alerte: {
             id: components["schemas"]["Uuid"];
             /** @enum {string} */
-            type: "internet_coupe" | "freebox_muette" | "freebox_non_autorisee" | "horloge_non_synchronisee" | "equipement_muet" | "equipement_injoignable" | "pile_faible" | "lien_faible" | "passerelle_muette" | "pi_memoire" | "pi_processeur" | "pi_temperature" | "pi_disque" | "nas_injoignable" | "acces_distant_coupe" | "sauvegarde_en_echec" | "tydom_non_autorisee" | "ouverture_oubliee" | "ouverture_maison_vide" | "notifications_en_echec" | "historique_en_retard";
+            type: "internet_coupe" | "freebox_muette" | "freebox_non_autorisee" | "horloge_non_synchronisee" | "equipement_muet" | "equipement_injoignable" | "pile_faible" | "lien_faible" | "passerelle_muette" | "pi_memoire" | "pi_processeur" | "pi_temperature" | "pi_disque" | "nas_injoignable" | "acces_distant_coupe" | "sauvegarde_en_echec" | "tydom_non_autorisee" | "ouverture_oubliee" | "ouverture_maison_vide" | "notifications_en_echec" | "historique_en_retard" | "linky_refuse" | "linky_en_retard";
             /** @description Objet concerné ; absent si l'alerte concerne le hub */
             cible?: {
                 /** @enum {string} */
@@ -1906,7 +1980,7 @@ export interface operations {
                         empreinte: string;
                         fichiers: {
                             /** @enum {string} */
-                            nom: "pieces.yaml" | "equipements.yaml" | "groupes.yaml" | "mesures.yaml" | "supervision.yaml" | "phases.yaml" | "scenarios.yaml" | "profils.yaml";
+                            nom: "pieces.yaml" | "equipements.yaml" | "groupes.yaml" | "mesures.yaml" | "supervision.yaml" | "phases.yaml" | "scenarios.yaml" | "profils.yaml" | "energie.yaml";
                             /** @description Contenu YAML brut */
                             contenu: string;
                         }[];
@@ -3034,6 +3108,46 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Probleme"];
                 };
             };
+            /** @description Base injoignable, muette depuis 6 s, ou historique non réglé (motif historique_injoignable) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    lireEnergie: {
+        parameters: {
+            query: {
+                /**
+                 * @description Période calendaire qui contient « date » : jour (par heure), semaine
+                 *     dès le lundi et mois (par jour), annee (par mois)
+                 */
+                periode: "jour" | "semaine" | "mois" | "annee";
+                /** @description Un jour de la période, à l'heure de la maison ; pas dans le futur */
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Consommation de la période */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Energie"];
+                };
+            };
+            400: components["responses"]["Probleme"];
+            401: components["responses"]["NonAuthentifie"];
+            403: components["responses"]["RoleInsuffisant"];
             /** @description Base injoignable, muette depuis 6 s, ou historique non réglé (motif historique_injoignable) */
             503: {
                 headers: {
