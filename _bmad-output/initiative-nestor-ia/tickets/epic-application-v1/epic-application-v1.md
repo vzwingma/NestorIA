@@ -150,12 +150,15 @@ Chauffage et historique :
 - **E06-REQ-102 — Remonter le temps :** WHEN une personne choisit « précédent », l'application shall afficher la période d'avant, jusqu'à la première mesure conservée.
 - **E06-REQ-103 — Lire une valeur :** WHEN une personne touche un graphe, l'application shall écrire l'heure et la valeur de ce point.
 - **E06-REQ-104 — Résumé :** L'application shall écrire sous chaque graphe le minimum, la moyenne et le maximum de la période.
-- **E06-REQ-105 — Comparer :** WHEN une personne active la comparaison, l'application shall ajouter en gris les courbes des autres pièces.
+- **E06-REQ-105 — Comparer :** WHEN une personne active la comparaison, l'application shall ajouter les courbes des autres pièces, chacune de sa couleur.
 - **E06-REQ-106 — Chauffage :** WHEN une personne choisit le chauffage, l'application shall afficher la consigne et la température mesurée sur le même graphe.
 - **E06-REQ-107 — Raspberry Pi :** WHERE les écrans techniques sont proposés, l'application shall donner à l'administrateur les graphes de température, processeur, mémoire et disque du Raspberry Pi.
 - **E06-REQ-108 — Historique injoignable :** IF l'historique ne peut pas être lu, THEN l'application shall le dire à la place du graphe et garder le reste de l'écran utilisable.
 - **E06-REQ-109 — Allumé, ouvert :** WHEN une personne choisit une pièce et une période, l'application shall montrer quand ses lumières, volets et ouvertures ont été allumés ou ouverts, et combien de temps.
 - **E06-REQ-110 — Toute la maison :** WHEN une personne choisit « Toute la maison », l'application shall montrer sur une page les lumières, volets et ouvertures d'un jour, pièce par pièce.
+- **E06-REQ-118 — Depuis la maison :** WHERE l'historique est proposé, l'application shall l'ouvrir depuis une pièce de l'onglet « Maison » et, pour toute la maison, depuis ses groupes ; « Retour » shall revenir à l'écran précédent, quelle que soit l'entrée.
+- **E06-REQ-119 — Plein écran :** WHEN une personne agrandit un graphe, l'application shall l'afficher seul en plein écran, et permettre de revenir.
+- **E06-REQ-120 — Valeurs au curseur :** WHEN une personne pointe un graphe, l'application shall écrire les valeurs dans une infobulle près du curseur ; en comparaison, shall nommer chaque pièce avec sa couleur, sa valeur et sa moyenne.
 - **E06-REQ-111 — Chaque volet sur la tuile :** WHERE une tuile représente un groupe de volets, l'application shall montrer l'icône d'état de chacun de ses volets.
 - **E06-REQ-112 — Groupe mixte écrit :** WHILE les membres disponibles d'un groupe diffèrent (ouverture, position ou allumage), l'application shall écrire « Mixte » sur sa tuile.
 - **E06-REQ-113 — Piloter un groupe comme une unité :** WHEN une personne fait un appui long sur un groupe, l'application shall ouvrir son panneau et envoyer la valeur choisie à tout le groupe.

@@ -3,7 +3,7 @@ id: 7
 type: story
 title: "Consulter l'historique des mesures en graphes"
 parent: epic-application-v1
-covers: [E06-REQ-34, E06-REQ-101, E06-REQ-102, E06-REQ-103, E06-REQ-104, E06-REQ-105, E06-REQ-106, E06-REQ-107, E06-REQ-108, E06-REQ-109, E06-REQ-110]
+covers: [E06-REQ-34, E06-REQ-101, E06-REQ-102, E06-REQ-103, E06-REQ-104, E06-REQ-105, E06-REQ-106, E06-REQ-107, E06-REQ-108, E06-REQ-109, E06-REQ-110, E06-REQ-118, E06-REQ-119, E06-REQ-120]
 okrs: [OKR-4]
 invariants: [INV-3]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/EXPERIENCE.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/DESIGN.md, docs/hub/api.md]
@@ -28,12 +28,15 @@ Sur le web et la tablette, dans l'onglet « Températures », un appui sur une p
 - **E06-REQ-102 — Remonter le temps :** WHEN une personne choisit « précédent », l'application shall afficher la période d'avant, jusqu'à la première mesure conservée.
 - **E06-REQ-103 — Lire une valeur :** WHEN une personne touche un graphe, l'application shall écrire l'heure et la valeur de ce point.
 - **E06-REQ-104 — Résumé :** L'application shall écrire sous chaque graphe le minimum, la moyenne et le maximum de la période.
-- **E06-REQ-105 — Comparer :** WHEN une personne active la comparaison, l'application shall ajouter en gris les courbes des autres pièces.
+- **E06-REQ-105 — Comparer :** WHEN une personne active la comparaison, l'application shall ajouter les courbes des autres pièces, chacune de sa couleur.
 - **E06-REQ-106 — Chauffage :** WHEN une personne choisit le chauffage, l'application shall afficher la consigne et la température mesurée sur le même graphe.
 - **E06-REQ-107 — Raspberry Pi :** WHERE les écrans techniques sont proposés, l'application shall donner à l'administrateur les graphes de température, processeur, mémoire et disque du Raspberry Pi.
 - **E06-REQ-108 — Historique injoignable :** IF l'historique ne peut pas être lu, THEN l'application shall le dire à la place du graphe et garder le reste de l'écran utilisable.
 - **E06-REQ-109 — Allumé, ouvert :** WHEN une personne choisit une pièce et une période, l'application shall montrer quand ses lumières, volets et ouvertures ont été allumés ou ouverts, et combien de temps.
 - **E06-REQ-110 — Toute la maison :** WHEN une personne choisit « Toute la maison », l'application shall montrer sur une page les lumières, volets et ouvertures d'un jour, pièce par pièce.
+- **E06-REQ-118 — Depuis la maison :** WHERE l'historique est proposé, l'application shall l'ouvrir depuis une pièce de l'onglet « Maison » et, pour toute la maison, depuis ses groupes ; « Retour » shall revenir à l'écran précédent, quelle que soit l'entrée.
+- **E06-REQ-119 — Plein écran :** WHEN une personne agrandit un graphe, l'application shall l'afficher seul en plein écran, et permettre de revenir.
+- **E06-REQ-120 — Valeurs au curseur :** WHEN une personne pointe un graphe, l'application shall écrire les valeurs dans une infobulle près du curseur ; en comparaison, shall nommer chaque pièce avec sa couleur, sa valeur et sa moyenne.
 
 ## Invariants & Boundaries
 
@@ -53,7 +56,7 @@ Sur le web et la tablette, dans l'onglet « Températures », un appui sur une p
 | E06-REQ-102 | Jour du passage à l'heure d'été | 23 heures sur l'axe, aucun trou inventé | Test unitaire |
 | E06-REQ-103 | Doigt sur 12:30 | « 12:30, 21,5° » sur les deux graphes | Playwright |
 | E06-REQ-104 | Période avec un trou | Moyenne des seules valeurs connues | Test unitaire |
-| E06-REQ-105 | Comparaison active, puis autre pièce choisie | La pièce choisie passe en couleur, les autres en gris | Playwright |
+| E06-REQ-105 | Comparaison active, puis autre pièce choisie | La pièce choisie prend l'accent, les autres gardent leur couleur | Playwright |
 | E06-REQ-106 | Consigne passée de 19° à 21° | Marche sur la consigne, courbe de la mesure | Playwright |
 | E06-REQ-107 | Administrateur, écran large ; utilisateur | Quatre graphes ; aucun accès pour l'utilisateur | Playwright |
 | E06-REQ-108 | Le hub répond 503 `historique_injoignable` | Phrase et « Réessayer », cadran utilisable | Playwright |
@@ -61,6 +64,9 @@ Sur le web et la tablette, dans l'onglet « Températures », un appui sur une p
 | E06-REQ-109 | Porte ouverte 30 secondes | Trait visible, « Ouverte 1 fois, moins de 10 min » | Test unitaire |
 | E06-REQ-109 | Semaine, puis mois | Une ligne par jour, puis des heures par jour ; trou hachuré | Playwright |
 | E06-REQ-110 | « Toute la maison » | Chaque équipement sous sa pièce ; seul « Jour » est proposé | Playwright |
+| E06-REQ-118 | Depuis « Maison », une pièce, puis toute la maison | Graphes ouverts ; « Retour » revient à l'écran d'avant | Playwright |
+| E06-REQ-119 | Agrandir un graphe, puis réduire ou Échap | Plein écran, puis la page d'avant | Playwright |
+| E06-REQ-120 | Curseur sur une comparaison | Infobulle avec chaque pièce et sa valeur | Playwright |
 
 Verify: la température du salon sur une semaine s'affiche, et une période sans donnée se voit comme un trou.
 
@@ -75,4 +81,5 @@ Verify: la température du salon sur une semaine s'affiche, et une période sans
 
 - Decision: 2026-12-25 (VinZ & Caro) — historique lu sur le web et la tablette seulement, pas sur le téléphone, rien pour l'invité ; toutes les mesures gardées, dans MongoDB Atlas (story 5.6) ; pas de reprise de Domoticz.
 - Decision: 2026-12-25 (VinZ & Caro, sur carte) — conception validée, avec toutes les mesures : lumières, volets et ouvertures s'ajoutent au climat, au chauffage et au Raspberry Pi. Build non demandé.
+- REPLAN: 2026-12-31 (VinZ & Caro, après essai sur le site) — entrées depuis l'onglet « Maison » et retour à l'écran d'origine (REQ-118), plein écran (REQ-119), infobulle et comparaison nommée et colorée (REQ-120, remplace le gris de REQ-105) ; AD-96 à AD-98.
 - Assumption: contrat de lecture tel que proposé par la story 5.6 le 25/12/2026 ; s'il change, cette fiche suit.

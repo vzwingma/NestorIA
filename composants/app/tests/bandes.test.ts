@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aBandes, bandes, barres, dureeEcrite, joursDeSemaine, paquets, resumeDeBande, seriesDe, temps } from '../src/domaine/bandes.ts';
+import { aBandes, bandes, barres, dureeEcrite, etatA, joursDeSemaine, paquets, resumeDeBande, seriesDe, temps } from '../src/domaine/bandes.ts';
 import type { Historique, Point } from '../src/domaine/historique.ts';
 
 const M = 60_000;
@@ -58,4 +58,12 @@ test('une semaine jour par jour, puis des heures par jour (AD-88)', () => {
   const moitie = { serie: 'l.marche', unite: 'proportion', premiere: null, moy: [0.5, 1] } as never;
   const uneHeure = Date.parse('2026-01-02T00:00:00Z');
   assert.equal(barres(annee, moitie, uneHeure)[0].heures, (24 * 13) / 25);
+});
+
+test('l’infobulle d’une bande dit ce que le dessin montre (E06-REQ-120)', () => {
+  const porte = points(0, 0.05, 0);
+  assert.equal(etatA('ouverture', 15 * M, porte), 'Ouverte');
+  assert.equal(etatA('ouverture', 11 * M, porte), 'Fermée');
+  assert.equal(etatA('volet', 5 * M, points(0.5), points(40)), 'Ouvert à 80 %');
+  assert.equal(etatA('lumiere', 5 * M, points(null)), 'pas de donnée');
 });

@@ -62,6 +62,8 @@ function VuesDeLEtat() {
   // Réglages renvoie ici vers la configuration du hub.
   const [depuisReglages, setDepuisReglages] = useState(false);
   const [historiquePi, setHistoriquePi] = useState(false);
+  // Au retour des graphes du Pi, sa fiche reste ouverte (E06-REQ-118).
+  const [ficheOuverte, setFicheOuverte] = useState('');
   const { vue: demandee, alerte: appelee, texte } = useLocalSearchParams<{ vue?: string; alerte?: string; texte?: string }>();
   // Sur téléphone, les alertes sont ici (AD-91) ; celle d'une notification
   // reste en évidence jusqu'à ce qu'on quitte l'onglet.
@@ -85,6 +87,10 @@ function VuesDeLEtat() {
   const technique = useTechnique();
   // Une vue qui cesse d'être proposée ramène à la maison (AD-21).
   const vue: Vue = technique ? vueChoisie : 'maison';
+  // Une autre vue oublie la fiche à rouvrir.
+  useEffect(() => {
+    if (vue !== 'technique') setFicheOuverte('');
+  }, [vue]);
   useEffect(() => {
     if (!technique) setVueChoisie('maison');
   }, [technique]);
@@ -267,7 +273,7 @@ function VuesDeLEtat() {
   if (vue === 'technique' && historiquePi) {
     contenu = <Historique depart={{ genre: 'pi' }} fermer={() => setHistoriquePi(false)} />;
   } else if (vue === 'technique') {
-    contenu = <Technique etat={schema} maison={etat} equipements={maison.equipements} icones={ICONES} large={large} titre={vues} lu={!!mesures.data} configuration={ouvrirConfiguration} historique={() => setHistoriquePi(true)} />;
+    contenu = <Technique etat={schema} maison={etat} equipements={maison.equipements} icones={ICONES} large={large} titre={vues} lu={!!mesures.data} configuration={ouvrirConfiguration} depart={ficheOuverte} historique={() => { setFicheOuverte('raspberry_pi'); setHistoriquePi(true); }} />;
   } else if (vue === 'zigbee') {
     contenu = (
       <Zigbee carte={carte.data} pieces={maison.pieces} equipements={maison.equipements} etat={etat} large={large}
