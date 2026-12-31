@@ -13,7 +13,7 @@ import {
 import { attendUnGeste, causeDe, choisirVoie, INACTIVITE, rythme, type Cause, type Distant, type Voie } from '../domaine/acces';
 import { echecDEchange } from '../domaine/invites';
 import type { ListeScenarios } from '../domaine/scenarios';
-import { lireRole, type Role } from '../domaine/role';
+import { lireRole, type Role, suffit } from '../domaine/role';
 import { PHRASE_PERDUE, phraseDeRefus, PHRASES_CAUSE } from '../domaine/refus';
 import type { Alerte, Capacite, CarteZigbee, Couleur, EntreeJournal, Equipement, Groupe, Maison, MaisonRecue, MesureTechnique, ResultatGroupe, Configuration } from '../domaine/types';
 import * as connexion from './connexion';
@@ -308,7 +308,8 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
         return r;
       }
       if (voie !== 'distante' || !distant) return jamaisPartie('sans_reseau');
-      const delai = options.methode ? DELAI_COMMANDE_DISTANTE : DELAI_LECTURE_DISTANTE;
+      // Une lecture plus lente que les autres garde son délai (E06 AD-86).
+      const delai = options.methode ? DELAI_COMMANDE_DISTANTE : Math.max(options.delai ?? 0, DELAI_LECTURE_DISTANTE);
       if (pass) {
         const r = await appeler<T>(`${distant.api}/invite`, pass, chemin, { ...options, delai });
         if (r?.statut === 401) await perdrePass(PASS_TERMINE);
@@ -439,6 +440,13 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
       }
     })();
   }, [lisible, injoignable, lu, voie, requete]);
+
+  // Un appareil connecté à Google dit son adresse au hub, qui l'affiche à
+  // l'administrateur (E05 AD-83). Ni un invité ni la tablette, partagée.
+  useEffect(() => {
+    if (!lisible || injoignable || !lu || !courriel || !suffit(role, 'utilisateur') || alias === 'tablette') return;
+    void requete('/profil/courriel', { methode: 'PUT', corps: { courriel } });
+  }, [lisible, injoignable, lu, voie, role, alias, courriel, requete]);
 
   const garderAcces = useCallback(
     async (nouveau: string) => {

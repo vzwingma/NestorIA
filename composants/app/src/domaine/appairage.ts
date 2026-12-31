@@ -99,3 +99,14 @@ export function echecDAssociation(r: Reponse): string {
       return "L'association n'a pas abouti. L'accès à la maison reste actif.";
   }
 }
+
+type Personne = { id?: string; alias?: string; courriel?: string };
+
+/** Nom montré d'une personne : son adresse Google si le hub la connaît, sinon
+ *  l'alias de son profil (E05 AD-83). */
+export const nomDuProfil = (p: Personne | undefined) => p?.courriel ?? p?.alias ?? 'Sans alias';
+
+/** Adultes sans téléphone reconnu : tant qu'il y en a, la maison n'est jamais
+ *  « Absents » (E05 AD-82). La tablette est partagée : elle ne compte pas. */
+export const sansTelephoneReconnu = (profils: Personne[], appareils: { profilId?: string; reconnu?: boolean }[]) =>
+  profils.filter((p) => p.alias !== 'tablette' && !appareils.some((a) => a.reconnu && a.profilId === p.id)).map(nomDuProfil);
