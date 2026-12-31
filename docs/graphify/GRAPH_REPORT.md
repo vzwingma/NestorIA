@@ -1,7 +1,7 @@
 # Graph Report - nestoria  (2026-12-31)
 
 ## Corpus Check
-- 588 files · ~557,757 words
+- 588 files · ~557,775 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 112 file(s) not represented in the graph (top: .bru 91, (none) 9, .toml 9)
 
@@ -11,7 +11,7 @@
 - Token cost: 415,041 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `5560af03`
+- Built from commit: `17fb2385`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -386,8 +386,6 @@
 10. `Charger()` - 49 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `AD-81 — Ouvert depuis la pièce, sans nouvel onglet` --references--> `ecranLarge()`  [INFERRED]
-  _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md → composants/app/src/ui/ecran.ts
 - `Codebase grounding` --references--> `Instantane`  [INFERRED]
   _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/arch-epic-socle-du-hub/arch-epic-socle-du-hub.md → composants/hub/internal/modele/modele.go
 - `Jeton d'appareil (administrateur, plus tard enfant)` --references--> `appareil`  [INFERRED]
@@ -396,6 +394,8 @@
   _bmad-output/initiative-nestor-ia/tickets/epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence/arch-epic-scenarios-mode-presence.md → composants/hub/internal/commandes/commandes.go
 - `Tasks & Acceptance` --references--> `faux`  [INFERRED]
   _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-connaitre-la-presence-et-la-connexion-par-la-freebox-plan.md → composants/cloud/internal/iot/iot_test.go
+- `Tasks & Acceptance` --references--> `faux`  [INFERRED]
+  _bmad-output/initiative-nestor-ia/tickets/epic-tydom-natif/tickets/story-piloter-le-chauffage-par-tydom-plan.md → composants/cloud/internal/iot/iot_test.go
 
 ## Import Cycles
 - 2-file cycle: `composants/hub/internal/api/distant_test.go -> composants/hub/internal/api/roles_test.go -> composants/hub/internal/api/distant_test.go`
@@ -1765,16 +1765,16 @@ Nodes (5): ADR-0004 : Hub local + AWS comme plan de contrôle, Alternatives, Con
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Code Map` connect `Adaptateur` to `types.ts`, `Adaptateur`, `story-fiabiliser-la-confirmation-des-commandes-deconz-plan.md`?**
-  _High betweenness centrality (0.071) - this node is a cross-community bridge._
+  _High betweenness centrality (0.060) - this node is a cross-community bridge._
 - **What connects `github.com/vzwingma/NestorIA/composants/cloud`, `github.com/vzwingma/NestorIA/composants/hub`, `expo/tsconfig.base` to the rest of the system?**
   _4 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `go_pkg_time` be split into smaller, more focused modules?**
   _Cohesion score 0.057140065055632336 - nodes in this community are weakly interconnected._
 - **Why does `Niveau` connect `types.ts` to `Mongo`, `Adaptateur`?**
-  _High betweenness centrality (0.061) - this node is a cross-community bridge._
+  _High betweenness centrality (0.053) - this node is a cross-community bridge._
 - **Should `Mongo` be split into smaller, more focused modules?**
   _Cohesion score 0.04826141600335149 - nodes in this community are weakly interconnected._
-- **Why does `Conception technique de l'epic E06 : application v1` connect `Conception technique de l'epic E06 : application v1` to `Story 5 : être prévenu d'une alerte sur son téléphone`, `Story 6 : régler le chauffage et faire taire une ouverture oubliée`, `Story 4 : volets et chauffage`, `Invariants and decisions`, `Story 3 : l'application hors de la maison et sur le web`, `arch-epic-application-v1.md`, `Story 7 : l'historique des mesures en graphes`, `Story 10 : le journal à côté des alertes`, `Connaître la phase de la journée et le mode du domicile`, `Story 9 : trois profils, trois niveaux de droits`?**
-  _High betweenness centrality (0.045) - this node is a cross-community bridge._
+- **Why does `Code Map` connect `.reserver` to `Mongo`, `story-voir-ce-qui-ne-va-pas-dans-la-maison-lot2-plan.md`, `Charger`?**
+  _High betweenness centrality (0.039) - this node is a cross-community bridge._
 - **Should `Client` be split into smaller, more focused modules?**
   _Cohesion score 0.11051693404634581 - nodes in this community are weakly interconnected._
