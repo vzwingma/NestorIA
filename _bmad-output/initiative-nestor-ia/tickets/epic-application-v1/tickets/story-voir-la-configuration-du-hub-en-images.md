@@ -15,7 +15,7 @@ risk: low
 
 # Voir la configuration du hub en images
 
-> **Écrans validés par VinZ & Caro le 31/12/2026. Conception technique proposée, à valider** (AD-99 à AD-102). Aucun code écrit.
+> **Conception validée par VinZ & Caro le 31/12/2026** (AD-99 à AD-102). Construction demandée, après la version 1.0.0.
 
 ## Description
 
@@ -56,3 +56,4 @@ L'écran « Configuration du hub » dessine chacun des neuf éléments de la con
 - Decision: 2026-12-31 (VinZ & Caro, sur carte) — équipements en tableau par pièce, plutôt que sur le plan.
 - Decision: 2026-12-31 (VinZ & Caro, sur carte) — scénarios en grille de la journée, plutôt qu'en phrases « quand, seulement si, alors ». La grille porte le nom des scénarios et les protections des volets.
 - Decision: 2026-12-31 (VinZ & Caro) — les sept autres écrans conviennent.
+- Decision: 2026-12-31 (VinZ & Caro, sur carte) — conception validée, à construire après la version 1.0.0.

@@ -42,7 +42,7 @@ sources:
 - [Story 8 : suivre et activer les scénarios](#story-8--suivre-et-activer-les-scénarios) : AD-31 à AD-35
 - [Story 9 : trois profils, trois niveaux de droits](#story-9--trois-profils-trois-niveaux-de-droits) : AD-61 à AD-66
 - [Story 10 : le journal à côté des alertes](#story-10--le-journal-à-côté-des-alertes) : AD-71 à AD-74
-- [Story 13 : la configuration en images](#story-13--la-configuration-en-images) : AD-99 à AD-102, à valider
+- [Story 13 : la configuration en images](#story-13--la-configuration-en-images) : AD-99 à AD-102
 - [Spine impact and deferred](#spine-impact-and-deferred)
 - [Assumptions](#assumptions)
 - [Questions tranchées par la validation du 23/12/2026](#questions-tranchées-par-la-validation-du-23122026)
@@ -1706,7 +1706,7 @@ Aucune arête nouvelle ni donnée nouvelle : `architecture-hub` et `erd-modele` 
 
 ## Story 13 : la configuration en images
 
-> **Écrans validés par VinZ & Caro le 31/12/2026 ; décisions AD-99 à AD-102 proposées, à valider.** E06-REQ-121 à 125. Fiche : [Voir la configuration du hub en images](../tickets/story-voir-la-configuration-du-hub-en-images.md). Écrans : [EXPERIENCE.md](../ux-epic-application-v1/EXPERIENCE.md#configuration-en-images-story-13) et [maquettes](https://claude.ai/artifact/WPG4EsvMBS9LyxGVdoMBnk).
+> **Conception validée par VinZ & Caro le 31/12/2026**, écrans et décisions AD-99 à AD-102. E06-REQ-121 à 125. Fiche : [Voir la configuration du hub en images](../tickets/story-voir-la-configuration-du-hub-en-images.md). Écrans : [EXPERIENCE.md](../ux-epic-application-v1/EXPERIENCE.md#configuration-en-images-story-13) et [maquettes](https://claude.ai/artifact/WPG4EsvMBS9LyxGVdoMBnk).
 
 **En bref.** Application seule. `GET /configuration` donne déjà les neuf fichiers, à la maison comme à distance : l'application lit leur YAML et le dessine. Le Pi n'est pas mis à jour.
 
