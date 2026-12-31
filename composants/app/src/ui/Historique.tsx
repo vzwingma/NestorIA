@@ -1,25 +1,25 @@
 // Écran « Historique » : une pièce, toute la maison, le chauffage ou le Raspberry Pi
 // (E06 AD-81 à AD-87). Web et tablette seulement.
 import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import {
-  aUnAvant, cheminHistorique, enCours, jourDe, PERIODES, titreDe, voisine,
+  aUnAvant, cheminHistorique, debutDe, jourDe, PERIODES, titreDe, voisine,
   type Historique as Reponse, type Periode, type Serie,
 } from '../domaine/historique';
 import { aBandes } from '../domaine/bandes';
-import { useMaison, type Valeur } from '../donnees/maison';
+import { hier } from '../domaine/energie';
+import { useMaison } from '../donnees/maison';
 import type { Piece } from '../domaine/types';
 import { accents, c } from '../theme';
 import { Bouton, Icone, relief, s } from './base';
 import { AllumesDeLaPiece, ToutelaMaison, type Lues } from './Allumes';
+import { Electricite } from './Energie';
 import { Graphe, type Trace } from './Graphe';
+import { useLire } from './lecture';
 
-/** Une pièce, un thermostat, toute la maison ou le Raspberry Pi. */
-export type Sujet = { genre: 'piece' | 'chauffage'; id: string } | { genre: 'maison' | 'pi' };
-
-/** Une année comparée entre pièces prend quelques secondes (AD-86). */
-const DELAI = 12_000;
+/** Une pièce, un thermostat, toute la maison, l'électricité ou le Raspberry Pi. */
+export type Sujet = { genre: 'piece' | 'chauffage'; id: string } | { genre: 'maison' | 'electricite' | 'pi' };
 
 const PI: [string, string, boolean][] = [
   ['temperatureC', 'Température', false],
@@ -28,39 +28,11 @@ const PI: [string, string, boolean][] = [
   ['disquePct', 'Disque', true],
 ];
 
-// Le hub ne lit qu'un historique à la fois : les demandes se suivent.
-let file: Promise<unknown> = Promise.resolve();
-
-async function lire(requete: { current: Valeur['requete'] }, chemin: string, signal: AbortSignal): Promise<Reponse> {
-  // Au moment de partir : un choix abandonné n'est pas demandé, et la demande
-  // suit le chemin et l'accès du moment (E06-REQ-14, AD-15).
-  const suivante = file.then(() => {
-    signal.throwIfAborted();
-    return requete.current<Reponse>(chemin, { delai: DELAI });
-  });
-  file = suivante.catch(() => undefined);
-  const r = await suivante;
-  if (r?.statut !== 200) throw new Error(String(r?.statut ?? 0));
-  return r.corps;
-}
-
-/** Lu à la demande ; une période terminée reste en mémoire, une autre 5 min (AD-86). */
+/** Gardée seulement si la période était finie quand elle a été lue. */
 function useDemande(periode: Periode, jour: string) {
-  const m = useMaison();
-  const requete = useRef(m.requete);
-  requete.current = m.requete;
-  return (series: string[], fin = false) => ({
-    queryKey: ['historique', series.join(','), periode, jour, fin],
-    queryFn: ({ signal }: { signal: AbortSignal }) => lire(requete, cheminHistorique(series, periode, jour, fin), signal),
-    enabled: m.actif && (m.voie === 'locale' || m.voie === 'distante'),
-    // Gardée seulement si la période était finie quand elle a été lue.
-    staleTime: (q: { state: { data?: Reponse; dataUpdatedAt: number } }) =>
-      (q.state.data && Date.parse(q.state.data.a) <= q.state.dataUpdatedAt ? Infinity : 5 * 60_000),
-    gcTime: Infinity,
-    retry: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  });
+  const lire = useLire();
+  return (series: string[], fin = false) =>
+    lire<Reponse>(['historique', series.join(','), periode, jour, fin], cheminHistorique(series, periode, jour, fin), (h, quand) => Date.parse(h.a) <= quand);
 }
 
 /** Les bandes viennent de plusieurs requêtes, lues l'une après l'autre (AD-89). */
@@ -142,8 +114,12 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
   const m = useMaison();
   const accent = accents[m.couleur];
   const [sujet, setSujet] = useState(depart);
-  const [periode, setPeriode] = useState<Periode>('jour');
-  const [jour, setJour] = useState(() => jourDe(Date.now()));
+  // L'électricité s'ouvre sur le mois (E08 AD-8).
+  const [periode, setPeriode] = useState<Periode>(depart.genre === 'electricite' ? 'mois' : 'jour');
+  const [choisi, setJour] = useState(() => jourDe(Date.now()));
+  // Enedis publie le lendemain : pour l'électricité, hier est le dernier jour.
+  const dernier = sujet.genre === 'electricite' ? hier() : jourDe(Date.now());
+  const jour = choisi > dernier ? dernier : choisi;
   const [compare, setCompare] = useState(false);
   const [curseur, setCurseur] = useState<number | null>(null);
   const [lues, setLues] = useState<{ cle: string; avant: boolean } | null>(null);
@@ -158,16 +134,14 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
   const thermostats = (m.maison?.equipements ?? []).filter((e) => e.type === 'thermostat');
   const cle = `${periode} ${jour} ${JSON.stringify(sujet)}`;
   // Le graphe qui remonte le plus loin l'emporte.
-  const bornes = useCallback(
-    (series: Serie[]) => {
-      const avant = aUnAvant(periode, jour, series);
-      setLues((l) => (l?.cle !== cle ? { cle, avant } : { cle, avant: l.avant || avant }));
-    },
-    [cle, periode, jour],
+  const reculer = useCallback(
+    (avant: boolean) => setLues((l) => (l?.cle !== cle ? { cle, avant } : { cle, avant: l.avant || avant })),
+    [cle],
   );
+  const bornes = useCallback((series: Serie[]) => reculer(aUnAvant(periode, jour, series)), [reculer, periode, jour]);
   const choix: Choix = { periode, jour, curseur, pointer, bornes };
   const avant = lues?.cle === cle ? lues.avant : false;
-  const apres = !enCours(periode, jour);
+  const apres = debutDe(periode, jour) < debutDe(periode, dernier);
   // Les bandes d'une pièce ou de la maison, avec les mêmes flèches.
   const useBandes = (paquets: string[][], periodeLue: Periode) => useLectures(paquets, periodeLue, jour, bornes);
   const changer = (j: string) => {
@@ -234,6 +208,8 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
         ouvrir={(id) => setSujet({ genre: 'piece', id })}
       />
     );
+  } else if (sujet.genre === 'electricite') {
+    graphes = <Electricite periode={periode} jour={jour} accent={accent.fond} reculer={reculer} />;
   } else if (sujet.genre === 'chauffage') {
     const series = [`${sujet.id}.temperature`, `${sujet.id}.consigne`];
     graphes = (
@@ -287,6 +263,7 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
           {thermostats.map((t) => (
             <Puce key={t.id} titre={t.nom} accent={accent} choisie={sujet.genre === 'chauffage' && sujet.id === t.id} onPress={() => setSujet({ genre: 'chauffage', id: t.id })} />
           ))}
+          <Puce titre="Électricité" accent={accent} choisie={sujet.genre === 'electricite'} onPress={() => { pointer(null); setPeriode('mois'); setJour(jourDe(Date.now())); setSujet({ genre: 'electricite' }); }} />
         </View>
       )}
       <View style={st.periode}>
@@ -294,7 +271,7 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
         <Text testID="periode" style={[s.section, st.titre]}>{titreDe(periode, jour)}</Text>
         <Puce titre="Suivant ›" accent={accent} choisie={false} desactive={!apres} onPress={() => changer(voisine(periode, jour, 1))} />
         {/* Sur le web, « tirer vers le bas » n'existe pas (AD-86). */}
-        {!apres && <Puce titre="Actualiser" accent={accent} choisie={false} onPress={() => void client.invalidateQueries({ queryKey: ['historique'] })} />}
+        {!apres && <Puce titre="Actualiser" accent={accent} choisie={false} onPress={() => void client.invalidateQueries({ queryKey: [sujet.genre === 'electricite' ? 'energie' : 'historique'] })} />}
       </View>
       {sujet.genre === 'chauffage' && <Text style={s.doux}>Trait plein : température mesurée. Pointillés : consigne.</Text>}
       <View style={st.graphes}>{graphes}</View>
