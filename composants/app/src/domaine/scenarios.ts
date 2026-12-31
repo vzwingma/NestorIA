@@ -187,7 +187,7 @@ function declencheur(d: Declencheur, noms: Noms): string {
   return 'déclencheur non reconnu';
 }
 
-const CAUSES = (v: { presence?: string; mode?: string; ete?: string }) => [
+export const CAUSES = (v: { presence?: string; mode?: string; ete?: string }) => [
   v.mode === 'vacances' && 'en Vacances',
   v.mode === 'normal' && 'hors Vacances',
   v.ete === 'actif' && 'avec l’Été',
