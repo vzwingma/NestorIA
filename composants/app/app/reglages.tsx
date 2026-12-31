@@ -133,6 +133,7 @@ export default function EcranReglages() {
   const inviter = Platform.OS === 'web' && m.distantPossible && suffit(m.role, 'admin');
 
   let etat = m.voie === 'distante' ? 'En ligne, à distance' : 'En ligne';
+  if (m.miseAJour) etat = 'Mise à jour…';
   if (m.injoignable) etat = 'Hors ligne';
 
   let reponse = '';

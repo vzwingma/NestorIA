@@ -63,6 +63,7 @@ Voir et piloter la maison :
 - **E06-REQ-07 — Commande non confirmée :** IF le hub ne confirme pas une commande, THEN l'application shall afficher la cause et ne pas afficher l'état demandé comme acquis.
 - **E06-REQ-08 — Équipement indisponible :** WHILE un équipement est injoignable ou coupé au mur, l'application shall l'indiquer et bloquer sa commande individuelle.
 - **E06-REQ-09 — Maison injoignable :** WHILE le hub est injoignable, l'application shall afficher le dernier état connu avec son heure et bloquer les commandes.
+- **E06-REQ-117 — Mise à jour en cours :** WHILE l'état affiché est le dernier connu et que sa relecture dure plus de 0,3 s, l'application shall indiquer sur chaque onglet que la mise à jour est en cours, avec l'heure de cet état.
 - **E06-REQ-10 — Phase et présence :** L'application shall afficher la phase de la journée dans son bandeau et la présence, présents ou absents, par le contour du plan.
 - **E06-REQ-11 — Mode et Été :** WHEN un administrateur change le mode ou l'Été, l'application shall l'enregistrer par le hub et afficher la valeur confirmée.
 - **E06-REQ-12 — Alertes lisibles :** L'application shall afficher les alertes ouvertes et résolues avec leur équipement et leur heure.
@@ -184,7 +185,7 @@ Journal :
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
-| **S1** | Voir et piloter la maison depuis son téléphone, sur le Wi-Fi | E06-REQ-01 à 18, 35, 40, 43, 44, 45 | INV-1, INV-3, INV-6 | OKR-3, OKR-4 |
+| **S1** | Voir et piloter la maison depuis son téléphone, sur le Wi-Fi | E06-REQ-01 à 18, 35, 40, 43, 44, 45, 117 | INV-1, INV-3, INV-6 | OKR-3, OKR-4 |
 | **S2** | Voir ce qui ne va pas : synoptiques, cartes Zigbee, configuration | E06-REQ-19 à 22, 47 à 50 | INV-3 | OKR-5 |
 | **S3** | Piloter la maison de l'extérieur, sur téléphone et sur le web | E06-REQ-23 à 25, 41, 42, 46 | INV-2, INV-3, INV-6 | OKR-3 |
 | **S4** | Appairer son téléphone et voir les téléphones autorisés | E06-REQ-26, 27 (liste), 36, 37 | INV-1, INV-3 | — |
