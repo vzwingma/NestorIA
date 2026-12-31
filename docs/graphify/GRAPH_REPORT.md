@@ -1,7 +1,7 @@
 # Graph Report - nestoria  (2026-12-31)
 
 ## Corpus Check
-- 556 files · ~521,519 words
+- 556 files · ~521,523 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 110 file(s) not represented in the graph (top: .bru 90, .toml 9, (none) 8)
 
@@ -11,7 +11,7 @@
 - Token cost: 415,041 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f9f8ec77`
+- Built from commit: `a19a731d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1675,16 +1675,16 @@ Nodes (6): vueMesure, vuePiece, lirePlan(), TestPlan(), Piece, Plan
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Code Map` connect `appeler` to `types.ts`, `Adaptateur`, `story-fiabiliser-la-confirmation-des-commandes-deconz-plan.md`, `Equipement`?**
-  _High betweenness centrality (0.078) - this node is a cross-community bridge._
+  _High betweenness centrality (0.075) - this node is a cross-community bridge._
 - **What connects `github.com/vzwingma/NestorIA/composants/cloud`, `github.com/vzwingma/NestorIA/composants/hub`, `expo/tsconfig.base` to the rest of the system?**
   _4 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `go_pkg_time` be split into smaller, more focused modules?**
   _Cohesion score 0.057760199223613855 - nodes in this community are weakly interconnected._
 - **Why does `Niveau` connect `types.ts` to `etat.tsx`, `appeler`?**
-  _High betweenness centrality (0.070) - this node is a cross-community bridge._
+  _High betweenness centrality (0.064) - this node is a cross-community bridge._
 - **Should `etat.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.04627047751829906 - nodes in this community are weakly interconnected._
 - **Why does `Code Map` connect `.reserver` to `etat.tsx`, `story-voir-ce-qui-ne-va-pas-dans-la-maison-lot2-plan.md`, `.vuesPieces`?**
-  _High betweenness centrality (0.050) - this node is a cross-community bridge._
+  _High betweenness centrality (0.051) - this node is a cross-community bridge._
 - **Should `Client` be split into smaller, more focused modules?**
   _Cohesion score 0.09608843537414966 - nodes in this community are weakly interconnected._

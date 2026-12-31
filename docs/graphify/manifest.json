@@ -3594,9 +3594,9 @@
     "semantic_hash": ""
   },
   "composants/app/src/domaine/bandes.ts": {
-    "mtime": 1798714924.98661,
-    "seen": 1798715974.2634914,
-    "ast_hash": "f40771614cddc88b69af29c98b97212f",
+    "mtime": 1798716764.3429084,
+    "seen": 1798716774.2578063,
+    "ast_hash": "4844ec3c106c005f4b0c6e4384fc3c96",
     "semantic_hash": ""
   },
   "composants/app/src/ui/Allumes.tsx": {
