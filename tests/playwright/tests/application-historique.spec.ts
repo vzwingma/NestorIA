@@ -245,6 +245,8 @@ test('plein écran, et les valeurs de chaque pièce au curseur (E06-REQ-119, 120
   await page.getByRole('button', { name: 'Agrandir Température' }).click();
   const plein = page.getByTestId('plein-ecran');
   const courbe = plein.getByRole('img').first();
+  // Rien ne répond au curseur avant que la zone soit mesurée, donc dessinée.
+  await expect(courbe.locator('svg')).toBeVisible();
   const boite = (await courbe.boundingBox())!;
   expect(boite.height).toBeGreaterThan(300);
   await page.mouse.move(boite.x + boite.width / 3, boite.y + boite.height / 2);
@@ -254,6 +256,7 @@ test('plein écran, et les valeurs de chaque pièce au curseur (E06-REQ-119, 120
 
   await page.getByRole('button', { name: 'Agrandir Lumières, volets, ouvertures' }).click();
   const bande = page.getByTestId('plein-ecran').getByTestId('bande-Plafonnier du salon').or(page.getByTestId('plein-ecran').getByTestId(/^bande-/)).first();
+  await expect(bande.getByTestId('allume').first()).toBeVisible();
   const place = (await bande.getByRole('img').first().boundingBox())!;
   await page.mouse.move(place.x + place.width / 8, place.y + place.height / 2);
   await expect(bande.getByTestId('infobulle')).toContainText(/Allumée|Éteinte|Ouvert|Fermé/);
