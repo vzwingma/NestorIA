@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  aUneTuile, estLumiere, estVolets, etatEquipement, etatGroupe, groupesDe,
+  aUneTuile, estLumiere, estMixte, estVolets, etatEquipement, etatGroupe, groupesDe,
   nomPhase, pluriel, resumeVolets, statut,
 } from '../src/domaine/affichage';
 import { etatChauffage, releve } from '../src/domaine/chauffage';
@@ -22,7 +22,7 @@ import { CarteNotifications } from '../src/ui/Notifications';
 import { PanneauInjoignable } from '../src/ui/Injoignable';
 import { Plan } from '../src/ui/Plan';
 import { Rappels } from '../src/ui/Rappels';
-import { ReglageLumiere, ReglageVolet } from '../src/ui/Reglage';
+import { ReglageGroupe, ReglageLumiere, ReglageVolet } from '../src/ui/Reglage';
 import { Surcouches } from '../src/ui/Surcouches';
 import { Tuile } from '../src/ui/Tuile';
 
@@ -152,17 +152,17 @@ export default function EcranMaison() {
         nom={g.nom}
         etat={etatGroupe(g, maison.equipements)}
         icone={volets ? 'window-shutter' : 'lightbulb-group-outline'}
-        volet={volets ? {
-          position: g.etat.ouvert ? membres[0]?.etat.position : undefined,
-          mixte: g.etat.ouvert?.mixte,
-          sens: enCours?.mouvement && sensDe(enCours.mouvement.cible, enCours.etat.position),
-        } : undefined}
+        volets={volets ? membres.map((e) => ({ id: e.id, position: e.etat.position, sens: e.mouvement && sensDe(e.mouvement.cible, e.etat.position) })) : undefined}
         fond={fond}
         encre={encre}
         attente={m.attente.has(g.id)}
         bloquee={m.injoignable}
-        // État mixte : un appui éteint ou ferme.
-        onPress={() => void m.commanderGroupe(g, volets ? 'ouvert' : 'marche', !actif)}
+        onPress={() => {
+          // Un groupe mixte ou en mouvement n'est pas commandé au hasard (E06 AD-93).
+          if (estMixte(g) || (volets && enCours)) regler(g.id);
+          else void m.commanderGroupe(g, volets ? 'ouvert' : 'marche', !actif);
+        }}
+        onLongPress={() => regler(g.id)}
       />
     );
   };
@@ -172,6 +172,7 @@ export default function EcranMaison() {
   const mesures = piece ? releve(piece, maison) : null;
   const mesuree = !!(mesures?.temperature ?? mesures?.humidite);
   const regle = maison.equipements.find((e) => e.id === reglage);
+  const groupeRegle = maison.groupes.find((g) => g.id === reglage);
   const groupes = groupesDe(maison.groupes, maison.equipements, piece?.id ?? '');
 
   const large = ecranLarge(fenetre);
@@ -314,6 +315,10 @@ export default function EcranMaison() {
       {regle && estLumiere(regle) && (
         <ReglageLumiere nom={regle.nom} etat={etatEquipement(regle, false)} allumee={!!regle.etat.marche} niveau={regle.etat.niveau} variable={regle.capacites.includes('niveau')}
           accent={accent.fond} fermer={() => setReglage('')} commander={(cap, v) => void m.commander(regle, cap, v)} />
+      )}
+      {groupeRegle && (
+        <ReglageGroupe groupe={groupeRegle} equipements={maison.equipements} coupees={m.coupees} accent={accent.fond}
+          fermer={() => setReglage('')} commander={(cap, v) => void m.commanderGroupe(groupeRegle, cap, v)} />
       )}
       {confirmation && tousVolets && (
         <Feuille titre="Fermer tous les volets ?" fermer={() => setConfirmation(false)}>

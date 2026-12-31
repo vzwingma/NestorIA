@@ -25,7 +25,7 @@ function Hachures() {
 }
 
 export function Tuile({
-  nom, etat, icone, fond = c.surface, encre = c.encre, attente, bloquee, coupee = false, volet, onPress, onLongPress,
+  nom, etat, icone, fond = c.surface, encre = c.encre, attente, bloquee, coupee = false, volet, volets, onPress, onLongPress,
 }: Readonly<{
   nom: string;
   etat: string;
@@ -37,6 +37,8 @@ export function Tuile({
   coupee?: boolean;
   /** Un volet montre ses lattes à la place de l'icône. */
   volet?: Omit<ComponentProps<typeof IconeVolet>, 'couleur'>;
+  /** Une tuile de groupe de volets montre chacun d'eux. */
+  volets?: ({ id: string } & Omit<ComponentProps<typeof IconeVolet>, 'couleur'>)[];
   onPress: () => void;
   onLongPress?: () => void;
 }>) {
@@ -65,7 +67,8 @@ export function Tuile({
       {coupee && <Hachures />}
       {attente && <ActivityIndicator color={encre} />}
       {!attente && volet && <IconeVolet couleur={encre} {...volet} />}
-      {!attente && !volet && <Icone name={icone} size={24} color={encre} />}
+      {!attente && volets && <View style={s.volets}>{volets.map(({ id, ...v }) => <IconeVolet key={id} couleur={encre} {...v} />)}</View>}
+      {!attente && !volet && !volets && <Icone name={icone} size={24} color={encre} />}
       <Text numberOfLines={2} style={[s.nom, { color: encre }]}>{nom}</Text>
       <Text numberOfLines={2} style={[s.etat, { color: encre }]}>{etat}</Text>
     </Pressable>
@@ -74,6 +77,7 @@ export function Tuile({
 
 const s = StyleSheet.create({
   // Même largeur et même hauteur pour toutes (nom sur deux lignes au plus).
+  volets: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   tuile: { width: '31.5%', minHeight: 136, borderRadius: 14, padding: 10, gap: 4 },
   visee: { borderWidth: 2, padding: 9, elevation: 8 },
   nom: { fontSize: 14, lineHeight: 18, fontWeight: '600', minHeight: 36 },

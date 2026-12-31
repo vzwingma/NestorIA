@@ -13,8 +13,8 @@ const BAS = 212;
 const VERRE = 'M100 6C48 6 12 44 12 94c0 32 18 52 32 70 12 16 18 28 18 48h76c0-20 6-32 18-48 14-18 32-38 32-70C188 44 152 6 100 6Z';
 
 export function AmpouleARegler({
-  valeur, allumee, accent, choisir,
-}: Readonly<{ valeur: number; allumee: boolean; accent: string; choisir: (v: number) => void }>) {
+  valeur, mixte = false, allumee, accent, choisir,
+}: Readonly<{ mixte?: boolean; valeur: number; allumee: boolean; accent: string; choisir: (v: number) => void }>) {
   const [geste, setGeste] = useState<number | null>(null);
   // Un seul PanResponder : recréé à chaque rendu, il perd le geste en cours.
   const vif = useRef({ haut: 0, choisir });
@@ -65,7 +65,7 @@ export function AmpouleARegler({
           <Path d="M82 272h36c-4 5-10 7-18 7s-14-2-18-7Z" fill={c.encreDouce} />
         </Svg>
         <View style={st.centre}>
-          <Text style={st.valeur}>{`${affichee} %`}</Text>
+          <Text style={st.valeur}>{mixte && geste === null ? 'Mixte' : `${affichee} %`}</Text>
         </View>
       </View>
     </View>

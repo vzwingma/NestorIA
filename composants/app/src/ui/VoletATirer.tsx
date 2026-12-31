@@ -10,7 +10,7 @@ const BARRE = 12;
 const LATTE = 15;
 const LATTES = Array.from({ length: Math.ceil(HAUTEUR / LATTE) }, (_, i) => i);
 
-export function VoletATirer({ position, accent, choisir }: Readonly<{ position: number; accent: string; choisir: (position: number) => void }>) {
+export function VoletATirer({ position, mixte = false, accent, choisir }: Readonly<{ mixte?: boolean; position: number; accent: string; choisir: (position: number) => void }>) {
   const [geste, setGeste] = useState<number | null>(null);
   // Comme le curseur : un seul PanResponder, ce qui change passe par la référence.
   const vif = useRef({ position, depart: 0, choisir });
@@ -51,7 +51,7 @@ export function VoletATirer({ position, accent, choisir }: Readonly<{ position: 
           {LATTES.map((i) => <View key={i} style={st.latte} />)}
           <View style={[st.barre, { backgroundColor: accent }]}><View style={st.poignee} /></View>
         </View>
-        <Text style={st.valeur}>{`${affichee} %`}</Text>
+        <Text style={st.valeur}>{mixte && geste === null ? 'Mixte' : `${affichee} %`}</Text>
       </View>
     </View>
   );
