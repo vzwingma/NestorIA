@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { lireCode } from '../src/domaine/appairage.ts';
-import { etatEquipement, filtrer, groupesDe, resumePiece, versionLisible } from '../src/domaine/affichage.ts';
+import { etatEquipement, filtrer, groupesDe, phraseMiseAJour, resumePiece, versionLisible } from '../src/domaine/affichage.ts';
 import { phraseDeRefus } from '../src/domaine/refus.ts';
 import { lattesPleines, sensDe, tirer } from '../src/domaine/volet.ts';
 
@@ -85,4 +85,10 @@ test('icône de volet : lattes selon la position et le mouvement', () => {
   assert.deepEqual(lattesPleines(0, false, { sens: 'ouvre', pas: 1 }), [true, true, false]);
   assert.equal(sensDe(100, 0), 'ouvre');
   assert.equal(sensDe(0, undefined), 'ferme');
+});
+
+test('mise à jour en cours : l’heure de l’état affiché, et son jour s’il est passé', () => { // E06-REQ-117
+  const midi = new Date(2026, 11, 31, 12, 0);
+  assert.equal(phraseMiseAJour(new Date(2026, 11, 31, 8, 32).toISOString(), midi), 'Mise à jour… État de 08:32');
+  assert.equal(phraseMiseAJour(new Date(2026, 11, 30, 22, 5).toISOString(), midi), 'Mise à jour… État du 30/12 à 22:05');
 });

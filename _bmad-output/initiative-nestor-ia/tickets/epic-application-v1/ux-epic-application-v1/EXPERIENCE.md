@@ -219,6 +219,7 @@ Les noms des pièces, équipements et groupes viennent du hub, sans être modifi
 | État | Ce que montre l'écran |
 | --- | --- |
 | Premier chargement | Plan gris, sans fausse valeur |
+| Mise à jour en cours, à l'ouverture ou au retour dans l'application | Dernier état connu, sans voile ; au bas de l'écran, sur chaque onglet, une pastille avec un indicateur et « Mise à jour… État de 08:32 » (le jour en plus s'il est passé). Dans Réglages, « Mise à jour… » à la place de « En ligne ». Rien sous 0,3 s. Elle disparaît à la première réponse, ou laisse la place au panneau « La maison ne répond pas » (VinZ & Caro, 31/12/2026) |
 | Commande en attente | Ancien état, avec un indicateur d'attente sur la tuile ; un second appui est ignoré |
 | Commande confirmée | Nouvel état |
 | Volet en mouvement | « Vers 40 % », dernière position reçue, jusqu'à l'arrivée ou 90 s |

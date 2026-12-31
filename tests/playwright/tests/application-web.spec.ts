@@ -174,6 +174,31 @@ test('maison injoignable : dernier état, commandes bloquées, retour seul', asy
   await expect(page.getByText('La maison ne répond pas')).toBeHidden({ timeout: 15000 });
 });
 
+test('au démarrage, la relecture en cours est dite, puis l’indicateur disparaît', async ({ page }) => { // E06-REQ-117
+  await relier(page, false);
+  const indicateur = page.getByTestId('mise-a-jour');
+  // Sans réponse, l'indicateur laisse la place à « La maison ne répond pas »
+  // après 3 s : chaque onglet est donc ouvert par une lecture à lui.
+  await page.route('**/api/v1/maison', () => {});
+  for (const adresse of ['/temperatures', '/scenarios', '/etat']) {
+    await page.goto(adresse);
+    await expect(indicateur).toBeVisible();
+  }
+  await page.goto('/reglages');
+  await expect(page.getByTestId('synthese')).toContainText('Mise à jour…');
+  await page.unroute('**/api/v1/maison');
+  await page.route('**/api/v1/maison', async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await page.goto('/');
+  await expect(indicateur).toHaveText(/^Mise à jour… État de \d\d:\d\d$/);
+  // Le dernier état connu reste lisible dessous.
+  await expect(page.getByTestId('plan')).toBeVisible();
+  await expect(indicateur).toHaveCount(0);
+  await expect(page.getByText('La maison ne répond pas')).toBeHidden();
+});
+
 test('un accès refusé est effacé et un nouveau code demandé', async ({ page }) => {
   await relier(page);
   await page.route('**/api/**', (route) => route.fulfill({ status: 401, json: { motif: 'non_authentifie' } }));
