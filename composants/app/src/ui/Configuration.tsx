@@ -14,6 +14,7 @@ const NOMS: Record<string, string> = {
   'supervision.yaml': 'Supervision et sauvegarde',
   'mesures.yaml': 'Appareils du réseau',
   'profils.yaml': 'Profils',
+  'energie.yaml': 'Tarif de l’électricité',
 };
 
 export function Configuration({

@@ -448,7 +448,7 @@ paths:
                       required: [nom, contenu]
                       additionalProperties: false
                       properties:
-                        nom: { type: string, enum: [pieces.yaml, equipements.yaml, groupes.yaml, mesures.yaml, supervision.yaml, phases.yaml, scenarios.yaml, profils.yaml] }
+                        nom: { type: string, enum: [pieces.yaml, equipements.yaml, groupes.yaml, mesures.yaml, supervision.yaml, phases.yaml, scenarios.yaml, profils.yaml, energie.yaml] }
                         contenu: { type: string, description: "Contenu YAML brut" }
         "401": { $ref: "#/components/responses/NonAuthentifie" }
         "403": { $ref: "#/components/responses/RoleInsuffisant" }
@@ -1367,6 +1367,44 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Base injoignable, muette depuis 6 s, ou historique non réglé (motif historique_injoignable)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/energie:
+    get:
+      tags: [surveillance]
+      operationId: lireEnergie
+      x-role-minimal: utilisateur
+      x-distante: true
+      summary: Électricité consommée sur une période, en Wh et en euros (E08 AD-5)
+      description: |
+        Relevé du compteur Linky, publié par Enedis le lendemain : la journée en
+        cours n'est jamais connue. Le coût, hors abonnement, suit le tarif de
+        chaque jour (energie.yaml) ; c'est une estimation, pas la facture.
+      parameters:
+        - name: periode
+          in: query
+          required: true
+          description: |
+            Période calendaire qui contient « date » : jour (par heure), semaine
+            dès le lundi et mois (par jour), annee (par mois)
+          schema: { type: string, enum: [jour, semaine, mois, annee] }
+        - name: date
+          in: query
+          required: true
+          description: Un jour de la période, à l'heure de la maison ; pas dans le futur
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Consommation de la période
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Energie" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/NonAuthentifie" }
+        "403": { $ref: "#/components/responses/RoleInsuffisant" }
         "503":
           description: Base injoignable, muette depuis 6 s, ou historique non réglé (motif historique_injoignable)
           content:
@@ -2330,15 +2368,51 @@ components:
           type: array
           description: "marche et ouvert seulement : allumages ou ouvertures dans l'intervalle"
           items: { type: integer, minimum: 0, nullable: true }
+    Energie:
+      type: object
+      required: [periode, de, a, pas, debuts, wh, eur, total, premiere, derniere, detailDepuis]
+      additionalProperties: false
+      properties:
+        periode: { type: string, enum: [jour, semaine, mois, annee] }
+        de: { type: string, format: date-time, description: Début de la période }
+        a: { type: string, format: date-time, description: "Fin de la période, même si elle est en cours" }
+        pas: { type: string, enum: [PT1H, P1D, P1M] }
+        debuts:
+          type: array
+          description: "Début de chaque intervalle ; s'arrête à maintenant pour une période en cours"
+          items: { type: string, format: date-time }
+        wh:
+          type: array
+          description: "Énergie de chaque intervalle ; null : aucune donnée. Une heure ou un mois incomplets donnent la somme de ce qui est connu ; un jour incomplet n'a pas de total (null), ses heures se lisent avec periode=jour"
+          items: { type: integer, minimum: 0, nullable: true }
+        eur:
+          type: array
+          description: "Coût TTC hors abonnement ; null sans donnée, ou si un jour connu est sans tarif"
+          items: { type: number, nullable: true }
+        total: { $ref: "#/components/schemas/TotalEnergie" }
+        premiere: { type: string, format: date, nullable: true, description: Premier jour connu }
+        derniere: { type: string, format: date, nullable: true, description: Dernier jour connu }
+        detailDepuis: { type: string, format: date, nullable: true, description: Premier jour connu heure par heure }
+    TotalEnergie:
+      type: object
+      description: "Sommes des jours connus ; connues même sans détail par heure"
+      required: [wh, eur, abonnementEur, joursConnus, jours]
+      additionalProperties: false
+      properties:
+        wh: { type: integer, minimum: 0, nullable: true }
+        eur: { type: number, nullable: true, description: "null aussi si un jour connu est sans tarif" }
+        abonnementEur: { type: number, nullable: true, description: "Au prorata des jours finis ; null pour un jour ou une semaine, ou si l'abonnement d'un des jours n'est pas connu" }
+        joursConnus: { type: integer, minimum: 0 }
+        jours: { type: integer, minimum: 0, description: "Jours finis de la période" }
     MesureTechnique:
       type: object
       description: État d'un appareil du réseau ; etat et misAJour absents s'il n'a jamais été lu
       required: [cle, nom]
       additionalProperties: false
       properties:
-        cle: { type: string, enum: [freebox, player, nas, deconz, tydom, mosquitto, zigbee2mqtt, raspberry_pi, acces_distant, notifications, historique] }
+        cle: { type: string, enum: [freebox, player, nas, deconz, tydom, mosquitto, zigbee2mqtt, raspberry_pi, acces_distant, notifications, historique, linky] }
         nom: { type: string }
-        etat: { type: string, enum: [normale, degradee, injoignable] }
+        etat: { type: string, enum: [normale, degradee, injoignable, en_retard, refuse], description: "en_retard et refuse : linky seule" }
         connexion: { type: string, description: "freebox seule : up, going_up, going_down ou down" }
         versionApi: { type: string, description: "freebox seule : version d'API annoncée" }
         depuis: { type: string, format: date-time }
@@ -2361,7 +2435,7 @@ components:
       additionalProperties: false
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
-        type: { type: string, enum: [internet_coupe, freebox_muette, freebox_non_autorisee, horloge_non_synchronisee, equipement_muet, equipement_injoignable, pile_faible, lien_faible, passerelle_muette, pi_memoire, pi_processeur, pi_temperature, pi_disque, nas_injoignable, acces_distant_coupe, sauvegarde_en_echec, tydom_non_autorisee, ouverture_oubliee, ouverture_maison_vide, notifications_en_echec, historique_en_retard] }
+        type: { type: string, enum: [internet_coupe, freebox_muette, freebox_non_autorisee, horloge_non_synchronisee, equipement_muet, equipement_injoignable, pile_faible, lien_faible, passerelle_muette, pi_memoire, pi_processeur, pi_temperature, pi_disque, nas_injoignable, acces_distant_coupe, sauvegarde_en_echec, tydom_non_autorisee, ouverture_oubliee, ouverture_maison_vide, notifications_en_echec, historique_en_retard, linky_refuse, linky_en_retard] }
         cible:
           type: object
           description: Objet concerné ; absent si l'alerte concerne le hub

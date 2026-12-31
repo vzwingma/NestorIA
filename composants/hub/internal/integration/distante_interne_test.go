@@ -39,8 +39,11 @@ func TestLecturesDistantes(t *testing.T) {
 		// L'état bouge entre deux lectures : quelques essais.
 		var distant, local reponse
 		chemin := r.Chemin
-		if chemin == "/api/v1/historique" { // ses paramètres sont obligatoires
+		switch chemin { // leurs paramètres sont obligatoires
+		case "/api/v1/historique":
 			chemin += "?periode=jour&date=2026-12-01&series=" + lumiereSalon + ".marche"
+		case "/api/v1/energie":
+			chemin += "?periode=mois&date=2026-11-30"
 		}
 		egal := false
 		for range 20 {

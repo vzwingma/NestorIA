@@ -50,7 +50,7 @@ type Mongo struct {
 	client  *mongo.Client
 	encours chan struct{} // connexion en cours ; fermé à la fin
 	echec   error
-	indexe  bool
+	indexe  map[string]bool
 	fermee  bool
 }
 
@@ -82,7 +82,7 @@ func NouvelleMongo(adresse string) (*Mongo, error) {
 	if options.Client().ApplyURI(forme.String()).Validate() != nil {
 		return nil, errors.New("adresse refusée par le pilote MongoDB ; recopiez celle donnée par Atlas")
 	}
-	return &Mongo{adresse: adresse}, nil
+	return &Mongo{adresse: adresse, indexe: map[string]bool{}}, nil
 }
 
 func chiffree(u *url.URL) bool {
@@ -98,9 +98,14 @@ func voisine(hote string) bool {
 	return !strings.Contains(hote, ".")
 }
 
-// ouvrir rend la collection. La résolution d'une adresse mongodb+srv n'a pas de
-// délai réglable : elle se fait à part, et l'appelant n'attend que son contexte.
 func (m *Mongo) ouvrir(ctx context.Context) (*mongo.Collection, error) {
+	return m.Collection(ctx, nomCollection)
+}
+
+// Collection rend une collection de la base ; celle de la consommation
+// d'électricité partage cette connexion (E08 AD-4). La résolution d'une adresse mongodb+srv n'a pas de
+// délai réglable : elle se fait à part, et l'appelant n'attend que son contexte.
+func (m *Mongo) Collection(ctx context.Context, nom string) (*mongo.Collection, error) {
 	m.mu.Lock()
 	if m.fermee {
 		m.mu.Unlock()
@@ -124,7 +129,7 @@ func (m *Mongo) ouvrir(ctx context.Context) (*mongo.Collection, error) {
 	if m.client == nil {
 		return nil, m.echec
 	}
-	return m.client.Database(nomBase).Collection(nomCollection), nil
+	return m.client.Database(nomBase).Collection(nom), nil
 }
 
 func (m *Mongo) connecter(fini chan struct{}) {
@@ -165,12 +170,12 @@ func (m *Mongo) Fermer(ctx context.Context) {
 func (m *Mongo) Ecrire(ctx context.Context, points []Point) error {
 	c, err := m.ouvrir(ctx)
 	if err == nil {
-		err = m.indexer(ctx, c)
+		err = m.Indexer(ctx, c)
 	}
 	if err == nil {
 		_, err = c.BulkWrite(ctx, ecritures(points), options.BulkWrite().SetOrdered(false))
 	}
-	return expliquer(err)
+	return Expliquer(err)
 }
 
 func ecritures(points []Point) []mongo.WriteModel {
@@ -214,11 +219,11 @@ func enBase(v float64) any {
 	return v
 }
 
-// indexer crée une fois l'index d'effacement (AD-76). S'il existe avec une
+// Indexer crée une fois l'index d'effacement d'une collection (AD-76). S'il existe avec une
 // autre durée, elle a été changée dans Atlas : elle est respectée.
-func (m *Mongo) indexer(ctx context.Context, c *mongo.Collection) error {
+func (m *Mongo) Indexer(ctx context.Context, c *mongo.Collection) error {
 	m.mu.Lock()
-	fait := m.indexe
+	fait := m.indexe[c.Name()]
 	m.mu.Unlock()
 	if fait {
 		return nil
@@ -233,7 +238,7 @@ func (m *Mongo) indexer(ctx context.Context, c *mongo.Collection) error {
 	}
 	if err == nil {
 		m.mu.Lock()
-		m.indexe = true
+		m.indexe[c.Name()] = true
 		m.mu.Unlock()
 	}
 	return err
@@ -269,12 +274,12 @@ func entre(de, a string) bson.D {
 func (m *Mongo) parcourir(ctx context.Context, filtre bson.D, recevoir func(Point) bool, opts ...options.Lister[options.FindOptions]) error {
 	c, err := m.ouvrir(ctx)
 	if err != nil {
-		return expliquer(err)
+		return Expliquer(err)
 	}
 	opts = append([]options.Lister[options.FindOptions]{options.Find().SetSort(bson.D{{Key: "_id", Value: 1}})}, opts...)
 	curseur, err := c.Find(ctx, filtre, opts...)
 	if err != nil {
-		return expliquer(err)
+		return Expliquer(err)
 	}
 	defer func() { _ = curseur.Close(ctx) }()
 	for curseur.Next(ctx) {
@@ -288,7 +293,7 @@ func (m *Mongo) parcourir(ctx context.Context, filtre bson.D, recevoir func(Poin
 			}
 		}
 	}
-	return expliquer(curseur.Err())
+	return Expliquer(curseur.Err())
 }
 
 // decoder rend les points d'un document, dans l'ordre des heures.
@@ -327,9 +332,9 @@ func decoder(brut bson.Raw) ([]Point, error) {
 	return points, nil
 }
 
-// expliquer remplace l'erreur du pilote, qui peut citer l'adresse d'Atlas
+// Expliquer remplace l'erreur du pilote, qui peut citer l'adresse d'Atlas
 // (AD-77), par une phrase fixe.
-func expliquer(err error) error {
+func Expliquer(err error) error {
 	if err == nil {
 		return nil
 	}

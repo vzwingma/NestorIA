@@ -65,6 +65,12 @@ services:
       # (« mongodb+srv://hub:mot-de-passe@….mongodb.net/ »). Secret : Portainer
       # seulement. Vide : aucun historique.
       NESTOR_IA_HISTORIQUE_URL: ${NESTOR_IA_HISTORIQUE_URL:-}
+      # Consommation Linky (E08) : jeton Conso API et numéro de compteur (PRM,
+      # 14 chiffres), les deux ou aucun. Secrets : Portainer seulement. Coupez
+      # d'abord le Linky de Domoticz : la limite de Conso API vaut pour les deux.
+      # Vides, ou sans historique : aucun relevé.
+      NESTOR_IA_LINKY_JETON: ${NESTOR_IA_LINKY_JETON:-}
+      NESTOR_IA_LINKY_PRM: ${NESTOR_IA_LINKY_PRM:-}
       # HTTPS des téléphones (E05) : adresse du Pi sur le Wi-Fi, inscrite dans
       # le certificat. La changer demande un nouvel APK. Sans
       # NESTOR_IA_CHIFFREMENT_CLE, pas de HTTPS.

@@ -40,6 +40,9 @@ const (
 	NotificationsEnEchec = "notifications_en_echec"
 	// E05 (AD-78) : des mesures attendent la base de l'historique.
 	HistoriqueEnRetard = "historique_en_retard"
+	// E08 (AD-7) : relevé de la consommation d'électricité.
+	LinkyRefuse   = "linky_refuse"
+	LinkyEnRetard = "linky_en_retard"
 	// E03 (AD-42) : une ouverture surveillée laissée ouverte.
 	OuvertureOubliee = "ouverture_oubliee"
 	// E03 (AD-47) : une ouverture surveillée a bougé, maison vide.
@@ -60,7 +63,7 @@ const (
 // Gravite déduit la gravité du type ; un type inconnu est une erreur.
 func Gravite(typ string) string {
 	switch typ {
-	case PileFaible, LienFaible, HorlogeNonSynchronisee, PiMemoire, PiProcesseur, PiTemperature, PiDisque, OuvertureOubliee, OuvertureMaisonVide, HistoriqueEnRetard:
+	case PileFaible, LienFaible, HorlogeNonSynchronisee, PiMemoire, PiProcesseur, PiTemperature, PiDisque, OuvertureOubliee, OuvertureMaisonVide, HistoriqueEnRetard, LinkyRefuse, LinkyEnRetard:
 		return Alarme
 	}
 	return Erreur

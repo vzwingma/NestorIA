@@ -1,0 +1,4 @@
+# Tarif de la maison simulée : un changement de prix en cours de mois.
+tarifs:
+  - { depuis: "2026-01-01", kwhEur: 0.2 }
+  - { depuis: "2026-11-16", kwhEur: 0.25, abonnementAnEur: 182.5 }

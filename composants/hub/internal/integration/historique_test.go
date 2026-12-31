@@ -274,7 +274,12 @@ func verifierIndex(ctx context.Context, t *testing.T, adresse string) {
 		t.Fatal(err)
 	}
 	defer func() { _ = client.Disconnect(ctx) }()
-	curseur, err := client.Database("nestor-ia").Collection("mesures").Indexes().List(ctx)
+	verifierIndexDe(ctx, t, client.Database("nestor-ia").Collection("mesures"))
+}
+
+func verifierIndexDe(ctx context.Context, t *testing.T, c *mongo.Collection) {
+	t.Helper()
+	curseur, err := c.Indexes().List(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}

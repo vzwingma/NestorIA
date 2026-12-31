@@ -2,14 +2,14 @@
   "schema_version": 1,
   "repository": {
     "revision": null,
-    "baseRevision": "583003fe75bc93b57fbbffec29514a97e29afaee",
+    "baseRevision": "9d736a3085b8fcdc61aa5795aebae169fc98aaf8",
     "sourceKind": "working-tree",
     "root": "composants/hub",
     "url": "https://github.com/vzwingma/nestoria",
     "language": "go",
     "adapter": "go-parser@1.27.5",
     "adapterRevision": 7,
-    "snapshotId": "a340e8978853fac5977925fde796c06d586b996bbf9c40fd95e5644ea1b2db82"
+    "snapshotId": "1393f78066278c45dab0f4163885d365cf65d7909964fb700799f8b40eea367d"
   },
   "rules": [
     "coupling/import-cycle",
@@ -21,8 +21,8 @@
   ],
   "summary": {
     "errors": 0,
-    "warnings": 2,
-    "info": 34,
+    "warnings": 4,
+    "info": 44,
     "suppressed": 0
   },
   "analysis": {
@@ -89,7 +89,7 @@
       ]
     },
     "coverage": {
-      "files": 96,
+      "files": 134,
       "excludedRoles": [
         "generated",
         "test"
@@ -104,12 +104,12 @@
       "dimension": "complexity",
       "severity": "warning",
       "confidence": 1,
-      "message": "lancer in cmd/nestor-ia-hub/main.go has cyclomatic complexity 26 (81 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "message": "lancer in cmd/nestor-ia-hub/main.go has cyclomatic complexity 27 (83 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
       "subject": {
         "file": "cmd/nestor-ia-hub/main.go",
         "function": "lancer",
-        "line": 152,
-        "endLine": 232
+        "line": 162,
+        "endLine": 244
       },
       "evidence": {
         "threshold": {
@@ -126,10 +126,10 @@
             "nesting": 6
           }
         },
-        "complexity": 26,
+        "complexity": 27,
         "nesting": 2,
-        "deepestLine": 159,
-        "length": 81
+        "deepestLine": 169,
+        "length": 83
       },
       "supportedFixes": [
         "start at the deepest nested block: extract it into a named helper with its own tests",
@@ -142,10 +142,10 @@
           "cmd/nestor-ia-hub/main.go"
         ],
         "lines": [
-          152,
-          232
+          162,
+          244
         ],
-        "sha256": "955c8fba8055cc537247b7459dad847d82dde41020bb41acb1cba9b901584c82"
+        "sha256": "29b65214558903ee17d939c9ff92be23864b7256bc71587d777b3a1789711e2d"
       }
     },
     {
@@ -154,12 +154,12 @@
       "dimension": "complexity",
       "severity": "info",
       "confidence": 1,
-      "message": "servir in cmd/nestor-ia-hub/main.go has cyclomatic complexity 16 (96 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "message": "servir in cmd/nestor-ia-hub/main.go has cyclomatic complexity 20 (130 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
       "subject": {
         "file": "cmd/nestor-ia-hub/main.go",
         "function": "servir",
-        "line": 260,
-        "endLine": 355
+        "line": 272,
+        "endLine": 401
       },
       "evidence": {
         "threshold": {
@@ -176,10 +176,10 @@
             "nesting": 6
           }
         },
-        "complexity": 16,
+        "complexity": 20,
         "nesting": 1,
-        "deepestLine": 261,
-        "length": 96
+        "deepestLine": 273,
+        "length": 130
       },
       "supportedFixes": [
         "start at the deepest nested block: extract it into a named helper with its own tests",
@@ -192,10 +192,10 @@
           "cmd/nestor-ia-hub/main.go"
         ],
         "lines": [
-          260,
-          355
+          272,
+          401
         ],
-        "sha256": "94cd8e05a6d2220b2492e4b1a5c4e114c3f81f6e5928199076bf25edb1e9f3a5"
+        "sha256": "cbb9e61ed610d9c74d5998fbbb4d51a27e8a084a8d3d811e6f779b312bb917fc"
       }
     },
     {
@@ -252,64 +252,14 @@
       "id": "COMP-a2ea4d3cc6f5",
       "code": "complexity/function",
       "dimension": "complexity",
-      "severity": "info",
+      "severity": "warning",
       "confidence": 1,
-      "message": "main in cmd/nestor-ia-sim/main.go has nesting depth 5 (26 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "message": "main in cmd/nestor-ia-sim/main.go has nesting depth 6 (28 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
       "subject": {
         "file": "cmd/nestor-ia-sim/main.go",
         "function": "main",
         "line": 56,
-        "endLine": 81
-      },
-      "evidence": {
-        "threshold": {
-          "complexity": 15,
-          "nesting": 5
-        },
-        "thresholds": {
-          "info": {
-            "complexity": 15,
-            "nesting": 5
-          },
-          "warning": {
-            "complexity": 25,
-            "nesting": 6
-          }
-        },
-        "complexity": 12,
-        "nesting": 5,
-        "deepestLine": 72,
-        "length": 26
-      },
-      "supportedFixes": [
-        "start at the deepest nested block: extract it into a named helper with its own tests",
-        "replace long if/elif chains on one value with a lookup table or dispatch",
-        "return early for edge cases so the main path is not nested",
-        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
-      ],
-      "evidenceDigest": {
-        "files": [
-          "cmd/nestor-ia-sim/main.go"
-        ],
-        "lines": [
-          56,
-          81
-        ],
-        "sha256": "d42185171f69c0bb1fd19f20bd9168a690beb5bbc54bbd60074c1f2aceddb6d6"
-      }
-    },
-    {
-      "id": "COMP-08be0d28bbac",
-      "code": "complexity/function",
-      "dimension": "complexity",
-      "severity": "warning",
-      "confidence": 1,
-      "message": "Charger in internal/config/config.go has cyclomatic complexity 28 (110 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
-      "subject": {
-        "file": "internal/config/config.go",
-        "function": "Charger",
-        "line": 153,
-        "endLine": 262
+        "endLine": 83
       },
       "evidence": {
         "threshold": {
@@ -326,10 +276,60 @@
             "nesting": 6
           }
         },
-        "complexity": 28,
+        "complexity": 14,
+        "nesting": 6,
+        "deepestLine": 74,
+        "length": 28
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cmd/nestor-ia-sim/main.go"
+        ],
+        "lines": [
+          56,
+          83
+        ],
+        "sha256": "c1c471901d37fb70c3ac88fd48e48115e0d82ed1ac546e28b8e368ecf1f1970f"
+      }
+    },
+    {
+      "id": "COMP-08be0d28bbac",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "Charger in internal/config/config.go has cyclomatic complexity 30 (117 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/config/config.go",
+        "function": "Charger",
+        "line": 171,
+        "endLine": 287
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 30,
         "nesting": 3,
-        "deepestLine": 179,
-        "length": 110
+        "deepestLine": 197,
+        "length": 117
       },
       "supportedFixes": [
         "start at the deepest nested block: extract it into a named helper with its own tests",
@@ -342,10 +342,10 @@
           "internal/config/config.go"
         ],
         "lines": [
-          153,
-          262
+          171,
+          287
         ],
-        "sha256": "55e6d72b0b3a04e4d5d4e89352b993c45cc0ffc313d7c3ddb348e85e058aa015"
+        "sha256": "e37fb54477fae3a2cb3ca33d55f685015a70743dec255973479bf524aa7fb7ae"
       }
     },
     {
@@ -449,17 +449,17 @@
       }
     },
     {
-      "id": "COMP-f16132defbde",
+      "id": "COMP-a1b769b8fb2c",
       "code": "complexity/function",
       "dimension": "complexity",
       "severity": "info",
       "confidence": 1,
-      "message": "lireAction in internal/config/scenarios.go has cyclomatic complexity 17 (46 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "message": "chargerProfils in internal/config/profils.go has cyclomatic complexity 15 (42 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
       "subject": {
-        "file": "internal/config/scenarios.go",
-        "function": "lireAction",
-        "line": 149,
-        "endLine": 194
+        "file": "internal/config/profils.go",
+        "function": "chargerProfils",
+        "line": 32,
+        "endLine": 73
       },
       "evidence": {
         "threshold": {
@@ -476,10 +476,60 @@
             "nesting": 6
           }
         },
-        "complexity": 17,
-        "nesting": 2,
-        "deepestLine": 155,
-        "length": 46
+        "complexity": 15,
+        "nesting": 3,
+        "deepestLine": 49,
+        "length": 42
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/config/profils.go"
+        ],
+        "lines": [
+          32,
+          73
+        ],
+        "sha256": "dca72a5905f5f5396458337800f8bc668e5cb7c73f13f204048c4fdf9bb123d7"
+      }
+    },
+    {
+      "id": "COMP-7faa8ab2523a",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "chargerScenarios in internal/config/scenarios.go has cyclomatic complexity 18 (65 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/config/scenarios.go",
+        "function": "chargerScenarios",
+        "line": 345,
+        "endLine": 409
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 18,
+        "nesting": 3,
+        "deepestLine": 386,
+        "length": 65
       },
       "supportedFixes": [
         "start at the deepest nested block: extract it into a named helper with its own tests",
@@ -492,10 +542,60 @@
           "internal/config/scenarios.go"
         ],
         "lines": [
-          149,
-          194
+          345,
+          409
         ],
-        "sha256": "58c121d095f592b89da0c392b0ab2158254c2b46fe77967f4391d59a29239268"
+        "sha256": "ed1876d8fd692bb4c23f1f1ea237ba0029b87e3a51f59f54d78076ef13a80ad6"
+      }
+    },
+    {
+      "id": "COMP-f16132defbde",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "lireAction in internal/config/scenarios.go has cyclomatic complexity 18 (51 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/config/scenarios.go",
+        "function": "lireAction",
+        "line": 266,
+        "endLine": 316
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 18,
+        "nesting": 2,
+        "deepestLine": 272,
+        "length": 51
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/config/scenarios.go"
+        ],
+        "lines": [
+          266,
+          316
+        ],
+        "sha256": "bc1367052924cb83c097aa43047e7d73eb82e27aae66138eaf95b9f849fad1d8"
       }
     },
     {
@@ -508,8 +608,8 @@
       "subject": {
         "file": "internal/config/scenarios.go",
         "function": "lireDeclencheur",
-        "line": 71,
-        "endLine": 110
+        "line": 106,
+        "endLine": 145
       },
       "evidence": {
         "threshold": {
@@ -528,7 +628,7 @@
         },
         "complexity": 16,
         "nesting": 2,
-        "deepestLine": 74,
+        "deepestLine": 109,
         "length": 40
       },
       "supportedFixes": [
@@ -542,8 +642,8 @@
           "internal/config/scenarios.go"
         ],
         "lines": [
-          71,
-          110
+          106,
+          145
         ],
         "sha256": "e1f77c5356f6cf9615e802a62742b7b9bb65681c4723ee6bd786fadc7d381ab4"
       }
@@ -804,12 +904,12 @@
       "dimension": "complexity",
       "severity": "info",
       "confidence": 1,
-      "message": "*Liaison.commander in internal/distant/traiter.go has cyclomatic complexity 18 (52 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "message": "*Liaison.commander in internal/distant/traiter.go has cyclomatic complexity 19 (55 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
       "subject": {
         "file": "internal/distant/traiter.go",
         "function": "*Liaison.commander",
-        "line": 165,
-        "endLine": 216
+        "line": 188,
+        "endLine": 242
       },
       "evidence": {
         "threshold": {
@@ -826,10 +926,10 @@
             "nesting": 6
           }
         },
-        "complexity": 18,
+        "complexity": 19,
         "nesting": 1,
-        "deepestLine": 169,
-        "length": 52
+        "deepestLine": 192,
+        "length": 55
       },
       "supportedFixes": [
         "start at the deepest nested block: extract it into a named helper with its own tests",
@@ -842,10 +942,110 @@
           "internal/distant/traiter.go"
         ],
         "lines": [
-          165,
-          216
+          188,
+          242
         ],
-        "sha256": "34a44c276b454970f57dfc9ccbb7b2819fbd69eafff73ae82814e88368e00591"
+        "sha256": "d76cd7aa21cedd963c5eb796a43d7bd4653bb30f5fa3f2dda6e9edcc82e75334"
+      }
+    },
+    {
+      "id": "COMP-d5937e684874",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*Liaison.relayer in internal/distant/traiter.go has cyclomatic complexity 16 (39 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/distant/traiter.go",
+        "function": "*Liaison.relayer",
+        "line": 89,
+        "endLine": 127
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 16,
+        "nesting": 2,
+        "deepestLine": 104,
+        "length": 39
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/distant/traiter.go"
+        ],
+        "lines": [
+          89,
+          127
+        ],
+        "sha256": "93ce723865729dbd8e97589520c93a066ef90d3ed782b3991ec52ffa6e5084bb"
+      }
+    },
+    {
+      "id": "COMP-4b070524f897",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "NouvelleMongo in internal/historique/mongodb.go has cyclomatic complexity 16 (26 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/historique/mongodb.go",
+        "function": "NouvelleMongo",
+        "line": 61,
+        "endLine": 86
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 16,
+        "nesting": 1,
+        "deepestLine": 63,
+        "length": 26
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/historique/mongodb.go"
+        ],
+        "lines": [
+          61,
+          86
+        ],
+        "sha256": "22e830331f95357ca8f9af04e73412e26a42da061779b9830a25b51e9411f51b"
       }
     },
     {
@@ -896,6 +1096,156 @@
           194
         ],
         "sha256": "1b16a7215ab90994ed67244e15e508760968664c62c80ecb211c59d81274a47d"
+      }
+    },
+    {
+      "id": "COMP-1002e1dd12a5",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "*Service.preparer in internal/notifications/notifications.go has cyclomatic complexity 25 (65 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/notifications/notifications.go",
+        "function": "*Service.preparer",
+        "line": 435,
+        "endLine": 499
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 25,
+        "nesting": 2,
+        "deepestLine": 447,
+        "length": 65
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/notifications/notifications.go"
+        ],
+        "lines": [
+          435,
+          499
+        ],
+        "sha256": "5c7e214cb14a72a61396318a055717f89359cc4b000adbad08e21e76061b7047"
+      }
+    },
+    {
+      "id": "COMP-695d05426dae",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*Service.passages in internal/notifications/passages.go has cyclomatic complexity 15 (23 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/notifications/passages.go",
+        "function": "*Service.passages",
+        "line": 18,
+        "endLine": 40
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 2,
+        "deepestLine": 21,
+        "length": 23
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/notifications/passages.go"
+        ],
+        "lines": [
+          18,
+          40
+        ],
+        "sha256": "520e22d5dd80c50197a3d071e2be75ab63a1b3b0bd8660f4f443b957d9cc5a9d"
+      }
+    },
+    {
+      "id": "COMP-9b837086f1e0",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "*Moniteur.presenter in internal/presence/presence.go has cyclomatic complexity 20 (56 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "internal/presence/presence.go",
+        "function": "*Moniteur.presenter",
+        "line": 296,
+        "endLine": 351
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 20,
+        "nesting": 3,
+        "deepestLine": 313,
+        "length": 56
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "internal/presence/presence.go"
+        ],
+        "lines": [
+          296,
+          351
+        ],
+        "sha256": "9bada540fc362f3b5abdaeea3cef33b5d325dc55701ca0cca42aaf78a8ebbc91"
       }
     },
     {
@@ -1054,12 +1404,12 @@
       "dimension": "complexity",
       "severity": "info",
       "confidence": 1,
-      "message": "*Moteur.action in internal/scenarios/scenarios.go has cyclomatic complexity 15 (55 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "message": "*Moteur.action in internal/scenarios/scenarios.go has cyclomatic complexity 19 (70 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
       "subject": {
         "file": "internal/scenarios/scenarios.go",
         "function": "*Moteur.action",
-        "line": 388,
-        "endLine": 442
+        "line": 519,
+        "endLine": 588
       },
       "evidence": {
         "threshold": {
@@ -1076,10 +1426,10 @@
             "nesting": 6
           }
         },
-        "complexity": 15,
-        "nesting": 2,
-        "deepestLine": 413,
-        "length": 55
+        "complexity": 19,
+        "nesting": 4,
+        "deepestLine": 572,
+        "length": 70
       },
       "supportedFixes": [
         "start at the deepest nested block: extract it into a named helper with its own tests",
@@ -1092,10 +1442,10 @@
           "internal/scenarios/scenarios.go"
         ],
         "lines": [
-          388,
-          442
+          519,
+          588
         ],
-        "sha256": "5fbccb4699bafa632c0931b28a8a2b158622f14887483ce3a8d76e6a60a50807"
+        "sha256": "2958d2b15682e1bb2c7c921d2125a7f526827f68c3968734b876a93664ac826f"
       }
     },
     {
@@ -1158,8 +1508,8 @@
       "subject": {
         "file": "internal/supervision/supervision.go",
         "function": "*Superviseur.Carte",
-        "line": 543,
-        "endLine": 597
+        "line": 547,
+        "endLine": 601
       },
       "evidence": {
         "threshold": {
@@ -1178,7 +1528,7 @@
         },
         "complexity": 18,
         "nesting": 4,
-        "deepestLine": 577,
+        "deepestLine": 581,
         "length": 55
       },
       "supportedFixes": [
@@ -1192,10 +1542,10 @@
           "internal/supervision/supervision.go"
         ],
         "lines": [
-          543,
-          597
+          547,
+          601
         ],
-        "sha256": "a30925ccc8c498b1cb09a6f246a4857460f1be59fddc63336188d021ba90a7f6"
+        "sha256": "05336a50e58440260a256ba3426bed1d16464cfd20fae348800953566225f7fa"
       }
     },
     {
@@ -1208,8 +1558,8 @@
       "subject": {
         "file": "internal/supervision/supervision.go",
         "function": "*Superviseur.appliquer",
-        "line": 355,
-        "endLine": 414
+        "line": 357,
+        "endLine": 416
       },
       "evidence": {
         "threshold": {
@@ -1228,7 +1578,7 @@
         },
         "complexity": 23,
         "nesting": 3,
-        "deepestLine": 369,
+        "deepestLine": 371,
         "length": 60
       },
       "supportedFixes": [
@@ -1242,8 +1592,8 @@
           "internal/supervision/supervision.go"
         ],
         "lines": [
-          355,
-          414
+          357,
+          416
         ],
         "sha256": "38f59ef65bf763c65c0541e6ce343b32e587b23604a9d98b481d4d05365a9250"
       }
@@ -1258,8 +1608,8 @@
       "subject": {
         "file": "internal/supervision/supervision.go",
         "function": "*Superviseur.controlerPasserelle",
-        "line": 228,
-        "endLine": 290
+        "line": 230,
+        "endLine": 292
       },
       "evidence": {
         "threshold": {
@@ -1278,7 +1628,7 @@
         },
         "complexity": 20,
         "nesting": 2,
-        "deepestLine": 245,
+        "deepestLine": 247,
         "length": 63
       },
       "supportedFixes": [
@@ -1292,8 +1642,8 @@
           "internal/supervision/supervision.go"
         ],
         "lines": [
-          228,
-          290
+          230,
+          292
         ],
         "sha256": "25c03c6b78212db85f8b64e559fe0a89f452b54146faa3769358a27b997d2689"
       }
@@ -1408,8 +1758,8 @@
       "subject": {
         "file": "internal/tydom/tydom.go",
         "function": "*Adaptateur.Commander",
-        "line": 407,
-        "endLine": 471
+        "line": 418,
+        "endLine": 482
       },
       "evidence": {
         "threshold": {
@@ -1428,7 +1778,7 @@
         },
         "complexity": 16,
         "nesting": 2,
-        "deepestLine": 432,
+        "deepestLine": 443,
         "length": 65
       },
       "supportedFixes": [
@@ -1442,8 +1792,8 @@
           "internal/tydom/tydom.go"
         ],
         "lines": [
-          407,
-          471
+          418,
+          482
         ],
         "sha256": "809d6a55a1ca3883069e29dda98ae75acb6f97bc30ffeb8960cfc1ec1ed1cdc4"
       }
@@ -1454,7 +1804,7 @@
       "dimension": "coupling",
       "severity": "info",
       "confidence": 1,
-      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/modele: 19 of the other 32 modules depend on it directly or through other modules (59%). It depends on no other module, the usual shape of a shared kernel: keep it small and stable.",
+      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/modele: 22 of the other 40 modules depend on it directly or through other modules (55%). It depends on no other module, the usual shape of a shared kernel: keep it small and stable.",
       "subject": {
         "module": "github-com-vzwingma-nestoria-composants-hub-internal-modele"
       },
@@ -1463,11 +1813,11 @@
           "reach"
         ],
         "reach": {
-          "dependents": 19,
-          "direct": 17,
+          "dependents": 22,
+          "direct": 20,
           "dependencies": 0,
-          "modules": 32,
-          "share": 0.59,
+          "modules": 40,
+          "share": 0.55,
           "sample": [
             "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
             "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim",
@@ -1477,10 +1827,10 @@
             "github-com-vzwingma-nestoria-composants-hub-internal-deconz",
             "github-com-vzwingma-nestoria-composants-hub-internal-distant",
             "github-com-vzwingma-nestoria-composants-hub-internal-etats",
+            "github-com-vzwingma-nestoria-composants-hub-internal-historique",
+            "github-com-vzwingma-nestoria-composants-hub-internal-linky",
             "github-com-vzwingma-nestoria-composants-hub-internal-machine",
-            "github-com-vzwingma-nestoria-composants-hub-internal-ouvertures",
-            "github-com-vzwingma-nestoria-composants-hub-internal-phases",
-            "github-com-vzwingma-nestoria-composants-hub-internal-pilotage"
+            "github-com-vzwingma-nestoria-composants-hub-internal-notifications"
           ]
         },
         "threshold": {
@@ -1497,7 +1847,9 @@
       "evidenceDigest": {
         "files": [
           "internal/modele/calendrier.go",
+          "internal/modele/energie.go",
           "internal/modele/groupe.go",
+          "internal/modele/historique.go",
           "internal/modele/mesure.go",
           "internal/modele/modele.go",
           "internal/modele/noms.go",
@@ -1507,7 +1859,455 @@
           "internal/modele/supervision.go",
           "internal/modele/valeur.go"
         ],
-        "sha256": "9beca02a0daf7e6504c2743be46c8d06ad02f5ed746ab7435b79ac3d376e55c0"
+        "sha256": "3d3614d57464a59370b9895a9169d29bd03ed28613eafd62d0fb7dfbacd05ad7"
+      }
+    },
+    {
+      "id": "COUP-cbee011adc22",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/alertes has no entry file: 13 modules import 3 of its 3 files directly (69 imports).",
+      "subject": {
+        "module": "github-com-vzwingma-nestoria-composants-hub-internal-alertes"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/alertes/alertes.go",
+          "internal/alertes/passages.go",
+          "internal/alertes/rappels.go"
+        ],
+        "moduleFiles": 3,
+        "consumers": [
+          "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+          "github-com-vzwingma-nestoria-composants-hub-internal-api",
+          "github-com-vzwingma-nestoria-composants-hub-internal-distant",
+          "github-com-vzwingma-nestoria-composants-hub-internal-etats",
+          "github-com-vzwingma-nestoria-composants-hub-internal-historique",
+          "github-com-vzwingma-nestoria-composants-hub-internal-horloge",
+          "github-com-vzwingma-nestoria-composants-hub-internal-linky",
+          "github-com-vzwingma-nestoria-composants-hub-internal-machine",
+          "github-com-vzwingma-nestoria-composants-hub-internal-notifications",
+          "github-com-vzwingma-nestoria-composants-hub-internal-ouvertures",
+          "github-com-vzwingma-nestoria-composants-hub-internal-presence",
+          "github-com-vzwingma-nestoria-composants-hub-internal-sauvegarde",
+          "github-com-vzwingma-nestoria-composants-hub-internal-supervision"
+        ],
+        "viaEntry": 0,
+        "totalImports": 69,
+        "files": [
+          "cmd/nestor-ia-hub/distant.go",
+          "cmd/nestor-ia-hub/historique.go",
+          "cmd/nestor-ia-hub/linky.go",
+          "cmd/nestor-ia-hub/main.go",
+          "cmd/nestor-ia-hub/notifications.go",
+          "cmd/nestor-ia-hub/sauvegarde.go",
+          "cmd/nestor-ia-hub/surveillance.go",
+          "internal/api/api.go",
+          "internal/api/maison.go",
+          "internal/api/surveillance.go",
+          "internal/distant/liaison.go",
+          "internal/etats/etats.go",
+          "internal/historique/historique.go",
+          "internal/horloge/horloge.go",
+          "internal/linky/linky.go",
+          "internal/machine/machine.go",
+          "internal/notifications/notifications.go",
+          "internal/notifications/passages.go",
+          "internal/ouvertures/ouvertures.go",
+          "internal/ouvertures/passages.go",
+          "internal/presence/presence.go",
+          "internal/sauvegarde/sauvegarde.go",
+          "internal/supervision/supervision.go"
+        ],
+        "imports": [
+          {
+            "file": "cmd/nestor-ia-hub/distant.go",
+            "line": 16,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/distant.go",
+            "line": 16,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/distant.go",
+            "line": 16,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/historique.go",
+            "line": 12,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/historique.go",
+            "line": 12,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/historique.go",
+            "line": 12,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 11,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 11,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 11,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 41,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 41,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 41,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 12,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 12,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 12,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/sauvegarde.go",
+            "line": 18,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/sauvegarde.go",
+            "line": 18,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/sauvegarde.go",
+            "line": 18,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 19,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 19,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 19,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 23,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 23,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 23,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "internal/api/maison.go",
+            "line": 6,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "internal/api/maison.go",
+            "line": 6,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "internal/api/maison.go",
+            "line": 6,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "internal/api/surveillance.go",
+            "line": 9,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "internal/api/surveillance.go",
+            "line": 9,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "internal/api/surveillance.go",
+            "line": 9,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "internal/distant/liaison.go",
+            "line": 18,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "internal/distant/liaison.go",
+            "line": 18,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "internal/distant/liaison.go",
+            "line": 18,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "internal/etats/etats.go",
+            "line": 15,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "internal/etats/etats.go",
+            "line": 15,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "internal/etats/etats.go",
+            "line": 15,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "internal/historique/historique.go",
+            "line": 16,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "internal/historique/historique.go",
+            "line": 16,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "internal/historique/historique.go",
+            "line": 16,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "internal/horloge/horloge.go",
+            "line": 10,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "internal/horloge/horloge.go",
+            "line": 10,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "internal/horloge/horloge.go",
+            "line": 10,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "internal/linky/linky.go",
+            "line": 16,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "internal/linky/linky.go",
+            "line": 16,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "internal/linky/linky.go",
+            "line": 16,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "internal/machine/machine.go",
+            "line": 19,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "internal/machine/machine.go",
+            "line": 19,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "internal/machine/machine.go",
+            "line": 19,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "internal/notifications/notifications.go",
+            "line": 18,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "internal/notifications/notifications.go",
+            "line": 18,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "internal/notifications/notifications.go",
+            "line": 18,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "internal/notifications/passages.go",
+            "line": 10,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "internal/notifications/passages.go",
+            "line": 10,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "internal/notifications/passages.go",
+            "line": 10,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "internal/ouvertures/ouvertures.go",
+            "line": 12,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "internal/ouvertures/ouvertures.go",
+            "line": 12,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "internal/ouvertures/ouvertures.go",
+            "line": 12,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "internal/ouvertures/passages.go",
+            "line": 9,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "internal/ouvertures/passages.go",
+            "line": 9,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "internal/ouvertures/passages.go",
+            "line": 9,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "internal/presence/presence.go",
+            "line": 18,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "internal/presence/presence.go",
+            "line": 18,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "internal/presence/presence.go",
+            "line": 18,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "internal/sauvegarde/sauvegarde.go",
+            "line": 15,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "internal/sauvegarde/sauvegarde.go",
+            "line": 15,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "internal/sauvegarde/sauvegarde.go",
+            "line": 15,
+            "to": "internal/alertes/rappels.go"
+          },
+          {
+            "file": "internal/supervision/supervision.go",
+            "line": 17,
+            "to": "internal/alertes/alertes.go"
+          },
+          {
+            "file": "internal/supervision/supervision.go",
+            "line": 17,
+            "to": "internal/alertes/passages.go"
+          },
+          {
+            "file": "internal/supervision/supervision.go",
+            "line": 17,
+            "to": "internal/alertes/rappels.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/vzwingma/NestorIA/composants/hub/internal/alertes that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cmd/nestor-ia-hub/distant.go",
+          "cmd/nestor-ia-hub/historique.go",
+          "cmd/nestor-ia-hub/linky.go",
+          "cmd/nestor-ia-hub/main.go",
+          "cmd/nestor-ia-hub/notifications.go",
+          "cmd/nestor-ia-hub/sauvegarde.go",
+          "cmd/nestor-ia-hub/surveillance.go",
+          "internal/alertes/alertes.go",
+          "internal/alertes/passages.go",
+          "internal/alertes/rappels.go",
+          "internal/api/api.go",
+          "internal/api/maison.go",
+          "internal/api/surveillance.go",
+          "internal/distant/liaison.go",
+          "internal/etats/etats.go",
+          "internal/historique/historique.go",
+          "internal/horloge/horloge.go",
+          "internal/linky/linky.go",
+          "internal/machine/machine.go",
+          "internal/notifications/notifications.go",
+          "internal/notifications/passages.go",
+          "internal/ouvertures/ouvertures.go",
+          "internal/ouvertures/passages.go",
+          "internal/presence/presence.go",
+          "internal/sauvegarde/sauvegarde.go",
+          "internal/supervision/supervision.go"
+        ],
+        "sha256": "154f00fe628783b7a708d9fab79fd6b0b89550ebd00e8382521f8d0c5e4ef600"
       }
     },
     {
@@ -1516,7 +2316,7 @@
       "dimension": "coupling",
       "severity": "info",
       "confidence": 1,
-      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/api has no entry file: 1 module imports 8 of its 8 files directly (16 imports).",
+      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/api has no entry file: 1 module imports 14 of its 14 files directly (28 imports).",
       "subject": {
         "module": "github-com-vzwingma-nestoria-composants-hub-internal-api"
       },
@@ -1525,20 +2325,26 @@
         "entrySource": "none",
         "internalFiles": [
           "internal/api/api.go",
+          "internal/api/appareils.go",
           "internal/api/distant.go",
           "internal/api/groupes.go",
+          "internal/api/historique.go",
+          "internal/api/invites.go",
+          "internal/api/journal.go",
           "internal/api/maison.go",
+          "internal/api/masquage.go",
+          "internal/api/notifications.go",
           "internal/api/phases.go",
           "internal/api/scenarios.go",
           "internal/api/supervision.go",
           "internal/api/surveillance.go"
         ],
-        "moduleFiles": 8,
+        "moduleFiles": 14,
         "consumers": [
           "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub"
         ],
         "viaEntry": 0,
-        "totalImports": 16,
+        "totalImports": 28,
         "files": [
           "cmd/nestor-ia-hub/distant.go",
           "cmd/nestor-ia-hub/main.go"
@@ -1548,6 +2354,11 @@
             "file": "cmd/nestor-ia-hub/distant.go",
             "line": 17,
             "to": "internal/api/api.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/distant.go",
+            "line": 17,
+            "to": "internal/api/appareils.go"
           },
           {
             "file": "cmd/nestor-ia-hub/distant.go",
@@ -1562,7 +2373,32 @@
           {
             "file": "cmd/nestor-ia-hub/distant.go",
             "line": 17,
+            "to": "internal/api/historique.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/distant.go",
+            "line": 17,
+            "to": "internal/api/invites.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/distant.go",
+            "line": 17,
+            "to": "internal/api/journal.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/distant.go",
+            "line": 17,
             "to": "internal/api/maison.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/distant.go",
+            "line": 17,
+            "to": "internal/api/masquage.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/distant.go",
+            "line": 17,
+            "to": "internal/api/notifications.go"
           },
           {
             "file": "cmd/nestor-ia-hub/distant.go",
@@ -1586,42 +2422,72 @@
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 40,
+            "line": 42,
             "to": "internal/api/api.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 40,
+            "line": 42,
+            "to": "internal/api/appareils.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 42,
             "to": "internal/api/distant.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 40,
+            "line": 42,
             "to": "internal/api/groupes.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 40,
+            "line": 42,
+            "to": "internal/api/historique.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 42,
+            "to": "internal/api/invites.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 42,
+            "to": "internal/api/journal.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 42,
             "to": "internal/api/maison.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 40,
+            "line": 42,
+            "to": "internal/api/masquage.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 42,
+            "to": "internal/api/notifications.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 42,
             "to": "internal/api/phases.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 40,
+            "line": 42,
             "to": "internal/api/scenarios.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 40,
+            "line": 42,
             "to": "internal/api/supervision.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 40,
+            "line": 42,
             "to": "internal/api/surveillance.go"
           }
         ],
@@ -1638,15 +2504,135 @@
           "cmd/nestor-ia-hub/distant.go",
           "cmd/nestor-ia-hub/main.go",
           "internal/api/api.go",
+          "internal/api/appareils.go",
           "internal/api/distant.go",
           "internal/api/groupes.go",
+          "internal/api/historique.go",
+          "internal/api/invites.go",
+          "internal/api/journal.go",
           "internal/api/maison.go",
+          "internal/api/masquage.go",
+          "internal/api/notifications.go",
           "internal/api/phases.go",
           "internal/api/scenarios.go",
           "internal/api/supervision.go",
           "internal/api/surveillance.go"
         ],
-        "sha256": "703b9e982b5df9f719a353317ebceb286073ab6edbe58d975ce45b3c36d8fd92"
+        "sha256": "0b767d2f313b17e551e5d306c9815dae8c6e3ea91f30da212d5fcaf316b52a5e"
+      }
+    },
+    {
+      "id": "COUP-1b195be2ad89",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/appareils has no entry file: 2 modules import 3 of its 3 files directly (12 imports).",
+      "subject": {
+        "module": "github-com-vzwingma-nestoria-composants-hub-internal-appareils"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/appareils/appareils.go",
+          "internal/appareils/comptes.go",
+          "internal/appareils/presence.go"
+        ],
+        "moduleFiles": 3,
+        "consumers": [
+          "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+          "github-com-vzwingma-nestoria-composants-hub-internal-api"
+        ],
+        "viaEntry": 0,
+        "totalImports": 12,
+        "files": [
+          "cmd/nestor-ia-hub/appareils.go",
+          "cmd/nestor-ia-hub/surveillance.go",
+          "internal/api/api.go",
+          "internal/api/appareils.go"
+        ],
+        "imports": [
+          {
+            "file": "cmd/nestor-ia-hub/appareils.go",
+            "line": 17,
+            "to": "internal/appareils/appareils.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/appareils.go",
+            "line": 17,
+            "to": "internal/appareils/comptes.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/appareils.go",
+            "line": 17,
+            "to": "internal/appareils/presence.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 20,
+            "to": "internal/appareils/appareils.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 20,
+            "to": "internal/appareils/comptes.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 20,
+            "to": "internal/appareils/presence.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 24,
+            "to": "internal/appareils/appareils.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 24,
+            "to": "internal/appareils/comptes.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 24,
+            "to": "internal/appareils/presence.go"
+          },
+          {
+            "file": "internal/api/appareils.go",
+            "line": 16,
+            "to": "internal/appareils/appareils.go"
+          },
+          {
+            "file": "internal/api/appareils.go",
+            "line": 16,
+            "to": "internal/appareils/comptes.go"
+          },
+          {
+            "file": "internal/api/appareils.go",
+            "line": 16,
+            "to": "internal/appareils/presence.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/vzwingma/NestorIA/composants/hub/internal/appareils that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cmd/nestor-ia-hub/appareils.go",
+          "cmd/nestor-ia-hub/surveillance.go",
+          "internal/api/api.go",
+          "internal/api/appareils.go",
+          "internal/appareils/appareils.go",
+          "internal/appareils/comptes.go",
+          "internal/appareils/presence.go"
+        ],
+        "sha256": "c0a9547cc4d938825019893b431b8c7a62e87b9dfe71c03af4485a174436c55d"
       }
     },
     {
@@ -1655,7 +2641,7 @@
       "dimension": "coupling",
       "severity": "info",
       "confidence": 1,
-      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/config has no entry file: 3 modules import 7 of its 7 files directly (56 imports).",
+      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/config has no entry file: 3 modules import 8 of its 8 files directly (104 imports).",
       "subject": {
         "module": "github-com-vzwingma-nestoria-composants-hub-internal-config"
       },
@@ -1664,6 +2650,7 @@
         "entrySource": "none",
         "internalFiles": [
           "internal/config/config.go",
+          "internal/config/energie.go",
           "internal/config/groupes.go",
           "internal/config/mesures.go",
           "internal/config/phases.go",
@@ -1671,29 +2658,79 @@
           "internal/config/scenarios.go",
           "internal/config/supervision.go"
         ],
-        "moduleFiles": 7,
+        "moduleFiles": 8,
         "consumers": [
           "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
           "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-sim",
           "github-com-vzwingma-nestoria-composants-hub-internal-api"
         ],
         "viaEntry": 0,
-        "totalImports": 56,
+        "totalImports": 104,
         "files": [
+          "cmd/nestor-ia-hub/appareils.go",
           "cmd/nestor-ia-hub/distant.go",
+          "cmd/nestor-ia-hub/historique.go",
+          "cmd/nestor-ia-hub/linky.go",
           "cmd/nestor-ia-hub/main.go",
           "cmd/nestor-ia-hub/noms.go",
+          "cmd/nestor-ia-hub/notifications.go",
           "cmd/nestor-ia-hub/sauvegarde.go",
           "cmd/nestor-ia-hub/scenarios.go",
           "cmd/nestor-ia-hub/surveillance.go",
           "cmd/nestor-ia-sim/main.go",
-          "internal/api/api.go"
+          "internal/api/api.go",
+          "internal/api/masquage.go"
         ],
         "imports": [
           {
+            "file": "cmd/nestor-ia-hub/appareils.go",
+            "line": 18,
+            "to": "internal/config/config.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/appareils.go",
+            "line": 18,
+            "to": "internal/config/energie.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/appareils.go",
+            "line": 18,
+            "to": "internal/config/groupes.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/appareils.go",
+            "line": 18,
+            "to": "internal/config/mesures.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/appareils.go",
+            "line": 18,
+            "to": "internal/config/phases.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/appareils.go",
+            "line": 18,
+            "to": "internal/config/profils.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/appareils.go",
+            "line": 18,
+            "to": "internal/config/scenarios.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/appareils.go",
+            "line": 18,
+            "to": "internal/config/supervision.go"
+          },
+          {
             "file": "cmd/nestor-ia-hub/distant.go",
             "line": 19,
             "to": "internal/config/config.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/distant.go",
+            "line": 19,
+            "to": "internal/config/energie.go"
           },
           {
             "file": "cmd/nestor-ia-hub/distant.go",
@@ -1726,38 +2763,123 @@
             "to": "internal/config/supervision.go"
           },
           {
+            "file": "cmd/nestor-ia-hub/historique.go",
+            "line": 13,
+            "to": "internal/config/config.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/historique.go",
+            "line": 13,
+            "to": "internal/config/energie.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/historique.go",
+            "line": 13,
+            "to": "internal/config/groupes.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/historique.go",
+            "line": 13,
+            "to": "internal/config/mesures.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/historique.go",
+            "line": 13,
+            "to": "internal/config/phases.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/historique.go",
+            "line": 13,
+            "to": "internal/config/profils.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/historique.go",
+            "line": 13,
+            "to": "internal/config/scenarios.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/historique.go",
+            "line": 13,
+            "to": "internal/config/supervision.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 12,
+            "to": "internal/config/config.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 12,
+            "to": "internal/config/energie.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 12,
+            "to": "internal/config/groupes.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 12,
+            "to": "internal/config/mesures.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 12,
+            "to": "internal/config/phases.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 12,
+            "to": "internal/config/profils.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 12,
+            "to": "internal/config/scenarios.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 12,
+            "to": "internal/config/supervision.go"
+          },
+          {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 42,
+            "line": 44,
             "to": "internal/config/config.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 42,
+            "line": 44,
+            "to": "internal/config/energie.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 44,
             "to": "internal/config/groupes.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 42,
+            "line": 44,
             "to": "internal/config/mesures.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 42,
+            "line": 44,
             "to": "internal/config/phases.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 42,
+            "line": 44,
             "to": "internal/config/profils.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 42,
+            "line": 44,
             "to": "internal/config/scenarios.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 42,
+            "line": 44,
             "to": "internal/config/supervision.go"
           },
           {
@@ -1768,6 +2890,11 @@
           {
             "file": "cmd/nestor-ia-hub/noms.go",
             "line": 4,
+            "to": "internal/config/energie.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/noms.go",
+            "line": 4,
             "to": "internal/config/groupes.go"
           },
           {
@@ -1793,12 +2920,57 @@
           {
             "file": "cmd/nestor-ia-hub/noms.go",
             "line": 4,
+            "to": "internal/config/supervision.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 13,
+            "to": "internal/config/config.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 13,
+            "to": "internal/config/energie.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 13,
+            "to": "internal/config/groupes.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 13,
+            "to": "internal/config/mesures.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 13,
+            "to": "internal/config/phases.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 13,
+            "to": "internal/config/profils.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 13,
+            "to": "internal/config/scenarios.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 13,
             "to": "internal/config/supervision.go"
           },
           {
             "file": "cmd/nestor-ia-hub/sauvegarde.go",
             "line": 19,
             "to": "internal/config/config.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/sauvegarde.go",
+            "line": 19,
+            "to": "internal/config/energie.go"
           },
           {
             "file": "cmd/nestor-ia-hub/sauvegarde.go",
@@ -1838,6 +3010,11 @@
           {
             "file": "cmd/nestor-ia-hub/scenarios.go",
             "line": 8,
+            "to": "internal/config/energie.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/scenarios.go",
+            "line": 8,
             "to": "internal/config/groupes.go"
           },
           {
@@ -1873,6 +3050,11 @@
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
             "line": 21,
+            "to": "internal/config/energie.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 21,
             "to": "internal/config/groupes.go"
           },
           {
@@ -1908,6 +3090,11 @@
           {
             "file": "cmd/nestor-ia-sim/main.go",
             "line": 39,
+            "to": "internal/config/energie.go"
+          },
+          {
+            "file": "cmd/nestor-ia-sim/main.go",
+            "line": 39,
             "to": "internal/config/groupes.go"
           },
           {
@@ -1937,37 +3124,82 @@
           },
           {
             "file": "internal/api/api.go",
-            "line": 25,
+            "line": 26,
             "to": "internal/config/config.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 25,
+            "line": 26,
+            "to": "internal/config/energie.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 26,
             "to": "internal/config/groupes.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 25,
+            "line": 26,
             "to": "internal/config/mesures.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 25,
+            "line": 26,
             "to": "internal/config/phases.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 25,
+            "line": 26,
             "to": "internal/config/profils.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 25,
+            "line": 26,
             "to": "internal/config/scenarios.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 25,
+            "line": 26,
+            "to": "internal/config/supervision.go"
+          },
+          {
+            "file": "internal/api/masquage.go",
+            "line": 10,
+            "to": "internal/config/config.go"
+          },
+          {
+            "file": "internal/api/masquage.go",
+            "line": 10,
+            "to": "internal/config/energie.go"
+          },
+          {
+            "file": "internal/api/masquage.go",
+            "line": 10,
+            "to": "internal/config/groupes.go"
+          },
+          {
+            "file": "internal/api/masquage.go",
+            "line": 10,
+            "to": "internal/config/mesures.go"
+          },
+          {
+            "file": "internal/api/masquage.go",
+            "line": 10,
+            "to": "internal/config/phases.go"
+          },
+          {
+            "file": "internal/api/masquage.go",
+            "line": 10,
+            "to": "internal/config/profils.go"
+          },
+          {
+            "file": "internal/api/masquage.go",
+            "line": 10,
+            "to": "internal/config/scenarios.go"
+          },
+          {
+            "file": "internal/api/masquage.go",
+            "line": 10,
             "to": "internal/config/supervision.go"
           }
         ],
@@ -1981,15 +3213,21 @@
       ],
       "evidenceDigest": {
         "files": [
+          "cmd/nestor-ia-hub/appareils.go",
           "cmd/nestor-ia-hub/distant.go",
+          "cmd/nestor-ia-hub/historique.go",
+          "cmd/nestor-ia-hub/linky.go",
           "cmd/nestor-ia-hub/main.go",
           "cmd/nestor-ia-hub/noms.go",
+          "cmd/nestor-ia-hub/notifications.go",
           "cmd/nestor-ia-hub/sauvegarde.go",
           "cmd/nestor-ia-hub/scenarios.go",
           "cmd/nestor-ia-hub/surveillance.go",
           "cmd/nestor-ia-sim/main.go",
           "internal/api/api.go",
+          "internal/api/masquage.go",
           "internal/config/config.go",
+          "internal/config/energie.go",
           "internal/config/groupes.go",
           "internal/config/mesures.go",
           "internal/config/phases.go",
@@ -1997,7 +3235,7 @@
           "internal/config/scenarios.go",
           "internal/config/supervision.go"
         ],
-        "sha256": "5bb08ce22d3ecb16ff75833b0f8833d7b5d3294af91afa0ab26cc836e0643ffa"
+        "sha256": "154b8f0342813820ed3da831c3ac3632fcb8e90f8b78beb04aca4a87da28df6c"
       }
     },
     {
@@ -2033,22 +3271,22 @@
         "imports": [
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 43,
+            "line": 45,
             "to": "internal/deconz/client.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 43,
+            "line": 45,
             "to": "internal/deconz/conversion.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 43,
+            "line": 45,
             "to": "internal/deconz/deconz.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 43,
+            "line": 45,
             "to": "internal/deconz/sante.go"
           },
           {
@@ -2089,7 +3327,7 @@
           "internal/deconz/deconz.go",
           "internal/deconz/sante.go"
         ],
-        "sha256": "6d457cf5ff24ce999d177c9c0c358416f5c462170d4073292d1d7d994e252d78"
+        "sha256": "37b7fc8ee1bc2932b0c69cefa58f63fecc2f94d96cc5b87ec285ef2d7d1f58c9"
       }
     },
     {
@@ -2153,27 +3391,27 @@
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 44,
+            "line": 46,
             "to": "internal/distant/cle.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 44,
+            "line": 46,
             "to": "internal/distant/liaison.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 44,
+            "line": 46,
             "to": "internal/distant/messages.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 44,
+            "line": 46,
             "to": "internal/distant/reglages.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 44,
+            "line": 46,
             "to": "internal/distant/traiter.go"
           },
           {
@@ -2247,7 +3485,221 @@
           "internal/distant/reglages.go",
           "internal/distant/traiter.go"
         ],
-        "sha256": "1cc15d936d20fc4d3cc2b9d31649483623423f72878330ae4303fbdc15ab0369"
+        "sha256": "b10053f8a83dc93bb3b6bb34f1915172e5f08ea0a5b2257af04e09b80f3ab484"
+      }
+    },
+    {
+      "id": "COUP-81473a87219f",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/historique has no entry file: 2 modules import 5 of its 5 files directly (15 imports).",
+      "subject": {
+        "module": "github-com-vzwingma-nestoria-composants-hub-internal-historique"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/historique/file.go",
+          "internal/historique/historique.go",
+          "internal/historique/lecture.go",
+          "internal/historique/mongodb.go",
+          "internal/historique/series.go"
+        ],
+        "moduleFiles": 5,
+        "consumers": [
+          "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+          "github-com-vzwingma-nestoria-composants-hub-internal-linky"
+        ],
+        "viaEntry": 0,
+        "totalImports": 15,
+        "files": [
+          "cmd/nestor-ia-hub/historique.go",
+          "cmd/nestor-ia-hub/linky.go",
+          "internal/linky/mongodb.go"
+        ],
+        "imports": [
+          {
+            "file": "cmd/nestor-ia-hub/historique.go",
+            "line": 14,
+            "to": "internal/historique/file.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/historique.go",
+            "line": 14,
+            "to": "internal/historique/historique.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/historique.go",
+            "line": 14,
+            "to": "internal/historique/lecture.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/historique.go",
+            "line": 14,
+            "to": "internal/historique/mongodb.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/historique.go",
+            "line": 14,
+            "to": "internal/historique/series.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 13,
+            "to": "internal/historique/file.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 13,
+            "to": "internal/historique/historique.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 13,
+            "to": "internal/historique/lecture.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 13,
+            "to": "internal/historique/mongodb.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 13,
+            "to": "internal/historique/series.go"
+          },
+          {
+            "file": "internal/linky/mongodb.go",
+            "line": 12,
+            "to": "internal/historique/file.go"
+          },
+          {
+            "file": "internal/linky/mongodb.go",
+            "line": 12,
+            "to": "internal/historique/historique.go"
+          },
+          {
+            "file": "internal/linky/mongodb.go",
+            "line": 12,
+            "to": "internal/historique/lecture.go"
+          },
+          {
+            "file": "internal/linky/mongodb.go",
+            "line": 12,
+            "to": "internal/historique/mongodb.go"
+          },
+          {
+            "file": "internal/linky/mongodb.go",
+            "line": 12,
+            "to": "internal/historique/series.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/vzwingma/NestorIA/composants/hub/internal/historique that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cmd/nestor-ia-hub/historique.go",
+          "cmd/nestor-ia-hub/linky.go",
+          "internal/historique/file.go",
+          "internal/historique/historique.go",
+          "internal/historique/lecture.go",
+          "internal/historique/mongodb.go",
+          "internal/historique/series.go",
+          "internal/linky/mongodb.go"
+        ],
+        "sha256": "5c1dba7e1b72891f4873e08c678c8416af9c37fbf3fb90a4ab7e799a8bf95afd"
+      }
+    },
+    {
+      "id": "COUP-29419d508e27",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/linky has no entry file: 1 module imports 6 of its 6 files directly (6 imports).",
+      "subject": {
+        "module": "github-com-vzwingma-nestoria-composants-hub-internal-linky"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/linky/carnet.go",
+          "internal/linky/consoapi.go",
+          "internal/linky/courbe.go",
+          "internal/linky/lecture.go",
+          "internal/linky/linky.go",
+          "internal/linky/mongodb.go"
+        ],
+        "moduleFiles": 6,
+        "consumers": [
+          "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub"
+        ],
+        "viaEntry": 0,
+        "totalImports": 6,
+        "files": [
+          "cmd/nestor-ia-hub/linky.go"
+        ],
+        "imports": [
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 15,
+            "to": "internal/linky/carnet.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 15,
+            "to": "internal/linky/consoapi.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 15,
+            "to": "internal/linky/courbe.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 15,
+            "to": "internal/linky/lecture.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 15,
+            "to": "internal/linky/linky.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/linky.go",
+            "line": 15,
+            "to": "internal/linky/mongodb.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/vzwingma/NestorIA/composants/hub/internal/linky that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cmd/nestor-ia-hub/linky.go",
+          "internal/linky/carnet.go",
+          "internal/linky/consoapi.go",
+          "internal/linky/courbe.go",
+          "internal/linky/lecture.go",
+          "internal/linky/linky.go",
+          "internal/linky/mongodb.go"
+        ],
+        "sha256": "25a3da4a33bb401b2a557483016a5b4918b83a7d7141358e9876a027ed7d2b4c"
       }
     },
     {
@@ -2256,7 +3708,7 @@
       "dimension": "coupling",
       "severity": "info",
       "confidence": 1,
-      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/modele has no entry file: 17 modules import 10 of its 10 files directly (410 imports).",
+      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/modele has no entry file: 20 modules import 12 of its 12 files directly (660 imports).",
       "subject": {
         "module": "github-com-vzwingma-nestoria-composants-hub-internal-modele"
       },
@@ -2265,7 +3717,9 @@
         "entrySource": "none",
         "internalFiles": [
           "internal/modele/calendrier.go",
+          "internal/modele/energie.go",
           "internal/modele/groupe.go",
+          "internal/modele/historique.go",
           "internal/modele/mesure.go",
           "internal/modele/modele.go",
           "internal/modele/noms.go",
@@ -2275,7 +3729,7 @@
           "internal/modele/supervision.go",
           "internal/modele/valeur.go"
         ],
-        "moduleFiles": 10,
+        "moduleFiles": 12,
         "consumers": [
           "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
           "github-com-vzwingma-nestoria-composants-hub-internal-api",
@@ -2284,7 +3738,10 @@
           "github-com-vzwingma-nestoria-composants-hub-internal-deconz",
           "github-com-vzwingma-nestoria-composants-hub-internal-distant",
           "github-com-vzwingma-nestoria-composants-hub-internal-etats",
+          "github-com-vzwingma-nestoria-composants-hub-internal-historique",
+          "github-com-vzwingma-nestoria-composants-hub-internal-linky",
           "github-com-vzwingma-nestoria-composants-hub-internal-machine",
+          "github-com-vzwingma-nestoria-composants-hub-internal-notifications",
           "github-com-vzwingma-nestoria-composants-hub-internal-ouvertures",
           "github-com-vzwingma-nestoria-composants-hub-internal-phases",
           "github-com-vzwingma-nestoria-composants-hub-internal-pilotage",
@@ -2296,18 +3753,25 @@
           "github-com-vzwingma-nestoria-composants-hub-internal-z2m"
         ],
         "viaEntry": 0,
-        "totalImports": 410,
+        "totalImports": 660,
         "files": [
           "cmd/nestor-ia-hub/main.go",
           "cmd/nestor-ia-hub/noms.go",
+          "cmd/nestor-ia-hub/notifications.go",
           "cmd/nestor-ia-hub/sauvegarde.go",
           "cmd/nestor-ia-hub/surveillance.go",
           "internal/api/api.go",
+          "internal/api/appareils.go",
           "internal/api/groupes.go",
+          "internal/api/historique.go",
+          "internal/api/journal.go",
+          "internal/api/maison.go",
+          "internal/api/masquage.go",
           "internal/api/surveillance.go",
           "internal/commandes/annonce.go",
           "internal/commandes/commandes.go",
           "internal/config/config.go",
+          "internal/config/energie.go",
           "internal/config/groupes.go",
           "internal/config/mesures.go",
           "internal/config/phases.go",
@@ -2321,8 +3785,15 @@
           "internal/distant/messages.go",
           "internal/distant/traiter.go",
           "internal/etats/etats.go",
+          "internal/historique/historique.go",
+          "internal/historique/lecture.go",
+          "internal/historique/series.go",
+          "internal/linky/lecture.go",
+          "internal/linky/linky.go",
           "internal/machine/machine.go",
+          "internal/notifications/notifications.go",
           "internal/ouvertures/ouvertures.go",
+          "internal/ouvertures/passages.go",
           "internal/phases/calcul.go",
           "internal/phases/echeances.go",
           "internal/phases/moteur.go",
@@ -2343,52 +3814,62 @@
         "imports": [
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 50,
+            "line": 54,
             "to": "internal/modele/calendrier.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 50,
+            "line": 54,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 54,
             "to": "internal/modele/groupe.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 50,
+            "line": 54,
+            "to": "internal/modele/historique.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/main.go",
+            "line": 54,
             "to": "internal/modele/mesure.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 50,
+            "line": 54,
             "to": "internal/modele/modele.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 50,
+            "line": 54,
             "to": "internal/modele/noms.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 50,
+            "line": 54,
             "to": "internal/modele/pilotage.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 50,
+            "line": 54,
             "to": "internal/modele/scenario.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 50,
+            "line": 54,
             "to": "internal/modele/statut.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 50,
+            "line": 54,
             "to": "internal/modele/supervision.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 50,
+            "line": 54,
             "to": "internal/modele/valeur.go"
           },
           {
@@ -2399,7 +3880,17 @@
           {
             "file": "cmd/nestor-ia-hub/noms.go",
             "line": 6,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/noms.go",
+            "line": 6,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/noms.go",
+            "line": 6,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "cmd/nestor-ia-hub/noms.go",
@@ -2442,6 +3933,66 @@
             "to": "internal/modele/valeur.go"
           },
           {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 15,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 15,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 15,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 15,
+            "to": "internal/modele/historique.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 15,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 15,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 15,
+            "to": "internal/modele/noms.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 15,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 15,
+            "to": "internal/modele/scenario.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 15,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 15,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 15,
+            "to": "internal/modele/valeur.go"
+          },
+          {
             "file": "cmd/nestor-ia-hub/sauvegarde.go",
             "line": 21,
             "to": "internal/modele/calendrier.go"
@@ -2449,7 +4000,17 @@
           {
             "file": "cmd/nestor-ia-hub/sauvegarde.go",
             "line": 21,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/sauvegarde.go",
+            "line": 21,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/sauvegarde.go",
+            "line": 21,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "cmd/nestor-ia-hub/sauvegarde.go",
@@ -2499,7 +4060,17 @@
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
             "line": 27,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 27,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/surveillance.go",
+            "line": 27,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "cmd/nestor-ia-hub/surveillance.go",
@@ -2543,52 +4114,122 @@
           },
           {
             "file": "internal/api/api.go",
-            "line": 28,
+            "line": 30,
             "to": "internal/modele/calendrier.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 28,
+            "line": 30,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 30,
             "to": "internal/modele/groupe.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 28,
+            "line": 30,
+            "to": "internal/modele/historique.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 30,
             "to": "internal/modele/mesure.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 28,
+            "line": 30,
             "to": "internal/modele/modele.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 28,
+            "line": 30,
             "to": "internal/modele/noms.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 28,
+            "line": 30,
             "to": "internal/modele/pilotage.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 28,
+            "line": 30,
             "to": "internal/modele/scenario.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 28,
+            "line": 30,
             "to": "internal/modele/statut.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 28,
+            "line": 30,
             "to": "internal/modele/supervision.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 28,
+            "line": 30,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/api/appareils.go",
+            "line": 19,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/api/appareils.go",
+            "line": 19,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/api/appareils.go",
+            "line": 19,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/api/appareils.go",
+            "line": 19,
+            "to": "internal/modele/historique.go"
+          },
+          {
+            "file": "internal/api/appareils.go",
+            "line": 19,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/api/appareils.go",
+            "line": 19,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/api/appareils.go",
+            "line": 19,
+            "to": "internal/modele/noms.go"
+          },
+          {
+            "file": "internal/api/appareils.go",
+            "line": 19,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/api/appareils.go",
+            "line": 19,
+            "to": "internal/modele/scenario.go"
+          },
+          {
+            "file": "internal/api/appareils.go",
+            "line": 19,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/api/appareils.go",
+            "line": 19,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/api/appareils.go",
+            "line": 19,
             "to": "internal/modele/valeur.go"
           },
           {
@@ -2599,7 +4240,17 @@
           {
             "file": "internal/api/groupes.go",
             "line": 10,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/api/groupes.go",
+            "line": 10,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/api/groupes.go",
+            "line": 10,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/api/groupes.go",
@@ -2642,6 +4293,246 @@
             "to": "internal/modele/valeur.go"
           },
           {
+            "file": "internal/api/historique.go",
+            "line": 11,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/api/historique.go",
+            "line": 11,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/api/historique.go",
+            "line": 11,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/api/historique.go",
+            "line": 11,
+            "to": "internal/modele/historique.go"
+          },
+          {
+            "file": "internal/api/historique.go",
+            "line": 11,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/api/historique.go",
+            "line": 11,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/api/historique.go",
+            "line": 11,
+            "to": "internal/modele/noms.go"
+          },
+          {
+            "file": "internal/api/historique.go",
+            "line": 11,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/api/historique.go",
+            "line": 11,
+            "to": "internal/modele/scenario.go"
+          },
+          {
+            "file": "internal/api/historique.go",
+            "line": 11,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/api/historique.go",
+            "line": 11,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/api/historique.go",
+            "line": 11,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/api/journal.go",
+            "line": 11,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/api/journal.go",
+            "line": 11,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/api/journal.go",
+            "line": 11,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/api/journal.go",
+            "line": 11,
+            "to": "internal/modele/historique.go"
+          },
+          {
+            "file": "internal/api/journal.go",
+            "line": 11,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/api/journal.go",
+            "line": 11,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/api/journal.go",
+            "line": 11,
+            "to": "internal/modele/noms.go"
+          },
+          {
+            "file": "internal/api/journal.go",
+            "line": 11,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/api/journal.go",
+            "line": 11,
+            "to": "internal/modele/scenario.go"
+          },
+          {
+            "file": "internal/api/journal.go",
+            "line": 11,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/api/journal.go",
+            "line": 11,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/api/journal.go",
+            "line": 11,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/api/maison.go",
+            "line": 8,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/api/maison.go",
+            "line": 8,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/api/maison.go",
+            "line": 8,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/api/maison.go",
+            "line": 8,
+            "to": "internal/modele/historique.go"
+          },
+          {
+            "file": "internal/api/maison.go",
+            "line": 8,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/api/maison.go",
+            "line": 8,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/api/maison.go",
+            "line": 8,
+            "to": "internal/modele/noms.go"
+          },
+          {
+            "file": "internal/api/maison.go",
+            "line": 8,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/api/maison.go",
+            "line": 8,
+            "to": "internal/modele/scenario.go"
+          },
+          {
+            "file": "internal/api/maison.go",
+            "line": 8,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/api/maison.go",
+            "line": 8,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/api/maison.go",
+            "line": 8,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/api/masquage.go",
+            "line": 11,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/api/masquage.go",
+            "line": 11,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/api/masquage.go",
+            "line": 11,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/api/masquage.go",
+            "line": 11,
+            "to": "internal/modele/historique.go"
+          },
+          {
+            "file": "internal/api/masquage.go",
+            "line": 11,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/api/masquage.go",
+            "line": 11,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/api/masquage.go",
+            "line": 11,
+            "to": "internal/modele/noms.go"
+          },
+          {
+            "file": "internal/api/masquage.go",
+            "line": 11,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/api/masquage.go",
+            "line": 11,
+            "to": "internal/modele/scenario.go"
+          },
+          {
+            "file": "internal/api/masquage.go",
+            "line": 11,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/api/masquage.go",
+            "line": 11,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/api/masquage.go",
+            "line": 11,
+            "to": "internal/modele/valeur.go"
+          },
+          {
             "file": "internal/api/surveillance.go",
             "line": 12,
             "to": "internal/modele/calendrier.go"
@@ -2649,7 +4540,17 @@
           {
             "file": "internal/api/surveillance.go",
             "line": 12,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/api/surveillance.go",
+            "line": 12,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/api/surveillance.go",
+            "line": 12,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/api/surveillance.go",
@@ -2699,7 +4600,17 @@
           {
             "file": "internal/commandes/annonce.go",
             "line": 10,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/commandes/annonce.go",
+            "line": 10,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/commandes/annonce.go",
+            "line": 10,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/commandes/annonce.go",
@@ -2749,7 +4660,17 @@
           {
             "file": "internal/commandes/commandes.go",
             "line": 16,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/commandes/commandes.go",
+            "line": 16,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/commandes/commandes.go",
+            "line": 16,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/commandes/commandes.go",
@@ -2799,7 +4720,17 @@
           {
             "file": "internal/config/config.go",
             "line": 25,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/config/config.go",
+            "line": 25,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/config/config.go",
+            "line": 25,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/config/config.go",
@@ -2842,6 +4773,66 @@
             "to": "internal/modele/valeur.go"
           },
           {
+            "file": "internal/config/energie.go",
+            "line": 10,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/config/energie.go",
+            "line": 10,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/config/energie.go",
+            "line": 10,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/config/energie.go",
+            "line": 10,
+            "to": "internal/modele/historique.go"
+          },
+          {
+            "file": "internal/config/energie.go",
+            "line": 10,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/config/energie.go",
+            "line": 10,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/config/energie.go",
+            "line": 10,
+            "to": "internal/modele/noms.go"
+          },
+          {
+            "file": "internal/config/energie.go",
+            "line": 10,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/config/energie.go",
+            "line": 10,
+            "to": "internal/modele/scenario.go"
+          },
+          {
+            "file": "internal/config/energie.go",
+            "line": 10,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/config/energie.go",
+            "line": 10,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/config/energie.go",
+            "line": 10,
+            "to": "internal/modele/valeur.go"
+          },
+          {
             "file": "internal/config/groupes.go",
             "line": 11,
             "to": "internal/modele/calendrier.go"
@@ -2849,7 +4840,17 @@
           {
             "file": "internal/config/groupes.go",
             "line": 11,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/config/groupes.go",
+            "line": 11,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/config/groupes.go",
+            "line": 11,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/config/groupes.go",
@@ -2899,7 +4900,17 @@
           {
             "file": "internal/config/mesures.go",
             "line": 10,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/config/mesures.go",
+            "line": 10,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/config/mesures.go",
+            "line": 10,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/config/mesures.go",
@@ -2949,7 +4960,17 @@
           {
             "file": "internal/config/phases.go",
             "line": 16,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/config/phases.go",
+            "line": 16,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/config/phases.go",
+            "line": 16,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/config/phases.go",
@@ -2993,152 +5014,182 @@
           },
           {
             "file": "internal/config/profils.go",
-            "line": 13,
+            "line": 11,
             "to": "internal/modele/calendrier.go"
           },
           {
             "file": "internal/config/profils.go",
-            "line": 13,
+            "line": 11,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/config/profils.go",
+            "line": 11,
             "to": "internal/modele/groupe.go"
           },
           {
             "file": "internal/config/profils.go",
-            "line": 13,
+            "line": 11,
+            "to": "internal/modele/historique.go"
+          },
+          {
+            "file": "internal/config/profils.go",
+            "line": 11,
             "to": "internal/modele/mesure.go"
           },
           {
             "file": "internal/config/profils.go",
-            "line": 13,
+            "line": 11,
             "to": "internal/modele/modele.go"
           },
           {
             "file": "internal/config/profils.go",
-            "line": 13,
+            "line": 11,
             "to": "internal/modele/noms.go"
           },
           {
             "file": "internal/config/profils.go",
-            "line": 13,
+            "line": 11,
             "to": "internal/modele/pilotage.go"
           },
           {
             "file": "internal/config/profils.go",
-            "line": 13,
+            "line": 11,
             "to": "internal/modele/scenario.go"
           },
           {
             "file": "internal/config/profils.go",
-            "line": 13,
+            "line": 11,
             "to": "internal/modele/statut.go"
           },
           {
             "file": "internal/config/profils.go",
-            "line": 13,
+            "line": 11,
             "to": "internal/modele/supervision.go"
           },
           {
             "file": "internal/config/profils.go",
-            "line": 13,
-            "to": "internal/modele/valeur.go"
-          },
-          {
-            "file": "internal/config/scenarios.go",
-            "line": 11,
-            "to": "internal/modele/calendrier.go"
-          },
-          {
-            "file": "internal/config/scenarios.go",
-            "line": 11,
-            "to": "internal/modele/groupe.go"
-          },
-          {
-            "file": "internal/config/scenarios.go",
-            "line": 11,
-            "to": "internal/modele/mesure.go"
-          },
-          {
-            "file": "internal/config/scenarios.go",
-            "line": 11,
-            "to": "internal/modele/modele.go"
-          },
-          {
-            "file": "internal/config/scenarios.go",
-            "line": 11,
-            "to": "internal/modele/noms.go"
-          },
-          {
-            "file": "internal/config/scenarios.go",
-            "line": 11,
-            "to": "internal/modele/pilotage.go"
-          },
-          {
-            "file": "internal/config/scenarios.go",
-            "line": 11,
-            "to": "internal/modele/scenario.go"
-          },
-          {
-            "file": "internal/config/scenarios.go",
-            "line": 11,
-            "to": "internal/modele/statut.go"
-          },
-          {
-            "file": "internal/config/scenarios.go",
-            "line": 11,
-            "to": "internal/modele/supervision.go"
-          },
-          {
-            "file": "internal/config/scenarios.go",
             "line": 11,
             "to": "internal/modele/valeur.go"
           },
           {
+            "file": "internal/config/scenarios.go",
+            "line": 12,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/config/scenarios.go",
+            "line": 12,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/config/scenarios.go",
+            "line": 12,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/config/scenarios.go",
+            "line": 12,
+            "to": "internal/modele/historique.go"
+          },
+          {
+            "file": "internal/config/scenarios.go",
+            "line": 12,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/config/scenarios.go",
+            "line": 12,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/config/scenarios.go",
+            "line": 12,
+            "to": "internal/modele/noms.go"
+          },
+          {
+            "file": "internal/config/scenarios.go",
+            "line": 12,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/config/scenarios.go",
+            "line": 12,
+            "to": "internal/modele/scenario.go"
+          },
+          {
+            "file": "internal/config/scenarios.go",
+            "line": 12,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/config/scenarios.go",
+            "line": 12,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/config/scenarios.go",
+            "line": 12,
+            "to": "internal/modele/valeur.go"
+          },
+          {
             "file": "internal/config/supervision.go",
-            "line": 17,
+            "line": 18,
             "to": "internal/modele/calendrier.go"
           },
           {
             "file": "internal/config/supervision.go",
-            "line": 17,
+            "line": 18,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/config/supervision.go",
+            "line": 18,
             "to": "internal/modele/groupe.go"
           },
           {
             "file": "internal/config/supervision.go",
-            "line": 17,
+            "line": 18,
+            "to": "internal/modele/historique.go"
+          },
+          {
+            "file": "internal/config/supervision.go",
+            "line": 18,
             "to": "internal/modele/mesure.go"
           },
           {
             "file": "internal/config/supervision.go",
-            "line": 17,
+            "line": 18,
             "to": "internal/modele/modele.go"
           },
           {
             "file": "internal/config/supervision.go",
-            "line": 17,
+            "line": 18,
             "to": "internal/modele/noms.go"
           },
           {
             "file": "internal/config/supervision.go",
-            "line": 17,
+            "line": 18,
             "to": "internal/modele/pilotage.go"
           },
           {
             "file": "internal/config/supervision.go",
-            "line": 17,
+            "line": 18,
             "to": "internal/modele/scenario.go"
           },
           {
             "file": "internal/config/supervision.go",
-            "line": 17,
+            "line": 18,
             "to": "internal/modele/statut.go"
           },
           {
             "file": "internal/config/supervision.go",
-            "line": 17,
+            "line": 18,
             "to": "internal/modele/supervision.go"
           },
           {
             "file": "internal/config/supervision.go",
-            "line": 17,
+            "line": 18,
             "to": "internal/modele/valeur.go"
           },
           {
@@ -3149,7 +5200,17 @@
           {
             "file": "internal/deconz/conversion.go",
             "line": 10,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/deconz/conversion.go",
+            "line": 10,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/deconz/conversion.go",
+            "line": 10,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/deconz/conversion.go",
@@ -3199,7 +5260,17 @@
           {
             "file": "internal/deconz/deconz.go",
             "line": 30,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/deconz/deconz.go",
+            "line": 30,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/deconz/deconz.go",
+            "line": 30,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/deconz/deconz.go",
@@ -3249,7 +5320,17 @@
           {
             "file": "internal/deconz/sante.go",
             "line": 13,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/deconz/sante.go",
+            "line": 13,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/deconz/sante.go",
+            "line": 13,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/deconz/sante.go",
@@ -3299,7 +5380,17 @@
           {
             "file": "internal/distant/liaison.go",
             "line": 20,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/distant/liaison.go",
+            "line": 20,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/distant/liaison.go",
+            "line": 20,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/distant/liaison.go",
@@ -3349,7 +5440,17 @@
           {
             "file": "internal/distant/messages.go",
             "line": 7,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/distant/messages.go",
+            "line": 7,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/distant/messages.go",
+            "line": 7,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/distant/messages.go",
@@ -3399,7 +5500,17 @@
           {
             "file": "internal/distant/traiter.go",
             "line": 18,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/distant/traiter.go",
+            "line": 18,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/distant/traiter.go",
+            "line": 18,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/distant/traiter.go",
@@ -3449,7 +5560,17 @@
           {
             "file": "internal/etats/etats.go",
             "line": 16,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/etats/etats.go",
+            "line": 16,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/etats/etats.go",
+            "line": 16,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/etats/etats.go",
@@ -3492,6 +5613,306 @@
             "to": "internal/modele/valeur.go"
           },
           {
+            "file": "internal/historique/historique.go",
+            "line": 17,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/historique/historique.go",
+            "line": 17,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/historique/historique.go",
+            "line": 17,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/historique/historique.go",
+            "line": 17,
+            "to": "internal/modele/historique.go"
+          },
+          {
+            "file": "internal/historique/historique.go",
+            "line": 17,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/historique/historique.go",
+            "line": 17,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/historique/historique.go",
+            "line": 17,
+            "to": "internal/modele/noms.go"
+          },
+          {
+            "file": "internal/historique/historique.go",
+            "line": 17,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/historique/historique.go",
+            "line": 17,
+            "to": "internal/modele/scenario.go"
+          },
+          {
+            "file": "internal/historique/historique.go",
+            "line": 17,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/historique/historique.go",
+            "line": 17,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/historique/historique.go",
+            "line": 17,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/historique/lecture.go",
+            "line": 11,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/historique/lecture.go",
+            "line": 11,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/historique/lecture.go",
+            "line": 11,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/historique/lecture.go",
+            "line": 11,
+            "to": "internal/modele/historique.go"
+          },
+          {
+            "file": "internal/historique/lecture.go",
+            "line": 11,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/historique/lecture.go",
+            "line": 11,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/historique/lecture.go",
+            "line": 11,
+            "to": "internal/modele/noms.go"
+          },
+          {
+            "file": "internal/historique/lecture.go",
+            "line": 11,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/historique/lecture.go",
+            "line": 11,
+            "to": "internal/modele/scenario.go"
+          },
+          {
+            "file": "internal/historique/lecture.go",
+            "line": 11,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/historique/lecture.go",
+            "line": 11,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/historique/lecture.go",
+            "line": 11,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/historique/series.go",
+            "line": 8,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/historique/series.go",
+            "line": 8,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/historique/series.go",
+            "line": 8,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/historique/series.go",
+            "line": 8,
+            "to": "internal/modele/historique.go"
+          },
+          {
+            "file": "internal/historique/series.go",
+            "line": 8,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/historique/series.go",
+            "line": 8,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/historique/series.go",
+            "line": 8,
+            "to": "internal/modele/noms.go"
+          },
+          {
+            "file": "internal/historique/series.go",
+            "line": 8,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/historique/series.go",
+            "line": 8,
+            "to": "internal/modele/scenario.go"
+          },
+          {
+            "file": "internal/historique/series.go",
+            "line": 8,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/historique/series.go",
+            "line": 8,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/historique/series.go",
+            "line": 8,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/linky/lecture.go",
+            "line": 9,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/linky/lecture.go",
+            "line": 9,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/linky/lecture.go",
+            "line": 9,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/linky/lecture.go",
+            "line": 9,
+            "to": "internal/modele/historique.go"
+          },
+          {
+            "file": "internal/linky/lecture.go",
+            "line": 9,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/linky/lecture.go",
+            "line": 9,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/linky/lecture.go",
+            "line": 9,
+            "to": "internal/modele/noms.go"
+          },
+          {
+            "file": "internal/linky/lecture.go",
+            "line": 9,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/linky/lecture.go",
+            "line": 9,
+            "to": "internal/modele/scenario.go"
+          },
+          {
+            "file": "internal/linky/lecture.go",
+            "line": 9,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/linky/lecture.go",
+            "line": 9,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/linky/lecture.go",
+            "line": 9,
+            "to": "internal/modele/valeur.go"
+          },
+          {
+            "file": "internal/linky/linky.go",
+            "line": 17,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/linky/linky.go",
+            "line": 17,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/linky/linky.go",
+            "line": 17,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/linky/linky.go",
+            "line": 17,
+            "to": "internal/modele/historique.go"
+          },
+          {
+            "file": "internal/linky/linky.go",
+            "line": 17,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/linky/linky.go",
+            "line": 17,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/linky/linky.go",
+            "line": 17,
+            "to": "internal/modele/noms.go"
+          },
+          {
+            "file": "internal/linky/linky.go",
+            "line": 17,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/linky/linky.go",
+            "line": 17,
+            "to": "internal/modele/scenario.go"
+          },
+          {
+            "file": "internal/linky/linky.go",
+            "line": 17,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/linky/linky.go",
+            "line": 17,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/linky/linky.go",
+            "line": 17,
+            "to": "internal/modele/valeur.go"
+          },
+          {
             "file": "internal/machine/machine.go",
             "line": 20,
             "to": "internal/modele/calendrier.go"
@@ -3499,7 +5920,17 @@
           {
             "file": "internal/machine/machine.go",
             "line": 20,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/machine/machine.go",
+            "line": 20,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/machine/machine.go",
+            "line": 20,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/machine/machine.go",
@@ -3542,6 +5973,66 @@
             "to": "internal/modele/valeur.go"
           },
           {
+            "file": "internal/notifications/notifications.go",
+            "line": 19,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/notifications/notifications.go",
+            "line": 19,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/notifications/notifications.go",
+            "line": 19,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/notifications/notifications.go",
+            "line": 19,
+            "to": "internal/modele/historique.go"
+          },
+          {
+            "file": "internal/notifications/notifications.go",
+            "line": 19,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/notifications/notifications.go",
+            "line": 19,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/notifications/notifications.go",
+            "line": 19,
+            "to": "internal/modele/noms.go"
+          },
+          {
+            "file": "internal/notifications/notifications.go",
+            "line": 19,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/notifications/notifications.go",
+            "line": 19,
+            "to": "internal/modele/scenario.go"
+          },
+          {
+            "file": "internal/notifications/notifications.go",
+            "line": 19,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/notifications/notifications.go",
+            "line": 19,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/notifications/notifications.go",
+            "line": 19,
+            "to": "internal/modele/valeur.go"
+          },
+          {
             "file": "internal/ouvertures/ouvertures.go",
             "line": 13,
             "to": "internal/modele/calendrier.go"
@@ -3549,7 +6040,17 @@
           {
             "file": "internal/ouvertures/ouvertures.go",
             "line": 13,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/ouvertures/ouvertures.go",
+            "line": 13,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/ouvertures/ouvertures.go",
+            "line": 13,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/ouvertures/ouvertures.go",
@@ -3592,6 +6093,66 @@
             "to": "internal/modele/valeur.go"
           },
           {
+            "file": "internal/ouvertures/passages.go",
+            "line": 10,
+            "to": "internal/modele/calendrier.go"
+          },
+          {
+            "file": "internal/ouvertures/passages.go",
+            "line": 10,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/ouvertures/passages.go",
+            "line": 10,
+            "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/ouvertures/passages.go",
+            "line": 10,
+            "to": "internal/modele/historique.go"
+          },
+          {
+            "file": "internal/ouvertures/passages.go",
+            "line": 10,
+            "to": "internal/modele/mesure.go"
+          },
+          {
+            "file": "internal/ouvertures/passages.go",
+            "line": 10,
+            "to": "internal/modele/modele.go"
+          },
+          {
+            "file": "internal/ouvertures/passages.go",
+            "line": 10,
+            "to": "internal/modele/noms.go"
+          },
+          {
+            "file": "internal/ouvertures/passages.go",
+            "line": 10,
+            "to": "internal/modele/pilotage.go"
+          },
+          {
+            "file": "internal/ouvertures/passages.go",
+            "line": 10,
+            "to": "internal/modele/scenario.go"
+          },
+          {
+            "file": "internal/ouvertures/passages.go",
+            "line": 10,
+            "to": "internal/modele/statut.go"
+          },
+          {
+            "file": "internal/ouvertures/passages.go",
+            "line": 10,
+            "to": "internal/modele/supervision.go"
+          },
+          {
+            "file": "internal/ouvertures/passages.go",
+            "line": 10,
+            "to": "internal/modele/valeur.go"
+          },
+          {
             "file": "internal/phases/calcul.go",
             "line": 9,
             "to": "internal/modele/calendrier.go"
@@ -3599,7 +6160,17 @@
           {
             "file": "internal/phases/calcul.go",
             "line": 9,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/phases/calcul.go",
+            "line": 9,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/phases/calcul.go",
+            "line": 9,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/phases/calcul.go",
@@ -3649,7 +6220,17 @@
           {
             "file": "internal/phases/echeances.go",
             "line": 10,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/phases/echeances.go",
+            "line": 10,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/phases/echeances.go",
+            "line": 10,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/phases/echeances.go",
@@ -3699,7 +6280,17 @@
           {
             "file": "internal/phases/moteur.go",
             "line": 15,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/phases/moteur.go",
+            "line": 15,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/phases/moteur.go",
+            "line": 15,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/phases/moteur.go",
@@ -3749,7 +6340,17 @@
           {
             "file": "internal/pilotage/groupe.go",
             "line": 9,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/pilotage/groupe.go",
+            "line": 9,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/pilotage/groupe.go",
+            "line": 9,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/pilotage/groupe.go",
@@ -3799,7 +6400,17 @@
           {
             "file": "internal/pilotage/multi.go",
             "line": 11,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/pilotage/multi.go",
+            "line": 11,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/pilotage/multi.go",
+            "line": 11,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/pilotage/multi.go",
@@ -3849,7 +6460,17 @@
           {
             "file": "internal/presence/presence.go",
             "line": 21,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/presence/presence.go",
+            "line": 21,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/presence/presence.go",
+            "line": 21,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/presence/presence.go",
@@ -3893,52 +6514,62 @@
           },
           {
             "file": "internal/scenarios/scenarios.go",
-            "line": 22,
+            "line": 24,
             "to": "internal/modele/calendrier.go"
           },
           {
             "file": "internal/scenarios/scenarios.go",
-            "line": 22,
+            "line": 24,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/scenarios/scenarios.go",
+            "line": 24,
             "to": "internal/modele/groupe.go"
           },
           {
             "file": "internal/scenarios/scenarios.go",
-            "line": 22,
+            "line": 24,
+            "to": "internal/modele/historique.go"
+          },
+          {
+            "file": "internal/scenarios/scenarios.go",
+            "line": 24,
             "to": "internal/modele/mesure.go"
           },
           {
             "file": "internal/scenarios/scenarios.go",
-            "line": 22,
+            "line": 24,
             "to": "internal/modele/modele.go"
           },
           {
             "file": "internal/scenarios/scenarios.go",
-            "line": 22,
+            "line": 24,
             "to": "internal/modele/noms.go"
           },
           {
             "file": "internal/scenarios/scenarios.go",
-            "line": 22,
+            "line": 24,
             "to": "internal/modele/pilotage.go"
           },
           {
             "file": "internal/scenarios/scenarios.go",
-            "line": 22,
+            "line": 24,
             "to": "internal/modele/scenario.go"
           },
           {
             "file": "internal/scenarios/scenarios.go",
-            "line": 22,
+            "line": 24,
             "to": "internal/modele/statut.go"
           },
           {
             "file": "internal/scenarios/scenarios.go",
-            "line": 22,
+            "line": 24,
             "to": "internal/modele/supervision.go"
           },
           {
             "file": "internal/scenarios/scenarios.go",
-            "line": 22,
+            "line": 24,
             "to": "internal/modele/valeur.go"
           },
           {
@@ -3949,7 +6580,17 @@
           {
             "file": "internal/simulateur/simulateur.go",
             "line": 37,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/simulateur/simulateur.go",
+            "line": 37,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/simulateur/simulateur.go",
+            "line": 37,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/simulateur/simulateur.go",
@@ -3999,7 +6640,17 @@
           {
             "file": "internal/supervision/supervision.go",
             "line": 19,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/supervision/supervision.go",
+            "line": 19,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/supervision/supervision.go",
+            "line": 19,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/supervision/supervision.go",
@@ -4049,7 +6700,17 @@
           {
             "file": "internal/tydom/liaison.go",
             "line": 26,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/tydom/liaison.go",
+            "line": 26,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/tydom/liaison.go",
+            "line": 26,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/tydom/liaison.go",
@@ -4099,7 +6760,17 @@
           {
             "file": "internal/tydom/relais.go",
             "line": 16,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/tydom/relais.go",
+            "line": 16,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/tydom/relais.go",
+            "line": 16,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/tydom/relais.go",
@@ -4149,7 +6820,17 @@
           {
             "file": "internal/tydom/session.go",
             "line": 11,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/tydom/session.go",
+            "line": 11,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/tydom/session.go",
+            "line": 11,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/tydom/session.go",
@@ -4199,7 +6880,17 @@
           {
             "file": "internal/tydom/thermostat.go",
             "line": 14,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/tydom/thermostat.go",
+            "line": 14,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/tydom/thermostat.go",
+            "line": 14,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/tydom/thermostat.go",
@@ -4249,7 +6940,17 @@
           {
             "file": "internal/tydom/tydom.go",
             "line": 25,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/tydom/tydom.go",
+            "line": 25,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/tydom/tydom.go",
+            "line": 25,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/tydom/tydom.go",
@@ -4299,7 +7000,17 @@
           {
             "file": "internal/z2m/pont.go",
             "line": 20,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/z2m/pont.go",
+            "line": 20,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/z2m/pont.go",
+            "line": 20,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/z2m/pont.go",
@@ -4349,7 +7060,17 @@
           {
             "file": "internal/z2m/z2m.go",
             "line": 21,
+            "to": "internal/modele/energie.go"
+          },
+          {
+            "file": "internal/z2m/z2m.go",
+            "line": 21,
             "to": "internal/modele/groupe.go"
+          },
+          {
+            "file": "internal/z2m/z2m.go",
+            "line": 21,
+            "to": "internal/modele/historique.go"
           },
           {
             "file": "internal/z2m/z2m.go",
@@ -4404,14 +7125,21 @@
         "files": [
           "cmd/nestor-ia-hub/main.go",
           "cmd/nestor-ia-hub/noms.go",
+          "cmd/nestor-ia-hub/notifications.go",
           "cmd/nestor-ia-hub/sauvegarde.go",
           "cmd/nestor-ia-hub/surveillance.go",
           "internal/api/api.go",
+          "internal/api/appareils.go",
           "internal/api/groupes.go",
+          "internal/api/historique.go",
+          "internal/api/journal.go",
+          "internal/api/maison.go",
+          "internal/api/masquage.go",
           "internal/api/surveillance.go",
           "internal/commandes/annonce.go",
           "internal/commandes/commandes.go",
           "internal/config/config.go",
+          "internal/config/energie.go",
           "internal/config/groupes.go",
           "internal/config/mesures.go",
           "internal/config/phases.go",
@@ -4425,9 +7153,16 @@
           "internal/distant/messages.go",
           "internal/distant/traiter.go",
           "internal/etats/etats.go",
+          "internal/historique/historique.go",
+          "internal/historique/lecture.go",
+          "internal/historique/series.go",
+          "internal/linky/lecture.go",
+          "internal/linky/linky.go",
           "internal/machine/machine.go",
           "internal/modele/calendrier.go",
+          "internal/modele/energie.go",
           "internal/modele/groupe.go",
+          "internal/modele/historique.go",
           "internal/modele/mesure.go",
           "internal/modele/modele.go",
           "internal/modele/noms.go",
@@ -4436,7 +7171,9 @@
           "internal/modele/statut.go",
           "internal/modele/supervision.go",
           "internal/modele/valeur.go",
+          "internal/notifications/notifications.go",
           "internal/ouvertures/ouvertures.go",
+          "internal/ouvertures/passages.go",
           "internal/phases/calcul.go",
           "internal/phases/echeances.go",
           "internal/phases/moteur.go",
@@ -4454,7 +7191,121 @@
           "internal/z2m/pont.go",
           "internal/z2m/z2m.go"
         ],
-        "sha256": "c6e667fc3d7f92e2b6c9ba8319687a973eedbaf351fa180c8522ad84f1d8890f"
+        "sha256": "63743c5aefcefaa4dc49d63d6607a2c9eddd33345ac6308b194f735ac7dc0f87"
+      }
+    },
+    {
+      "id": "COUP-f68a3e421262",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "github.com/vzwingma/NestorIA/composants/hub/internal/notifications has no entry file: 2 modules import 4 of its 4 files directly (12 imports).",
+      "subject": {
+        "module": "github-com-vzwingma-nestoria-composants-hub-internal-notifications"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "internal/notifications/depot.go",
+          "internal/notifications/firebase.go",
+          "internal/notifications/notifications.go",
+          "internal/notifications/passages.go"
+        ],
+        "moduleFiles": 4,
+        "consumers": [
+          "github-com-vzwingma-nestoria-composants-hub-cmd-nestor-ia-hub",
+          "github-com-vzwingma-nestoria-composants-hub-internal-api"
+        ],
+        "viaEntry": 0,
+        "totalImports": 12,
+        "files": [
+          "cmd/nestor-ia-hub/notifications.go",
+          "internal/api/api.go",
+          "internal/api/notifications.go"
+        ],
+        "imports": [
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 16,
+            "to": "internal/notifications/depot.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 16,
+            "to": "internal/notifications/firebase.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 16,
+            "to": "internal/notifications/notifications.go"
+          },
+          {
+            "file": "cmd/nestor-ia-hub/notifications.go",
+            "line": 16,
+            "to": "internal/notifications/passages.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 31,
+            "to": "internal/notifications/depot.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 31,
+            "to": "internal/notifications/firebase.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 31,
+            "to": "internal/notifications/notifications.go"
+          },
+          {
+            "file": "internal/api/api.go",
+            "line": 31,
+            "to": "internal/notifications/passages.go"
+          },
+          {
+            "file": "internal/api/notifications.go",
+            "line": 16,
+            "to": "internal/notifications/depot.go"
+          },
+          {
+            "file": "internal/api/notifications.go",
+            "line": 16,
+            "to": "internal/notifications/firebase.go"
+          },
+          {
+            "file": "internal/api/notifications.go",
+            "line": 16,
+            "to": "internal/notifications/notifications.go"
+          },
+          {
+            "file": "internal/api/notifications.go",
+            "line": 16,
+            "to": "internal/notifications/passages.go"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to github.com/vzwingma/NestorIA/composants/hub/internal/notifications that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "cmd/nestor-ia-hub/notifications.go",
+          "internal/api/api.go",
+          "internal/api/notifications.go",
+          "internal/notifications/depot.go",
+          "internal/notifications/firebase.go",
+          "internal/notifications/notifications.go",
+          "internal/notifications/passages.go"
+        ],
+        "sha256": "ae895ec3000d630f03086e910dcc8a2b8d00bab88d1150b3d910e422cbffb827"
       }
     },
     {
@@ -4495,32 +7346,32 @@
         "imports": [
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 51,
+            "line": 55,
             "to": "internal/phases/calcul.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 51,
+            "line": 55,
             "to": "internal/phases/echeances.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 51,
+            "line": 55,
             "to": "internal/phases/feries.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 51,
+            "line": 55,
             "to": "internal/phases/moteur.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 51,
+            "line": 55,
             "to": "internal/phases/position.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 51,
+            "line": 55,
             "to": "internal/phases/soleil.go"
           },
           {
@@ -4585,32 +7436,32 @@
           },
           {
             "file": "internal/api/api.go",
-            "line": 29,
+            "line": 32,
             "to": "internal/phases/calcul.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 29,
+            "line": 32,
             "to": "internal/phases/echeances.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 29,
+            "line": 32,
             "to": "internal/phases/feries.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 29,
+            "line": 32,
             "to": "internal/phases/moteur.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 29,
+            "line": 32,
             "to": "internal/phases/position.go"
           },
           {
             "file": "internal/api/api.go",
-            "line": 29,
+            "line": 32,
             "to": "internal/phases/soleil.go"
           },
           {
@@ -4666,7 +7517,7 @@
           "internal/phases/position.go",
           "internal/phases/soleil.go"
         ],
-        "sha256": "ec7f69fbe27543749cb07948942909ad22ed309f42551fe4a2f7fee23981dd4d"
+        "sha256": "59502f8ef231788e160309fcb857a720d74f7c6512b617e869d7bf941072a105"
       }
     },
     {
@@ -4702,22 +7553,22 @@
         "imports": [
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 53,
+            "line": 57,
             "to": "internal/sauvegarde/archive.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 53,
+            "line": 57,
             "to": "internal/sauvegarde/restauration.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 53,
+            "line": 57,
             "to": "internal/sauvegarde/sauvegarde.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 53,
+            "line": 57,
             "to": "internal/sauvegarde/webdav.go"
           },
           {
@@ -4779,7 +7630,7 @@
           "internal/sauvegarde/sauvegarde.go",
           "internal/sauvegarde/webdav.go"
         ],
-        "sha256": "ed73ac34d7b85edc4f90d67ac5bc76c0597f868072da2e149b2162bcb02f78ff"
+        "sha256": "7c7562249a9dbdd0994580664a2944b72dc1615f92b38b83e9d035f1570ea1be"
       }
     },
     {
@@ -4820,37 +7671,37 @@
         "imports": [
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 55,
+            "line": 59,
             "to": "internal/tydom/acces.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 55,
+            "line": 59,
             "to": "internal/tydom/liaison.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 55,
+            "line": 59,
             "to": "internal/tydom/relais.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 55,
+            "line": 59,
             "to": "internal/tydom/relais_linux.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 55,
+            "line": 59,
             "to": "internal/tydom/session.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 55,
+            "line": 59,
             "to": "internal/tydom/thermostat.go"
           },
           {
             "file": "cmd/nestor-ia-hub/main.go",
-            "line": 55,
+            "line": 59,
             "to": "internal/tydom/tydom.go"
           },
           {
@@ -4981,7 +7832,7 @@
           "internal/tydom/thermostat.go",
           "internal/tydom/tydom.go"
         ],
-        "sha256": "2182398f5a5226e699e8f6861f7156c3b3e5e9bf471491c317947e08ae8286c1"
+        "sha256": "9dcf012ce7f9e454103dd88d723382b2f3806279a913337181897892a6a09518"
       }
     }
   ]

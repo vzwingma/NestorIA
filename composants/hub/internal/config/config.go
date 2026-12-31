@@ -102,6 +102,7 @@ type Config struct {
 	Scenarios   []modele.Scenario
 	Supervision modele.Reglages
 	Profils     modele.Profils
+	Tarifs      []modele.Tarif
 	Fichiers    []Fichier
 	Empreinte   string // SHA-256 des fichiers, dans l'ordre de lecture
 }
@@ -276,6 +277,9 @@ func Charger(dir string) (*Config, error) {
 		return nil, err
 	}
 	if err := chargerScenarios(dir, cfg, h, ids, alias); err != nil {
+		return nil, err
+	}
+	if err := chargerEnergie(dir, cfg, h); err != nil {
 		return nil, err
 	}
 	cfg.Empreinte = hex.EncodeToString(h.Sum(nil))

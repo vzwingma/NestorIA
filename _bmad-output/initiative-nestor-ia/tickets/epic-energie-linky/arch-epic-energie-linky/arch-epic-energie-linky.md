@@ -165,12 +165,12 @@ Place : environ 1 Ko par jour, soit moins de 1 Mo par an. Effacement après 5 an
 ### AD-6 — Le tarif dans la configuration, daté
 - **Binds:** E08-REQ-05
 - **Prevents:** les factures passées recalculées au prix du jour.
-- **Rule:** `config/energie.yaml` donne, pour chaque date de début, le prix TTC du kWh et l'abonnement TTC par an, réparti par jour. Chaque jour est compté au tarif en vigueur. Avant le premier tarif : des kWh, pas d'euros.
+- **Rule:** `config/energie.yaml` donne, pour chaque date de début, le prix TTC du kWh et l'abonnement TTC par an, réparti par jour. Chaque jour est compté au tarif en vigueur. Avant le premier tarif : des kWh, pas d'euros. L'abonnement est facultatif : `null` pour les périodes où il n'est pas connu.
 - **Limite:** un changement de prix, une ou deux fois par an en général, passe par une PR, comme le reste de la configuration. Le dépôt est public : le prix et l'abonnement y sont lisibles, avec leur accord (VinZ & Caro, 31/12/2026).
 - **Limite:** le coût est une estimation, pas votre facture.
 
 ```yaml
-tarifs:
+tarifs: # neuf prix plus anciens, donnés par VinZ & Caro le 31/12/2026, précèdent celui-ci
   - depuis: "2026-10-01"
     kwhEur: 0.22861
     abonnementAnEur: 187.12
@@ -218,7 +218,7 @@ Une session d'agent ne manipule pas le jeton.
 
 ## À vérifier au début du build
 
-- Période acceptée par `consommation_quotidienne`, et profondeur réelle : la documentation de Conso API n'en dit rien.
+- Période acceptée par `consommation_quotidienne` : 365 jours, constaté le 31/12/2026 par VinZ & Caro. Profondeur réelle : à constater pendant la reprise.
 - Date de fin du jeton : si elle s'y lit, prévenir 30 jours avant.
 - Heure en double fin octobre : jamais observée par votre plugin.
 
