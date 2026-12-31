@@ -1,15 +1,31 @@
 import * as Haptics from 'expo-haptics';
-import { type ComponentProps, useContext } from 'react';
+import { type ComponentProps, useContext, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { c } from '../theme';
 import { Accent, Icone, relief, vise, type NomIcone } from './base';
 import { IconeVolet } from './IconeVolet';
 
-// Hachures d'une tuile coupée au mur : rien à signaler, mais rien à commander.
-const HACHURES = Array.from({ length: 14 }, (_, i) => i * 22 - 110);
+/** Écart entre deux hachures. */
+const PAS = 22;
+
+/** Hachures d'une tuile coupée au mur : rien à signaler, mais rien à commander.
+ *  Leur nombre suit la taille de la tuile, bien plus large sur ordinateur. */
+function Hachures() {
+  const [{ width, height }, setTaille] = useState({ width: 0, height: 0 });
+  // Penché à 45°, un trait déborde de la demi-hauteur de chaque côté.
+  const nombre = width ? Math.ceil((width + height) / PAS) + 1 : 0;
+  const longueur = height * 1.5 + 10;
+  return (
+    <View testID="hachures" pointerEvents="none" style={s.hachures} onLayout={(e) => setTaille(e.nativeEvent.layout)}>
+      {Array.from({ length: nombre }, (_, i) => i * PAS - height / 2).map((x) => (
+        <View key={x} style={[s.trait, { left: x, height: longueur, top: (height - longueur) / 2 }]} />
+      ))}
+    </View>
+  );
+}
 
 export function Tuile({
-  nom, etat, icone, fond = c.surface, encre = c.encre, attente, bloquee, coupee = false, volet, onPress, onLongPress,
+  nom, etat, icone, fond = c.surface, encre = c.encre, attente, bloquee, coupee = false, volet, volets, onPress, onLongPress,
 }: Readonly<{
   nom: string;
   etat: string;
@@ -21,6 +37,8 @@ export function Tuile({
   coupee?: boolean;
   /** Un volet montre ses lattes à la place de l'icône. */
   volet?: Omit<ComponentProps<typeof IconeVolet>, 'couleur'>;
+  /** Une tuile de groupe de volets montre chacun d'eux. */
+  volets?: ({ id: string } & Omit<ComponentProps<typeof IconeVolet>, 'couleur'>)[];
   onPress: () => void;
   onLongPress?: () => void;
 }>) {
@@ -46,16 +64,11 @@ export function Tuile({
         !bloquee && vise(e) && [s.visee, { borderColor: contour }],
       ]}
     >
-      {coupee && (
-        <View testID="hachures" pointerEvents="none" style={s.hachures}>
-          {HACHURES.map((x) => (
-            <View key={x} style={[s.trait, { left: x }]} />
-          ))}
-        </View>
-      )}
+      {coupee && <Hachures />}
       {attente && <ActivityIndicator color={encre} />}
       {!attente && volet && <IconeVolet couleur={encre} {...volet} />}
-      {!attente && !volet && <Icone name={icone} size={24} color={encre} />}
+      {!attente && volets && <View style={s.volets}>{volets.map(({ id, ...v }) => <IconeVolet key={id} couleur={encre} {...v} />)}</View>}
+      {!attente && !volet && !volets && <Icone name={icone} size={24} color={encre} />}
       <Text numberOfLines={2} style={[s.nom, { color: encre }]}>{nom}</Text>
       <Text numberOfLines={2} style={[s.etat, { color: encre }]}>{etat}</Text>
     </Pressable>
@@ -64,11 +77,12 @@ export function Tuile({
 
 const s = StyleSheet.create({
   // Même largeur et même hauteur pour toutes (nom sur deux lignes au plus).
+  volets: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   tuile: { width: '31.5%', minHeight: 136, borderRadius: 14, padding: 10, gap: 4 },
   visee: { borderWidth: 2, padding: 9, elevation: 8 },
   nom: { fontSize: 14, lineHeight: 18, fontWeight: '600', minHeight: 36 },
   etat: { fontSize: 13 },
   coupee: { backgroundColor: 'transparent', borderWidth: 1, borderStyle: 'dashed', borderColor: c.encreDouce, overflow: 'hidden' },
   hachures: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
-  trait: { position: 'absolute', top: -60, width: 5, height: 280, backgroundColor: 'rgba(255,255,255,0.07)', transform: [{ rotate: '45deg' }] },
+  trait: { position: 'absolute', width: 5, backgroundColor: 'rgba(255,255,255,0.07)', transform: [{ rotate: '45deg' }] },
 });

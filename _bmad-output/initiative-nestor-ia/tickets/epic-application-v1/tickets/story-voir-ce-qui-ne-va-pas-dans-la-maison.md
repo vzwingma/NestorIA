@@ -75,3 +75,4 @@ Verify: un équipement simulé rendu muet et un NAS éteint apparaissent en pann
 - Decision: 2026-12-25 (VinZ & Caro) — vues techniques sur tablette et ordinateur seulement, visibles aussi à distance pour l'instant, avec un interrupteur et sans code mort.
 - Decision: 2026-12-25 (VinZ & Caro) — vues techniques et configuration réservées à l'administrateur, contrôle par le hub ; profils conçus à part (AD-26).
 - Assumption (à confirmer) : interrupteur en variable Portainer, ouvert par défaut (AD-29) ; adresses et identifiants masqués à distance (AD-30).
+- Decision: 2026-12-28 (VinZ & Caro) — vue Technique : le détail de deCONZ et de la box Tydom liste leurs équipements avec leur statut (AD-24). Aucune route ni donnée de plus.

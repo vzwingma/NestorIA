@@ -16,7 +16,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
@@ -245,6 +247,51 @@ type Station struct {
 	Nom string `json:"hostname"`
 }
 
+const cheminHotes = "lan/browser/pub/"
+
+// hote : appareil connu du réseau local, avec ses adresses.
+type hote struct {
+	Nom     string `json:"primary_name"`
+	Active  bool   `json:"active"`
+	L2Ident struct {
+		ID   string `json:"id"`
+		Type string `json:"type"`
+	} `json:"l2ident"`
+	L3 []struct {
+		Adresse string `json:"addr"`
+		Famille string `json:"af"`
+		Active  bool   `json:"active"`
+	} `json:"l3connectivities"`
+}
+
+// ErrAdresseInconnue : aucun appareil actif du réseau ne porte cette adresse.
+var ErrAdresseInconnue = errors.New("Freebox : adresse inconnue du réseau local")
+
+// AdresseMAC de l'appareil actif qui porte l'adresse IP. La Freebox garde les
+// anciens appareils avec leurs adresses : ni un appareil inactif, ni une
+// adresse passée ne comptent, car un autre appareil a pu la reprendre.
+func (c *Client) AdresseMAC(ctx context.Context, ip netip.Addr) (net.HardwareAddr, error) {
+	var hotes []hote
+	if err := c.lire(ctx, cheminHotes, &hotes); err != nil {
+		return nil, err
+	}
+	for _, h := range hotes {
+		if !h.Active || h.L2Ident.Type != "mac_address" {
+			continue
+		}
+		mac, err := net.ParseMAC(h.L2Ident.ID)
+		if err != nil {
+			continue
+		}
+		for _, l := range h.L3 {
+			if a, err := netip.ParseAddr(l.Adresse); l.Active && err == nil && a.Unmap().WithZone("") == ip {
+				return mac, nil
+			}
+		}
+	}
+	return nil, ErrAdresseInconnue
+}
+
 // Releve : une lecture complète de la Freebox.
 type Releve struct {
 	Stations  []Station
@@ -278,11 +325,8 @@ func (c *Client) Lire(ctx context.Context) (Releve, error) {
 		return r, err
 	}
 	r.Connexion = cnx.State
-	var hotes []struct {
-		Nom    string `json:"primary_name"`
-		Active bool   `json:"active"`
-	}
-	if err := c.lire(ctx, "lan/browser/pub/", &hotes); err != nil {
+	var hotes []hote
+	if err := c.lire(ctx, cheminHotes, &hotes); err != nil {
 		return r, err
 	}
 	for _, h := range hotes {

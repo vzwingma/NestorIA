@@ -437,6 +437,7 @@ flowchart LR
 - **Prevents:** un composant ajouté au hub mais invisible dans l'application installée.
 - **Rule:** L'application connaît la place de chaque clé : en haut les services en ligne (accès distant AWS, puis Firebase et MongoDB Atlas, chacun relié à la Freebox ; VinZ & Caro, 26/12/2026), Freebox, puis Raspberry Pi avec le hub et les passerelles Zigbee, le NAS, la box Tydom. Une mesure absente n'est pas dessinée.
 - **Rule:** Une clé inconnue s'affiche sous le schéma, dans « Autres composants », avec son nom et son état.
+- **Rule:** Le détail d'une passerelle (deCONZ, Zigbee2MQTT, box Tydom) liste ses équipements avec leur statut, ceux qui ne vont pas d'abord, selon les états de la vue Maison (AD-22, AD-23) ; un équipement qui répond y ajoute sa dernière valeur (VinZ & Caro, 28/12/2026).
 - **Rule:** Chaque composant connu porte sa technique (MongoDB Atlas, AWS IoT Core, Docker…), son icône et une couleur proche de sa marque (VinZ & Caro, 26/12/2026). La couleur ne dit jamais l'état : il reste donné par l'icône à droite, le fond et le texte.
 - **Rule:** Le composant « Hub NestorIA » vient de la version du hub et des alertes sans cible. S'il ne répond pas, tout l'onglet suit la règle « maison injoignable ».
 - **Rule:** Mosquitto a sa place dans le cadre du Raspberry Pi, entre le hub et Zigbee2MQTT (VinZ & Caro, 25/12/2026). Le hub donne déjà la mesure `mosquitto`, mais seulement si un équipement passe par Zigbee2MQTT. Mosquitto apparaît donc le jour de la bascule (E04), quand Zigbee2MQTT remplace deCONZ, sans nouvelle version de l'application.
@@ -1080,7 +1081,7 @@ stateDiagram-v2
 - **Binds:** E06-REQ-84, 85, 86
 - **Prevents:** une vieille température prise pour l'actuelle, ou un nom d'onglet coupé.
 - **Rule:** Les mesures sont celles déjà lues pour l'accueil : aucune requête, aucun coût de plus.
-- **Rule:** Capteur injoignable : dernière mesure estompée, avec « Mesure de 08:12 ». Capteur qui n'a rien publié : « Inconnu ».
+- **Rule:** Capteur injoignable ou muet (alerte ouverte, ou 24 heures sans nouvelles pour un invité, qui ne reçoit pas les alertes) : mesure estompée avec une petite icône, sans son âge, qui se lit dans l'onglet État (VinZ & Caro, 27/12/2026). Partout : les deux plans, le panneau d'une pièce, les tuiles et la mesure du thermostat. Capteur qui n'a rien publié : « Inconnu ».
 - **Rule:** Une pièce sans capteur climat n'a pas de tuile. Sur le plan, elle garde son nom seul.
 - **Rule:** Ordre des onglets : Maison, Températures, Scénarios, État, Alertes, Réglages, sur le téléphone comme sur le web (VinZ & Caro, 26/12/2026). Sur téléphone, Alertes est réuni à État (AD-91). Chaque story ajoute le sien à sa place.
 - **À vérifier au build :** « Températures » entier avec 5 onglets sur les deux Samsung, à la taille de texte réglée. Sinon, raccourcir en « Temp. », lu en entier par TalkBack.
@@ -1650,6 +1651,42 @@ flowchart LR
 ### Vérification de conception de la story 10
 
 Aucune arête nouvelle attendue dans `architecture-hub` ; `erd-modele` : `auteur.alias` est calculé à la lecture, pas enregistré.
+
+## Story 12 : piloter un groupe
+
+> **Conception validée par VinZ & Caro** (réponses du 28/12/2026, « construit » le 31/12/2026). Décisions AD-92 à AD-95, E06-REQ-111 à 116. Fiche : [Piloter un groupe de volets ou de lumières](../tickets/story-piloter-un-groupe-de-volets-ou-de-lumieres.md).
+
+**En bref.** Application seule : le hub donne déjà l'état mixte d'un groupe (E01 AD-19, E02 AD-9) et sa route de commande.
+
+### AD-92 — Un groupe non mixte garde son appui simple
+- **Binds:** E06-REQ-113, E02 AD-9
+- **Rule:** L'appui simple éteint ou allume, ferme ou rouvre aux positions mémorisées, comme avant. L'appui long ouvre le panneau.
+- **Rule:** Pendant un mouvement de volet, l'appui simple ouvre aussi le panneau.
+
+### AD-93 — Un groupe mixte n'est jamais commandé par un appui simple
+- **Binds:** E06-REQ-112, 116
+- **Rule:** Volets mixtes : pas tous ouverts ou fermés, ou positions différentes. Lumières mixtes : allumées et éteintes. L'appui simple ouvre le panneau.
+- **Écarté :** deviner l'action d'après la phase de la journée.
+- **Remplace :** « État mixte : un appui éteint ou ferme » (EXPERIENCE.md).
+
+### AD-94 — Le panneau du groupe
+- **Binds:** E06-REQ-113 à 115
+- **Rule:** En haut, le nombre de membres disponibles et l'état de chaque membre ; un membre injoignable ou coupé au mur est listé, pas compté.
+- **Rule:** Dessous, la commande d'un équipement seul, appliquée au groupe : volet à tirer et « Tout fermer », « Tout entrouvrir » (10 %), « Tout ouvrir » (100 %) ; ampoule et 10, 50, 100 % si le groupe a un niveau, « Tout éteindre », « Tout allumer ».
+- **Rule:** La commande part de la moyenne des membres disponibles, avec « Mixte » à la place de la valeur tant qu'on ne la touche pas.
+
+### AD-95 — Sans confirmation
+- **Binds:** E06-REQ-113
+- **Rule:** Aucune commande d'un groupe depuis sa tuile ou son panneau ne demande de confirmation. « Fermer les volets », pour toute la maison, garde la sienne.
+
+### Livraison et tests de la story 12
+
+- Une PR, `composants/app` seul : un nouvel APK pour les téléphones, le site web se met à jour seul.
+- **Unitaires :** texte d'un groupe. **Playwright :** appui long, valeur envoyée au groupe, appui sur un groupe mixte.
+
+### Vérification de conception de la story 12
+
+Aucune arête nouvelle ni donnée nouvelle : `architecture-hub` et `erd-modele` inchangés.
 
 ## Spine impact and deferred
 

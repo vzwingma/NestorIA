@@ -24,6 +24,8 @@ type Etat struct {
 	Stations  map[string]string `json:"stations"` // adresse → nom
 	Connexion string            `json:"connexion"`
 	Appareils map[string]bool   `json:"appareils"` // nom → actif
+	// Adresses : appareils du réseau local, adresse IP → adresse MAC.
+	Adresses map[string]string `json:"adresses"`
 	// Autorisation : réponse à la demande (pending, granted, denied, timeout).
 	Autorisation string `json:"autorisation"`
 	Revoque      bool   `json:"revoque"`
@@ -138,6 +140,17 @@ func (f *Freebox) lire(w http.ResponseWriter, chemin string) {
 		for nom, actif := range f.etat.Appareils {
 			h = append(h, map[string]any{"primary_name": nom, "active": actif})
 		}
+		for ip, mac := range f.etat.Adresses {
+			famille := "ipv4"
+			if strings.Contains(ip, ":") {
+				famille = "ipv6"
+			}
+			h = append(h, map[string]any{
+				"primary_name": "appareil " + ip, "active": true,
+				"l2ident":          map[string]string{"id": strings.ToUpper(mac), "type": "mac_address"},
+				"l3connectivities": []map[string]any{{"addr": ip, "af": famille, "active": true}},
+			})
+		}
 		succes(w, h)
 	default:
 		refus(w, "invalid_request")
@@ -181,6 +194,9 @@ func (f *Freebox) controle(w http.ResponseWriter, r *http.Request) {
 		// Les listes fournies remplacent les précédentes.
 		if _, ok := champs["stations"]; ok {
 			f.etat.Stations = nil
+		}
+		if _, ok := champs["adresses"]; ok {
+			f.etat.Adresses = nil
 		}
 		if _, ok := champs["appareils"]; ok {
 			f.etat.Appareils = nil

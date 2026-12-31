@@ -3,7 +3,7 @@ title: "Être alerté d'une ouverture oubliée"
 type: feature
 ticket: '3'
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: '5acc19dacc73f246edcd4ff44a88016f6e481842'
 route: full
 route_source: auto
@@ -50,4 +50,4 @@ Faite par l'agent sur le diff, sans relecteur séparé. Corrigé : `prochainLe` 
 
 - `go test ./...` du hub et de `composants/cloud` ; `-race` sur `alertes`, `ouvertures`, `integration` ; `config verifier` sur les deux dossiers ; `npm test` de l'application.
 - Pile Docker sans internet (Bruno, Playwright) : par la CI.
-- Reste : recette sur le Pi, wiki Exploitation à publier, pages Archify.
+- Recette sur le Pi validée par VinZ & Caro le 2026-12-27 : alertes reçues sur le téléphone, « tout fonctionne ». Wiki publié.

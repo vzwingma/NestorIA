@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { lireCode } from '../src/domaine/appairage.ts';
-import { etatEquipement, filtrer, groupesDe, resumePiece, versionLisible } from '../src/domaine/affichage.ts';
+import { estMixte, etatEquipement, etatGroupe, filtrer, joignables, groupesDe, resumePiece, versionLisible } from '../src/domaine/affichage.ts';
 import { phraseDeRefus } from '../src/domaine/refus.ts';
 import { lattesPleines, sensDe, tirer } from '../src/domaine/volet.ts';
 
@@ -39,7 +39,7 @@ test('états écrits en toutes lettres', () => {
 
 test('champs et types inconnus acceptés', () => {
   const equipements = [{ id: 'x', pieceId: 'p', type: 'sirene', disponibilite: 'disponible', etat: { nouveau: 1 }, plus: true }] as never;
-  assert.deepEqual(resumePiece({ id: 'p', nom: 'P', ordre: 1 }, equipements), []);
+  assert.deepEqual(resumePiece({ id: 'p', nom: 'P', ordre: 1 }, { equipements, alertes: [] }), []);
   const alertes = [{ etat: 'ouverte', type: 'futur' }, { etat: 'ouverte', gravite: 'alerte' }, { etat: 'resolue', gravite: 'erreur' }] as never;
   const coches = [['erreurs'], ['alertes'], ['terminees'], ['erreurs', 'alertes'], ['terminees', 'erreurs', 'alertes'], []];
   assert.deepEqual(coches.map((f) => filtrer(alertes, f as never).length), [1, 1, 1, 2, 3, 0]);
@@ -66,7 +66,14 @@ test('groupes de la pièce et autres groupes, sans les deux globaux', () => {
 
 test('case du plan : les pannes ne sont pas écrites', () => {
   const equipements = [{ pieceId: 'p', type: 'volet', disponibilite: 'injoignable', etat: { ouvert: false } }] as never;
-  assert.deepEqual(resumePiece({ id: 'p', nom: 'P', ordre: 1 }, equipements).map((f) => f.texte), ['Volets fermés']);
+  assert.deepEqual(resumePiece({ id: 'p', nom: 'P', ordre: 1 }, { equipements, alertes: [] }).map((f) => f.texte), ['Volets fermés']);
+});
+
+test('case du plan : une température peu fiable se remarque (E06-REQ-86)', () => {
+  const piece = { id: 'p', nom: 'P', ordre: 1, mesure: { equipementId: 'c', temperature: 20.31 } };
+  const fait = (disponibilite: string) => resumePiece(piece, { equipements: [{ id: 'c', disponibilite }] as never, alertes: [] })[0];
+  assert.deepEqual([fait('injoignable').texte, fait('injoignable').court, fait('injoignable').douteuse], ['20,31°, mesure peu fiable', '20,31°', true]);
+  assert.deepEqual([fait('disponible').texte, fait('disponible').douteuse], ['20,31°', false]);
 });
 
 test('icône de volet : lattes selon la position et le mouvement', () => {
@@ -78,4 +85,24 @@ test('icône de volet : lattes selon la position et le mouvement', () => {
   assert.deepEqual(lattesPleines(0, false, { sens: 'ouvre', pas: 1 }), [true, true, false]);
   assert.equal(sensDe(100, 0), 'ouvre');
   assert.equal(sensDe(0, undefined), 'ferme');
+});
+
+test('groupe mixte écrit, avec ses seuls membres disponibles (E06-REQ-112, 114)', () => {
+  const equipements = [
+    { id: 'a', etat: { ouvert: true, marche: true } }, { id: 'b', etat: { ouvert: false, marche: false } }, { id: 'c', etat: {} },
+  ] as never;
+  const groupe = (famille: string, etat: object) => ({ famille, etat, equipementIds: ['a', 'b', 'c'], indisponibles: ['c'] }) as never;
+  const binaire = (mixte: boolean, valeur = true) => ({ mixte, valeur });
+  const cas = [
+    groupe('volets', { ouvert: binaire(true), position: { mixte: true, min: 0, max: 90 } }),
+    groupe('volets', { ouvert: binaire(false), position: { mixte: true, min: 10, max: 90 } }),
+    groupe('volets', { ouvert: binaire(false), position: { mixte: false, valeur: 100 } }),
+    groupe('lumieres', { marche: binaire(true) }),
+    groupe('lumieres', {}),
+  ];
+  assert.deepEqual(cas.map((g) => etatGroupe(g, equipements)), [
+    'Mixte : 1 ouvert sur 2', 'Mixte : de 10 à 90 %', 'Ouverts', 'Mixte : 1 allumée sur 2', 'Inconnu',
+  ]);
+  assert.deepEqual(cas.map(estMixte), [true, true, false, true, false]);
+  assert.equal(joignables(cas[0], equipements).length, 2);
 });

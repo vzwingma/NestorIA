@@ -8,7 +8,7 @@
 //	nestor-ia-hub id               génère un UUID v7 pour un nouvel objet de configuration
 //	nestor-ia-hub chiffrement generer  produit une valeur pour NESTOR_IA_CHIFFREMENT_CLE
 //	nestor-ia-hub freebox autoriser    autorise le hub sur la Freebox (à valider sur son écran)
-//	nestor-ia-hub freebox appareils    liste les appareils Wi-Fi, pour remplir NESTOR_IA_TELEPHONES
+//	nestor-ia-hub freebox appareils    liste les appareils Wi-Fi vus par le hub (diagnostic)
 //	nestor-ia-hub tydom autoriser      enregistre l'accès à la box Tydom et liste ses équipements
 //	nestor-ia-hub distant preparer     crée la clé de l'accès distant et la demande de certificat
 //	nestor-ia-hub version          affiche la version
@@ -141,7 +141,7 @@ func drapeaux(nom string, sortie io.Writer) (*flag.FlagSet, *options) {
 	fs.StringVar(&o.broker, "broker", env("NESTOR_IA_BROKER", "tcp://127.0.0.1:1883"), "broker MQTT local")
 	fs.StringVar(&o.deconzURL, "deconz-url", env("NESTOR_IA_DECONZ_URL", ""), "API REST de deCONZ, obligatoire si un équipement deconz est déclaré (la clé vient de NESTOR_IA_DECONZ_CLE ; valeur du Pi dans deploy/pi/docker-compose.yml)")
 	fs.StringVar(&o.hubID, "hub-id", env("NESTOR_IA_HUB_ID", "hub-maison"), "identifiant du hub (émetteur des jetons)")
-	fs.StringVar(&o.freeboxURL, "freebox-url", env("NESTOR_IA_FREEBOX_URL", freebox.URLDefaut), "adresse de la Freebox (les téléphones viennent de NESTOR_IA_TELEPHONES, la clé de NESTOR_IA_CHIFFREMENT_CLE)")
+	fs.StringVar(&o.freeboxURL, "freebox-url", env("NESTOR_IA_FREEBOX_URL", freebox.URLDefaut), "adresse de la Freebox (la clé vient de NESTOR_IA_CHIFFREMENT_CLE)")
 	fs.StringVar(&o.tydomHote, "tydom-hote", env("NESTOR_IA_TYDOM_HOTE", ""), "adresse IP de la box Tydom dans la maison, en chiffres (l'accès s'enregistre avec « tydom autoriser »)")
 	delai, err := time.ParseDuration(env("NESTOR_IA_DELAI_ACCUSE", "2s"))
 	o.erreurDelai = err
@@ -335,12 +335,15 @@ func servir(o *options) error {
 	defer fermer()
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	fbx.telephones = ouvrirAppareils(ctx, o, jetons, fbx, log)
 	maison, superviseur, calendrier, releveur, quotidienne, registre, arreter := demarrerSurveillance(ctx, o, cfg, fbx, depot, pilote, log)
 	defer arreter()
+	// Avant la fermeture de la session de la Freebox : les relevés se terminent.
+	defer fbx.telephones.Fermer()
 
 	srv := &api.Serveur{
 		Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Config: cfg, Pilote: pilote,
-		Jetons: jetons, Invites: o.invites, Appareils: ouvrirAppareils(ctx, o, jetons, log), Journal: jl, Log: log, Version: version,
+		Jetons: jetons, Invites: o.invites, Appareils: fbx.telephones, Journal: jl, Log: log, Version: version,
 		LogCommandes: logs.Pour(log, logs.Commande), Noms: noms,
 		TechniqueADistance: techniqueADistance(log),
 		Maison:             maison, Phases: calendrier, Alertes: registre, Supervision: superviseur, Machine: releveur, Sauvegarde: quotidienne,

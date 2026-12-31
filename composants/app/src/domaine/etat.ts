@@ -155,17 +155,24 @@ export function etatPiece(pieceId: string, equipements: Equipement[], etat: Etat
   return { niveau: 'ok', texte: 'Tout va bien' };
 }
 
+export interface LigneEquipement {
+  constat: Constat;
+  type: Equipement['type'];
+}
+
 /** Les équipements d'une pièce, ceux qui ne vont pas d'abord. */
-export function lignesDePiece(pieceId: string, equipements: Equipement[], etat: EtatMaison): { constat: Constat; type: Equipement['type'] }[] {
-  const lignes = equipements
-    .filter((e) => e.pieceId === pieceId)
-    .flatMap((e) => {
-      const principal = etat.equipements.get(e.id)!;
-      const soucis = etat.soucis.filter((x) => x.id === e.id);
-      // « Coupée au mur » reste dit, avec les alertes encore ouvertes (AD-22).
-      const tous = principal.niveau === 'panne' || principal.niveau === 'surveiller' ? soucis : [principal, ...soucis];
-      return tous.map((constat) => ({ constat, type: e.type }));
-    });
+export const lignesDePiece = (pieceId: string, equipements: Equipement[], etat: EtatMaison): LigneEquipement[] =>
+  lignesDEquipements(equipements.filter((e) => e.pieceId === pieceId), etat);
+
+/** L'état de ces équipements, ceux qui ne vont pas d'abord. */
+export function lignesDEquipements(equipements: Equipement[], etat: EtatMaison): LigneEquipement[] {
+  const lignes = equipements.flatMap((e) => {
+    const principal = etat.equipements.get(e.id)!;
+    const soucis = etat.soucis.filter((x) => x.id === e.id);
+    // « Coupée au mur » reste dit, avec les alertes encore ouvertes (AD-22).
+    const tous = principal.niveau === 'panne' || principal.niveau === 'surveiller' ? soucis : [principal, ...soucis];
+    return tous.map((constat) => ({ constat, type: e.type }));
+  });
   return lignes.sort((a, b) => POIDS[a.constat.niveau] - POIDS[b.constat.niveau]);
 }
 

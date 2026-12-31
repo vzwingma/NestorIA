@@ -143,7 +143,7 @@ Chauffage et historique :
 - **E06-REQ-83 — Rappels arrêtés :** WHILE les rappels d'une ouverture sont arrêtés, l'application shall l'indiquer à la place du bouton.
 - **E06-REQ-84 — Onglet Températures :** WHEN un administrateur ouvre l'onglet « Températures », l'application shall afficher le thermostat, puis la température et l'humidité de chaque pièce mesurée.
 - **E06-REQ-85 — Températures sur le plan :** WHERE l'écran est large et en paysage, l'onglet « Températures » shall afficher les mesures sur le plan et le thermostat à droite.
-- **E06-REQ-86 — Mesure ancienne :** IF le capteur d'une pièce est injoignable, THEN l'application shall afficher l'heure de sa dernière mesure.
+- **E06-REQ-86 — Mesure ancienne :** IF un capteur est injoignable ou muet, THEN l'application shall estomper ses mesures et les marquer d'une icône, sur tous les écrans.
 - **E06-REQ-34 — Graphes :** WHEN un administrateur choisit une mesure et une période, l'application shall afficher son historique et signaler les périodes sans donnée.
 - **E06-REQ-101 — Ouvrir l'historique :** WHERE l'écran est large et en paysage, WHEN un administrateur ou un utilisateur appuie sur une pièce de l'onglet « Températures », l'application shall ouvrir ses graphes du jour.
 - **E06-REQ-102 — Remonter le temps :** WHEN une personne choisit « précédent », l'application shall afficher la période d'avant, jusqu'à la première mesure conservée.
@@ -155,6 +155,12 @@ Chauffage et historique :
 - **E06-REQ-108 — Historique injoignable :** IF l'historique ne peut pas être lu, THEN l'application shall le dire à la place du graphe et garder le reste de l'écran utilisable.
 - **E06-REQ-109 — Allumé, ouvert :** WHEN une personne choisit une pièce et une période, l'application shall montrer quand ses lumières, volets et ouvertures ont été allumés ou ouverts, et combien de temps.
 - **E06-REQ-110 — Toute la maison :** WHEN une personne choisit « Toute la maison », l'application shall montrer sur une page les lumières, volets et ouvertures d'un jour, pièce par pièce.
+- **E06-REQ-111 — Chaque volet sur la tuile :** WHERE une tuile représente un groupe de volets, l'application shall montrer l'icône d'état de chacun de ses volets.
+- **E06-REQ-112 — Groupe mixte écrit :** WHILE les membres disponibles d'un groupe diffèrent (ouverture, position ou allumage), l'application shall écrire « Mixte » sur sa tuile.
+- **E06-REQ-113 — Piloter un groupe comme une unité :** WHEN une personne fait un appui long sur un groupe, l'application shall ouvrir son panneau et envoyer la valeur choisie à tout le groupe.
+- **E06-REQ-114 — Membres visibles :** WHILE le panneau d'un groupe est ouvert, l'application shall afficher au-dessus de la commande le nombre de membres pilotés et l'état de chacun.
+- **E06-REQ-115 — Actions sur tout le groupe :** Le panneau d'un groupe shall proposer « Tout fermer », « Tout entrouvrir » et « Tout ouvrir » pour des volets, « Tout éteindre » et « Tout allumer » pour des lumières.
+- **E06-REQ-116 — Pas de devinette :** WHEN une personne fait un appui simple sur un groupe mixte, l'application shall ouvrir son panneau sans rien commander.
 
 Profils :
 

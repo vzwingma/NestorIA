@@ -45,7 +45,6 @@ import (
 	"github.com/mochi-mqtt/server/v2/listeners"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/api"
-	"github.com/vzwingma/NestorIA/composants/hub/internal/appareils"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/commandes"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/etats"
@@ -223,7 +222,7 @@ func demarrer() (func(), error) {
 		jl, _ := journal.Ouvrir("", 1000)
 		lesInvites = invites.Ouvrir(invites.Options{Chemin: filepath.Join(dir, invites.Fichier), Jetons: emetteur, Log: log,
 			Synchronisee: func() (bool, error) { return true, nil }})
-		maison, registre, arretFbx, err := demarrerSurveillance(cfg, dir, log)
+		maison, registreAppareils, registre, arretFbx, err := demarrerSurveillance(cfg, dir, log)
 		if err != nil {
 			arreter()
 			return nil, err
@@ -280,10 +279,6 @@ func demarrer() (func(), error) {
 		arrets = append(arrets, func() { arretOublis(); <-finiOublis })
 		passe := demarrerHistorique(cfg, pilote, releveur.Mesures, registre, log)
 		arrets = append(arrets, passe.Arreter)
-		registreAppareils := appareils.Ouvrir(appareils.Options{
-			Chemin: filepath.Join(dir, appareils.Fichier), CheminHeure: filepath.Join(dir, appareils.FichierHeure), CheminComptes: filepath.Join(dir, appareils.FichierComptes), Jetons: emetteur, Log: log,
-			Synchronisee: func() (bool, error) { return true, nil },
-		})
 		srv := &api.Serveur{Appareils: registreAppareils, Historique: passe, Invites: lesInvites, Notifications: envois, Scenarios: moteur, Sauvegarde: quotidienne, Machine: releveur, Phases: calendrier, Supervision: superviseur, TechniqueADistance: true, Maison: maison, Alertes: registre, Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
 		interne = srv
 		ts := httptest.NewServer(srv.Handler())
@@ -315,6 +310,10 @@ func demarrer() (func(), error) {
 	if err != nil {
 		arreter()
 		return nil, err
+	}
+	if err := reconnaitreLesAdultes(); err != nil {
+		arreter()
+		return nil, fmt.Errorf("téléphones des adultes : %w", err)
 	}
 	return arreter, nil
 }
