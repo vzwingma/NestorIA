@@ -74,7 +74,8 @@ export function bandes(etat: Point[], hauteur?: Point[], genre?: Genre): Bande[]
     const a = apres ? p.a : de + duree;
     const h = hauteur?.[i]?.moy;
     // La position d'un volet moyenne aussi le temps fermé du pas.
-    const haut = h === undefined || h === null ? 1 : Math.min(1, h / 100 / (genre === 'volet' ? f : 1));
+    const ouvert = genre === 'volet' ? f : 1;
+    const haut = h === undefined || h === null ? 1 : Math.min(1, h / 100 / ouvert);
     const dernier = out.at(-1);
     if (dernier && de - dernier.a < MINUTE && Math.abs(dernier.haut - haut) < 0.05) dernier.a = a;
     else out.push({ de, a, haut });

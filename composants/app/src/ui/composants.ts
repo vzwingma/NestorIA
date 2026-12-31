@@ -28,6 +28,7 @@ const MARQUES: Record<string, Marque> = {
   zigbee2mqtt: { icone: 'zigbee', couleur: '#FF8A65', technique: 'Clé ConBee III' },
   deconz: { icone: 'zigbee', couleur: '#FF8A65', technique: 'Clé ConBee III' },
   tydom: { icone: 'window-shutter', image: require('../../assets/marques/delta-dore.png'), couleur: '#2CC5A2', technique: 'Box Delta Dore' },
+  linky: { icone: 'meter-electric', image: require('../../assets/marques/linky.png'), couleur: '#7EC8E3', technique: 'Compteur Enedis' },
   notifications: { icone: 'firebase', couleur: '#FF9F45', technique: 'Firebase' },
   historique: { icone: 'leaf', image: require('../../assets/marques/mongodb.png'), couleur: '#00ED64', technique: 'MongoDB Atlas' },
 };

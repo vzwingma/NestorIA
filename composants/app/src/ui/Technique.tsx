@@ -108,8 +108,8 @@ export function Technique({
         <View style={{ flex: 1, gap: 14 }}>
           {presents(DROITE).map((k) => (
             <View key={k}>
-              {/* La box Tydom est menée par le hub, pas seulement par le réseau. */}
-              {k === 'tydom' && <View style={[d.liaison, { borderColor: etat.composants.get(k)?.niveau === 'panne' ? c.panneIcone : c.presents }]} />}
+              {/* La box Tydom et le Linky sont menés par le hub, pas seulement par le réseau. */}
+              {(k === 'tydom' || k === 'linky') && <View style={[d.liaison, { borderColor: etat.composants.get(k)?.niveau === 'panne' ? c.panneIcone : c.presents }]} />}
               {boite(k)}
             </View>
           ))}

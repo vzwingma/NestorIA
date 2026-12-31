@@ -124,10 +124,10 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
   const [avantCelui, setAvantCelui] = useState<Sujet[]>([]);
   // L'électricité s'ouvre sur le mois (E08 AD-8).
   const [periode, setPeriode] = useState<Periode>(depart.genre === 'electricite' ? 'mois' : 'jour');
-  const [choisi, setJour] = useState(() => jourDe(Date.now()));
+  const [choisi, setChoisi] = useState(() => jourDe(Date.now()));
   // Enedis publie le lendemain : pour l'électricité, hier est le dernier jour.
   const dernier = sujet.genre === 'electricite' ? hier() : jourDe(Date.now());
-  const jour = choisi > dernier ? dernier : choisi;
+  const jour = choisi.localeCompare(dernier) > 0 ? dernier : choisi;
   const [compare, setCompare] = useState(false);
   const [curseur, setCurseur] = useState<number | null>(null);
   const [lues, setLues] = useState<{ cle: string; avant: boolean } | null>(null);
@@ -152,9 +152,9 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
   const apres = debutDe(periode, jour) < debutDe(periode, dernier);
   // Les bandes d'une pièce ou de la maison, avec les mêmes flèches.
   const useBandes = (paquets: string[][], periodeLue: Periode) => useLectures(paquets, periodeLue, jour, bornes);
-  const choisirSujet = (choisi: Sujet) => {
+  const choisirSujet = (nouveau: Sujet) => {
     setAvantCelui([]);
-    setSujet(choisi);
+    setSujet(nouveau);
   };
   const revenir = () => {
     const precedent = avantCelui.at(-1);
@@ -167,7 +167,7 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
   };
   const changer = (j: string) => {
     pointer(null);
-    setJour(j);
+    setChoisi(j);
   };
 
   /** Température puis humidité, deux graphes côte à côte (AD-82). */
@@ -289,7 +289,7 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
           {thermostats.map((t) => (
             <Puce key={t.id} titre={t.nom} accent={accent} choisie={sujet.genre === 'chauffage' && sujet.id === t.id} onPress={() => choisirSujet({ genre: 'chauffage', id: t.id })} />
           ))}
-          <Puce titre="Électricité" accent={accent} choisie={sujet.genre === 'electricite'} onPress={() => { pointer(null); setPeriode('mois'); setJour(jourDe(Date.now())); choisirSujet({ genre: 'electricite' }); }} />
+          <Puce titre="Électricité" accent={accent} choisie={sujet.genre === 'electricite'} onPress={() => { pointer(null); setPeriode('mois'); setChoisi(jourDe(Date.now())); choisirSujet({ genre: 'electricite' }); }} />
         </View>
       )}
       <View style={st.periode}>

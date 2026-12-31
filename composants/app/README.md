@@ -18,5 +18,5 @@ npm run web     # version web dans dist/, jouée par Playwright
 - Onglet Scénarios : `app/scenarios.tsx` ; place et état de chaque scénario dans `src/domaine/scenarios.ts`.
 - Version web : `public/` (page, manifeste, icônes) ; `outils/preparer-web.mjs` la prépare pour sa mise en ligne par le workflow Version web.
 - Parcours Playwright : `application-web.spec.ts` (à la maison) et `application-distante.spec.ts` (en ligne, faux Cognito), servis par `tests/playwright/relais.mjs`.
-- L'APK est construit par le workflow Application (`docs/exploitation/deploiement.md#application-android`).
+- L'APK d'essai est construit par le workflow Application (`docs/exploitation/deploiement.md#application-android`), celui d'une version par Expo depuis le workflow Release (`#versions`), qui écrit aussi le numéro dans `package.json`.
 - Une montée de version d'Expo se fait par `npx expo install --fix`, pas paquet par paquet.

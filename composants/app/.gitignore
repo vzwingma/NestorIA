@@ -5,3 +5,7 @@ android/
 ios/
 expo-env.d.ts
 coverage.lcov
+
+# Signature des versions taguées, écrite par le workflow Release
+credentials.json
+*.p12
