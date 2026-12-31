@@ -25,12 +25,13 @@ import (
 const prefixeAppairage = "nestor-ia:2:"
 
 // ouvrirAppareils relit le registre des téléphones et garde l'heure sûre.
-func ouvrirAppareils(ctx context.Context, o *options, jetons *jeton.Emetteur, log *slog.Logger) *appareils.Registre {
+func ouvrirAppareils(ctx context.Context, o *options, jetons *jeton.Emetteur, fbx reglagesFreebox, log *slog.Logger) *appareils.Registre {
 	r := appareils.Ouvrir(appareils.Options{
 		Chemin:        filepath.Join(o.donnees, appareils.Fichier),
 		CheminHeure:   filepath.Join(o.donnees, appareils.FichierHeure),
 		CheminComptes: filepath.Join(o.donnees, appareils.FichierComptes),
 		Jetons:        jetons, Synchronisee: horloge.Synchronisee, Log: log,
+		Adresses: fbx.acces(o.donnees).AdresseMAC, CleEmpreinte: appareils.CleEmpreinte(fbx.cle),
 	})
 	go r.Surveiller(ctx, time.Minute)
 	return r

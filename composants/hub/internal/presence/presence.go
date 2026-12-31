@@ -56,14 +56,24 @@ type (
 	Mesure     = modele.Mesure
 )
 
+// Comptes : les téléphones qui comptent dans la présence (E05 AD-80).
+type Comptes struct {
+	Empreintes []string // des adresses, sans doublon
+	// Complet : chaque personne adulte a au moins un téléphone compté.
+	Complet bool
+}
+
 // Options du moniteur.
 type Options struct {
-	Source     Source
-	Telephones []string // adresses normalisées (net.HardwareAddr.String)
-	Mesures    []modele.MesureDeclaree
-	Alertes    *alertes.Registre
-	Depot      *etats.Depot
-	Log        *slog.Logger
+	Source Source
+	// Telephones est appelée à chaque relevé ; nil : aucun téléphone.
+	Telephones func() Comptes
+	// Empreinte d'une adresse Wi-Fi, comparée à celles des téléphones comptés.
+	Empreinte func(mac string) string
+	Mesures   []modele.MesureDeclaree
+	Alertes   *alertes.Registre
+	Depot     *etats.Depot
+	Log       *slog.Logger
 	// LogPresence : lignes de présence ; Log par défaut.
 	LogPresence *slog.Logger
 	Periode     time.Duration // 10 s par défaut
@@ -81,6 +91,8 @@ type Moniteur struct {
 	mu          sync.Mutex
 	presence    etats.Valeur
 	mesures     map[string]etats.Valeur
+	declares    int
+	complete    bool // tous les adultes reconnus au dernier relevé
 	connectes   int
 	noms        []string // téléphones connectés, pour les logs
 	connexion   string
@@ -125,10 +137,20 @@ func Nouveau(o Options) *Moniteur {
 	if !slices.ContainsFunc(o.Mesures, func(d modele.MesureDeclaree) bool { return d.Cle == modele.MesureNas }) {
 		o.Alertes.Resoudre(alertes.NasInjoignable, cibleNas)
 	}
-	if m.presence.Valeur == "" || len(o.Telephones) == 0 {
+	c := m.comptes()
+	m.declares, m.complete = len(c.Empreintes), c.Complet
+	// Sans certitude, jamais « absents », même repris du disque (E05 AD-82).
+	if m.presence.Valeur == "" || len(c.Empreintes) == 0 || (!c.Complet && m.presence.Valeur == Absents) {
 		m.presence = etats.Valeur{Valeur: Inconnue}
 	}
 	return m
+}
+
+func (m *Moniteur) comptes() Comptes {
+	if m.o.Telephones == nil {
+		return Comptes{}
+	}
+	return m.o.Telephones()
 }
 
 // Surveiller fait un relevé par période jusqu'à l'annulation de ctx.
@@ -191,6 +213,7 @@ var (
 // Appliquer met à jour l'état publié à partir d'un relevé ou de son échec.
 // Elle n'est appelée que par Surveiller (et les tests).
 func (m *Moniteur) Appliquer(r freebox.Releve, err error, maintenant time.Time) {
+	c := m.comptes()
 	m.mu.Lock()
 	var actions []func()
 	change := false
@@ -229,7 +252,7 @@ func (m *Moniteur) Appliquer(r freebox.Releve, err error, maintenant time.Time) 
 				alerte(true, alertes.InternetCoupe, "Connexion internet coupée.")
 			}
 		}
-		change = m.presenter(r, maintenant) || change
+		change = m.presenter(r, c, maintenant) || change
 		m.suivre(r, maintenant, poser)
 		actions = append(actions, m.surveillerNas(maintenant)...)
 	default:
@@ -269,19 +292,23 @@ func (m *Moniteur) Appliquer(r freebox.Releve, err error, maintenant time.Time) 
 	}
 }
 
-// presenter applique AD-24 ; appelé sous m.mu.
-func (m *Moniteur) presenter(r freebox.Releve, maintenant time.Time) bool {
-	if len(m.o.Telephones) == 0 {
-		return false
+// presenter applique AD-24 et AD-82 ; appelé sous m.mu.
+func (m *Moniteur) presenter(r freebox.Releve, c Comptes, maintenant time.Time) bool {
+	// Le dernier adulte vient d'être reconnu : le délai de départ repart.
+	if c.Complet && !m.complete {
+		m.absences = 0
 	}
-	associes := map[string]string{} // adresse → nom annoncé
-	for _, s := range r.Stations {
-		associes[strings.ToLower(s.MAC)] = s.Nom
+	m.declares, m.complete = len(c.Empreintes), c.Complet
+	associes := map[string]string{} // empreinte → nom annoncé
+	if m.o.Empreinte != nil {
+		for _, s := range r.Stations {
+			associes[m.o.Empreinte(s.MAC)] = s.Nom
+		}
 	}
 	m.connectes = 0
 	noms := []string{}
-	for _, t := range m.o.Telephones {
-		if nom, ok := associes[strings.ToLower(t)]; ok {
+	for _, t := range c.Empreintes {
+		if nom, ok := associes[t]; ok {
 			m.connectes++
 			if nom == "" {
 				nom = "(sans nom)"
@@ -297,8 +324,16 @@ func (m *Moniteur) presenter(r freebox.Releve, maintenant time.Time) bool {
 	valeur := m.presence.Valeur
 	if m.connectes > 0 || invite {
 		m.absences, valeur = 0, Presents
-	} else if m.absences++; m.absences >= relevesDepart {
-		valeur = Absents
+	} else {
+		if !c.Complet && valeur == Absents {
+			valeur = Inconnue
+		}
+		if m.absences++; m.absences >= relevesDepart {
+			valeur = Inconnue
+			if c.Complet {
+				valeur = Absents
+			}
+		}
 	}
 	change := valeur != m.presence.Valeur
 	if change {
@@ -307,7 +342,7 @@ func (m *Moniteur) presenter(r freebox.Releve, maintenant time.Time) bool {
 	// Une ligne à chaque changement de valeur ou de téléphones connectés.
 	if change || !slices.Equal(noms, m.noms) {
 		m.noms = noms
-		m.o.LogPresence.Info(phrasePresence(valeur, noms, m.connectes, len(m.o.Telephones)))
+		m.o.LogPresence.Info(phrasePresence(valeur, noms, m.connectes, m.declares))
 	}
 	if valeur != Inconnue {
 		m.presence.MisAJour = maintenant
@@ -408,7 +443,7 @@ func (m *Moniteur) Statuts() []Statut {
 	return []Statut{{
 		Cle: ClePresence, Nom: "Présence", Valeur: m.presence.Valeur,
 		Depuis: instant(m.presence.Depuis), MisAJour: instant(m.presence.MisAJour),
-		Telephones: &Telephones{Declares: len(m.o.Telephones), Connectes: m.connectes},
+		Telephones: &Telephones{Declares: m.declares, Connectes: m.connectes},
 	}}
 }
 

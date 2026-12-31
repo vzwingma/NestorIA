@@ -130,6 +130,13 @@ Historique :
 - **E05-REQ-76 — Historique injoignable :** IF la base de l'historique est injoignable, THEN le hub shall refuser la lecture avec le motif « historique_injoignable ».
 - **E05-REQ-77 — Retard signalé :** IF des mesures attendent depuis 24 heures alors qu'internet fonctionne, THEN le hub shall ouvrir une alerte.
 
+Présence et personnes (story 7, proposées) :
+
+- **E05-REQ-80 — Téléphones comptés :** WHEN un téléphone est appairé, NestorIA shall le compter dans la présence sans réglage.
+- **E05-REQ-81 — Adresses protégées :** NestorIA shall ne garder des adresses MAC qu'une empreinte à clé.
+- **E05-REQ-82 — Absence sûre :** IF un profil adulte n'a aucun téléphone reconnu, THEN le hub shall ne pas déclarer la maison « Absents ».
+- **E05-REQ-83 — Adresse affichée :** WHERE l'adresse Google d'une personne est connue, l'application shall l'afficher à la place de l'alias de son profil, pour un administrateur.
+
 ## Story Coverage Matrix
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |

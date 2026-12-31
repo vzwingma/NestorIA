@@ -31,7 +31,6 @@ services:
       NESTOR_IA_TYDOM_HOTE: 192.168.77.10:9443
       # Clé nulle, propre aux tests.
       NESTOR_IA_CHIFFREMENT_CLE: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
-      NESTOR_IA_TELEPHONES: aa:bb:cc:00:00:01
       NESTOR_IA_POS_LONG_LAT: "2.3,48.9"
       # Faux Firebase ; clé de test créée à chaque lancement par
       # « nestor-ia-sim firebase cle ».
