@@ -7,7 +7,7 @@
     "output": "docs/.archify/architecture-hub/architecture-hub.html",
     "quality_profile": "showcase",
     "parentHref": "architecture-globale.html",
-    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "92cb283f70c662fce2e32a19a24d33e5211efdae" }
+    "repository": { "url": "https://github.com/vzwingma/NestorIA", "revision": "c1a569a05ee92fbc6f898cd08d40ed4077fbf761" }
   },
   "layout": { "mode": "auto" },
   "components": [
@@ -119,10 +119,12 @@
     { "id": "presfbx", "from": "presence", "to": "freebox", "label": "Relevés" },
     { "id": "presal", "from": "presence", "to": "alertes", "label": "Ouvre, résout" },
     { "id": "presetat", "from": "presence", "to": "etats", "label": "Conserve" },
+    { "id": "presapp", "from": "presence", "to": "appareils", "label": "Téléphones comptés" },
     { "id": "presmod", "from": "presence", "to": "modele", "label": "Mesures déclarées" },
     { "id": "fbxsec", "from": "freebox", "to": "secrets", "label": "Jeton" },
     { "id": "etatsec", "from": "etats", "to": "secrets", "label": "Écriture atomique" },
     { "id": "apiapp", "from": "api", "to": "appareils", "label": "Codes, jetons" },
+    { "id": "appfbx", "from": "appareils", "to": "freebox", "label": "Reconnaît le téléphone" },
     { "id": "appjet", "from": "appareils", "to": "jeton", "label": "Signe, vérifie" },
     { "id": "appsec", "from": "appareils", "to": "secrets", "label": "Écriture atomique" },
     { "id": "tlssec", "from": "https", "to": "secrets", "label": "Clé chiffrée", "variant": "security" },

@@ -415,7 +415,8 @@ test('sur une tablette, les vues Technique, Zigbee et la configuration se lisent
   await expect(menes).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Configuration du hub' }).click();
-  await page.getByRole('button', { name: /supervision\.yaml/ }).click();
+  await page.getByTestId('element-supervision.yaml').click();
+  await page.getByRole('button', { name: 'Fichier', exact: true }).click();
   const lu = await page.request.get('/api/v1/configuration', { headers: { Authorization: `Bearer ${jeton()}` } });
   const { fichiers } = await lu.json();
   const attendu = fichiers.find((f: { nom: string }) => f.nom === 'supervision.yaml').contenu;
@@ -447,13 +448,40 @@ test('sur une tablette, Réglages mène à la configuration du hub', async ({ pa
   await relier(page, false);
   await onglet(page, 'Réglages').click();
   await page.getByRole('button', { name: 'Configuration du hub' }).click();
-  await page.getByRole('button', { name: /supervision\.yaml/ }).click();
+  await page.getByTestId('element-supervision.yaml').click();
+  await expect(page.getByTestId('jauge-Pile')).toContainText('sous 20 %');
+  await page.getByRole('button', { name: 'Fichier', exact: true }).click();
   await expect(page.getByTestId('contenu')).toContainText('coordinateur');
   // Le retour ramène d'où l'on vient, et l'onglet État reste sur la maison.
   await page.getByRole('button', { name: 'Réglages' }).click();
   await expect(page.getByTestId('synthese')).toBeVisible();
   await onglet(page, 'État').click();
   await expect(page.getByTestId('bilan')).toBeVisible();
+});
+
+// Story 13 d'E06 : la configuration en images, avec les noms de la maison.
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}/;
+
+test('chaque élément de la configuration se dessine, et son fichier reste à un appui', async ({ page }) => { // E06-REQ-121 à 123
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await relier(page, false);
+  await onglet(page, 'Réglages').click();
+  await page.getByRole('button', { name: 'Configuration du hub' }).click();
+  const lu = await page.request.get('/api/v1/configuration', { headers: { Authorization: `Bearer ${jeton()}` } });
+  const { fichiers } = await lu.json();
+  const element = page.getByTestId('element');
+  for (const { nom, contenu } of fichiers as { nom: string; contenu: string }[]) {
+    await page.getByTestId(`element-${nom}`).click();
+    await page.getByRole('button', { name: 'Visuel', exact: true }).click();
+    await expect(element).toContainText(nom);
+    await expect(element).not.toContainText('Impossible de dessiner');
+    await expect(element).not.toContainText('n’est pas dessiné ici');
+    await expect(element).not.toContainText(UUID);
+    await expect(page.getByTestId('contenu')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Fichier', exact: true }).click();
+    expect(await page.getByTestId('contenu').textContent()).toBe(contenu);
+  }
+  expect(fichiers).toHaveLength(9);
 });
 
 // Story 6.8 : l'écran des scénarios. « Extinction de 1 h » est désactivé puis

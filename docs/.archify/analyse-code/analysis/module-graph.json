@@ -2,14 +2,14 @@
   "schema_version": 1,
   "repository": {
     "revision": null,
-    "baseRevision": "13dce415e661bbeff0e11d604cc292ffef2836c8",
+    "baseRevision": "c1a569a05ee92fbc6f898cd08d40ed4077fbf761",
     "sourceKind": "working-tree",
     "root": "composants/hub",
     "url": "https://github.com/vzwingma/nestoria",
     "language": "go",
     "adapter": "go-parser@1.27.5",
     "adapterRevision": 7,
-    "snapshotId": "7a552d10bf4167a4bf8771a424c1a29a97e9114061b7a1248ad8d551835ca516"
+    "snapshotId": "76185fda40adb27b15a3fbcd899dbb403715818c938bc6eff5b776727e84fae2"
   },
   "grouping": {
     "depth": 2,

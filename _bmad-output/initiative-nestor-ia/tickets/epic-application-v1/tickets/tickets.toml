@@ -166,3 +166,17 @@ after = [1]
 hitl = false
 risk = "low"
 refine = true
+
+[[entry]]
+id = 13
+type = "story"
+title = "Voir la configuration du hub en images"
+description = "L'administrateur lit chaque élément de la configuration sous forme de plan, tableau, grille, jauges ou courbe, et garde le fichier à un appui."
+verify = "Sur la tablette, les neuf éléments se dessinent avec les noms de la maison, et « Fichier » montre le même texte qu'avant."
+covers = ["E06-REQ-121", "E06-REQ-122", "E06-REQ-123", "E06-REQ-124", "E06-REQ-125"]
+okrs = ["OKR-4"]
+invariants = ["INV-3"]
+after = [2, 9]
+hitl = false
+risk = "low"
+refine = true

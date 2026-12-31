@@ -17,16 +17,8 @@
       "new": [],
       "notDetected": [],
       "fixed": [],
-      "evidenceChanged": [
-        "COUP-1b195be2ad89",
-        "COUP-35c93d0d0997",
-        "COUP-44340afc5dad",
-        "COUP-64382ab9e177",
-        "COUP-7ac979c141e5",
-        "COUP-cbee011adc22",
-        "COUP-ea4232557ee7"
-      ],
-      "unchanged": 41
+      "evidenceChanged": [],
+      "unchanged": 48
     }
   },
   "groups": [
@@ -979,7 +971,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     },
     {
       "id": "COUP-cbee011adc22",
@@ -997,7 +989,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     },
     {
       "id": "COUP-64382ab9e177",
@@ -1015,7 +1007,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     },
     {
       "id": "COUP-44340afc5dad",
@@ -1033,7 +1025,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     },
     {
       "id": "COUP-ea4232557ee7",
@@ -1051,7 +1043,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     },
     {
       "id": "COUP-81473a87219f",
@@ -1141,7 +1133,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     },
     {
       "id": "COUP-35ed8ce635c8",
@@ -1195,7 +1187,7 @@
       },
       "relatedIds": [],
       "status": "open",
-      "since": "evidence-changed"
+      "since": "unchanged"
     }
   ],
   "coverage": {
