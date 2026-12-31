@@ -97,7 +97,7 @@ test('la ligne « hier » ouvre le mois, en kWh et en euros (E08-REQ-10, 12)', a
   const zone = graphe.getByRole('img').first();
   const boite = (await zone.boundingBox())!;
   await page.mouse.move(boite.x + 45, boite.y + boite.height / 2);
-  await expect(graphe.getByTestId('lecture')).toContainText('5 kWh');
+  await expect(graphe.getByTestId('infobulle')).toContainText('5 kWh');
 });
 
 test('jour, semaine et année ; la comparaison (E08-REQ-10, 11)', async ({ page }) => {

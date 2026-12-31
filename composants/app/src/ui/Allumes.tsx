@@ -7,6 +7,7 @@ import type { Equipement, Piece } from '../domaine/types';
 import { c } from '../theme';
 import { AxeDuJour, Bande, Barres } from './Bandes';
 import { Bouton, s } from './base';
+import { Carte } from './Carte';
 
 /** Ce qui est lu de plusieurs requêtes. */
 export interface Lues {
@@ -20,6 +21,9 @@ export interface Lues {
   /** Une requête a échoué : hub trop ancien, ou base qui ne répond pas. */
   panne?: { ancien: boolean; relire: () => void };
 }
+
+/** La hauteur d'une bande en plein écran. */
+const GRANDE = 34;
 
 export type Lire = (paquets: string[][], periode: Periode) => Lues;
 
@@ -50,13 +54,14 @@ function Panne({ lues }: Readonly<{ lues: Lues }>) {
 const attente = (l: Lues, nom: string) => (l.ratees.has(nom) ? 'Pas lu' : 'Lecture…');
 
 /** Un jour : une bande par équipement. */
-function ligneDuJour(e: Equipement, l: Lues, accent: string) {
+function ligneDuJour(e: Equipement, l: Lues, accent: string, hauteur?: number) {
   const genre = genreDe(e)!;
   const noms = seriesDe(e, 'jour');
   const etat = points(l, noms.etat);
   return (
     <Bande
       key={e.id}
+      hauteur={hauteur}
       ligne={{
         cle: e.id, nom: e.nom, genre, couleur: couleurDe(genre, accent),
         de: Date.parse(l.h?.de ?? '') || 0, a: Date.parse(l.h?.a ?? '') || 1,
@@ -84,26 +89,30 @@ function Semaine({ equipement: e, lues: l, accent }: Readonly<{ equipement: Equi
   const serie = l.series.get(noms.etat)!;
   const jours = joursDeSemaine(Date.parse(l.h.de));
   return (
-    <View testID={`carte-${e.nom}`} style={st.carte}>
-      <Text style={s.intertitre}>{e.nom}</Text>
-      {jours.map((j) => {
-        const dans = (p: Point) => p.de >= j.de && p.de < j.a;
-        const duJour = etat.filter(dans);
-        const nombre = serie.nombre?.filter((_, i) => dans(etat[i]));
-        const nom = new Date(j.de).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric' });
-        return (
-          <Bande
-            key={j.de}
-            ligne={{
-              cle: `${e.id}-${j.de}`, nom, genre, couleur: couleurDe(genre, accent), de: j.de, a: j.a,
-              etat: duJour, hauteur: hauteur?.filter(dans),
-              texte: duJour.length ? resumeDeBande(genre, duJour, nombre) : '',
-            }}
-          />
-        );
-      })}
-      <AxeDuJour de={jours[0].de} />
-    </View>
+    <Carte testID={`carte-${e.nom}`} titre={e.nom} style={st.carte}>
+      {(plein) => (
+        <>
+          {jours.map((j) => {
+            const dans = (p: Point) => p.de >= j.de && p.de < j.a;
+            const duJour = etat.filter(dans);
+            const nombre = serie.nombre?.filter((_, i) => dans(etat[i]));
+            const nom = new Date(j.de).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric' });
+            return (
+              <Bande
+                key={j.de}
+                hauteur={plein ? GRANDE : undefined}
+                ligne={{
+                  cle: `${e.id}-${j.de}`, nom, genre, couleur: couleurDe(genre, accent), de: j.de, a: j.a,
+                  etat: duJour, hauteur: hauteur?.filter(dans),
+                  texte: duJour.length ? resumeDeBande(genre, duJour, nombre) : '',
+                }}
+              />
+            );
+          })}
+          <AxeDuJour de={jours[0].de} />
+        </>
+      )}
+    </Carte>
   );
 }
 
@@ -115,16 +124,13 @@ function Heures({ equipement: e, lues: l, periode, accent }: Readonly<{ equipeme
   const h = l.reponses.get(nom);
   const lignes = serie && h ? barres(h, serie) : null;
   const titre = periode === 'mois' ? 'heures par jour' : 'heures par jour, en moyenne';
+  const sous = <Text style={s.doux}>{genre === 'lumiere' ? `Allumée, ${titre}` : `Ouvert, ${titre}`}</Text>;
   return (
-    <View testID={`carte-${e.nom}`} style={st.carte}>
-      <View style={st.entete}>
-        <Text style={s.intertitre}>{e.nom}</Text>
-        <Text style={s.doux}>{genre === 'lumiere' ? `Allumée, ${titre}` : `Ouvert, ${titre}`}</Text>
-      </View>
-      {lignes?.some((b) => b.heures !== null)
-        ? <Barres barres={lignes} periode={periode} couleur={couleurDe(genre, accent)} />
-        : <Text style={s.doux}>{serie ? 'Pas de donnée' : attente(l, nom)}</Text>}
-    </View>
+    <Carte testID={`carte-${e.nom}`} titre={e.nom} note={sous} style={st.carte}>
+      {(plein) => (lignes?.some((b) => b.heures !== null)
+        ? <Barres barres={lignes} periode={periode} couleur={couleurDe(genre, accent)} titre={e.nom} plein={plein} />
+        : <Text style={s.doux}>{serie ? 'Pas de donnée' : attente(l, nom)}</Text>)}
+    </Carte>
   );
 }
 
@@ -135,12 +141,15 @@ export function AllumesDeLaPiece({
   const lues = useLire(paquets(equipements.map((e) => seriesDe(e, periode)), periode === 'semaine' ? 4 : 8), periode);
   if (periode === 'jour') {
     return (
-      <View testID="allumes" style={[st.carte, st.large]}>
-        <Text style={s.intertitre}>Lumières, volets, ouvertures</Text>
-        <Panne lues={lues} />
-        {equipements.map((e) => ligneDuJour(e, lues, accent))}
-        {lues.h && <AxeDuJour de={Date.parse(lues.h.de)} />}
-      </View>
+      <Carte testID="allumes" titre="Lumières, volets, ouvertures" style={[st.carte, st.large]}>
+        {(plein) => (
+          <>
+            <Panne lues={lues} />
+            {equipements.map((e) => ligneDuJour(e, lues, accent, plein ? GRANDE : undefined))}
+            {lues.h && <AxeDuJour de={Date.parse(lues.h.de)} />}
+          </>
+        )}
+      </Carte>
     );
   }
   return (
@@ -161,18 +170,22 @@ export function ToutelaMaison({
   const parPiece = pieces.map((p) => ({ piece: p, siens: aBandes(equipements, p.id) })).filter((x) => x.siens.length);
   const lues = useLire(paquets(parPiece.flatMap((x) => x.siens).map((e) => seriesDe(e, 'jour')), 8), 'jour');
   return (
-    <View testID="maison-entiere" style={[st.carte, st.large]}>
-      <Panne lues={lues} />
-      {parPiece.map(({ piece, siens }) => (
-        <View key={piece.id} testID={`maison-${piece.nom}`} style={st.piece}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Ouvrir ${piece.nom}`} onPress={() => ouvrir(piece.id)}>
-            <Text style={s.intertitre}>{`${piece.nom} ›`}</Text>
-          </Pressable>
-          {siens.map((e) => ligneDuJour(e, lues, accent))}
-        </View>
-      ))}
-      {lues.h && <AxeDuJour de={Date.parse(lues.h.de)} />}
-    </View>
+    <Carte testID="maison-entiere" titre="Toute la maison" style={[st.carte, st.large]}>
+      {(plein) => (
+        <>
+          <Panne lues={lues} />
+          {parPiece.map(({ piece, siens }) => (
+            <View key={piece.id} testID={`maison-${piece.nom}`} style={st.piece}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Ouvrir ${piece.nom}`} onPress={() => ouvrir(piece.id)}>
+                <Text style={s.intertitre}>{`${piece.nom} ›`}</Text>
+              </Pressable>
+              {siens.map((e) => ligneDuJour(e, lues, accent, plein ? GRANDE : undefined))}
+            </View>
+          ))}
+          {lues.h && <AxeDuJour de={Date.parse(lues.h.de)} />}
+        </>
+      )}
+    </Carte>
   );
 }
 

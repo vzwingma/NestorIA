@@ -38,7 +38,7 @@ sources:
 - [Story 3 : l'application hors de la maison et sur le web](#story-3--lapplication-hors-de-la-maison-et-sur-le-web) : AD-15 à AD-20
 - [Story 5 : être prévenu d'une alerte sur son téléphone](#story-5--être-prévenu-dune-alerte-sur-son-téléphone) : AD-41 à AD-50
 - [Story 6 : régler le chauffage et faire taire une ouverture oubliée](#story-6--régler-le-chauffage-et-faire-taire-une-ouverture-oubliée) : AD-51 à AD-57
-- [Story 7 : l'historique des mesures en graphes](#story-7--lhistorique-des-mesures-en-graphes) : AD-81 à AD-89
+- [Story 7 : l'historique des mesures en graphes](#story-7--lhistorique-des-mesures-en-graphes) : AD-81 à AD-89, AD-96 à AD-98
 - [Story 8 : suivre et activer les scénarios](#story-8--suivre-et-activer-les-scénarios) : AD-31 à AD-35
 - [Story 9 : trois profils, trois niveaux de droits](#story-9--trois-profils-trois-niveaux-de-droits) : AD-61 à AD-66
 - [Story 10 : le journal à côté des alertes](#story-10--le-journal-à-côté-des-alertes) : AD-71 à AD-74
@@ -1306,6 +1306,20 @@ L'historique commence à la mise en service de la 5.6 : les vues Mois et Année 
 
 - Hub, `architecture-hub`, `erd-modele` : aucun changement par cette story. Pas d'ADR : ces choix se défont sans migration. L'ADR-0026 réservé reste libre.
 - Contrôle d'écart non lancé : aucun code n'est modifié.
+
+### AD-96 — Entrées depuis la maison, et retour (REPLAN du 31/12/2026)
+- **Binds:** E06-REQ-118
+- **Rule:** Onglet « Maison » : « Voir l'historique » dans le panneau d'une pièce, « Historique de la maison » avec les groupes. Mêmes conditions qu'AD-81. L'entrée du chauffage et celle du Raspberry Pi ne changent pas.
+- **Rule:** « Retour » remonte les écrans traversés (toute la maison, puis une pièce), puis rend l'écran d'origine tel qu'il était : pièce ouverte, fiche du Raspberry Pi.
+
+### AD-97 — Une carte et une zone communes à tous les graphes
+- **Binds:** E06-REQ-119, 120
+- **Prevents:** un plein écran ou une infobulle différents entre les courbes, les bandes, les barres et l'électricité (E08).
+- **Rule:** `ui/Carte.tsx` donne le bouton « Agrandir » et le plein écran (Échap ou « Réduire » pour revenir) ; `ui/Zone.tsx` le curseur (doigt, souris, flèches) et l'infobulle. L'infobulle remplace la valeur écrite au-dessus du graphe (AD-84).
+
+### AD-98 — Une couleur par pièce comparée
+- **Binds:** E06-REQ-105, 120
+- **Rule:** La pièce choisie garde l'accent du profil ; les autres ont une couleur fixe par pièce, choisie hors du jaune et du bleu. Une légende les nomme avec leur moyenne. Remplace le gris d'AD-87.
 
 ## Story 8 : suivre et activer les scénarios
 
