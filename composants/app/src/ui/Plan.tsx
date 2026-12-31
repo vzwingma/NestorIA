@@ -75,7 +75,7 @@ export function Disposition({
 }
 
 export function Plan({
-  maison, choisie, choisir, accent, injoignable, hauteur, mesures = false,
+  maison, choisie, choisir, accent, injoignable, hauteur, mesures = false, historique,
 }: Readonly<{
   maison: Maison;
   choisie?: string;
@@ -83,6 +83,8 @@ export function Plan({
   accent?: { fond: string; encre: string };
   /** Onglet « Températures » : les mesures seules, sans appui (E06 AD-51). */
   mesures?: boolean;
+  /** Écran large : un appui sur une pièce mesurée ouvre son historique (E06 AD-81). */
+  historique?: (id: string) => void;
   injoignable: boolean;
   hauteur?: number;
 }>) {
@@ -92,14 +94,22 @@ export function Plan({
   if (!injoignable && presence === 'presents') contour = c.presents;
   const mesure = (p: Piece, place: object) => {
     const r = releve(p, maison);
-    return (
-      <View key={p.id} accessible accessibilityLabel={[p.nom, r && lire(r)].filter(Boolean).join(', ')} style={[s.case, place]}>
-        <View style={[s.piece, { backgroundColor: c.surface }]}>
-          <Text numberOfLines={2} style={[s.nom, { color: c.encre }]}>{p.nom}</Text>
-          {r && <Mesure releve={r} grande />}
-        </View>
+    const nom = [p.nom, r && lire(r)].filter(Boolean).join(', ');
+    const contenu = (
+      <View style={[s.piece, { backgroundColor: c.surface }]}>
+        <Text numberOfLines={2} style={[s.nom, { color: c.encre }]}>{p.nom}</Text>
+        {r && <Mesure releve={r} grande />}
+        {historique && p.mesure && <View style={s.courbe}><Icone name="chart-line" size={16} color={c.encreDouce} /></View>}
       </View>
     );
+    if (historique && p.mesure) {
+      return (
+        <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${nom}, voir l'historique`} onPress={() => historique(p.id)} style={[s.case, place]}>
+          {contenu}
+        </Pressable>
+      );
+    }
+    return <View key={p.id} accessible accessibilityLabel={nom} style={[s.case, place]}>{contenu}</View>;
   };
   const piece = (p: Piece, place: object) => {
     if (mesures) return mesure(p, place);
@@ -140,6 +150,7 @@ const s = StyleSheet.create({
   choisie: { borderColor: c.blanc },
   // Deux lignes réservées : les températures restent alignées d'une pièce à l'autre.
   nom: { fontSize: 14, lineHeight: 18, minHeight: 36, fontWeight: '700' },
+  courbe: { position: 'absolute', right: 6, bottom: 6 },
   temperature: { fontSize: 21, fontWeight: '300', marginBottom: 2 },
   fait: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   detail: { fontSize: 12, flexShrink: 1 },
