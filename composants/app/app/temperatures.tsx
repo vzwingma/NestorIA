@@ -1,14 +1,16 @@
 // Onglet Températures : le thermostat et les mesures des pièces (E06 AD-51, AD-57).
 import { useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { releve } from '../src/domaine/chauffage';
 import { useMaison } from '../src/donnees/maison';
+import { suffit } from '../src/domaine/role';
 import { c } from '../src/theme';
-import { s } from '../src/ui/base';
+import { Bouton, s } from '../src/ui/base';
 import { Chauffage } from '../src/ui/Chauffage';
-import { ecranLarge } from '../src/ui/ecran';
+import { ecranLarge, telephone } from '../src/ui/ecran';
 import { useFenetre } from '../src/ui/fenetre';
+import { Historique, type Sujet } from '../src/ui/Historique';
 import { Mesure } from '../src/ui/Mesure';
 import { Plan } from '../src/ui/Plan';
 import { PanneauInjoignable } from '../src/ui/Injoignable';
@@ -19,6 +21,7 @@ export default function EcranTemperatures() {
   const marge = useSafeAreaInsets();
   const fenetre = useFenetre();
   const [zone, setZone] = useState({ width: 0, height: 0 });
+  const [historique, setHistorique] = useState<Sujet | null>(null);
   const maison = m.maison;
   if (!maison) {
     return (
@@ -34,16 +37,40 @@ export default function EcranTemperatures() {
   // Mêmes proportions que l'accueil.
   const hauteurPlan = Math.max(280, Math.min(zone.width * 0.9, zone.height));
 
+  // Web et tablette seulement, jamais pour un invité (E06 AD-81).
+  const consultable = Platform.OS === 'web' && ecranLarge(fenetre) && !telephone() && suffit(m.role, 'utilisateur');
+  const thermostat = maison.equipements.find((e) => e.type === 'thermostat');
+
+  if (consultable && historique) {
+    return (
+      <View style={{ flex: 1, paddingTop: marge.top }}>
+        <Historique depart={historique} fermer={() => setHistorique(null)} />
+        <Surcouches />
+      </View>
+    );
+  }
+
   return (
     <View style={{ flex: 1, paddingTop: marge.top }}>
       {ecranLarge(fenetre) ? (
         <View style={st.colonnes}>
           <View style={st.gauche} onLayout={(e) => setZone(e.nativeEvent.layout)}>
             <ScrollView>
-              <Plan maison={maison} injoignable={m.injoignable} hauteur={hauteurPlan} mesures />
+              <Plan
+                maison={maison}
+                injoignable={m.injoignable}
+                hauteur={hauteurPlan}
+                mesures
+                historique={consultable ? (id) => setHistorique({ genre: 'piece', id }) : undefined}
+              />
             </ScrollView>
           </View>
-          <ScrollView style={st.droite} contentContainerStyle={{ gap: 14 }}>{thermostats}</ScrollView>
+          <ScrollView style={st.droite} contentContainerStyle={{ gap: 14 }}>
+            {thermostats}
+            {consultable && thermostat && (
+              <Bouton titre="Voir l'historique" onPress={() => setHistorique({ genre: 'chauffage', id: thermostat.id })} />
+            )}
+          </ScrollView>
         </View>
       ) : (
         <ScrollView refreshControl={<RefreshControl refreshing={false} onRefresh={m.relire} />}>

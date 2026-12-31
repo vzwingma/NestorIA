@@ -55,6 +55,7 @@ Documentation : [modèle de données](../../docs/hub/modele-donnees.md), [API lo
 | `internal/commandes` | Chemin unique d'une commande (contrôle, journal, envoi, motif), appelé par `api` et `distant` (E05 AD-4) |
 | `internal/distant` | Liaison sortante avec AWS IoT Core : échéance, périmètre, réponses, reprise, mesure et alerte ; `faux` pour les tests |
 | `internal/historique` | Historique des mesures : relevé, file d'attente, envoi vers MongoDB Atlas, lecture résumée, mesure et alerte |
+| `internal/linky` | Consommation d'électricité : relevé quotidien chez Conso API (3 requêtes par jour au plus), reprise du passé, collection `energie`, coût, mesure et alertes ; `faux` imite Conso API pour les tests |
 | `internal/presence` | Règles de présence, mesures techniques et alertes de la Freebox |
 | `internal/phases` | Jours fériés, coucher du soleil, calcul de la phase, mode et Été ; aucun lien vers le pilotage |
 | `internal/scenarios` | Moteur des scénarios : déclencheurs, conditions, actions par `commandes`, journal |

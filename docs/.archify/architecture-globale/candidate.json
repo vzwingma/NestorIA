@@ -8,7 +8,7 @@
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/vzwingma/NestorIA",
-      "revision": "4ca6ce894daaa28676e720ba64507bd789894d54"
+      "revision": "92cb283f70c662fce2e32a19a24d33e5211efdae"
     },
     "legend": {
       "entries": {
@@ -146,7 +146,7 @@
       "id": "histo",
       "type": "database",
       "label": "MongoDB Atlas",
-      "sublabel": "historique des mesures",
+      "sublabel": "mesures et électricité",
       "tag": "E05",
       "sources": [
         {
@@ -157,14 +157,14 @@
     },
     {
       "id": "linky",
-      "type": "backend",
-      "label": "Connecteur Linky",
-      "sublabel": "Conso API, 3 appels/jour",
+      "type": "external",
+      "label": "Conso API",
+      "sublabel": "relevés Linky d'Enedis",
       "tag": "E08",
       "sources": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 79
+          "line": 100
         }
       ]
     },
@@ -283,8 +283,7 @@
         "site",
         "agent",
         "signalcli",
-        "iot",
-        "linky"
+        "iot"
       ]
     },
     {
@@ -460,10 +459,10 @@
       "detail": "Le hub écrit et relit lui-même l'historique ; sans internet, les mesures attendent sur le Pi."
     },
     {
-      "id": "linky-histo",
-      "from": "linky",
-      "to": "histo",
-      "label": "Relevés à J-1",
+      "id": "hub-linky",
+      "from": "hub",
+      "to": "linky",
+      "label": "3 requêtes par jour",
       "citations": [
         {
           "path": "docs/architecture/architecture.md",

@@ -279,7 +279,7 @@ func demarrer() (func(), error) {
 		arrets = append(arrets, func() { arretOublis(); <-finiOublis })
 		passe := demarrerHistorique(cfg, pilote, releveur.Mesures, registre, log)
 		arrets = append(arrets, passe.Arreter)
-		srv := &api.Serveur{Appareils: registreAppareils, Historique: passe, Invites: lesInvites, Notifications: envois, Scenarios: moteur, Sauvegarde: quotidienne, Machine: releveur, Phases: calendrier, Supervision: superviseur, TechniqueADistance: true, Maison: maison, Alertes: registre, Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
+		srv := &api.Serveur{Appareils: registreAppareils, Historique: passe, Energie: energieInterne(cfg, registre, log), Invites: lesInvites, Notifications: envois, Scenarios: moteur, Sauvegarde: quotidienne, Machine: releveur, Phases: calendrier, Supervision: superviseur, TechniqueADistance: true, Maison: maison, Alertes: registre, Config: cfg, Pieces: cfg.Pieces, Equipements: cfg.Equipements, Groupes: cfg.Groupes, Pilote: pilote, Jetons: emetteur, Journal: jl, Log: log}
 		interne = srv
 		ts := httptest.NewServer(srv.Handler())
 		arrets = append(arrets, ts.Close)

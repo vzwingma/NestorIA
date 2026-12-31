@@ -31,6 +31,7 @@ const (
 	Distant      = "Distant"
 	Notification = "Notification"
 	Historique   = "Historique"
+	Linky        = "Linky"
 )
 
 const (

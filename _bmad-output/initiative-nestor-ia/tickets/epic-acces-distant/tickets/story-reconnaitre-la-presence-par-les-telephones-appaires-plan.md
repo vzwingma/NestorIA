@@ -92,6 +92,9 @@ context:
 
 ## Plan Change Log
 
+- Secours, écart temporaire avec AD-80 : `NESTOR_IA_TELEPHONES`, si elle est déclarée, remplace les téléphones appairés, le temps que ceux-ci soient reconnus.
+- **Reste à faire :** une fois les téléphones reconnus, supprimer la variable de Portainer, puis retirer le code du secours (`surveillance.go`, son test, la pile, `deploiement.md`).
+
 ## Review Triage Log
 
 Relecture indépendante du 31/12/2026.

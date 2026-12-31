@@ -90,6 +90,12 @@ type Historique interface {
 	Mesures() []modele.Mesure
 }
 
+// Energie : consommation d'électricité (linky.Service).
+type Energie interface {
+	Lire(ctx context.Context, periode, date string) (*modele.Energie, error)
+	Mesures() []modele.Mesure
+}
+
 // Serveur de l'API locale.
 type Serveur struct {
 	Config      *config.Config
@@ -114,6 +120,7 @@ type Serveur struct {
 	// Notifications : nil si le hub n'en envoie pas (tests).
 	Notifications Notifications
 	Historique    Historique
+	Energie       Energie
 	Machine       Machine
 	Sauvegarde    Sauvegarde
 	Invites       *invites.Registre
@@ -176,6 +183,7 @@ func (s *Serveur) Routes() []Route {
 		{"PUT", "/api/v1/scenarios/{id}/etat", Ouverte, modele.Utilisateur, s.choisirEtatScenario},
 		{"GET", "/api/v1/mesures-techniques", Ouverte, modele.Invite, s.listerMesuresTechniques},
 		{"GET", "/api/v1/historique", Ouverte, modele.Utilisateur, s.lireHistorique},
+		{"GET", "/api/v1/energie", Ouverte, modele.Utilisateur, s.lireEnergie},
 		{"GET", "/api/v1/alertes", Ouverte, modele.Utilisateur, s.listerAlertes},
 		{"GET", "/api/v1/notifications", Ouverte, modele.Utilisateur, s.lireNotifications},
 		{"PUT", "/api/v1/notifications/appareils/{id}", Ouverte, modele.Utilisateur, s.inscrireAppareil},

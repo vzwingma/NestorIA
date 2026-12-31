@@ -35,6 +35,11 @@ services:
       # Portainer, jamais dans le dépôt. Sans elle, pas de présence.
       NESTOR_IA_CHIFFREMENT_CLE: ${NESTOR_IA_CHIFFREMENT_CLE:-}
       NESTOR_IA_FREEBOX_URL: ${NESTOR_IA_FREEBOX_URL:-https://mafreebox.freebox.fr}
+      # Secours temporaire : adresses Wi-Fi des téléphones, séparées par des
+      # virgules. Déclarée, elle remplace les téléphones appairés dans la
+      # présence ; à retirer de Portainer une fois ceux-ci reconnus. Données
+      # privées, Portainer seul.
+      NESTOR_IA_TELEPHONES: ${NESTOR_IA_TELEPHONES:-}
       # Position approximative de la maison (« longitude,latitude » au dixième
       # de degré, ex. 2.3,48.9), pour l'heure du coucher du soleil : donnée
       # privée, Portainer seul. Sans elle, centre de la France.
@@ -65,6 +70,12 @@ services:
       # (« mongodb+srv://hub:mot-de-passe@….mongodb.net/ »). Secret : Portainer
       # seulement. Vide : aucun historique.
       NESTOR_IA_HISTORIQUE_URL: ${NESTOR_IA_HISTORIQUE_URL:-}
+      # Consommation Linky (E08) : jeton Conso API et numéro de compteur (PRM,
+      # 14 chiffres), les deux ou aucun. Secrets : Portainer seulement. Coupez
+      # d'abord le Linky de Domoticz : la limite de Conso API vaut pour les deux.
+      # Vides, ou sans historique : aucun relevé.
+      NESTOR_IA_LINKY_JETON: ${NESTOR_IA_LINKY_JETON:-}
+      NESTOR_IA_LINKY_PRM: ${NESTOR_IA_LINKY_PRM:-}
       # HTTPS des téléphones (E05) : adresse du Pi sur le Wi-Fi, inscrite dans
       # le certificat. La changer demande un nouvel APK. Sans
       # NESTOR_IA_CHIFFREMENT_CLE, pas de HTTPS.

@@ -310,6 +310,10 @@ func servir(o *options) error {
 	if err != nil {
 		return err
 	}
+	linkyAcces, err := configurerLinky()
+	if err != nil {
+		return err
+	}
 	o.position, err = lirePosition(log)
 	if err != nil {
 		return err
@@ -351,6 +355,10 @@ func servir(o *options) error {
 	passe := mesures.demarrer(o, cfg, pilote, releveur, registre, log)
 	defer passe.Arreter()
 	srv.Historique = passe
+	// Arrêté avant l'historique, dont il partage la connexion.
+	conso := demarrerLinky(o, linkyAcces, mesures.mongo, cfg, registre, log)
+	defer conso.Arreter()
+	srv.Energie = conso
 	envois, arreterNotifications := demarrerNotifications(o, compte, registre, cfg, videDe(maison), log)
 	defer arreterNotifications()
 	srv.Notifications = envois

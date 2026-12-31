@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -48,6 +49,9 @@ type reglagesFreebox struct {
 	periode time.Duration
 	// telephones appairés, comptés dans la présence (E05 AD-80).
 	telephones *appareils.Registre
+	// liste : adresses de NESTOR_IA_TELEPHONES, en secours le temps que les
+	// téléphones appairés soient reconnus. Présente, elle compte seule.
+	liste []string
 }
 
 // periodeFreeboxMin : NESTOR_IA_FREEBOX_PERIODE ne sert qu'à accélérer les
@@ -65,8 +69,49 @@ func configurerFreebox(o *options) (reglagesFreebox, error) {
 	if r.cle, err = secrets.Lire(os.Getenv("NESTOR_IA_CHIFFREMENT_CLE")); err != nil {
 		return r, fmt.Errorf("NESTOR_IA_CHIFFREMENT_CLE : %w", err)
 	}
-	r.periode, err = lirePeriodeFreebox(env("NESTOR_IA_FREEBOX_PERIODE", presence.Periode.String()))
+	if r.periode, err = lirePeriodeFreebox(env("NESTOR_IA_FREEBOX_PERIODE", presence.Periode.String())); err != nil {
+		return r, err
+	}
+	r.liste, err = lireTelephones(os.Getenv("NESTOR_IA_TELEPHONES"))
 	return r, err
+}
+
+// lireTelephones normalise la liste d'adresses ; l'erreur ne cite pas la
+// valeur (AD-25).
+func lireTelephones(s string) ([]string, error) {
+	var out []string
+	for i, t := range strings.Split(s, ",") {
+		t = strings.TrimSpace(t)
+		if t == "" {
+			continue
+		}
+		mac, err := net.ParseMAC(t)
+		if err != nil || len(mac) != 6 {
+			return nil, fmt.Errorf("NESTOR_IA_TELEPHONES : adresse n°%d invalide (forme aa:bb:cc:dd:ee:ff, séparées par des virgules)", i+1)
+		}
+		if a := mac.String(); !slices.Contains(out, a) {
+			out = append(out, a)
+		}
+	}
+	return out, nil
+}
+
+// adresseNormalisee d'une station Wi-Fi ; vide si elle est illisible.
+func adresseNormalisee(s string) string {
+	mac, err := net.ParseMAC(s)
+	if err != nil {
+		return ""
+	}
+	return mac.String()
+}
+
+// comptage des téléphones de la présence : la liste de secours si elle est
+// déclarée, sinon les téléphones appairés.
+func (r reglagesFreebox) comptage(profils modele.Profils) (func() presence.Comptes, func(string) string) {
+	if len(r.liste) > 0 {
+		return func() presence.Comptes { return presence.Comptes{Empreintes: r.liste, Complet: true} }, adresseNormalisee
+	}
+	return telephonesComptes(r.telephones, profils), r.telephones.Empreinte
 }
 
 func lirePeriodeFreebox(s string) (time.Duration, error) {
@@ -187,7 +232,10 @@ func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, f
 	registre.AChaqueChangement(func() {
 		depot.Modifier(func(c *etats.Contenu) { c.Alertes = registre.Conserver() })
 	})
-	comptes := telephonesComptes(fbx.telephones, cfg.Profils)
+	comptes, empreinte := fbx.comptage(cfg.Profils)
+	if len(fbx.liste) > 0 {
+		logs.Pour(log, logs.Presence).Warn("NESTOR_IA_TELEPHONES déclarée : elle remplace les téléphones appairés dans la présence")
+	}
 	if !comptes().Complet {
 		logs.Pour(log, logs.Presence).Info("chaque adulte n'a pas de téléphone reconnu : sans personne détectée, la présence reste inconnue")
 	}
@@ -196,7 +244,7 @@ func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, f
 	}
 	maison := presence.Nouveau(presence.Options{
 		Source:     fbx.acces(o.donnees),
-		Telephones: comptes, Empreinte: fbx.telephones.Empreinte,
+		Telephones: comptes, Empreinte: empreinte,
 		Mesures: cfg.Mesures, Alertes: registre, Depot: depot,
 		Log: logs.Pour(log, logs.Freebox), LogPresence: logs.Pour(log, logs.Presence),
 		Periode: fbx.periode, Invite: o.invites.UnPresent,

@@ -23,6 +23,7 @@ import { APPARENCE, Ligne, st as cadre } from '../src/ui/Etat';
 import { PanneauInjoignable, Voile } from '../src/ui/Injoignable';
 import { Disposition } from '../src/ui/Plan';
 import { Annonce } from '../src/ui/Surcouches';
+import { Historique } from '../src/ui/Historique';
 import { Technique } from '../src/ui/Technique';
 import { Zigbee } from '../src/ui/Zigbee';
 
@@ -60,6 +61,7 @@ function VuesDeLEtat() {
   const [vueChoisie, setVueChoisie] = useState<Vue>('maison');
   // Réglages renvoie ici vers la configuration du hub.
   const [depuisReglages, setDepuisReglages] = useState(false);
+  const [historiquePi, setHistoriquePi] = useState(false);
   const { vue: demandee, alerte: appelee, texte } = useLocalSearchParams<{ vue?: string; alerte?: string; texte?: string }>();
   // Sur téléphone, les alertes sont ici (AD-91) ; celle d'une notification
   // reste en évidence jusqu'à ce qu'on quitte l'onglet.
@@ -262,8 +264,10 @@ function VuesDeLEtat() {
         </ScrollView>
       );
   let contenu = vueMaison;
-  if (vue === 'technique') {
-    contenu = <Technique etat={schema} maison={etat} equipements={maison.equipements} icones={ICONES} large={large} titre={vues} lu={!!mesures.data} configuration={ouvrirConfiguration} />;
+  if (vue === 'technique' && historiquePi) {
+    contenu = <Historique depart={{ genre: 'pi' }} fermer={() => setHistoriquePi(false)} />;
+  } else if (vue === 'technique') {
+    contenu = <Technique etat={schema} maison={etat} equipements={maison.equipements} icones={ICONES} large={large} titre={vues} lu={!!mesures.data} configuration={ouvrirConfiguration} historique={() => setHistoriquePi(true)} />;
   } else if (vue === 'zigbee') {
     contenu = (
       <Zigbee carte={carte.data} pieces={maison.pieces} equipements={maison.equipements} etat={etat} large={large}

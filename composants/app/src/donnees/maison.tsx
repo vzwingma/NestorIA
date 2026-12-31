@@ -308,7 +308,8 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
         return r;
       }
       if (voie !== 'distante' || !distant) return jamaisPartie('sans_reseau');
-      const delai = options.methode ? DELAI_COMMANDE_DISTANTE : DELAI_LECTURE_DISTANTE;
+      // Une lecture plus lente que les autres garde son délai (E06 AD-86).
+      const delai = options.methode ? DELAI_COMMANDE_DISTANTE : Math.max(options.delai ?? 0, DELAI_LECTURE_DISTANTE);
       if (pass) {
         const r = await appeler<T>(`${distant.api}/invite`, pass, chemin, { ...options, delai });
         if (r?.statut === 401) await perdrePass(PASS_TERMINE);
