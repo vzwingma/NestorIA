@@ -1372,7 +1372,7 @@ Sources lues le 25/12/2026 : [limites du cluster gratuit](https://www.mongodb.co
 
 ## Story 7 : présence par les téléphones appairés, adresse Google affichée
 
-> **Conception proposée le 27/12/2026, NON validée.** Rien n'est construit. Décisions AD-80 à AD-84, [ADR-0027](../../../../../docs/architecture/adr/0027-presence-par-les-telephones-appaires.md).
+> **Conception validée par VinZ & Caro le 28/12/2026.** Décisions AD-80 à AD-84, [ADR-0027](../../../../../docs/architecture/adr/0027-presence-par-les-telephones-appaires.md).
 
 **En bref.** Appairer un téléphone suffit pour qu'il compte dans la présence : `NESTOR_IA_TELEPHONES` disparaît. La Freebox reste le détecteur (Wi-Fi). La liste des téléphones montre l'adresse Google de la personne à la place de l'alias du profil.
 

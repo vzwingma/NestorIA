@@ -1,6 +1,6 @@
 # ADR-0027 : Présence par les téléphones appairés
 
-**Statut :** Proposé, 27/12/2026.
+**Statut :** Accepté, 28/12/2026.
 
 ## Contexte
 
