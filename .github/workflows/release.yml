@@ -43,7 +43,7 @@ jobs:
       actions: read
     steps:
       - name: Branche main
-        if: github.ref != 'refs/heads/main'
+        if: ${{ !inputs.controle && github.ref != 'refs/heads/main' }}
         run: |
           echo "::error::La release se lance depuis main"
           exit 1
@@ -93,6 +93,7 @@ jobs:
           npm ci
           npx --yes "$EAS_CLI" project:info
       - name: Workflow Hub réussi sur ce commit
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
