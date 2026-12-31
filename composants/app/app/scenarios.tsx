@@ -17,6 +17,7 @@ import { c, phases as couleurs } from '../src/theme';
 import { Bouton, Feuille, Icone, relief, s, type NomIcone } from '../src/ui/base';
 import { ecranLarge } from '../src/ui/ecran';
 import { useFenetre } from '../src/ui/fenetre';
+import { Annonce } from '../src/ui/Surcouches';
 
 const SUSPENDUS = 'Le hub ne connaît pas encore l’heure : les horaires sont suspendus.';
 // Les phases autres que l'actuelle sont estompées, sauf un échec. Sans ombre :
@@ -238,11 +239,7 @@ export default function EcranScenarios() {
         </View>
       </ScrollView>
 
-      {!!m.message && (
-        <View accessibilityLiveRegion="polite" style={[s.carte, { position: 'absolute', left: 16, right: 16, bottom: 16, backgroundColor: c.controle }]}>
-          <Text testID="message" style={s.texte}>{m.message}</Text>
-        </View>
-      )}
+      <Annonce />
 
       {choisi && (
         <Feuille titre={choisi.nom} fermer={() => setOuvert('')}>
