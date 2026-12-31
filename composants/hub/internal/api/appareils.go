@@ -6,6 +6,8 @@ package api
 import (
 	"errors"
 	"net/http"
+	"net/mail"
+	"net/netip"
 	"strconv"
 	"strings"
 	"time"
@@ -22,8 +24,8 @@ const (
 	cheminAssociation = "/api/v1/comptes/association"
 	// CompteSansProfil : motif de refus d'un compte que le hub ne connaît pas.
 	CompteSansProfil = "compte_sans_profil"
-	// sujetTablette : sujet du profil de la tablette (config/profils.yaml).
-	sujetTablette = "tablette"
+	// courrielMax : longueur d'une adresse de courriel, en caractères.
+	courrielMax = 254
 )
 
 type vueProfilChoix struct {
@@ -31,6 +33,10 @@ type vueProfilChoix struct {
 	Alias   string         `json:"alias,omitempty"`
 	Couleur modele.Couleur `json:"couleur"`
 	Role    modele.Role    `json:"role"`
+	// Courriel : à l'administrateur seulement (AD-83).
+	Courriel string `json:"courriel,omitempty"`
+	// Reconnu : ce téléphone compte dans la présence (AD-80, AD-82).
+	Reconnu bool `json:"reconnu,omitempty"`
 }
 
 type vueAppareil struct {
@@ -43,6 +49,8 @@ type vueAppareil struct {
 	RelieLe   *time.Time     `json:"relieLe,omitempty"`
 	VuLe      *time.Time     `json:"vuLe,omitempty"`
 	FinLe     *time.Time     `json:"finLe,omitempty"`
+	// Courriel de la personne, dans la liste de l'administrateur seulement.
+	Courriel string `json:"courriel,omitempty"`
 }
 
 func siPosee(t time.Time) *time.Time {
@@ -62,7 +70,7 @@ func (s *Serveur) vueAppareil(a appareils.Appareil) vueAppareil {
 func (s *Serveur) listerProfils(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
 	vues := []vueProfilChoix{}
 	for _, p := range s.Config.Profils {
-		vues = append(vues, vueProfilChoix{p.ID, p.Alias, p.Couleur, p.Role})
+		vues = append(vues, vueProfilChoix{p.ID, p.Alias, p.Couleur, p.Role, s.courriel(p.Sujet)})
 	}
 	ecrireJSON(w, http.StatusOK, map[string]any{"profils": vues})
 }
@@ -70,9 +78,57 @@ func (s *Serveur) listerProfils(w http.ResponseWriter, _ *http.Request, _ *jeton
 func (s *Serveur) listerAppareils(w http.ResponseWriter, _ *http.Request, _ *jeton.Revendications) {
 	vues := []vueAppareil{}
 	for _, a := range s.Appareils.Lister() {
-		vues = append(vues, s.vueAppareil(a))
+		v := s.vueAppareil(a)
+		v.Courriel = s.courriel(a.Sujet)
+		v.Reconnu = v.Etat == appareils.Relie && a.Empreinte != "" && a.Sujet != appareils.SujetTablette
+		vues = append(vues, v)
 	}
 	ecrireJSON(w, http.StatusOK, map[string]any{"appareils": vues})
+}
+
+func (s *Serveur) courriel(sujet string) string {
+	if s.Appareils == nil {
+		return ""
+	}
+	return s.Appareils.Courriel(sujet)
+}
+
+// noterCourriel garde l'adresse Google qu'un appareil déclare pour sa personne
+// (AD-83) : affichage seulement, jamais les droits. Ni au journal ni dans les
+// logs.
+func (s *Serveur) noterCourriel(w http.ResponseWriter, r *http.Request, rev *jeton.Revendications) {
+	entree := s.entreeAppareil(r, rev, "profil_courriel")
+	var d struct {
+		Courriel string `json:"courriel"`
+	}
+	if !s.lireCorps(w, r, entree, &d, func() bool { return courrielValide(d.Courriel) }, `{"courriel": "…"}, 254 caractères au plus`) {
+		return
+	}
+	change, err := s.Appareils.NoterCourriel(rev.Subject, d.Courriel)
+	if err != nil {
+		s.refuserAppareil(w, entree, err)
+		return
+	}
+	// L'application le renvoie souvent : seul un changement va au journal.
+	if change {
+		entree.Resultat = journal.ResultatSucces
+		s.journaliser(*entree)
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// courrielValide : une adresse seule, sans nom ni chevrons.
+func courrielValide(c string) bool {
+	a, err := mail.ParseAddress(c)
+	return err == nil && a.Address == c && utf8.RuneCountInString(c) <= courrielMax
+}
+
+// releverTelephone prend, à part, l'empreinte d'un téléphone qui vient de faire
+// une requête sur le Wi-Fi (AD-81).
+func (s *Serveur) releverTelephone(r *http.Request, id string) {
+	if adresse, err := netip.ParseAddrPort(r.RemoteAddr); err == nil {
+		s.Appareils.Relever(id, adresse.Addr())
+	}
 }
 
 func (s *Serveur) entreeAppareil(r *http.Request, rev *jeton.Revendications, action string) *journal.Entree {
@@ -196,6 +252,9 @@ func (s *Serveur) echangerAppairage(w http.ResponseWriter, r *http.Request, _ *j
 	}
 	entree.Valeur, entree.Resultat = a.ID, journal.ResultatSucces
 	s.journaliser(*entree)
+	if distanteDe(r) == nil {
+		s.releverTelephone(r, a.ID)
+	}
 	ecrireJSON(w, http.StatusOK, map[string]any{"jeton": j, "id": a.ID, "finLe": a.FinLe})
 }
 
@@ -236,7 +295,7 @@ func (s *Serveur) creerTicket(w http.ResponseWriter, r *http.Request, rev *jeton
 		return
 	}
 	// La tablette, partagée, n'a pas de compte Google (AD-56).
-	if rev.Subject == sujetTablette {
+	if rev.Subject == appareils.SujetTablette {
 		s.refus(w, entree)(http.StatusForbidden, "role_insuffisant", "La tablette n'associe pas de compte Google.")
 		return
 	}

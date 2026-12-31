@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"net"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -18,6 +17,7 @@ import (
 	"time"
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/appareils"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/etats"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/freebox"
@@ -43,10 +43,9 @@ const fichierEtats = "etats.json"
 const periodeEtats = time.Minute
 
 type reglagesFreebox struct {
-	client     *freebox.Client
-	cle        secrets.Cle
-	telephones []string
-	periode    time.Duration
+	client  *freebox.Client
+	cle     secrets.Cle
+	periode time.Duration
 }
 
 // periodeFreeboxMin : NESTOR_IA_FREEBOX_PERIODE ne sert qu'à accélérer les
@@ -64,10 +63,7 @@ func configurerFreebox(o *options) (reglagesFreebox, error) {
 	if r.cle, err = secrets.Lire(os.Getenv("NESTOR_IA_CHIFFREMENT_CLE")); err != nil {
 		return r, fmt.Errorf("NESTOR_IA_CHIFFREMENT_CLE : %w", err)
 	}
-	if r.periode, err = lirePeriodeFreebox(env("NESTOR_IA_FREEBOX_PERIODE", presence.Periode.String())); err != nil {
-		return r, err
-	}
-	r.telephones, err = lireTelephones(os.Getenv("NESTOR_IA_TELEPHONES"))
+	r.periode, err = lirePeriodeFreebox(env("NESTOR_IA_FREEBOX_PERIODE", presence.Periode.String()))
 	return r, err
 }
 
@@ -82,24 +78,29 @@ func lirePeriodeFreebox(s string) (time.Duration, error) {
 	return d, nil
 }
 
-// lireTelephones normalise la liste d'adresses ; l'erreur ne cite pas la
-// valeur (AD-25).
-func lireTelephones(s string) ([]string, error) {
+// acces lit la Freebox avec le jeton chiffré du volume.
+func (r reglagesFreebox) acces(donnees string) *freebox.Acces {
+	return &freebox.Acces{Client: r.client, Cle: r.cle, Chemin: filepath.Join(donnees, freebox.FichierJeton)}
+}
+
+// adultes : les sujets des profils autres que la tablette (E05 AD-82).
+func adultes(profils modele.Profils) []string {
 	var out []string
-	for i, t := range strings.Split(s, ",") {
-		t = strings.TrimSpace(t)
-		if t == "" {
-			continue
-		}
-		mac, err := net.ParseMAC(t)
-		if err != nil || len(mac) != 6 {
-			return nil, fmt.Errorf("NESTOR_IA_TELEPHONES : adresse n°%d invalide (forme aa:bb:cc:dd:ee:ff, séparées par des virgules)", i+1)
-		}
-		if a := mac.String(); !slices.Contains(out, a) {
-			out = append(out, a)
+	for _, p := range profils {
+		if p.Sujet != appareils.SujetTablette {
+			out = append(out, p.Sujet)
 		}
 	}
-	return out, nil
+	return out
+}
+
+// telephonesComptes relie la présence au registre des téléphones (AD-80).
+func telephonesComptes(registre *appareils.Registre, profils modele.Profils) func() presence.Comptes {
+	personnes := adultes(profils)
+	return func() presence.Comptes {
+		empreintes, complet := registre.Telephones(personnes)
+		return presence.Comptes{Empreintes: empreintes, Complet: complet}
+	}
 }
 
 // etatsConserves renvoie les derniers états connus, limités aux capacités
@@ -175,7 +176,7 @@ func videDe(maison *presence.Moniteur) func() bool {
 
 // demarrerSurveillance lance la Freebox, la présence, l'horloge, les phases et
 // l'enregistrement des états ; arreter les attend et écrit les derniers états.
-func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, fbx reglagesFreebox, depot *etats.Depot, pilote *pilotage.Multi, log *slog.Logger) (*presence.Moniteur, *supervision.Superviseur, *phases.Moteur, *machine.Releveur, *sauvegarde.Sauvegarde, *alertes.Registre, func()) {
+func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, fbx reglagesFreebox, telephones *appareils.Registre, depot *etats.Depot, pilote *pilotage.Multi, log *slog.Logger) (*presence.Moniteur, *supervision.Superviseur, *phases.Moteur, *machine.Releveur, *sauvegarde.Sauvegarde, *alertes.Registre, func()) {
 	var conservees []alertes.Alerte
 	depot.Lire(func(c *etats.Contenu) { conservees = slices.Clone(c.Alertes) })
 	registre := alertes.Nouveau(conservees)
@@ -184,15 +185,17 @@ func demarrerSurveillance(ctx context.Context, o *options, cfg *config.Config, f
 	registre.AChaqueChangement(func() {
 		depot.Modifier(func(c *etats.Contenu) { c.Alertes = registre.Conserver() })
 	})
-	if len(fbx.telephones) == 0 {
-		logs.Pour(log, logs.Presence).Warn("aucun téléphone déclaré (NESTOR_IA_TELEPHONES) : présence inconnue")
+	comptes := telephonesComptes(telephones, cfg.Profils)
+	if !comptes().Complet {
+		logs.Pour(log, logs.Presence).Info("chaque adulte n'a pas de téléphone reconnu : sans personne détectée, la présence reste inconnue")
 	}
 	if fbx.cle == nil {
 		logs.Pour(log, logs.Freebox).Warn("NESTOR_IA_CHIFFREMENT_CLE absente : la Freebox ne peut pas être lue")
 	}
 	maison := presence.Nouveau(presence.Options{
-		Source:     &freebox.Acces{Client: fbx.client, Cle: fbx.cle, Chemin: filepath.Join(o.donnees, freebox.FichierJeton)},
-		Telephones: fbx.telephones, Mesures: cfg.Mesures, Alertes: registre, Depot: depot,
+		Source:     fbx.acces(o.donnees),
+		Telephones: comptes, Empreinte: telephones.Empreinte,
+		Mesures: cfg.Mesures, Alertes: registre, Depot: depot,
 		Log: logs.Pour(log, logs.Freebox), LogPresence: logs.Pour(log, logs.Presence),
 		Periode: fbx.periode, Invite: o.invites.UnPresent,
 	})
@@ -326,7 +329,7 @@ func listerAppareils(args []string, sortie, erreurs io.Writer) error {
 	if err != nil {
 		return err
 	}
-	acces := &freebox.Acces{Client: r.client, Cle: r.cle, Chemin: filepath.Join(o.donnees, freebox.FichierJeton)}
+	acces := r.acces(o.donnees)
 	ctx, fin := context.WithTimeout(context.Background(), 30*time.Second)
 	defer fin()
 	releve, err := acces.Lire(ctx)

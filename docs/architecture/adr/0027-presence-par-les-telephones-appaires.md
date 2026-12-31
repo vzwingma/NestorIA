@@ -13,7 +13,7 @@ Le hub relève lui-même l'adresse MAC d'un téléphone appairé auprès de la F
 ## Conséquences
 
 - Plus de saisie ; une adresse qui change se corrige seule.
-- Des empreintes d'adresses entrent dans le volume et la sauvegarde, alors qu'aucune adresse n'était écrite.
+- Des empreintes d'adresses entrent dans le volume, alors qu'aucune adresse n'était écrite. Le registre reste hors de la sauvegarde (AD-51).
 - La Freebox reste nécessaire.
 
 ## Alternatives écartées

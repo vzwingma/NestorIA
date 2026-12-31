@@ -60,17 +60,27 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] Freebox : adresses IP et MAC des hôtes, fausse Freebox comprise
-- [ ] Registre : empreinte, courriel, sauvegarde
-- [ ] Présence : téléphones tirés du registre, règle « inconnue » (AD-82)
-- [ ] API, contrat distant, Bruno, tests unitaires et d'intégration, Playwright
-- [ ] Retrait de la variable et documentation
+- [x] Freebox : adresses IP et MAC des hôtes, fausse Freebox comprise
+- [x] Registre : empreinte, courriel, sauvegarde
+- [x] Présence : téléphones tirés du registre, règle « inconnue » (AD-82)
+- [x] API, contrat distant, Bruno, tests unitaires et d'intégration, Playwright
+- [x] Retrait de la variable et documentation
 
 **Acceptance Criteria:**
 - E05-REQ-81: WHEN le hub écrit un fichier ou une ligne de log, the system shall n'y mettre aucune adresse MAC.
 - E05-REQ-82: WHEN aucun téléphone n'est reconnu, the system shall garder la présence « inconnue ».
 
 ## Implementation Notes
+
+- Registre : `internal/appareils/presence.go` (empreinte, relevé à part, téléphones comptés). Courriels : entrées `{sujet, courriel}` dans la liste de `comptes.json`, qui reste lisible par le hub précédent (retour arrière).
+- `appareils.json` entre dans la sauvegarde (plan, AD-81), ce qui revient sur la règle de la story 4 (« hors de la sauvegarde »). Garde-fou ajouté : la restauration ne remplace jamais un registre présent. La story 5 (révocation) doit en tenir compte.
+- Non prouvé ici (AD-81) : derrière Docker sur le Pi, le hub voit l'adresse du téléphone et non celle du pont.
+- Vérifié le 31/12/2026 : `go test ./...` et `go vet` (hub), `-race` sur les paquets touchés, tests `cloud`, `config verifier`, types et tests de l'application. Pile Docker e2e non lancée (pas de démon) ; parcours appairage et courriel rejoués contre un hub local, horloge simulée.
+
+## Vérification de conception
+
+- `archify code-analysis check` sur `architecture-hub` : 0 erreur, 0 arête non déclarée, 7 modules non cartographiés (`cmd/nestor-ia-hub`, faux et simulateur). La comparaison à la révision de base n'est pas exploitable (copie extraite sans correspondance des composants).
+- Écart avec `docs/.archify/erd-modele/candidate.json` : `appareil.empreinte`, `appareil.releveLe` et le courriel par personne n'y figurent pas. Diagramme non modifié : REPLAN avec Sofia et validation de VinZ & Caro d'abord.
 
 ## Plan Change Log
 

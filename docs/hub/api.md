@@ -20,6 +20,7 @@ API REST JSON servie par le hub sur le réseau de la maison, sans internet, en H
 |---|---|---|---|---|
 | GET | `/api/v1/hub` | Version du hub en service | 200, 401 | 6.1 |
 | GET | `/api/v1/profil` | Profil de l'appelant : `{ "id", "alias", "couleur": "jaune"\|"bleu", "role" }`, retrouvé par le sujet du jeton ; `role`, le rôle appliqué, est toujours présent, et seul sans profil | 200, 401 | 6.1 |
+| PUT | `/api/v1/profil/courriel` | `{ "courriel" }` : adresse Google de l'appelant, 254 caractères au plus, gardée par personne (rôle `utilisateur`, local ou distant). Pour l'affichage seulement, jamais les droits ; ni au journal ni dans les logs, seul un changement est journalisé, sans elle | 204, 400, 401, 403, 413, 500, 503 | 5.7 |
 | GET | `/api/v1/maison` | Tout l'accueil en une lecture : `version`, `statuts`, `pieces`, `equipements`, `groupes`, `alertes` (50 dernières ouvertes ; vide pour un invité), dans la forme des routes séparées, et `coupeesAuMur` (lumières coupées au mur), `techniqueADistance` (vues techniques ouvertes à distance) | 200, 401 | 5.3 |
 | GET | `/api/v1/pieces` | Liste des pièces, avec la `mesure` de leur capteur climat (1.5) | 200, 401 | 1.1 |
 | GET | `/api/v1/equipements` | Équipements avec état et disponibilité ; filtre `?pieceId=` | 200, 400, 401 | 1.1 |
@@ -159,13 +160,15 @@ Un téléphone appairé a son propre jeton, que le hub connaît, liste et renouv
 
 | Méthode | Route | Usage |
 |---|---|---|
-| GET | `/api/v1/profils` | Personnes à choisir : `id`, `alias`, `couleur`, `role` (administrateur) |
+| GET | `/api/v1/profils` | Personnes à choisir : `id`, `alias`, `couleur`, `role`, et `courriel` quand il est connu (administrateur) |
 | GET | `/api/v1/appareils` | Liste, `etat` : `attendu`, `relie`, `expire` (administrateur) |
 | POST | `/api/v1/appareils` | `{}` pour soi, ou `{ "profilId": "…" }` → 201, l'appareil, son `code` et `codeFinLe` (utilisateur ; pour autrui, administrateur) |
 | POST | `/api/v1/appareils/echange` | `{ "code": "…", "nom": "Pixel 10" }` → `{ "jeton", "id", "finLe" }`, une seule fois ; sans jeton, en HTTPS, jamais à distance |
 | POST | `/api/v1/appareils/moi/jeton` | `{}` → nouveau jeton s'il reste moins de 30 jours, sinon 204 ; jamais à distance |
 | POST | `/api/v1/appareils/moi/association` | `{}` → 201 `{ "ticket", "finLe" }` ; téléphone appairé seulement (utilisateur), jamais à distance |
 | POST | `/api/v1/comptes/association` | `{ "ticket": "…" }` → 201 `{ "profilId" }` ; le ticket fait foi, **à distance seulement** (`x-distante: seulement`) ; `code_invalide`, `compte_deja_rattache` |
+
+**Présence** (E05 AD-80 à AD-83) : à l'échange du code, puis au plus une fois par jour quand le téléphone fait une requête en HTTPS sur le Wi-Fi, le hub lit son adresse MAC dans la Freebox et n'en garde qu'une empreinte à clé ; jamais l'adresse dans un fichier, l'API, le journal ou les logs. Adresse IP inconnue ou Freebox injoignable : la requête réussit, une ligne de log le dit, et le hub réessaie à la requête suivante, au plus une fois par minute. `GET /api/v1/appareils` (administrateur) rend aussi le `courriel` de la personne.
 
 **Associer un compte Google** (E05 AD-55) : le téléphone appairé demande un ticket (10 minutes, une fois, le dernier seul vaut), se connecte à Google, puis présente le ticket. Tant qu'un ticket est en cours, AWS laisse créer un compte Google inconnu, sans aucun droit. Ensuite, le compte et la personne ne font qu'un : droits, journal et notifications. Une nouvelle association remplace la précédente. Un compte sans profil ni association ne reçoit que 403 `compte_sans_profil` à distance.
 
@@ -236,7 +239,7 @@ Champs du fichier et règles : [modele-donnees.md](modele-donnees.md#scénarios-
 
 En lecture, sauf « laisser ouvert » (plus bas) ; les valeurs possibles sont dans [modele-donnees.md](modele-donnees.md#présence-mesures-techniques-et-alertes).
 
-- `GET /api/v1/statuts` → `{ "statuts": [{ "cle": "presence", "nom": "Présence", "valeur": "presents", "depuis": "…", "misAJour": "…", "telephones": { "declares": 2, "connectes": 1 } }, { "cle": "mode", "nom": "Mode", "valeur": "normal" }, { "cle": "ete", "nom": "Été", "valeur": "inactif" }, { "cle": "phase", "nom": "Phase", "valeur": "soiree", "depuis": "…", "misAJour": "…", "prochaine": { "valeur": "nuit", "prevueLe": "…" } }] }`. Jamais quels téléphones. `depuis` est absent pour un mode ou un Été jamais choisi ; `prochaine` est absente quand la phase vaut `inconnue`.
+- `GET /api/v1/statuts` → `{ "statuts": [{ "cle": "presence", "nom": "Présence", "valeur": "presents", "depuis": "…", "misAJour": "…", "telephones": { "declares": 2, "connectes": 1 } }, { "cle": "mode", "nom": "Mode", "valeur": "normal" }, { "cle": "ete", "nom": "Été", "valeur": "inactif" }, { "cle": "phase", "nom": "Phase", "valeur": "soiree", "depuis": "…", "misAJour": "…", "prochaine": { "valeur": "nuit", "prevueLe": "…" } }] }`. `telephones.declares` : les téléphones appairés reconnus ; `connectes` : ceux en Wi-Fi. Jamais quels téléphones. `depuis` est absent pour un mode ou un Été jamais choisi ; `prochaine` est absente quand la phase vaut `inconnue`.
 - `GET /api/v1/mesures-techniques` → `{ "mesures": [{ "cle": "freebox", "nom": "Freebox", "etat": "normale", "connexion": "up", "versionApi": "16.1", "depuis": "…", "misAJour": "…" }, …] }` ; `etat` et `misAJour` absents si jamais lue.
 - `GET /api/v1/alertes?etat=ouverte|resolue&limite=1..200` (50 par défaut) → `{ "alertes": [{ "id", "type", "cible": { "genre": "mesure", "id": "freebox" }, "etat", "message", "ouverteLe", "resolueLe", "gravite" }] }`, la plus récente d'abord ; `gravite` vaut `erreur` (quelque chose ne marche plus) ou `alerte` (à surveiller), déduite du `type` ; `cible` absente si l'alerte concerne le hub ; `genre` vaut `mesure` ou `equipement` (l'`id` est alors l'UUID de l'équipement). Une `ouverture_oubliee` porte en plus `depuis` (heure de l'ouverture ; `ouverteLe` reste celle de l'alerte) et `rappels` : `{ "nombre", "dernierLe", "prochainLe", "arretesLe" }`. Une `ouverture_maison_vide` porte `depuis` (absent pour une fermeture seule) et `refermeeLe` ; elle est `resolue` à la fermeture et n'a pas de rappel.
 - `PUT /api/v1/alertes/{id}/rappels` avec `{ "valeur": "arretes" }` : « laisser ouvert » (rôle `utilisateur`, ouverte à distance). Répond 200 et l'alerte, qui reste ouverte jusqu'à la fermeture, sans plus de rappel ; un second appel ne change pas `arretesLe`. Refus : 400, 403, 404, 409 `alerte_resolue`, 413, 422 `sans_rappel` ou `valeur_invalide`. Chaque demande est journalisée (`action` `laisser_ouvert`), refus compris ; journal non inscriptible : 503, les rappels continuent.
