@@ -3,7 +3,7 @@ title: "Consulter l'historique des mesures en graphes"
 type: feature
 ticket: '7'
 created: '2026-12-31'
-status: in-review
+status: done
 baseline_revision: '5a60c8fa9e9f5f56a4c1bc96068694ee229be106'
 route: full
 route_source: auto
