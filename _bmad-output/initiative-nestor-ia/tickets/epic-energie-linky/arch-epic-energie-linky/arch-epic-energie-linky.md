@@ -1,7 +1,7 @@
 ---
 title: "Conception technique de l'epic E08 : consommation Linky"
 template: arch-epic
-status: proposed
+status: accepted
 created: "2026-12-31"
 updated: "2026-12-31"
 sources:
@@ -13,7 +13,7 @@ sources:
 
 # Conception technique de l'epic E08 : consommation Linky
 
-> **Conception proposée le 31/12/2026, à valider par VinZ & Caro.** Aucun code écrit. Décisions AD-1 à AD-8, [ADR-0026](../../../../../docs/architecture/adr/0026-releve-linky-par-le-hub.md).
+> **Conception validée par VinZ & Caro le 31/12/2026.** Aucun code écrit. Décisions AD-1 à AD-8, [ADR-0026](../../../../../docs/architecture/adr/0026-releve-linky-par-le-hub.md).
 
 **En bref.** Chaque matin, le hub demande à Conso API la consommation des 7 derniers jours et la range dans MongoDB Atlas. Pendant les premiers jours, il reprend aussi les totaux des années passées. L'écran « Historique » du web et de la tablette gagne « Électricité », en kWh et en euros. Rien dans AWS, aucun coût.
 
@@ -166,14 +166,14 @@ Place : environ 1 Ko par jour, soit moins de 1 Mo par an. Effacement après 5 an
 - **Binds:** E08-REQ-05
 - **Prevents:** les factures passées recalculées au prix du jour.
 - **Rule:** `config/energie.yaml` donne, pour chaque date de début, le prix TTC du kWh et l'abonnement TTC par an, réparti par jour. Chaque jour est compté au tarif en vigueur. Avant le premier tarif : des kWh, pas d'euros.
-- **Limite:** un changement de prix, une ou deux fois par an en général, passe par une PR, comme le reste de la configuration. Le dépôt est public : votre prix et votre abonnement y seront lisibles.
+- **Limite:** un changement de prix, une ou deux fois par an en général, passe par une PR, comme le reste de la configuration. Le dépôt est public : le prix et l'abonnement y sont lisibles, avec leur accord (VinZ & Caro, 31/12/2026).
 - **Limite:** le coût est une estimation, pas votre facture.
 
 ```yaml
 tarifs:
-  - depuis: "2026-08-01"
-    kwhEur: 0.1985          # exemple : tarif réglementé, option Base, 9 kVA
-    abonnementAnEur: 238.56
+  - depuis: "2026-10-01"
+    kwhEur: 0.22861
+    abonnementAnEur: 187.12
 ```
 
 ### AD-7 — Domoticz d'abord coupé, puis le jeton
@@ -202,7 +202,7 @@ tarifs:
 
 ## Livraison et étapes humaines
 
-1. **VinZ, avant le build :** un appel depuis votre collection Bruno, `consommation_quotidienne` sur 365 jours, il y a deux ans. Il compte dans les 3 requêtes du jour.
+1. **VinZ, avant le build :** un appel `consommation_quotidienne` du 01/01/2025 au 01/01/2026, depuis la collection Bruno du dépôt `domotique`, dossier « Linky ConsoAPI (boris.sh) ». Il compte dans les 3 requêtes du jour.
 2. Story 1, une PR : sans effet tant que les variables sont vides.
 3. **VinZ, un soir :** désactiver le matériel Linky dans Domoticz, puis régler les deux variables dans Portainer et redéployer. Le premier relevé part le lendemain matin.
 4. Story 2, une PR, après la story 6.7.
@@ -227,4 +227,4 @@ Une session d'agent ne manipule pas le jeton.
 - Archify, à modifier après validation : `architecture-hub` (module `linky`, Conso API), `architecture-globale` (le connecteur Linky quitte AWS), `erd-modele` (document `energie`, tarif). `docs/architecture/architecture.md` : §4 et feuille de route.
 - Contrôle d'écart non lancé : aucun code n'est modifié.
 
-Sources lues le 31/12/2026 : [Conso API](https://conso.boris.sh/documentation), [règles d'usage](https://conso.boris.sh/blocage-ip), [module Node-RED pour les profondeurs](https://flows.nodered.org/node/@flecoufle/node-red-linky), [prix du Tarif Bleu](https://selectra.info/energie/fournisseurs/edf/base), [contrat constaté le 27/11/2026](https://github.com/vzwingma/domotique/blob/master/docs/plans/011_reports/PHASE_0_CONTRAT_CONSO_API_V2.md).
+Sources lues le 31/12/2026 : [Conso API](https://conso.boris.sh/documentation), [règles d'usage](https://conso.boris.sh/blocage-ip), [module Node-RED pour les profondeurs](https://flows.nodered.org/node/@flecoufle/node-red-linky), [contrat constaté le 27/11/2026](https://github.com/vzwingma/domotique/blob/master/docs/plans/011_reports/PHASE_0_CONTRAT_CONSO_API_V2.md).

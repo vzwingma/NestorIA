@@ -15,7 +15,7 @@ risk: medium
 
 # Relever et conserver la consommation Linky
 
-> **Conception proposée le 31/12/2026, à valider par VinZ & Caro.**
+> **Conception validée par VinZ & Caro le 31/12/2026.**
 
 ## Description
 

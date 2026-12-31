@@ -15,7 +15,7 @@ risk: low
 
 # Voir la consommation et son coût en graphes
 
-> **Conception proposée le 31/12/2026, à valider par VinZ & Caro.**
+> **Conception validée par VinZ & Caro le 31/12/2026.**
 
 ## Description
 

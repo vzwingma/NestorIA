@@ -1,6 +1,6 @@
 # ADR-0026 : Relevé Linky fait par le hub, par Conso API
 
-- Statut : Proposé (à valider par VinZ & Caro)
+- Statut : Accepté (validé par VinZ & Caro le 2026-12-31)
 - Date : 2026-12-31
 
 ## Contexte

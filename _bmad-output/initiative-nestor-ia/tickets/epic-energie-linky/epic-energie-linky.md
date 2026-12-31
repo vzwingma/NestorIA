@@ -18,7 +18,7 @@ risk: medium
 
 # Suivre la consommation d'électricité et son coût
 
-> **Conception proposée le 31/12/2026, à valider par VinZ & Caro.** Aucun code avant leur accord.
+> **Conception validée par VinZ & Caro le 31/12/2026.** Aucun code avant leur accord.
 
 ## Description
 
@@ -77,3 +77,5 @@ Le Linky ne retient plus Domoticz : la consommation se lit dans NestorIA, avec t
 - Decision: 2026-12-31 (VinZ & Caro) — tarif de base, coût en euros voulu ; web et tablette seulement ; reprise du passé si elle tient dans 3 requêtes par jour ; consultation d'abord.
 - Decision: 2026-12-31 (VinZ & Caro) — d'accord avec le relevé par le hub, la base MongoDB commune, l'arrêt du plugin Domoticz et l'absence de production solaire.
 - Decision: 2026-12-31 (VinZ & Caro) — l'alerte d'une journée hors de l'ordinaire reste une idée au backlog : story 3.
+- Decision: 2026-12-31 (VinZ & Caro) — conception validée ; tarif depuis le 1er octobre : 0,22861 € TTC par kWh et 187,12 € TTC d'abonnement par an, publiables dans le dépôt.
+- Assumption: ce 1er octobre est celui de 2026 ; avant cette date, des kWh sans euros, faute des anciens prix.
