@@ -1,7 +1,7 @@
 # Graph Report - nestoria  (2026-12-31)
 
 ## Corpus Check
-- 596 files · ~567,390 words
+- 596 files · ~567,409 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 113 file(s) not represented in the graph (top: .bru 91, (none) 9, .toml 9)
 
@@ -11,7 +11,7 @@
 - Token cost: 415,041 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1174da40`
+- Built from commit: `85a10ffd`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1784,16 +1784,16 @@ Nodes (5): ADR-0004 : Hub local + AWS comme plan de contrôle, Alternatives, Con
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Code Map` connect `appeler` to `domaine/technique.ts`, `Adaptateur`, `Capacite`, `story-fiabiliser-la-confirmation-des-commandes-deconz-plan.md`?**
-  _High betweenness centrality (0.082) - this node is a cross-community bridge._
+  _High betweenness centrality (0.076) - this node is a cross-community bridge._
 - **What connects `github.com/vzwingma/NestorIA/composants/cloud`, `github.com/vzwingma/NestorIA/composants/hub`, `expo/tsconfig.base` to the rest of the system?**
   _4 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `go_pkg_time` be split into smaller, more focused modules?**
   _Cohesion score 0.05862388591800356 - nodes in this community are weakly interconnected._
 - **Why does `Niveau` connect `domaine/technique.ts` to `etat.tsx`, `appeler`?**
-  _High betweenness centrality (0.063) - this node is a cross-community bridge._
+  _High betweenness centrality (0.058) - this node is a cross-community bridge._
 - **Should `index.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.054344063689858085 - nodes in this community are weakly interconnected._
 - **Why does `Code Map` connect `Serveur` to `story-voir-ce-qui-ne-va-pas-dans-la-maison-lot2-plan.md`, `net/http.Request`, `story-voir-la-configuration-du-hub-en-images-plan.md`?**
-  _High betweenness centrality (0.050) - this node is a cross-community bridge._
+  _High betweenness centrality (0.049) - this node is a cross-community bridge._
 - **Should `sync.Mutex` be split into smaller, more focused modules?**
   _Cohesion score 0.12413793103448276 - nodes in this community are weakly interconnected._
