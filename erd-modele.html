@@ -7588,6 +7588,11 @@ Licensed under the SIL Open Font License, Version 1.1 (full text above).
           <marker id="er-one-end" markerWidth="24" markerHeight="18" refX="22" refY="8" orient="auto" markerUnits="userSpaceOnUse" class="a-default" style="stroke: var(--text-muted)" stroke-width="1.75">
             <path d="M 17 1 L 17 15"/>
           </marker>
+          <marker id="er-one-optional-end" markerWidth="24" markerHeight="18" refX="22" refY="8" orient="auto" markerUnits="userSpaceOnUse" class="a-default" style="stroke: var(--text-muted)" stroke-width="1.75">
+            <path d="M 17 1 L 17 15"/>
+            <circle cx="3.5" cy="8" r="2.6" class="c-mask"/>
+            <circle cx="3.5" cy="8" r="2.6"/>
+          </marker>
           <marker id="er-many-start" markerWidth="24" markerHeight="18" refX="0" refY="8" orient="auto" markerUnits="userSpaceOnUse" class="a-default" style="stroke: var(--text-muted)" stroke-width="1.75">
             <path d="M 14 8 L 0 1 M 14 8 L 0 8 M 14 8 L 0 15"/>
           </marker>
@@ -7732,10 +7737,16 @@ Licensed under the SIL Open Font License, Version 1.1 (full text above).
           <text data-domain-label="" x="775" y="753.6" class="t-muted er-band-label" font-size="9" font-weight="700">invites.json</text>
         </g>
         <g data-domain-band="MongoDB Atlas" class="er-hue-frontend">
-          <rect x="760" y="22" width="264" height="122" rx="12" class="c-lane er-band" stroke-width="1"/>
+          <rect x="760" y="22" width="637" height="142" rx="12" class="c-lane er-band" stroke-width="1"/>
           <rect x="768" y="15" width="95" height="15" rx="7.5" class="c-mask"/>
           <rect x="768" y="15" width="95" height="15" rx="7.5" class="er-band-pill"/>
           <text data-domain-label="" x="775" y="25.6" class="t-muted er-band-label" font-size="9" font-weight="700">MongoDB Atlas</text>
+        </g>
+        <g data-domain-band="energie.yaml" class="er-hue-backend">
+          <rect x="1133" y="278" width="264" height="122" rx="12" class="c-lane er-band" stroke-width="1"/>
+          <rect x="1141" y="271" width="89" height="15" rx="7.5" class="c-mask"/>
+          <rect x="1141" y="271" width="89" height="15" rx="7.5" class="er-band-pill"/>
+          <text data-domain-label="" x="1148" y="281.6" class="t-muted er-band-label" font-size="9" font-weight="700">energie.yaml</text>
         </g>
 
         <!-- Bundled relationship trunks (under the branches: a bus runs close
@@ -7757,6 +7768,7 @@ Licensed under the SIL Open Font License, Version 1.1 (full text above).
         <path data-edge-from="appareil" data-edge-to="profil" data-edge-label="appartient à" data-edge-key="9" data-edge-id="appareil_profil" data-er-ends="many one" data-composition-points="1145,886;1028,886;1028,528;1012,528" d="M 1145 886 L 1028 886 M 1028 528 L 1012 528" class="a-dashed" data-animate="edge" style="--step:9" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-end)"/>
         <path data-edge-from="invite" data-edge-to="profil" data-edge-label="créé par" data-edge-key="10" data-edge-id="invite_profil" data-er-ends="many one" data-composition-points="892,768;892,608" d="M 892 768 L 892 608" class="a-dashed" data-animate="edge" style="--step:10" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-end)"/>
         <path data-edge-from="mesures_jour" data-edge-to="equipement" data-edge-label="série" data-edge-key="11" data-edge-id="mesures_equipement" data-er-ends="many one optional" data-composition-points="772,88;725,88;725,148;678,148" d="M 772 88 L 733 88 Q 725 88 725 96 L 725 140 Q 725 148 717 148 L 678 148" class="a-dashed" data-animate="edge" style="--step:11" stroke-width="1.5" marker-start="url(#er-many-optional-start)" marker-end="url(#er-one-end)"/>
+        <path data-edge-from="energie_jour" data-edge-to="tarif" data-edge-label="au tarif du jour" data-edge-key="12" data-edge-id="energie_tarif" data-er-ends="many one optional" data-composition-points="1265,156;1265,296" d="M 1265 156 L 1265 296" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-optional-end)"/>
 
         <!-- Entities -->
         <g id="node-piece" data-node-id="piece" data-node-label="piece" tabindex="0" role="button" aria-label="Focus piece, Entity" aria-pressed="false" data-node-kind="database" data-node-tag="pieces.yaml" data-node-context="Entity" class="er-hue-database">
@@ -8697,6 +8709,83 @@ Licensed under the SIL Open Font License, Version 1.1 (full text above).
           </g>
         </g>
 
+        <g id="node-energie_jour" data-node-id="energie_jour" data-node-label="energie" tabindex="0" role="button" aria-label="Focus energie, Entity" aria-pressed="false" data-node-kind="database" data-node-tag="MongoDB Atlas" data-node-context="Entity" class="er-hue-frontend">
+          <title>energie · Entity · MongoDB Atlas</title>
+          <rect x="1145" y="40" width="240" height="116" rx="8" class="c-mask"/>
+          <rect x="1145" y="40" width="240" height="116" rx="8" class="c-database er-table" data-animate="node" style="--step:12" stroke-width="1.2"/>
+          <path class="er-table-header" d="M 1153 40 H 1377 A 8 8 0 0 1 1385 48 V 70 H 1145 V 48 A 8 8 0 0 1 1153 40 Z"/>
+          <path class="er-table-cap" d="M 1157 41.4 H 1373" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1153 47) scale(0.875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-node-label="" x="1265" y="59" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">energie</text>
+          <line x1="1145" y1="70" x2="1385" y2="70" class="c-grid er-header-rule" stroke-width="1"/>
+          <g data-detail="context" data-er-row="0">
+            <line x1="1145" y1="70" x2="1385" y2="70" class="c-grid er-row-rule" stroke-width="0.5"/>
+
+            <rect x="1155" y="75" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text data-detail="context" x="1166" y="85" class="t-database" font-size="9" font-weight="600">PK</text>
+            <text data-detail="context" x="1187" y="85" class="t-primary er-name-pk" font-size="11">_id</text>
+            <text data-detail="context" x="1373" y="85" class="er-type" font-size="10.5" text-anchor="end">jour (Paris)</text>
+          </g>
+          <g data-detail="context" data-er-row="1">
+            <line x1="1145" y1="90" x2="1385" y2="90" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="1149" y="91" width="232" height="18" rx="4" class="er-zebra"/>
+
+            <text data-detail="context" x="1187" y="105" class="t-primary" font-size="11">jour</text>
+            <text data-detail="context" x="1373" y="105" class="er-type" font-size="10.5" text-anchor="end">date (UTC)</text>
+          </g>
+          <g data-detail="context" data-er-row="2">
+            <line x1="1145" y1="110" x2="1385" y2="110" class="c-grid er-row-rule" stroke-width="0.5"/>
+
+
+            <text data-detail="context" x="1187" y="125" class="t-primary" font-size="11">wh</text>
+            <text data-detail="context" x="1373" y="125" class="er-type" font-size="10.5" text-anchor="end">entier?</text>
+          </g>
+          <g data-detail="context" data-er-row="3">
+            <line x1="1145" y1="130" x2="1385" y2="130" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="1149" y="131" width="232" height="18" rx="4" class="er-zebra"/>
+
+            <text data-detail="context" x="1187" y="145" class="t-primary" font-size="11">w</text>
+            <text data-detail="context" x="1373" y="145" class="er-type" font-size="10.5" text-anchor="end">entier?[92, 96 ou 100]?</text>
+          </g>
+        </g>
+
+        <g id="node-tarif" data-node-id="tarif" data-node-label="tarif" tabindex="0" role="button" aria-label="Focus tarif, Entity" aria-pressed="false" data-node-kind="database" data-node-tag="energie.yaml" data-node-context="Entity" class="er-hue-backend">
+          <title>tarif · Entity · energie.yaml</title>
+          <rect x="1145" y="296" width="240" height="96" rx="8" class="c-mask"/>
+          <rect x="1145" y="296" width="240" height="96" rx="8" class="c-database er-table" data-animate="node" style="--step:12" stroke-width="1.2"/>
+          <path class="er-table-header" d="M 1153 296 H 1377 A 8 8 0 0 1 1385 304 V 326 H 1145 V 304 A 8 8 0 0 1 1153 296 Z"/>
+          <path class="er-table-cap" d="M 1157 297.4 H 1373" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1153 303) scale(0.875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-node-label="" x="1265" y="315" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">tarif</text>
+          <line x1="1145" y1="326" x2="1385" y2="326" class="c-grid er-header-rule" stroke-width="1"/>
+          <g data-detail="context" data-er-row="0">
+            <line x1="1145" y1="326" x2="1385" y2="326" class="c-grid er-row-rule" stroke-width="0.5"/>
+
+            <rect x="1155" y="331" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text data-detail="context" x="1166" y="341" class="t-database" font-size="9" font-weight="600">PK</text>
+            <text data-detail="context" x="1187" y="341" class="t-primary er-name-pk" font-size="11">depuis</text>
+            <text data-detail="context" x="1373" y="341" class="er-type" font-size="10.5" text-anchor="end">jour</text>
+          </g>
+          <g data-detail="context" data-er-row="1">
+            <line x1="1145" y1="346" x2="1385" y2="346" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="1149" y="347" width="232" height="18" rx="4" class="er-zebra"/>
+
+            <text data-detail="context" x="1187" y="361" class="t-primary" font-size="11">kwhEur</text>
+            <text data-detail="context" x="1373" y="361" class="er-type" font-size="10.5" text-anchor="end">nombre</text>
+          </g>
+          <g data-detail="context" data-er-row="2">
+            <line x1="1145" y1="366" x2="1385" y2="366" class="c-grid er-row-rule" stroke-width="0.5"/>
+
+
+            <text data-detail="context" x="1187" y="381" class="t-primary" font-size="11">abonnementAnEur</text>
+            <text data-detail="context" x="1373" y="381" class="er-type" font-size="10.5" text-anchor="end">nombre?</text>
+          </g>
+        </g>
+
         <!-- Relationship labels -->
         <g data-detail="context" data-edge-from="equipement" data-edge-to="piece" data-edge-label="dans" data-edge-key="0" data-edge-id="equipement_piece" data-er-ends="many one">
           <rect x="331.34" y="108" width="32.32" height="14" rx="3" class="c-mask"/>
@@ -8745,6 +8834,10 @@ Licensed under the SIL Open Font License, Version 1.1 (full text above).
         <g data-detail="context" data-edge-from="mesures_jour" data-edge-to="equipement" data-edge-label="série" data-edge-key="11" data-edge-id="mesures_equipement" data-er-ends="many one optional">
           <rect x="706.05" y="98" width="37.9" height="14" rx="3" class="c-mask"/>
           <text x="725" y="108" class="t-muted" font-size="9" text-anchor="middle">série</text>
+        </g>
+        <g data-detail="context" data-edge-from="energie_jour" data-edge-to="tarif" data-edge-label="au tarif du jour" data-edge-key="12" data-edge-id="energie_tarif" data-er-ends="many one optional">
+          <rect x="1159.7199999999998" y="219" width="99.28" height="14" rx="3" class="c-mask"/>
+          <text x="1209.36" y="229" class="t-muted" font-size="9" text-anchor="middle">au tarif du jour</text>
         </g>
 
         <!-- Legend -->
