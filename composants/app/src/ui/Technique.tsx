@@ -7,7 +7,7 @@ import { texteBilan, type EtatMaison } from '../domaine/etat';
 import { DROITE, equipementsDe, HAUT, PI, type Composant, type EtatTechnique } from '../domaine/technique';
 import type { Equipement } from '../domaine/types';
 import { c } from '../theme';
-import { Icone, relief, s, type NomIcone } from './base';
+import { Bouton, Icone, relief, s, type NomIcone } from './base';
 import { marqueDe, type Marque } from './composants';
 import { APPARENCE, Ligne, st } from './Etat';
 
@@ -28,7 +28,7 @@ function Pastille({ marque }: Readonly<{ marque: Marque }>) {
 }
 
 export function Technique({
-  etat, maison, equipements, icones, large, titre, configuration, lu,
+  etat, maison, equipements, icones, large, titre, configuration, lu, historique,
 }: Readonly<{
   etat: EtatTechnique;
   maison: EtatMaison;
@@ -38,6 +38,8 @@ export function Technique({
   titre: React.ReactNode;
   configuration: () => void;
   lu: boolean;
+  /** Graphes du Raspberry Pi (E06-REQ-107). */
+  historique: () => void;
 }>) {
   const [choisi, setChoisi] = useState('');
 
@@ -141,6 +143,7 @@ export function Technique({
           </View>
         )}
       </View>
+      {choisi === 'raspberry_pi' && <Bouton titre="Voir l'historique" onPress={historique} />}
       {lu && menes.length > 0 && (
         <View testID="equipements-techniques" style={{ gap: 10 }}>
           <Text style={s.rubrique}>Équipements</Text>
