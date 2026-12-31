@@ -1,7 +1,7 @@
 # Graph Report - nestoria  (2026-12-31)
 
 ## Corpus Check
-- 586 files · ~555,151 words
+- 586 files · ~555,147 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 112 file(s) not represented in the graph (top: .bru 91, (none) 9, .toml 9)
 
@@ -11,7 +11,7 @@
 - Token cost: 415,041 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `af505dde`
+- Built from commit: `0bd3be20`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1762,16 +1762,16 @@ Nodes (4): TestAccusePosterieurALEnvoi(), TestEmisLe(), copie(), emisLe()
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Code Map` connect `derniereEntree` to `domaine/technique.ts`, `Adaptateur`, `context.Context`, `story-fiabiliser-la-confirmation-des-commandes-deconz-plan.md`?**
-  _High betweenness centrality (0.083) - this node is a cross-community bridge._
+  _High betweenness centrality (0.079) - this node is a cross-community bridge._
 - **What connects `github.com/vzwingma/NestorIA/composants/cloud`, `github.com/vzwingma/NestorIA/composants/hub`, `expo/tsconfig.base` to the rest of the system?**
   _4 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `go_pkg_time` be split into smaller, more focused modules?**
   _Cohesion score 0.0580450364016028 - nodes in this community are weakly interconnected._
 - **Why does `Niveau` connect `domaine/technique.ts` to `etat.tsx`, `derniereEntree`?**
-  _High betweenness centrality (0.066) - this node is a cross-community bridge._
+  _High betweenness centrality (0.070) - this node is a cross-community bridge._
 - **Should `etat.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.05369605469306367 - nodes in this community are weakly interconnected._
-- **Why does `Code Map` connect `Position` to `affichage.ts`, `story-voir-ce-qui-ne-va-pas-dans-la-maison-lot2-plan.md`, `lirePlan`?**
-  _High betweenness centrality (0.037) - this node is a cross-community bridge._
+- **Why does `Conception technique de l'epic E06 : application v1` connect `Conception technique de l'epic E06 : application v1` to `Story 5 : être prévenu d'une alerte sur son téléphone`, `Story 6 : régler le chauffage et faire taire une ouverture oubliée`, `valeurRetenue`, `Invariants and decisions`, `Story 3 : l'application hors de la maison et sur le web`, `Être prévenu d'une alerte sur son téléphone`, `Story 7 : l'historique des mesures en graphes`, `Story 10 : le journal à côté des alertes`, `Story 2 : voir ce qui ne va pas`, `Story 9 : trois profils, trois niveaux de droits`?**
+  _High betweenness centrality (0.041) - this node is a cross-community bridge._
 - **Should `Client` be split into smaller, more focused modules?**
   _Cohesion score 0.07422559906487435 - nodes in this community are weakly interconnected._

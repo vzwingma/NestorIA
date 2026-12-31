@@ -116,10 +116,10 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
   const [sujet, setSujet] = useState(depart);
   // L'électricité s'ouvre sur le mois (E08 AD-8).
   const [periode, setPeriode] = useState<Periode>(depart.genre === 'electricite' ? 'mois' : 'jour');
-  const [choisi, setJour] = useState(() => jourDe(Date.now()));
+  const [choisi, setChoisi] = useState(() => jourDe(Date.now()));
   // Enedis publie le lendemain : pour l'électricité, hier est le dernier jour.
   const dernier = sujet.genre === 'electricite' ? hier() : jourDe(Date.now());
-  const jour = choisi > dernier ? dernier : choisi;
+  const jour = choisi.localeCompare(dernier) > 0 ? dernier : choisi;
   const [compare, setCompare] = useState(false);
   const [curseur, setCurseur] = useState<number | null>(null);
   const [lues, setLues] = useState<{ cle: string; avant: boolean } | null>(null);
@@ -146,7 +146,7 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
   const useBandes = (paquets: string[][], periodeLue: Periode) => useLectures(paquets, periodeLue, jour, bornes);
   const changer = (j: string) => {
     pointer(null);
-    setJour(j);
+    setChoisi(j);
   };
 
   /** Température puis humidité, deux graphes côte à côte (AD-82). */
@@ -263,7 +263,7 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
           {thermostats.map((t) => (
             <Puce key={t.id} titre={t.nom} accent={accent} choisie={sujet.genre === 'chauffage' && sujet.id === t.id} onPress={() => setSujet({ genre: 'chauffage', id: t.id })} />
           ))}
-          <Puce titre="Électricité" accent={accent} choisie={sujet.genre === 'electricite'} onPress={() => { pointer(null); setPeriode('mois'); setJour(jourDe(Date.now())); setSujet({ genre: 'electricite' }); }} />
+          <Puce titre="Électricité" accent={accent} choisie={sujet.genre === 'electricite'} onPress={() => { pointer(null); setPeriode('mois'); setChoisi(jourDe(Date.now())); setSujet({ genre: 'electricite' }); }} />
         </View>
       )}
       <View style={st.periode}>

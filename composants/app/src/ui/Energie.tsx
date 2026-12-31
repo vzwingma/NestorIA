@@ -285,9 +285,9 @@ export function Electricite({
           </>
         )}
         {comparaison.attente && !comparaison.rate && <Text style={s.doux}>Lecture de l'an dernier…</Text>}
-        {r && r.totalAvant === null && <Text style={s.doux}>Aucun jour à comparer</Text>}
-        {r && r.totalAvant !== null && <Chiffre nom="L'an dernier, mêmes jours" valeur={kwh(r.totalAvant)} />}
-        {r && r.ecartPct !== null && <Chiffre nom="Écart" valeur={signe(r.ecartPct)} fort />}
+        {r?.totalAvant === null && <Text style={s.doux}>Aucun jour à comparer</Text>}
+        {typeof r?.totalAvant === 'number' && <Chiffre nom="L'an dernier, mêmes jours" valeur={kwh(r.totalAvant)} />}
+        {typeof r?.ecartPct === 'number' && <Chiffre nom="Écart" valeur={signe(r.ecartPct)} fort />}
       </View>
     </View>
   );
