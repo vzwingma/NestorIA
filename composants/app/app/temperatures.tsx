@@ -8,7 +8,6 @@ import { c } from '../src/theme';
 import { Bouton, s } from '../src/ui/base';
 import { Chauffage } from '../src/ui/Chauffage';
 import { ecranLarge } from '../src/ui/ecran';
-import { LigneElectricite } from '../src/ui/Energie';
 import { useFenetre } from '../src/ui/fenetre';
 import { Historique, useConsultable, type Sujet } from '../src/ui/Historique';
 import { Mesure } from '../src/ui/Mesure';
@@ -69,7 +68,6 @@ export default function EcranTemperatures() {
             {consultable && thermostat && (
               <Bouton titre="Voir l'historique" onPress={() => setHistorique({ genre: 'chauffage', id: thermostat.id })} />
             )}
-            {consultable && <LigneElectricite ouvrir={() => setHistorique({ genre: 'electricite' })} />}
           </ScrollView>
         </View>
       ) : (

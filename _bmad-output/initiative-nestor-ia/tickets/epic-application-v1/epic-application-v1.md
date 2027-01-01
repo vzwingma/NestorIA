@@ -159,6 +159,7 @@ Chauffage et historique :
 - **E06-REQ-118 — Depuis la maison :** WHERE l'historique est proposé, l'application shall l'ouvrir depuis une pièce de l'onglet « Maison » et, pour toute la maison, depuis ses groupes ; « Retour » shall revenir à l'écran précédent, quelle que soit l'entrée.
 - **E06-REQ-119 — Plein écran :** WHEN une personne agrandit un graphe, l'application shall l'afficher seul en plein écran, et permettre de revenir.
 - **E06-REQ-120 — Valeurs au curseur :** WHEN une personne pointe un graphe, l'application shall écrire les valeurs dans une infobulle près du curseur ; en comparaison, shall nommer chaque pièce avec sa couleur, sa valeur et sa moyenne.
+- **E06-REQ-126 — Boutons de l'historique :** L'application shall donner une même largeur aux boutons d'une même rangée (sujets, périodes), colorer « Chauffage » et « Électricité » pour les distinguer des pièces, et placer sous les groupes les boutons d'historique de l'onglet « Maison ».
 - **E06-REQ-111 — Chaque volet sur la tuile :** WHERE une tuile représente un groupe de volets, l'application shall montrer l'icône d'état de chacun de ses volets.
 - **E06-REQ-112 — Groupe mixte écrit :** WHILE les membres disponibles d'un groupe diffèrent (ouverture, position ou allumage), l'application shall écrire « Mixte » sur sa tuile.
 - **E06-REQ-113 — Piloter un groupe comme une unité :** WHEN une personne fait un appui long sur un groupe, l'application shall ouvrir son panneau et envoyer la valeur choisie à tout le groupe.

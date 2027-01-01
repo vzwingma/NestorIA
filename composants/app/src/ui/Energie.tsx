@@ -276,7 +276,7 @@ export function Electricite({
   );
 }
 
-/** La ligne de l'onglet « Températures » ; rien tant qu'aucun relevé n'existe. */
+/** Le bouton de la fiche du Linky (E06 AD-103) ; rien tant qu'aucun relevé n'existe. */
 export function LigneElectricite({ ouvrir }: Readonly<{ ouvrir: () => void }>) {
   const demande = useEnergie();
   const { data } = useQuery(demande('jour', hier()));

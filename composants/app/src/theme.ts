@@ -33,6 +33,12 @@ export const c = {
 /** Les autres pièces d'une comparaison (E06 AD-98) : ni le jaune ni le bleu des accents. */
 export const comparaison = ['#D95926', '#199E70', '#9085E9', '#E66767', '#008300', '#D55181'];
 
+/** Les sujets de l'historique qui ne sont pas des pièces (E06 AD-103). */
+export const sujets = {
+  chauffage: { fond: '#FF8A65', encre: '#2A0E04' },
+  electricite: { fond: '#B39DFF', encre: '#160B33' },
+};
+
 export const accents: Record<Couleur, { fond: string; encre: string }> = {
   jaune: { fond: '#F5C727', encre: '#1A1503' },
   bleu: { fond: '#5CB8FF', encre: '#04192B' },

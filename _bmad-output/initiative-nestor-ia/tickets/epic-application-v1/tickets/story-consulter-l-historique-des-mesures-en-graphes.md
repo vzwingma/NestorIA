@@ -3,7 +3,7 @@ id: 7
 type: story
 title: "Consulter l'historique des mesures en graphes"
 parent: epic-application-v1
-covers: [E06-REQ-34, E06-REQ-101, E06-REQ-102, E06-REQ-103, E06-REQ-104, E06-REQ-105, E06-REQ-106, E06-REQ-107, E06-REQ-108, E06-REQ-109, E06-REQ-110, E06-REQ-118, E06-REQ-119, E06-REQ-120]
+covers: [E06-REQ-34, E06-REQ-101, E06-REQ-102, E06-REQ-103, E06-REQ-104, E06-REQ-105, E06-REQ-106, E06-REQ-107, E06-REQ-108, E06-REQ-109, E06-REQ-110, E06-REQ-118, E06-REQ-119, E06-REQ-120, E06-REQ-126]
 okrs: [OKR-4]
 invariants: [INV-3]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/EXPERIENCE.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/DESIGN.md, docs/hub/api.md]
@@ -37,6 +37,7 @@ Sur le web et la tablette, dans l'onglet « Températures », un appui sur une p
 - **E06-REQ-118 — Depuis la maison :** WHERE l'historique est proposé, l'application shall l'ouvrir depuis une pièce de l'onglet « Maison » et, pour toute la maison, depuis ses groupes ; « Retour » shall revenir à l'écran précédent, quelle que soit l'entrée.
 - **E06-REQ-119 — Plein écran :** WHEN une personne agrandit un graphe, l'application shall l'afficher seul en plein écran, et permettre de revenir.
 - **E06-REQ-120 — Valeurs au curseur :** WHEN une personne pointe un graphe, l'application shall écrire les valeurs dans une infobulle près du curseur ; en comparaison, shall nommer chaque pièce avec sa couleur, sa valeur et sa moyenne.
+- **E06-REQ-126 — Boutons de l'historique :** L'application shall donner une même largeur aux boutons d'une même rangée (sujets, périodes), colorer « Chauffage » et « Électricité » pour les distinguer des pièces, et placer sous les groupes les boutons d'historique de l'onglet « Maison ».
 
 ## Invariants & Boundaries
 
@@ -82,4 +83,5 @@ Verify: la température du salon sur une semaine s'affiche, et une période sans
 - Decision: 2026-12-25 (VinZ & Caro) — historique lu sur le web et la tablette seulement, pas sur le téléphone, rien pour l'invité ; toutes les mesures gardées, dans MongoDB Atlas (story 5.6) ; pas de reprise de Domoticz.
 - Decision: 2026-12-25 (VinZ & Caro, sur carte) — conception validée, avec toutes les mesures : lumières, volets et ouvertures s'ajoutent au climat, au chauffage et au Raspberry Pi. Build non demandé.
 - REPLAN: 2026-12-31 (VinZ & Caro, après essai sur le site) — entrées depuis l'onglet « Maison » et retour à l'écran d'origine (REQ-118), plein écran (REQ-119), infobulle et comparaison nommée et colorée (REQ-120, remplace le gris de REQ-105) ; AD-96 à AD-98.
+- REPLAN: 2027-01-01 (VinZ & Caro) — boutons de même largeur, « Chauffage » et « Électricité » en couleur, historique sous les groupes sur « Maison » (REQ-126) ; « Électricité » quitte l'onglet « Températures » pour la fiche du Linky (E08) ; AD-103.
 - Assumption: contrat de lecture tel que proposé par la story 5.6 le 25/12/2026 ; s'il change, cette fiche suit.
