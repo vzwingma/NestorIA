@@ -23,6 +23,9 @@ Chaque décision structurante de NestorIA est consignée ici (format : contexte,
 | [0025](0025-historique-mongodb-atlas-tenu-par-le-hub.md) | Historique des mesures dans MongoDB Atlas, écrit et lu par le hub | Accepté | 2026-12-25 |
 | [0026](0026-releve-linky-par-le-hub.md) | Relevé Linky fait par le hub, par Conso API | Accepté | 2026-12-31 |
 | [0027](0027-presence-par-les-telephones-appaires.md) | Présence par les téléphones appairés | Accepté | 2026-12-28 |
+| [0028](0028-agent-ia-dans-le-hub.md) | Agent IA dans le hub, par l'API Claude | Proposé, en repli | 2027-01-01 |
+| [0029](0029-signal-cli-sur-le-raspberry-pi.md) | signal-cli sur le Raspberry Pi (remplace l'hébergement de l'ADR-0003) | Proposé, en repli | 2027-01-01 |
+| [0030](0030-muse-par-un-mcp-en-lecture-seule.md) | Muse interroge la maison par un MCP en lecture seule, servi par l'accès distant | Accepté | 2027-01-01 |
 | [0031](0031-deconz-conserve-bascule-suspendue.md) | deCONZ conservé, bascule Zigbee2MQTT suspendue | Accepté | 2027-01-01 |
 
 Référence : [architecture cible](../architecture.md).
