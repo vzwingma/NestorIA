@@ -401,8 +401,12 @@ func TestCommandeRefusee(t *testing.T) {
 // volet en erreur ou absent est injoignable, l'autre reste disponible.
 func TestCoupureEtRetour(t *testing.T) {
 	b := monter(t, nil).pret(t)
-	b.box.Regler(faux.Reglages{DureeMs: ptr(4000)})
+	b.box.Regler(faux.Reglages{DureeMs: ptr(2000)})
+	depart := b.box.Position(adrSalon)
 	b.commander(t, salon, modele.Ouvert, false)
+	// La box répond avant de lancer la course : sans cette attente, une course
+	// partie en retard remplacerait le déplacement simulé plus bas.
+	attendre(t, "course commencée", func() bool { return b.box.Position(adrSalon) != depart })
 	b.box.Regler(faux.Reglages{RefuserConnexions: ptr(true), Couper: true})
 	attendre(t, "volets injoignables", func() bool { return b.Etat(salon).Disponibilite == modele.Injoignable })
 	if b.Etat(salon).Mouvement != nil {
