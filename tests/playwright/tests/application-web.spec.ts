@@ -351,6 +351,21 @@ test('sur téléphone, une passerelle en panne est dite une fois, dans son alert
   await expect(page.getByTestId('passerelle')).toHaveCount(0);
 });
 
+test('une fenêtre ouverte maison vide et restée ouverte ne fait qu’un point à surveiller', async ({ page }) => { // E06-REQ-128
+  const cible = { genre: 'equipement', id: '01a29939-765e-7abe-8cb3-ada53d70f694' };
+  const commune = { etat: 'ouverte', gravite: 'alerte', depuis: '2027-01-01T18:25:00Z', cible };
+  await toutRepond(page, [], [
+    { ...commune, id: '01a29939-0000-7000-8000-000000000004', type: 'ouverture_oubliee', message: 'restée ouverte.', ouverteLe: '2027-01-01T18:40:00Z', rappels: { nombre: 0, prochainLe: '2027-01-01T19:10:00Z' } },
+    { ...commune, id: '01a29939-0000-7000-8000-000000000005', type: 'ouverture_maison_vide', message: 'ouverture, maison vide.', ouverteLe: '2027-01-01T18:25:01Z' },
+  ]);
+  await relier(page, false);
+  await onglet(page, 'État').click();
+  await expect(page.getByTestId('bilan')).toHaveText('1 point à surveiller');
+  await expect(page.getByTestId('alerte')).toHaveCount(1);
+  await expect(page.getByTestId('alerte')).toContainText('ouverte maison vide, restée ouverte.');
+  await expect(page.getByRole('button', { name: 'Laisser ouvert' })).toBeVisible();
+});
+
 test('sur un écran large, État met le plan à gauche et le détail à droite', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await toutRepond(page, [{ cle: 'player', nom: 'Player Freebox', etat: 'normale' }]);

@@ -90,6 +90,7 @@ Supervision :
 - **E06-REQ-50 — Écrans techniques :** WHILE l'accès local ou l'accès distant technique est actif, la version web sur tablette ou ordinateur shall proposer à l'administrateur Technique, Zigbee et Configuration.
 - **E06-REQ-51 — Interrupteur :** WHERE l'accès distant aux écrans techniques est désactivé, le hub shall refuser à distance la carte Zigbee, le relevé du maillage et la configuration.
 - **E06-REQ-52 — Rien de sensible par AWS :** WHEN la carte Zigbee ou la configuration est lue à distance, le hub shall ne renvoyer ni adresse matérielle ni identifiant de compte.
+- **E06-REQ-128 — Un point par ouverture :** WHILE une même ouverture a une alerte « maison vide » et une alerte « restée ouverte », l'application shall les montrer et les compter comme un seul point, depuis l'heure de l'ouverture.
 
 De l'extérieur et sur le web :
 
@@ -199,7 +200,7 @@ Configuration :
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
 | **S1** | Voir et piloter la maison depuis son téléphone, sur le Wi-Fi | E06-REQ-01 à 18, 35, 40, 43, 44, 45, 117 | INV-1, INV-3, INV-6 | OKR-3, OKR-4 |
-| **S2** | Voir ce qui ne va pas : synoptiques, cartes Zigbee, configuration | E06-REQ-19 à 22, 47 à 50 | INV-3 | OKR-5 |
+| **S2** | Voir ce qui ne va pas : synoptiques, cartes Zigbee, configuration | E06-REQ-19 à 22, 47 à 52, 127, 128 | INV-3 | OKR-5 |
 | **S3** | Piloter la maison de l'extérieur, sur téléphone et sur le web | E06-REQ-23 à 25, 41, 42, 46 | INV-2, INV-3, INV-6 | OKR-3 |
 | **S4** | Appairer son téléphone et voir les téléphones autorisés | E06-REQ-26, 27 (liste), 36, 37 | INV-1, INV-3 | — |
 | **S11** | Révoquer un téléphone perdu et fermer l'accès provisoire (après la story 5.5) | E06-REQ-27 (révocation) | INV-1, INV-3 | — |
@@ -269,3 +270,4 @@ Configuration :
 - Decision: 2026-12-31 (VinZ & Caro) — la configuration du hub se lit en images (S13) : les neuf écrans sont validés sur maquettes, avec les équipements en tableau par pièce et les scénarios en grille de la journée. « Fichier » garde le YAML à côté ; lecture seule. Conception validée le même jour : E06 AD-99 à AD-102.
 - Decision: 2026-12-25 (VinZ & Caro) — historique lu sur le web et la tablette seulement, pas sur le téléphone, rien pour l'invité ; toutes les mesures gardées, dans MongoDB Atlas (story 5.6) ; pas de reprise de Domoticz.
 - Decision: 2026-12-25 (VinZ & Caro, sur carte) — conception de S7 validée (E06 AD-81 à AD-89, E06-REQ-101 à 110), avec toutes les mesures : lumières, volets et ouvertures s'ajoutent au climat, au chauffage et au Raspberry Pi. Build non demandé.
+- Decision: 2027-01-01 (VinZ & Caro, sur carte) — « Regrouper à l'écran » : une ouverture maison vide qui reste ouverte ne fait qu'une ligne et un point dans l'application ; le hub et les deux notifications ne changent pas (E06 AD-105, E06-REQ-128).

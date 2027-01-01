@@ -10,7 +10,7 @@ export interface Constat {
   niveau: Niveau;
   nom: string;
   texte: string;
-  /** Heure d'ouverture de l'alerte, si le hub en a ouvert une. */
+  /** Début du problème (ouverture de la fenêtre), sinon heure de l'alerte du hub. */
   depuis?: string;
 }
 
@@ -51,7 +51,7 @@ function causeDe(protocole: string, mesures: MesureTechnique[]): MesureTechnique
 /** Un équipement, et ce qu'il ajoute au bilan : une ligne par alerte ouverte. */
 function lignesDe(e: Equipement, coupee: boolean, alertes: Alerte[], sansAlertes: boolean): Constat[] {
   const siennes = alertes.filter((a) => a.cible?.genre === 'equipement' && a.cible.id === e.id);
-  const lignes: Constat[] = siennes.map((a) => ({ id: e.id, nom: e.nom, niveau: niveauDe(a), texte: a.message, depuis: a.ouverteLe }));
+  const lignes: Constat[] = siennes.map((a) => ({ id: e.id, nom: e.nom, niveau: niveauDe(a), texte: a.message, depuis: a.depuis ?? a.ouverteLe }));
   if (coupee) return [{ id: e.id, nom: e.nom, niveau: 'gris', texte: 'Coupée au mur' }, ...lignes];
   if (e.disponibilite === 'injoignable' && !lignes.some((l) => l.niveau === 'panne')) {
     lignes.push({ id: e.id, nom: e.nom, niveau: 'panne', texte: sansAlertes ? 'Ne répond pas' : "Injoignable, pas encore d'alerte" });

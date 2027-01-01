@@ -105,3 +105,9 @@ Modèle de données : `plan` des équipements et `zigbee.coordinateur` reportés
 - `cd composants/hub && go test ./...` -- tout passe
 - `cd composants/hub && go run ./cmd/nestor-ia-hub config verifier --config ../../config` -- valide
 - `cd composants/app && npm run api && npm run types && npm test && npm run web` -- sans erreur
+
+## REPLAN du 01/01/2027 : un point par ouverture (E06-REQ-128, AD-105)
+
+- [x] `src/domaine/alertes.ts` : réunir « maison vide » et « restée ouverte » à la lecture de la maison ; `etat.ts` donne l'heure de l'ouverture ; `Alertes.tsx` retrouve l'alerte d'une notification réunie.
+- [x] Tests : `tests/alertes.test.ts`, parcours dans `application-web.spec.ts`.
+- Vérification de conception : hub non modifié, aucun écart possible au diagramme ni au modèle de données ; graphe du code reconstruit.
