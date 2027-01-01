@@ -38,6 +38,10 @@ const (
 	retardMesure = 15 * time.Minute
 	retardAlerte = 24 * time.Hour
 	fermetureMax = 2 * time.Second
+	// periodeTaille entre deux relevés de la place prise (E06 AD-104).
+	periodeTaille = time.Hour
+	// offerts : la place de l'offre gratuite d'Atlas.
+	offerts = 512 << 20
 )
 
 // Point d'une série ; Valeur est NaN quand la mesure devient inconnue.
@@ -58,6 +62,8 @@ type Base interface {
 	Lire(ctx context.Context, series []string, de, a time.Time, recevoir func(Point)) error
 	// Premiere mesure connue d'une série ; zéro si aucune.
 	Premiere(ctx context.Context, serie string) (time.Time, error)
+	// Taille : octets pris par la base, données non compressées et index.
+	Taille(ctx context.Context) (int64, error)
 	Fermer(ctx context.Context)
 }
 
@@ -97,6 +103,13 @@ type Service struct {
 	misAJour     time.Time
 	sansInternet time.Time
 	coupe        bool
+	place        *modele.PlaceDeLaBase
+	// relu : le fichier est repris ; avant, ce qui attend est inconnu.
+	relu bool
+
+	// essaiTaille et erreurTaille : à la seule boucle d'envoi.
+	essaiTaille  time.Time
+	erreurTaille string
 
 	annuler context.CancelFunc
 	boucles sync.WaitGroup
@@ -154,7 +167,7 @@ func (s *Service) relire() {
 	s.mu.Unlock()
 	f.relire(s.demarre)
 	s.mu.Lock()
-	s.file = f
+	s.file, s.relu = f, true
 	s.mu.Unlock()
 }
 
@@ -181,7 +194,11 @@ func (s *Service) Mesures() []modele.Mesure {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	depuis := s.depuis.UTC()
-	m := modele.Mesure{Cle: modele.MesureHistorique, Nom: "Historique", Etat: s.etat, Depuis: &depuis}
+	m := modele.Mesure{Cle: modele.MesureHistorique, Nom: "Historique", Etat: s.etat, Depuis: &depuis, Base: s.place}
+	if s.relu {
+		attente := len(s.file.points)
+		m.EnAttente = &attente
+	}
 	if !s.misAJour.IsZero() {
 		t := s.misAJour.UTC()
 		m.MisAJour = &t
@@ -318,6 +335,7 @@ func (s *Service) envoyer(ctx context.Context) {
 			dernier = ""
 			s.o.Log.Info("historique : l'envoi des mesures a repris")
 		}
+		s.mesurerTaille(ctx)
 		echecs, attente = 0, s.o.Periode
 		if reste { // rattrapage : un paquet par seconde (AD-74)
 			attente = tic
@@ -347,6 +365,30 @@ func (s *Service) envoyerPaquet(ctx context.Context) (reste bool, err error) {
 	s.file.confirmer(len(points) - (s.file.oublies - oublies))
 	s.misAJour = s.o.Horloge()
 	return reste, nil
+}
+
+// mesurerTaille relève au plus une fois par heure la place prise. Un échec ne
+// change ni l'état ni les alertes : le dernier relevé reste, avec son heure.
+func (s *Service) mesurerTaille(ctx context.Context) {
+	maintenant := s.o.Horloge()
+	if !s.essaiTaille.IsZero() && maintenant.Sub(s.essaiTaille).Abs() < periodeTaille {
+		return
+	}
+	s.essaiTaille = maintenant
+	c, fin := context.WithTimeout(ctx, lectureMax)
+	defer fin()
+	octets, err := s.o.Base.Taille(c)
+	if err != nil {
+		if ctx.Err() == nil && err.Error() != s.erreurTaille {
+			s.erreurTaille = err.Error()
+			s.o.Log.Warn("historique : place prise dans la base illisible", "erreur", err)
+		}
+		return
+	}
+	s.erreurTaille = ""
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.place = &modele.PlaceDeLaBase{UtiliseOctets: octets, OffertsOctets: offerts, ReleveLe: maintenant.UTC()}
 }
 
 // normaliserSeries retire les doublons d'une demande, dans l'ordre reçu.

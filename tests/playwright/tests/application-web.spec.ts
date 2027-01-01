@@ -387,6 +387,28 @@ test('le Linky se lit sous la box Tydom, relié au hub (E08 AD-7)', async ({ pag
   if (process.env.CAPTURE) await page.screenshot({ path: process.env.CAPTURE + '/technique.png' });
 });
 
+test('sur une tablette, le détail de l’historique montre la place prise dans MongoDB', async ({ page }) => { // E06-REQ-127
+  const base = { utiliseOctets: 460_225, offertsOctets: 512 * 1024 * 1024, releveLe: '2027-01-01T21:05:00Z' };
+  await page.route('**/api/v1/mesures-techniques', async (route) => {
+    const reponse = await route.fetch();
+    const { mesures } = await reponse.json();
+    const autres = mesures.filter((m: { cle: string }) => m.cle !== 'historique');
+    const historique = { cle: 'historique', nom: 'Historique', etat: 'normale', misAJour: base.releveLe, enAttente: 0, base };
+    await route.fulfill({ response: reponse, json: { mesures: [...autres, historique] } });
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await relier(page, false);
+  await onglet(page, 'État').click();
+  await page.getByTestId('vues').getByRole('button', { name: /^Technique/ }).click();
+  const place = page.getByTestId('place-base');
+  await expect(place).toHaveCount(0);
+  await page.getByTestId('composant-historique').click();
+  await expect(place).toContainText('0,44 Mo utilisés sur 512 Mo');
+  await expect(place).toContainText('0,1 % de l\'offre gratuite, index compris');
+  await expect(page.getByTestId('soucis-techniques')).toContainText('Aucune mesure en attente');
+  if (process.env.CAPTURE) await page.screenshot({ path: process.env.CAPTURE + '/mongodb.png' });
+});
+
 test('sur une tablette, les vues Technique, Zigbee et la configuration se lisent', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await relier(page, false);

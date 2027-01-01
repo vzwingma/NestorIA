@@ -538,25 +538,13 @@ flowchart LR
 - Contrôle d'écart non lancé : aucun code n'est modifié.
 - Aucun ADR : le relais d'ADR-0015 ne change pas, seul le périmètre ouvert évolue (AD-26, AD-29, AD-30). ADR-0016 reste libre.
 
-### AD-104 — La volumétrie de MongoDB, lue par le hub (REPLAN du 01/01/2027, à valider)
+### AD-104 — La place prise dans MongoDB, lue par le hub (REPLAN du 01/01/2027)
 - **Binds:** E06-REQ-127, E05 AD-71, AD-77
 - **Prevents:** un accès à Atlas depuis l'application, ou une base pleine sans que personne ne le voie.
-- **Rule:** Le hub lit les statistiques par sa connexion existante (`$collStats` sur `mesures` et `energie`, et le plus ancien `jour` de chacune), après un envoi réussi, au plus une fois par heure. Il les garde en mémoire. Un échec est noté au journal technique sans changer l'état de la mesure ni ouvrir d'alerte ; le dernier relevé reste, avec son heure.
-- **Rule:** Elles sortent par `GET /mesures-techniques`, sur la mesure `historique`, champ facultatif `base`. Aucune route, aucun droit et aucun réglage de plus.
-- **Rule:** La place utilisée est la taille des données non compressées plus les index, comme la compte l'offre gratuite (512 Mo, constante du hub). Le rythme annuel vient de la collection `mesures` : sa taille divisée par ses jours d'historique, calculé par l'application, et tu avant 7 jours.
-- **Rule:** Le nombre total de points n'est pas donné : il faudrait relire toute la base.
-
-```json
-"base": {
-  "offertsOctets": 536870912, "enAttente": 0, "releveLe": "2027-01-01T21:05:00Z",
-  "collections": [
-    { "nom": "mesures", "documents": 255, "donneesOctets": 269443, "indexOctets": 73728, "depuis": "2026-12-26" },
-    { "nom": "energie", "documents": 372, "donneesOctets": 22846, "indexOctets": 94208, "depuis": "2025-12-25" }
-  ]
-}
-```
-
-Valeurs réelles, lues dans Atlas le 01/01/2027 : 0,46 Mo en tout, environ 18 Mo par an, soit près de 90 Mo au bout des 5 ans de conservation.
+- **Rule:** Le hub lit `dbStats` par sa connexion existante, après un envoi réussi, au plus une fois par heure, et garde le résultat en mémoire. Un échec est noté au journal technique sans changer l'état de la mesure ni ouvrir d'alerte ; le dernier relevé reste, avec son heure.
+- **Rule:** La mesure `historique` de `GET /mesures-techniques` porte `enAttente` (points pas encore confirmés) et `base` (`utiliseOctets`, `offertsOctets`, `releveLe`). Aucune route, aucun droit et aucun réglage de plus.
+- **Rule:** La place utilisée est celle que compte l'offre gratuite, données non compressées et index ; la place offerte, 512 Mo, est une constante du hub.
+- **Rule:** VinZ & Caro ont choisi la place seule (01/01/2027) : ni détail par collection, ni rythme de croissance.
 
 ![Détail « Historique »](../ux-epic-application-v1/mockups/etat-technique-mongodb.png)
 
