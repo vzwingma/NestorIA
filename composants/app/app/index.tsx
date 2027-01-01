@@ -256,15 +256,15 @@ export default function EcranMaison() {
           attente={false} bloquee={false} onPress={() => router.navigate('/temperatures')} />
       ))}
     </View>
-    {consultable && (piece.mesure || aBandes(maison.equipements, piece.id).length > 0) && (
-      <Bouton titre="Voir l'historique" onPress={() => setHistorique({ genre: 'piece', id: piece.id })} />
-    )}
     {!appris && <Text style={s.doux}>Appui long sur une tuile pour régler</Text>}
     {groupes.ici.length > 0 && (
       <>
         <Text style={s.intertitre}>Groupes de la pièce</Text>
         <View testID="groupes-piece" style={s.ligne}>{groupes.ici.map(tuileGroupe)}</View>
       </>
+    )}
+    {consultable && (piece.mesure || aBandes(maison.equipements, piece.id).length > 0) && (
+      <Bouton titre="Voir l'historique" onPress={() => setHistorique({ genre: 'piece', id: piece.id })} />
     )}
     </View>
   );
@@ -273,8 +273,8 @@ export default function EcranMaison() {
     <View testID="maison" style={[st.maison, !large && { marginTop: 12 }]}>
       <Text style={s.intertitre}>{piece ? 'Autres groupes de la maison' : 'Groupes de la maison'}</Text>
       {large && raccourcis}
-      {consultable && <Bouton titre="Historique de la maison" onPress={() => setHistorique({ genre: 'maison' })} />}
       {groupes.autres.length > 0 && <View testID="groupes" style={s.ligne}>{groupes.autres.map(tuileGroupe)}</View>}
+      {consultable && <Bouton titre="Historique de la maison" onPress={() => setHistorique({ genre: 'maison' })} />}
     </View>
   );
   // La pièce choisie reste ouverte au retour (E06-REQ-118).

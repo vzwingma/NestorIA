@@ -28,6 +28,7 @@ E08-REQ-10 à 12, dans la [fiche de l'epic](../epic-energie-linky.md#requirement
 ## Invariants & Boundaries
 
 - Binding invariants : `INV-3` (identité obligatoire)
+- REPLAN 01/01/2027 (VinZ & Caro) : la ligne « Électricité, hier » passe de l'onglet « Températures » à la fiche du Linky (vue Technique) ; E06 AD-103.
 - Must not change : les graphes de la story 7 d'E06, l'onglet « Températures » du téléphone et de l'invité, le hub.
 - Non-goal : téléphone, export, réglage du tarif dans l'application.
 

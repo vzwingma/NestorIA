@@ -187,7 +187,7 @@ tarifs: # neuf prix plus anciens, donnés par VinZ & Caro le 31/12/2026, précè
 
 ### AD-8 — « Électricité » dans l'écran Historique
 - **Binds:** E08-REQ-10 à 12, E06 AD-81, AD-84 à AD-87
-- **Rule:** Un choix « Électricité » après « Chauffage », mêmes périodes et mêmes règles que les autres graphes. Dans l'onglet « Températures », une ligne « Électricité, hier : 5,2 kWh » y mène directement. Web et tablette seulement ; rien pour l'invité.
+- **Rule:** Un choix « Électricité » après « Chauffage », mêmes périodes et mêmes règles que les autres graphes. La fiche du Linky, dans la vue Technique, y mène directement par un bouton « Électricité, hier : 5,2 kWh » (REPLAN du 01/01/2027, E06 AD-103 ; il était dans l'onglet « Températures »). Web et tablette seulement ; rien pour l'invité.
 - **Rule:** Ouverture sur le mois en cours : la journée en cours n'existe jamais, Enedis publie le lendemain.
 - **Rule:** Des barres en kWh. À côté : total, coût, abonnement et total payé pour un mois ou une année ; coût seul pour un jour ou une semaine.
 - **Rule:** « Comparer à l'an dernier », pour un mois ou une année : une seconde lecture, barres grises (`chart-other`). L'écart ne porte que sur les jours connus des deux côtés.
