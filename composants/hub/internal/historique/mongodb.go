@@ -244,6 +244,23 @@ func (m *Mongo) Indexer(ctx context.Context, c *mongo.Collection) error {
 	return err
 }
 
+// Taille demande à la base ses données non compressées et ses index, toutes
+// collections comprises.
+func (m *Mongo) Taille(ctx context.Context) (int64, error) {
+	c, err := m.ouvrir(ctx)
+	if err != nil {
+		return 0, Expliquer(err)
+	}
+	var s struct {
+		Donnees float64 `bson:"dataSize"`
+		Index   float64 `bson:"indexSize"`
+	}
+	if err := c.Database().RunCommand(ctx, bson.D{{Key: "dbStats", Value: 1}}).Decode(&s); err != nil {
+		return 0, Expliquer(err)
+	}
+	return int64(s.Donnees + s.Index), nil
+}
+
 // Lire parcourt les documents des jours demandés, série par série.
 func (m *Mongo) Lire(ctx context.Context, series []string, de, a time.Time, recevoir func(Point)) error {
 	intervalles := bson.A{}

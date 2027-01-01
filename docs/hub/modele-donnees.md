@@ -293,6 +293,7 @@ Une série est `<uuid>.<capacite>` ou `raspberry_pi.<champ>` (`temperatureC`, `p
 - Relevé chaque seconde : un point à chaque changement (au plus un par 5 min pour la température, l'humidité et le Raspberry Pi) et toutes les heures sans changement. `null` quand l'équipement est injoignable ou qu'un capteur de climat est muet depuis 3 h. Un volet compte une fois immobile 10 s. Rien avant la première synchronisation de l'horloge depuis le démarrage ; ensuite le relevé continue, même sans internet.
 - Envoi toutes les 5 min ; en échec, nouvel essai après 1 min, puis de plus en plus espacé, 1 h au plus. Un point est gardé jusqu'à sa confirmation, 30 jours au plus.
 - À la lecture, une valeur compte jusqu'au point suivant, 2 h au plus.
+- La place prise (`dbStats` : données non compressées et index, collection `energie` comprise) est relevée après un envoi réussi, au plus une fois par heure, face aux 512 Mo de l'offre gratuite (E06 AD-104).
 
 ## Consommation d'électricité (E08 AD-1 à AD-7)
 

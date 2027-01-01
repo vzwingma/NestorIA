@@ -227,7 +227,19 @@ test('depuis l’onglet Maison, et « Retour » revient d’où l’on vient (E0
   // La pièce choisie est restée ouverte.
   await expect(page.getByTestId('piece')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Historique de la maison' }).click();
+  // Les boutons d'historique sont sous les groupes (E06-REQ-126).
+  const bas = async (id: string) => { const b = (await page.getByTestId(id).boundingBox())!; return b.y + b.height; };
+  const maisonEntiere = page.getByRole('button', { name: 'Historique de la maison' });
+  expect((await maisonEntiere.boundingBox())!.y).toBeGreaterThanOrEqual(await bas('groupes'));
+
+  await maisonEntiere.click();
+  // Des boutons d'une même largeur, par rangée (E06-REQ-126).
+  const largeurs = async (noms: string[]) => {
+    const boites = await Promise.all(noms.map((name) => page.getByRole('button', { name, exact: true }).boundingBox()));
+    return new Set(boites.map((b) => Math.round(b!.width))).size;
+  };
+  expect(await largeurs(['Toute la maison', 'Salon', 'Chambre', 'Électricité'])).toBe(1);
+  expect(await largeurs(['Jour', 'Semaine', 'Mois', 'Année'])).toBe(1);
   await page.getByRole('button', { name: 'Ouvrir Chambre' }).click();
   await expect(page.getByTestId('graphe-Température')).toBeVisible();
   await page.getByRole('button', { name: 'Retour' }).click();

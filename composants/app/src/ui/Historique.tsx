@@ -12,7 +12,7 @@ import { suffit } from '../domaine/role';
 import { hier } from '../domaine/energie';
 import { useMaison } from '../donnees/maison';
 import type { Piece } from '../domaine/types';
-import { accents, c, comparaison } from '../theme';
+import { accents, c, comparaison, sujets } from '../theme';
 import { Bouton, Icone, relief, s } from './base';
 import { AllumesDeLaPiece, ToutelaMaison, type Lues } from './Allumes';
 import { Electricite } from './Energie';
@@ -99,19 +99,33 @@ function Lecture({
   return <View style={[st.graphe, q.isPlaceholderData && st.estompe]}>{renderGraphe(q.data)}</View>;
 }
 
-function Puce({ titre, choisie, accent, onPress, desactive = false }: Readonly<{ titre: string; choisie: boolean; accent: { fond: string; encre: string }; onPress: () => void; desactive?: boolean }>) {
+function Puce({ titre, choisie, accent, onPress, desactive = false, largeur, teintee = false }: Readonly<{
+  titre: string; choisie: boolean; accent: { fond: string; encre: string }; onPress: () => void; desactive?: boolean;
+  /** La même pour tous les boutons d'une rangée (E06-REQ-126). */
+  largeur?: number;
+  /** Colorée même quand elle n'est pas choisie. */
+  teintee?: boolean;
+}>) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: choisie, disabled: desactive }}
       disabled={desactive}
       onPress={onPress}
-      style={[st.puce, relief, choisie && { backgroundColor: accent.fond, borderColor: accent.fond }, desactive && st.estompe]}
+      style={[
+        st.puce, relief, !!largeur && { width: largeur, alignItems: 'center' },
+        teintee && { backgroundColor: `${accent.fond}2E`, borderColor: accent.fond },
+        choisie && { backgroundColor: accent.fond, borderColor: accent.fond }, desactive && st.estompe,
+      ]}
     >
-      <Text style={[s.texte, choisie && { color: accent.encre, fontWeight: '700' }]}>{titre}</Text>
+      <Text numberOfLines={1} style={[s.texte, teintee && { color: accent.fond }, choisie && { color: accent.encre, fontWeight: '700' }]}>{titre}</Text>
     </Pressable>
   );
 }
+
+// Largeurs des boutons d'une rangée : les sujets, puis les périodes.
+const SUJET = 170;
+const PERIODE = 112;
 
 const couleurDePiece = (pieces: Piece[], serie: string) =>
   comparaison[pieces.findIndex((p) => serie.startsWith(p.mesure!.equipementId)) % comparaison.length];
@@ -277,19 +291,19 @@ export function Historique({ depart, fermer }: Readonly<{ depart: Sujet; fermer:
         </Pressable>
         <Text accessibilityRole="header" style={[s.titre, st.titre]}>{sujet.genre === 'pi' ? 'Historique du Raspberry Pi' : 'Historique'}</Text>
         {PERIODES.map(([valeur, titre]) => (
-          <Puce key={valeur} titre={titre} accent={accent} choisie={periode === valeur} desactive={sujet.genre === 'maison' && valeur !== 'jour'} onPress={() => { pointer(null); setPeriode(valeur); }} />
+          <Puce key={valeur} titre={titre} largeur={PERIODE} accent={accent} choisie={periode === valeur} desactive={sujet.genre === 'maison' && valeur !== 'jour'} onPress={() => { pointer(null); setPeriode(valeur); }} />
         ))}
       </View>
       {sujet.genre !== 'pi' && (
         <View testID="sujets" style={s.ligne}>
-          <Puce titre="Toute la maison" accent={accent} choisie={sujet.genre === 'maison'} onPress={() => { pointer(null); setPeriode('jour'); choisirSujet({ genre: 'maison' }); }} />
+          <Puce titre="Toute la maison" largeur={SUJET} accent={accent} choisie={sujet.genre === 'maison'} onPress={() => { pointer(null); setPeriode('jour'); choisirSujet({ genre: 'maison' }); }} />
           {listees.map((p) => (
-            <Puce key={p.id} titre={p.nom} accent={accent} choisie={sujet.genre === 'piece' && sujet.id === p.id} onPress={() => choisirSujet({ genre: 'piece', id: p.id })} />
+            <Puce key={p.id} titre={p.nom} largeur={SUJET} accent={accent} choisie={sujet.genre === 'piece' && sujet.id === p.id} onPress={() => choisirSujet({ genre: 'piece', id: p.id })} />
           ))}
           {thermostats.map((t) => (
-            <Puce key={t.id} titre={t.nom} accent={accent} choisie={sujet.genre === 'chauffage' && sujet.id === t.id} onPress={() => choisirSujet({ genre: 'chauffage', id: t.id })} />
+            <Puce key={t.id} titre={t.nom} largeur={SUJET} teintee accent={sujets.chauffage} choisie={sujet.genre === 'chauffage' && sujet.id === t.id} onPress={() => choisirSujet({ genre: 'chauffage', id: t.id })} />
           ))}
-          <Puce titre="Électricité" accent={accent} choisie={sujet.genre === 'electricite'} onPress={() => { pointer(null); setPeriode('mois'); setChoisi(jourDe(Date.now())); choisirSujet({ genre: 'electricite' }); }} />
+          <Puce titre="Électricité" largeur={SUJET} teintee accent={sujets.electricite} choisie={sujet.genre === 'electricite'} onPress={() => { pointer(null); setPeriode('mois'); setChoisi(jourDe(Date.now())); choisirSujet({ genre: 'electricite' }); }} />
         </View>
       )}
       <View style={st.periode}>

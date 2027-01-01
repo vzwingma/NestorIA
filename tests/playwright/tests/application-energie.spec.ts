@@ -6,11 +6,11 @@ import { expect, Page, test } from '@playwright/test';
 test.use({ baseURL: 'http://localhost:4173', extraHTTPHeaders: {}, viewport: { width: 1280, height: 800 }, locale: 'fr-FR', timezoneId: 'America/New_York' });
 test.describe.configure({ mode: 'serial' });
 
-const JETONS = { utilisateur: process.env.NESTOR_IA_JETON_UTILISATEUR, invite: process.env.NESTOR_IA_JETON_INVITE };
+const JETONS = { administrateur: process.env.NESTOR_IA_JETON, utilisateur: process.env.NESTOR_IA_JETON_UTILISATEUR, invite: process.env.NESTOR_IA_JETON_INVITE };
 const HEURE = 3_600_000;
 const MAINTENANT = new Date('2026-12-15T11:00:00Z');
 
-async function relier(page: Page, profil: keyof typeof JETONS = 'utilisateur') {
+async function relier(page: Page, profil: keyof typeof JETONS = 'administrateur') {
   await page.clock.setFixedTime(MAINTENANT);
   await page.goto('/');
   await page.getByLabel("Code d'accès").fill(`nestor-ia:1:${JETONS[profil]}`);
@@ -71,13 +71,26 @@ async function energie(page: Page, detail = true) {
   return demandes;
 }
 
+/** La vue Technique, fiche du Linky ouverte ; la maison simulée n'en a pas. */
+async function ficheLinky(page: Page) {
+  await page.route('**/api/v1/mesures-techniques', async (route) => {
+    const lue = await route.fetch();
+    const { mesures } = await lue.json();
+    const autres = mesures.filter((m: { cle: string }) => m.cle !== 'linky');
+    await route.fulfill({ response: lue, json: { mesures: [...autres, { cle: 'linky', nom: 'Linky', etat: 'normale' }] } });
+  });
+  await page.getByRole('tab', { name: 'État' }).click();
+  await page.getByRole('button', { name: /^Technique/ }).click();
+  await page.getByTestId('composant-linky').click();
+}
+
 async function ouvrir(page: Page) {
-  await page.getByRole('tab', { name: 'Températures' }).click();
+  await ficheLinky(page);
   await page.getByRole('button', { name: /^Électricité, hier : 24 kWh$/ }).click();
   await expect(page.getByTestId('historique')).toBeVisible();
 }
 
-test('la ligne « hier » ouvre le mois, en kWh et en euros (E08-REQ-10, 12)', async ({ page }) => {
+test('la fiche du Linky ouvre le mois, en kWh et en euros (E08-REQ-10, 12)', async ({ page }) => {
   const demandes = await energie(page);
   await relier(page);
   await ouvrir(page);
@@ -98,6 +111,9 @@ test('la ligne « hier » ouvre le mois, en kWh et en euros (E08-REQ-10, 12)', a
   const boite = (await zone.boundingBox())!;
   await page.mouse.move(boite.x + 45, boite.y + boite.height / 2);
   await expect(graphe.getByTestId('infobulle')).toContainText('5 kWh');
+  // « Retour » rend la fiche d'où l'on vient.
+  await page.getByRole('button', { name: 'Retour' }).click();
+  await expect(page.getByRole('button', { name: /^Électricité, hier/ })).toBeVisible();
 });
 
 test('jour, semaine et année ; la comparaison (E08-REQ-10, 11)', async ({ page }) => {
@@ -165,7 +181,7 @@ test('un hub ancien : mettre à jour (E08-REQ-10)', async ({ page }) => {
   await expect(page.getByTestId('historique-panne')).toContainText('Mettez à jour le hub');
 });
 
-test('écran étroit et invité : ni ligne, ni demande (E08-REQ-10)', async ({ page, browser }) => {
+test('écran étroit et invité : ni bouton, ni demande (E08-REQ-10)', async ({ page, browser }) => {
   const demandes = await energie(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await relier(page);

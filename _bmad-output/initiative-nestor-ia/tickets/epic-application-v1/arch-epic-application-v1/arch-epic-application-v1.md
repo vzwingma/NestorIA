@@ -38,7 +38,7 @@ sources:
 - [Story 3 : l'application hors de la maison et sur le web](#story-3--lapplication-hors-de-la-maison-et-sur-le-web) : AD-15 à AD-20
 - [Story 5 : être prévenu d'une alerte sur son téléphone](#story-5--être-prévenu-dune-alerte-sur-son-téléphone) : AD-41 à AD-50
 - [Story 6 : régler le chauffage et faire taire une ouverture oubliée](#story-6--régler-le-chauffage-et-faire-taire-une-ouverture-oubliée) : AD-51 à AD-57
-- [Story 7 : l'historique des mesures en graphes](#story-7--lhistorique-des-mesures-en-graphes) : AD-81 à AD-89, AD-96 à AD-98
+- [Story 7 : l'historique des mesures en graphes](#story-7--lhistorique-des-mesures-en-graphes) : AD-81 à AD-89, AD-96 à AD-98, AD-103
 - [Story 8 : suivre et activer les scénarios](#story-8--suivre-et-activer-les-scénarios) : AD-31 à AD-35
 - [Story 9 : trois profils, trois niveaux de droits](#story-9--trois-profils-trois-niveaux-de-droits) : AD-61 à AD-66
 - [Story 10 : le journal à côté des alertes](#story-10--le-journal-à-côté-des-alertes) : AD-71 à AD-74
@@ -537,6 +537,16 @@ flowchart LR
 - Archify : aucun composant ni dépendance de plus. `erd-modele` et `docs/hub/modele-donnees.md` : ajouter au build `plan` de l'équipement et `zigbee.coordinateur`.
 - Contrôle d'écart non lancé : aucun code n'est modifié.
 - Aucun ADR : le relais d'ADR-0015 ne change pas, seul le périmètre ouvert évolue (AD-26, AD-29, AD-30). ADR-0016 reste libre.
+
+### AD-104 — La place prise dans MongoDB, lue par le hub (REPLAN du 01/01/2027)
+- **Binds:** E06-REQ-127, E05 AD-71, AD-77
+- **Prevents:** un accès à Atlas depuis l'application, ou une base pleine sans que personne ne le voie.
+- **Rule:** Le hub lit `dbStats` par sa connexion existante, après un envoi réussi, au plus une fois par heure, et garde le résultat en mémoire. Un échec est noté au journal technique sans changer l'état de la mesure ni ouvrir d'alerte ; le dernier relevé reste, avec son heure.
+- **Rule:** La mesure `historique` de `GET /mesures-techniques` porte `enAttente` (points pas encore confirmés) et `base` (`utiliseOctets`, `offertsOctets`, `releveLe`). Aucune route, aucun droit et aucun réglage de plus.
+- **Rule:** La place utilisée est celle que compte l'offre gratuite, données non compressées et index ; la place offerte, 512 Mo, est une constante du hub.
+- **Rule:** VinZ & Caro ont choisi la place seule (01/01/2027) : ni détail par collection, ni rythme de croissance.
+
+![Détail « Historique »](../ux-epic-application-v1/mockups/etat-technique-mongodb.png)
 
 ## Story 3 : l'application hors de la maison et sur le web
 
@@ -1321,6 +1331,12 @@ L'historique commence à la mise en service de la 5.6 : les vues Mois et Année 
 ### AD-98 — Une couleur par pièce comparée
 - **Binds:** E06-REQ-105, 120
 - **Rule:** La pièce choisie garde l'accent du profil ; les autres ont une couleur fixe par pièce, choisie hors du jaune et du bleu. Une légende les nomme avec leur moyenne. Remplace le gris d'AD-87.
+
+### AD-103 — Retouches des boutons de l'historique (REPLAN du 01/01/2027)
+- **Binds:** E06-REQ-126, E08-REQ-10
+- **Rule:** Largeur fixe par rangée. « Chauffage » orange, « Électricité » violet (`theme.sujets`), ni le jaune ni le bleu des accents.
+- **Rule:** Sur « Maison », les boutons d'historique viennent après les groupes.
+- **Rule:** L'accès direct à l'électricité est dans la fiche du Linky (vue Technique, administrateur), plus dans « Températures ». L'utilisateur y vient par la puce « Électricité » de l'historique.
 
 ## Story 8 : suivre et activer les scénarios
 

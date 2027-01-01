@@ -4,9 +4,10 @@ import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { jourEtHeure } from '../domaine/affichage';
 import { texteBilan, type EtatMaison } from '../domaine/etat';
-import { DROITE, equipementsDe, HAUT, PI, type Composant, type EtatTechnique } from '../domaine/technique';
+import { DROITE, envoisDe, equipementsDe, HAUT, PI, placeDeLaBase, type Composant, type EtatTechnique } from '../domaine/technique';
 import type { Equipement } from '../domaine/types';
 import { c } from '../theme';
+import { LigneElectricite } from './Energie';
 import { Bouton, Icone, relief, s, type NomIcone } from './base';
 import { marqueDe, type Marque } from './composants';
 import { APPARENCE, Ligne, st } from './Etat';
@@ -18,7 +19,25 @@ function plusDe(composant: Composant | undefined): string[] {
   if (m?.pi?.processeurPct !== undefined) out.push(`Processeur ${m.pi.processeurPct} %`);
   if (m?.pi?.disquePct !== undefined) out.push(`Disque ${m.pi.disquePct} %`);
   if (m?.pi?.memoireDisponibleMo !== undefined) out.push(`${m.pi.memoireDisponibleMo} Mo de mémoire disponible`);
+  if (m) out.push(...envoisDe(m, jourEtHeure));
   return out;
+}
+
+/** La place prise dans MongoDB, sous le détail de l'historique (E06-REQ-127). */
+function Place({ base, couleur }: Readonly<{ base: NonNullable<Composant['mesure']>['base']; couleur: string }>) {
+  if (!base) return null;
+  const p = placeDeLaBase(base);
+  return (
+    <View testID="place-base" style={{ gap: 10 }}>
+      <Text style={s.rubrique}>Base de données</Text>
+      <View style={[st.cadre, d.place]}>
+        <Text style={s.doux}><Text style={s.titre}>{p.utilise}</Text>{` utilisés sur ${p.offerts}`}</Text>
+        <View style={d.jauge}><View style={[d.rempli, { width: `${p.part * 100}%`, backgroundColor: couleur }]} /></View>
+        <Text style={s.doux}>{`${p.pourcent} du cluster, index compris`}</Text>
+        <Text style={s.doux}>{`Relevé le ${jourEtHeure(base.releveLe)}`}</Text>
+      </View>
+    </View>
+  );
 }
 
 function Pastille({ marque }: Readonly<{ marque: Marque }>) {
@@ -28,7 +47,7 @@ function Pastille({ marque }: Readonly<{ marque: Marque }>) {
 }
 
 export function Technique({
-  etat, maison, equipements, icones, large, titre, configuration, lu, depart = '', historique,
+  etat, maison, equipements, icones, large, titre, configuration, lu, depart = '', historique, electricite,
 }: Readonly<{
   etat: EtatTechnique;
   maison: EtatMaison;
@@ -42,6 +61,8 @@ export function Technique({
   depart?: string;
   /** Graphes du Raspberry Pi (E06-REQ-107). */
   historique: () => void;
+  /** Graphes de l'électricité, depuis la fiche du Linky ; absent sur téléphone. */
+  electricite?: () => void;
 }>) {
   const [choisi, setChoisi] = useState(depart);
 
@@ -145,7 +166,9 @@ export function Technique({
           </View>
         )}
       </View>
+      {choisi === 'historique' && <Place base={detail?.mesure?.base} couleur={marqueDe(choisi).couleur} />}
       {choisi === 'raspberry_pi' && <Bouton titre="Voir l'historique" onPress={historique} />}
+      {choisi === 'linky' && electricite && <LigneElectricite ouvrir={electricite} />}
       {lu && menes.length > 0 && (
         <View testID="equipements-techniques" style={{ gap: 10 }}>
           <Text style={s.rubrique}>Équipements</Text>
@@ -188,6 +211,9 @@ export function Technique({
 }
 
 const d = StyleSheet.create({
+  place: { paddingHorizontal: 18 },
+  jauge: { height: 10, borderRadius: 5, backgroundColor: c.controle, overflow: 'hidden' },
+  rempli: { height: '100%', minWidth: 4, borderRadius: 5 },
   colonnes: { flex: 1, flexDirection: 'row', gap: 16 },
   rangee: { flexDirection: 'row', gap: 14, justifyContent: 'center' },
   boite: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', borderRadius: 10, padding: 10, gap: 10, minHeight: 56, backgroundColor: c.surface, flexDirection: 'row', alignItems: 'flex-start' },

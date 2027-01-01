@@ -3,7 +3,7 @@ title: 'Relever et conserver la consommation Linky'
 type: feature
 ticket: '1'
 created: '2026-12-31'
-status: built
+status: done
 baseline_revision: '9d736a3'
 route: 'full'
 route_source: 'auto'
