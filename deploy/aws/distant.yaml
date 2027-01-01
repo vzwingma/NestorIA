@@ -40,8 +40,14 @@ Parameters:
     Type: String
     Default: nestor-ia-limite
     Description: Plafond des droits du role de la fonction (pile d'amorcage).
+  Muse:
+    Type: String
+    Default: non
+    AllowedValues: [oui, non]
+    Description: Essai de Muse, lecture seule de la maison (E09 AD-18).
 
 Conditions:
+  MuseActif: !Equals [!Ref Muse, oui]
   # Sans les deux valeurs, la connexion reste celle par mot de passe (AD-16).
   GoogleActif: !And
     - !Not [!Equals [!Ref GoogleClient, aucun]]
@@ -130,6 +136,8 @@ Resources:
       Name: NestorIA
       Scopes:
         - {ScopeName: commander, ScopeDescription: Commander la maison}
+        # Toujours déclaré : sans le client de Muse, personne ne peut le demander.
+        - {ScopeName: lire, ScopeDescription: Lire la maison sans la commander}
 
   # Google, pour l'identifiant et l'adresse seulement (AD-12).
   Google:
@@ -406,6 +414,144 @@ Resources:
       Principal: cognito-idp.amazonaws.com
       SourceArn: !GetAtt Comptes.Arn
 
+  # Essai de Muse (E09) : tout ce qui suit disparaît quand le paramètre Muse
+  # vaut « non » (AD-18). Une API et un client à part : un jeton de Muse n'ouvre
+  # pas l'API de l'application, et inversement (AD-14).
+  ClientMuse:
+    Type: AWS::Cognito::UserPoolClient
+    Condition: MuseActif
+    DependsOn: Droits
+    Properties:
+      UserPoolId: !Ref Comptes
+      ClientName: nestor-ia-muse
+      # Client public, avec PKCE : aucun secret à recopier.
+      GenerateSecret: false
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [nestor-ia/lire]
+      SupportedIdentityProviders: !If [GoogleActif, [!Ref Google], [COGNITO]]
+      CallbackURLs:
+        - https://muse.ai/api/hatch/oauth/callback
+        - https://agent.meta.ai/api/hatch/oauth/callback
+      # Aucune connexion par mot de passe. Pas de rotation : un renouvellement
+      # perdu en route déconnecterait Muse.
+      ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      AccessTokenValidity: 1
+      IdTokenValidity: 1
+      RefreshTokenValidity: 30
+      TokenValidityUnits: {AccessToken: hours, IdToken: hours, RefreshToken: days}
+
+  ApiMuse:
+    Type: AWS::Serverless::HttpApi
+    Condition: MuseActif
+    Properties:
+      Name: nestor-ia-muse
+      Auth:
+        Authorizers:
+          Cognito:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${Comptes}
+              audience: [!Ref ClientMuse]
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 2
+        ThrottlingBurstLimit: 5
+      Tags:
+        projet: nestor-ia
+
+  JournauxMuse:
+    Type: AWS::Logs::LogGroup
+    Condition: MuseActif
+    Properties:
+      LogGroupName: /aws/lambda/nestor-ia-mcp
+      RetentionInDays: 30
+
+  RoleMuse:
+    Type: AWS::IAM::Role
+    Condition: MuseActif
+    Properties:
+      RoleName: nestor-ia-api-mcp
+      PermissionsBoundary: !Sub arn:aws:iam::${AWS::AccountId}:policy/${Limite}
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: lire
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ["logs:CreateLogStream", "logs:PutLogEvents"]
+                Resource: !GetAtt JournauxMuse.Arn
+              - Effect: Allow
+                Action: iot:Connect
+                Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:client/nestor-ia-api-*
+              - Effect: Allow
+                Action: iot:Subscribe
+                Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topicfilter/nestor-ia/${HubId}/reponses/*
+              - Effect: Allow
+                Action: iot:Receive
+                Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topic/nestor-ia/${HubId}/reponses/*
+              - Effect: Allow
+                Action: iot:SendDirectMessage
+                Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:client/${HubId}
+                Condition:
+                  StringEquals:
+                    iot:Topic: !Sub nestor-ia/${HubId}/commandes
+
+  FonctionMuse:
+    Type: AWS::Serverless::Function
+    Condition: MuseActif
+    Properties:
+      FunctionName: nestor-ia-mcp
+      Runtime: provided.al2023
+      Architectures: [arm64]
+      Handler: bootstrap
+      CodeUri: ../../composants/cloud/build-mcp/
+      Role: !GetAtt RoleMuse.Arn
+      MemorySize: 256
+      Timeout: 13
+      LoggingConfig:
+        LogGroup: !Ref JournauxMuse
+      Environment:
+        Variables:
+          HUB_ID: !Ref HubId
+          IOT_ENDPOINT: !Ref EndpointIoT
+          GROUPE: !Ref Administrateurs
+          EMETTEUR: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${Comptes}
+          DROIT: nestor-ia/lire
+      Tags:
+        projet: nestor-ia
+      Events:
+        # Toute méthode : la fonction répond 405 à GET et DELETE, comme le veut MCP.
+        Interroger:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ApiMuse
+            Method: ANY
+            Path: /mcp
+            Auth:
+              Authorizer: Cognito
+              AuthorizationScopes: [nestor-ia/lire]
+        # Dit à Muse où se connecter ; publique, sans donnée de la maison.
+        Fiche:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ApiMuse
+            Method: GET
+            Path: /.well-known/oauth-protected-resource
+        FicheDuServeur:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ApiMuse
+            Method: GET
+            Path: /.well-known/oauth-protected-resource/mcp
+
   # Version web : fichiers publics de l'application, sans donnée de la maison ni
   # secret (E06 AD-18). Le stockage reste privé, seul CloudFront le lit.
   StockageWeb:
@@ -614,6 +760,14 @@ Outputs:
   Google:
     Description: « actif » quand la connexion passe par Google.
     Value: !If [GoogleActif, actif, inactif]
+  AdresseMuse:
+    Condition: MuseActif
+    Description: Adresse du connecteur a donner a Muse.
+    Value: !Sub https://${ApiMuse}.execute-api.${AWS::Region}.amazonaws.com/mcp
+  ClientMuse:
+    Condition: MuseActif
+    Description: Identifiant du client a donner a Muse ; ce n'est pas un secret.
+    Value: !Ref ClientMuse
   Certificat:
     Description: Identifiant du certificat du hub, a telecharger dans la console IoT Core.
     Value: !Ref CertificatHub

@@ -1,0 +1,15 @@
+# Stories de l'epic E11, Signal. Conception proposée le 01/01/2027, à valider par VinZ & Caro.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Recevoir l'état de la maison par Signal"
+description = "La maison a son compte Signal, tenu par un conteneur signal-cli sur le Raspberry Pi. Chaque adulte associe son compte avec un code, écrit « maison » et reçoit l'état : mode, présence, températures, ouvertures et alertes. Sans IA."
+verify = "Hors du Wi-Fi, chaque adulte reçoit l'état de la maison ; un numéro inconnu ne reçoit rien ; la mémoire disponible reste au-dessus de 150 Mo."
+covers = ["E11-REQ-01", "E11-REQ-02", "E11-REQ-03", "E11-REQ-04", "E11-REQ-05", "E11-REQ-06", "E11-REQ-07", "E11-REQ-08", "E11-REQ-09"]
+okrs = ["OKR-6"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-6", "INV-9"]
+after = []
+hitl = true
+risk = "high"
+refine = true

@@ -21,6 +21,8 @@ sources:
 
 # Conception technique de l'epic E04 : bascule Zigbee2MQTT
 
+**Bascule suspendue le 01/01/2027 (ADR-0031) : ni répétition ni jour J sans nouvelle demande.**
+
 **Validée par VinZ & Caro le 23/12/2026 (PR 100). Lot 1, hub prêt, livré par la PR 104 ; rien d'essayé sur la vraie clé.** La story 1 (bascule) est détaillée ici. La story 2 (ajout d'un équipement) est seulement cadrée.
 
 ## Table of Contents

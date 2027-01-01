@@ -1,4 +1,5 @@
 // Types de l'API, générés depuis le contrat du hub (E06 AD-2).
+import type { AlerteAffichee } from './alertes';
 import type { components, operations } from '../api/schema';
 
 type S = components['schemas'];
@@ -23,7 +24,8 @@ export interface Maison {
   equipements: Equipement[];
   groupes: Groupe[];
   statuts: Statut[];
-  alertes: Alerte[];
+  /** Une ouverture n'y a qu'une alerte (E06 AD-105). */
+  alertes: AlerteAffichee[];
   /** Lumières coupées au mur, données par le hub. */
   coupeesAuMur?: string[];
   /** Le hub ouvre les vues techniques à distance (E06 AD-29). */
@@ -32,4 +34,4 @@ export interface Maison {
 }
 
 /** Réponse de `GET /api/v1/maison` (E05 story 3). */
-export type MaisonRecue = Omit<Maison, 'luLe'> & { version: string };
+export type MaisonRecue = Omit<Maison, 'luLe' | 'alertes'> & { alertes: Alerte[]; version: string };
