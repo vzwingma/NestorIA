@@ -11,7 +11,7 @@ Un **hub local unique** pilote directement les équipements, doublé d'un **plan
 
 - La maison continue de fonctionner sans internet : automatisations, groupes et commandes locales tournent sur le hub.
 - Domoticz, les dispositifs virtuels et les scripts Lua disparaissent : groupes et règles deviennent des objets déclarés du hub, testables.
-- Le Tydom Bridge Node.js est porté en module du hub ; la clé ConBee III passe de deCONZ à Zigbee2MQTT, en une seule bascule préparée et vérifiée à l'avance.
+- Le Tydom Bridge Node.js est porté en module du hub ; la clé ConBee III reste pilotée par deCONZ ([ADR-0031](adr/0031-deconz-conserve-bascule-suspendue.md)).
 - Aucun port ouvert à la maison : le hub ouvre une connexion sortante chiffrée vers AWS.
 - L'IA (Claude) agit uniquement via des outils exposés par le hub, avec confirmation pour les actions sensibles.
 
@@ -24,7 +24,7 @@ L'installation actuelle compte 5 briques sur 3 machines pour environ 20 équipem
 | Brique | Où | Rôle | Devenir cible |
 |---|---|---|---|
 | Domoticz (Docker) | NAS | Orchestration, UI, dispositifs virtuels, scripts dzVents ; accès externe par un proxy Apache (port ouvert sur la Freebox, certificat auto-signé) | Remplacé par le hub et l'application |
-| deCONZ + clé ConBee | Raspberry | Passerelle Zigbee (lumières, prises, capteurs) | Remplacé par Zigbee2MQTT sur la même clé ConBee III, en une seule bascule |
+| deCONZ + clé ConBee | Raspberry | Passerelle Zigbee (lumières, prises, capteurs) | Conservé, piloté par le hub ; bascule Zigbee2MQTT suspendue ([ADR-0031](adr/0031-deconz-conserve-bascule-suspendue.md)) |
 | Tydom Bridge (Node.js) | Docker sur le NAS | Pilote la box Delta Dore Tydom (volets, thermostats) | Porté en module natif du hub : protocole de la bibliothèque tydom-client réimplémenté en Go (rétroconception déjà documentée) |
 | Suivi Linky | Plugin Python Domoticz (fork maintenu de DomoticzLinky, v3.1.0) | Consommation (pas de 15 min) et production (pas de 30 min) via Conso API, à J-1 | Relevé par le hub, consommation seule ([ADR-0026](adr/0026-releve-linky-par-le-hub.md)) |
 | Freebox | Box internet | Présence via téléphones connectés | Connecteur local du hub (API Freebox OS) |
@@ -44,7 +44,7 @@ Problèmes à résoudre : trop de composants, Domoticz surchargé, ergonomie mé
 | Capteurs | 1 (Devices_TempHumidity) | Fusion des capteurs Xiaomi température / humidité en un dispositif par pièce | Disparaît : le modèle d'équipement unifié porte les deux mesures |
 | Tydom | 5 (Tydom_*) | Températures (toutes les heures), rafraîchissement (12 min), positions des volets (30 min, avec reprises), consignes et commandes | Module Tydom du hub, à l'écoute des événements plutôt qu'en interrogation périodique si la box le permet |
 | Freebox | 3 (Freebox_login, Freebox_LAN_statuts, Freebox_statut) | Session API Freebox, téléphones connectés, état de la connexion internet | Connecteur Freebox du hub |
-| Zigbee | 2 (Zigbee_health, Zigbee_map) | Équipements injoignables ou muets, piles faibles, carte du réseau | Supervision intégrée, alimentée par Zigbee2MQTT (disponibilité, piles, carte) |
+| Zigbee | 2 (Zigbee_health, Zigbee_map) | Équipements injoignables ou muets, piles faibles, carte du réseau | Supervision intégrée, alimentée par deCONZ (disponibilité, piles, carte) |
 | Système | 5 (Config_check, Health_check_dzVents, global_data, global_HTTP_response, JoursFeries_API) | Contrôles au démarrage, bilan de santé quotidien, configuration, erreurs HTTP, jours fériés | Configuration, supervision et calendrier du hub |
 
 Les paramètres des scénarios (niveaux de volets, consignes, horaires) seront repris un par un lors de la thématique Inventaire.
@@ -81,8 +81,8 @@ flowchart TB
   subgraph Maison["Maison, en local"]
     subgraph RPI["Raspberry Pi 3"]
       HUB[Hub Go<br/>équipements, groupes, scénarios,<br/>présence, outils IA]
-      MQ[Mosquitto MQTT]
-      Z2M[Zigbee2MQTT + ConBee III]
+      DCZ[deCONZ + ConBee III]
+      %% Zigbee2MQTT et Mosquitto : bascule suspendue (ADR-0031)
     end
     TYDOM[Box Tydom<br/>volets, thermostats]
     FBX[Freebox<br/>présence, invités Wi-Fi]
@@ -99,8 +99,8 @@ flowchart TB
   HUB <-->|mesures, relecture| HIST[MongoDB Atlas<br/>historique]
   HUB -->|3 requêtes par jour au plus| LINKY[Conso API<br/>relevés Linky d'Enedis]
   IOT <-->|connexion sortante chiffrée, aucun port ouvert| HUB
-  HUB <--> MQ
-  MQ <--> Z2M
+  HUB <-->|API REST, événements| DCZ
+  %% Zigbee par deCONZ (ADR-0031)
   HUB <--> TYDOM
   HUB --> FBX
   APP -.->|en local, sans internet| HUB
@@ -108,7 +108,7 @@ flowchart TB
   FCM -->|notifications| APP
 ```
 
-**Hub local** (Raspberry Pi 3) : un hub en Go intègre Zigbee2MQTT (par un broker MQTT local), Tydom et Freebox, porte le modèle d'équipements, les groupes et les règles. Il publie l'état vers AWS IoT Core (MQTT sur TLS, certificat client) et reçoit les commandes distantes par ce même canal sortant.
+**Hub local** (Raspberry Pi 3) : un hub en Go intègre deCONZ (API REST et flux d'événements), Tydom et Freebox, porte le modèle d'équipements, les groupes et les règles. Il publie l'état vers AWS IoT Core (MQTT sur TLS, certificat client) et reçoit les commandes distantes par ce même canal sortant.
 
 **Plan de contrôle AWS** : API de l'application, authentification, agent IA et client Signal, et un courriel quand la maison se tait. Les notifications des téléphones partent du hub, par Firebase ([ADR-0019](adr/0019-notifications-envoyees-par-le-hub-firebase.md)) ; l'historique aussi, vers MongoDB Atlas ([ADR-0025](adr/0025-historique-mongodb-atlas-tenu-par-le-hub.md)). Le hub relève aussi le Linky chez Conso API ([ADR-0026](adr/0026-releve-linky-par-le-hub.md)).
 
@@ -120,7 +120,7 @@ En local, l'application parle directement au hub ; depuis l'extérieur, l'applic
 |---|---|---|---|
 | Fonctionne sans internet | Oui, complet | Non | Oui |
 | Latence d'une commande locale (estimée) | ~10 à 50 ms | ~100 à 300 ms | ~50 à 100 ms |
-| Composants à la maison | 1 hub + Zigbee2MQTT + broker MQTT | 3 agents minces + deCONZ | HA + deCONZ ou ZHA |
+| Composants à la maison | 1 hub + deCONZ | 3 agents minces + deCONZ | HA + deCONZ ou ZHA |
 | Maîtrise et ergonomie | Totale | Totale | Partielle, limitée par HA |
 | Effort de construction | Moyen à élevé | Moyen | Faible |
 | Coût AWS mensuel | Faible (quelques euros) | Plus élevé (calcul permanent) | Faible |
@@ -167,15 +167,15 @@ Aucun port n'est ouvert sur la Freebox : tout l'accès distant passe par le cana
 
 | Machine | Caractéristiques | Rôle cible |
 |---|---|---|
-| Raspberry Pi 3 | Raspberry Pi OS Lite 64 bits (ARM64), 1 Go de RAM, clé ConBee III | Hub Go, Zigbee2MQTT, broker Mosquitto |
+| Raspberry Pi 3 | Raspberry Pi OS Lite 64 bits (ARM64), 1 Go de RAM, clé ConBee III | Hub Go, deCONZ |
 | NAS Asustor AS1102T | ARM64, 1 Go de RAM | Domoticz pendant la migration, puis sauvegardes |
 | Téléphones | Android uniquement | Application, widgets, notifications push |
 
-Point de vigilance : 1 Go de RAM doit suffire pour ces trois services, à confirmer par une mesure en phase 1. Un Raspberry Pi plus récent reste l'option de repli.
+Point de vigilance : 1 Go de RAM suffit pour ces deux services (545 Mo disponibles au minimum, mesurés en décembre 2026). Un Raspberry Pi plus récent reste l'option de repli.
 
 ## 9. Migration Zigbee2MQTT
 
-Bascule en une fois sur la ConBee III actuelle, sans seconde clé ([ADR-0002](adr/0002-zigbee2mqtt-bascule-unique.md)). Étapes et critères de validation détaillés dans l'ADR.
+**Suspendue** le 1er janvier 2027 : on reste sur deCONZ pour l'instant ([ADR-0031](adr/0031-deconz-conserve-bascule-suspendue.md), qui dit aussi quand rouvrir la question). Le plan prévu, en une fois sur la ConBee III actuelle, reste dans l'[ADR-0002](adr/0002-zigbee2mqtt-bascule-unique.md).
 
 ## 10. Feuille de route
 
@@ -184,7 +184,7 @@ Quatre phases, chacune livrable seule ; Domoticz reste en service jusqu'à la de
 | Phase | Contenu | Porte de sortie |
 |---|---|---|
 | 1. Inventaire et socle | Inventaire des équipements, groupes et scripts Lua ; hub Go : modèle d'équipements, Freebox, Zigbee2MQTT préparé | Tous les équipements Zigbee compatibles, hub testé |
-| 2. Hub complet | Portage du Tydom Bridge en Go ; bascule Zigbee en une fois, groupes et règles natives | Toutes les règles Lua reproduites et testées |
+| 2. Hub complet | Portage du Tydom Bridge en Go ; groupes et règles natives | Toutes les règles Lua reproduites et testées |
 | 3. Cloud et application | AWS IoT Core, API, Cognito, historique (MongoDB Atlas) ; application mobile et web v1, notifications push | Pilotage depuis l'extérieur sans port ouvert |
 | 4. IA et bascule | Agent Claude avec les outils du hub, suggestions ; messagerie, puis arrêt de Domoticz | — |
 
@@ -195,7 +195,7 @@ Construction IA-native : spécifications et tests écrits d'abord, code produit 
 Chaque thématique sera creusée une par une (fonctionnalités, ergonomie, design, implémentation), dans cet ordre :
 
 1. **Inventaire et modèle d'équipements** : liste exacte des équipements, métriques, groupes et scripts Lua ; capacités communes.
-2. **Hub et intégrations** : Zigbee2MQTT, portage Tydom, Freebox, Linky ; règles et groupes natifs.
+2. **Hub et intégrations** : Zigbee par deCONZ, portage Tydom, Freebox, Linky ; règles et groupes natifs.
 3. **Application mobile et web** : parcours, écrans, ergonomie, design, widgets, notifications.
 4. **Cloud et sécurité** : IoT Core, API, comptes et droits, historique, coûts.
 5. **IA** : commandes en langage naturel, notifications, suggestions, anticipation, garde-fous.
