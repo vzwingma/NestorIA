@@ -11,6 +11,7 @@ sources:
   - docs/architecture/adr/0028-agent-ia-dans-le-hub.md
 companions:
   - arch-epic-assistant-ia/arch-epic-assistant-ia.md
+  - arch-epic-essai-muse/arch-epic-essai-muse.md
 after: []
 refined: true
 risk: high
@@ -18,7 +19,7 @@ risk: high
 
 # Questionner et commander la maison en langage naturel
 
-> **Conception à valider par VinZ & Caro.** Aucun code avant leur accord.
+> **Essai de Muse d'abord (story 4), conception à valider par VinZ & Caro.** Les stories 1 à 3, avec Signal et Claude Haiku, sont en repli.
 
 ## Description
 
@@ -44,10 +45,20 @@ Au moins 85 % des demandes sont comprises sans reformulation (OKR-6), pour 4 €
 - **E09-REQ-12 — Confidentialité :** Le hub shall n'envoyer à l'IA ni nom de personne, ni numéro, ni identifiant de compte, ni adresse, hors de ce que la personne écrit elle-même.
 - **E09-REQ-13 — Application :** WHEN une personne écrit à l'assistant dans l'application, NestorIA shall lui répondre avec les mêmes règles que par Signal.
 
+Essai de Muse :
+
+- **E09-REQ-14 — Question par Muse :** WHEN une personne interroge la maison par Muse, NestorIA shall fournir à Muse l'état demandé, lu dans le hub.
+- **E09-REQ-15 — Lecture seule :** NestorIA shall n'offrir à Muse aucun moyen d'agir sur la maison pendant l'essai.
+- **E09-REQ-16 — Identité :** IF une demande de Muse ne vient pas d'un adulte connecté avec son compte, THEN NestorIA shall la refuser.
+- **E09-REQ-17 — Données retenues :** NestorIA shall ne transmettre à Muse ni présence, ni mode, ni alerte, ni journal, ni donnée de compte.
+- **E09-REQ-18 — Trace des lectures :** NestorIA shall garder 30 jours la trace de chaque lecture de Muse, sans la question ni la réponse.
+- **E09-REQ-19 — Maison absente :** IF le hub ne répond pas, THEN NestorIA shall le dire à Muse, sans donner d'ancienne valeur.
+
 ## Story Coverage Matrix
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
+| **S4** (d'abord) | Essayer Muse en lecture seule | E09-REQ-14 à 19 | INV-2, INV-3, INV-4, INV-6 | OKR-6 |
 | **S1** | Questionner la maison par Signal | E09-REQ-01, 08 à 12 | INV-1, INV-3, INV-4 | OKR-6 |
 | **S2** | Commander la maison par Signal | E09-REQ-02 à 07 | INV-4, INV-5, INV-6, INV-11 | OKR-6 |
 | **S3** | Parler à l'assistant dans l'application (à concevoir ensuite) | E09-REQ-13 | INV-3 | OKR-6 |
@@ -66,10 +77,13 @@ Au moins 85 % des demandes sont comprises sans reformulation (OKR-6), pour 4 €
 ## References
 
 - conception — _bmad-output/initiative-nestor-ia/tickets/epic-assistant-ia/arch-epic-assistant-ia/arch-epic-assistant-ia.md
+- conception de l'essai — _bmad-output/initiative-nestor-ia/tickets/epic-assistant-ia/arch-epic-essai-muse/arch-epic-essai-muse.md
 - adr — docs/architecture/adr/0028-agent-ia-dans-le-hub.md
+- adr — docs/architecture/adr/0030-muse-par-un-mcp-en-lecture-seule.md
 
 ## Notes
 
 - Decision: 2027-01-01 (VinZ & Caro) — 4 € par mois au plus ; lumières sans confirmation, confirmation pour les volets, le chauffage et les modes ; tout est tracé et annoncé, par Signal ou Firebase.
 - Decision: 2027-01-01 (VinZ & Caro) — commencer par l'IA et la communication par Signal ; l'application vient ensuite.
-- Replan: à la validation, la confirmation des volets, du chauffage et des modes remplace « une commande directe vaut confirmation » (PRD, INV-5, OQ-12 et UJ-7).
+- Replan: 2027-01-01 (VinZ & Caro) — essayer Muse dans WhatsApp, en lecture seule, avant de construire Signal et Claude Haiku.
+- Replan: si Signal et Claude Haiku sont repris, la confirmation des volets, du chauffage et des modes remplace « une commande directe vaut confirmation » (PRD, INV-5, OQ-12 et UJ-7).

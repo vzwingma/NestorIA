@@ -18,7 +18,7 @@ risk: high
 
 # Parler à la maison par Signal
 
-> **Conception à valider par VinZ & Caro.** Aucun code avant leur accord.
+> **En repli depuis le 01/01/2027.** VinZ & Caro essaient d'abord [Muse en lecture seule](../epic-assistant-ia/arch-epic-essai-muse/arch-epic-essai-muse.md). Aucun code écrit.
 
 ## Description
 

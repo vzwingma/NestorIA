@@ -1,5 +1,19 @@
 # Stories de l'epic E09, assistant IA. Ordre des tables = ordre de construction.
-# Conception des stories 1 et 2 proposée le 01/01/2027, à valider par VinZ & Caro.
+# Story 4 d'abord (VinZ & Caro, 01/01/2027) ; stories 1 à 3 en repli, selon le résultat de l'essai.
+
+[[entry]]
+id = 4
+type = "story"
+title = "Essayer Muse en lecture seule"
+description = "Chaque adulte connecte Muse à NestorIA avec son compte Google et pose ses questions dans WhatsApp. Une fonction AWS donne deux lectures, l'état de la maison et l'électricité. Rien ne peut être commandé."
+verify = "Pendant une semaine, 85 % de 20 questions reçoivent une réponse juste dans WhatsApp, sur les deux téléphones."
+covers = ["E09-REQ-14", "E09-REQ-15", "E09-REQ-16", "E09-REQ-17", "E09-REQ-18", "E09-REQ-19"]
+okrs = ["OKR-6"]
+invariants = ["INV-2", "INV-3", "INV-4", "INV-6"]
+after = ["5.3"]
+hitl = true
+risk = "medium"
+refine = true
 
 [[entry]]
 id = 1

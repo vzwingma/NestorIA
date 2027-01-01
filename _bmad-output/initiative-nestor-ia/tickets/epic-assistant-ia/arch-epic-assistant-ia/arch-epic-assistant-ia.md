@@ -14,7 +14,7 @@ sources:
 
 # Conception technique des epics E09 et E11 : assistant IA et Signal
 
-> **Conception à valider par VinZ & Caro.** Aucun code écrit. Décisions AD-1 à AD-12, [ADR-0028](../../../../../docs/architecture/adr/0028-agent-ia-dans-le-hub.md) et [ADR-0029](../../../../../docs/architecture/adr/0029-signal-cli-sur-le-raspberry-pi.md).
+> **En repli depuis le 01/01/2027.** VinZ & Caro essaient d'abord [Muse en lecture seule](../arch-epic-essai-muse/arch-epic-essai-muse.md). Aucun code écrit. Décisions AD-1 à AD-12, [ADR-0028](../../../../../docs/architecture/adr/0028-agent-ia-dans-le-hub.md) et [ADR-0029](../../../../../docs/architecture/adr/0029-signal-cli-sur-le-raspberry-pi.md).
 
 **En bref.** Vous écrivez à la maison par Signal. Le hub transmet la demande à Claude, qui choisit parmi quelques outils du hub. Les lumières partent tout de suite ; les volets, le chauffage et les modes attendent votre « oui ». Chaque action va au journal, et l'autre adulte la reçoit. Tout tourne sur le Raspberry Pi. Le hub coupe l'assistant à 3,50 $ hors taxes par mois, soit moins de 4 €.
 
