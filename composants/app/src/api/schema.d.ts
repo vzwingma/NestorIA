@@ -1466,6 +1466,23 @@ export interface components {
              * @description nas seule : dernière sauvegarde réussie
              */
             sauvegardeLe?: string;
+            /** @description historique seule : points pas encore confirmés par la base */
+            enAttente?: number;
+            /** @description historique seule : place prise dans MongoDB (E06 AD-104), relevée au plus une fois par heure ; absente avant le premier relevé */
+            base?: {
+                /**
+                 * Format: int64
+                 * @description Données non compressées et index
+                 */
+                utiliseOctets: number;
+                /**
+                 * Format: int64
+                 * @description Place de l'offre gratuite d'Atlas
+                 */
+                offertsOctets: number;
+                /** Format: date-time */
+                releveLe: string;
+            };
             /** @description raspberry_pi seule : dernier relevé ; une mesure illisible est absente */
             pi?: {
                 memoirePct?: number;

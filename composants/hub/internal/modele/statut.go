@@ -45,6 +45,17 @@ type Mesure struct {
 	Pi         *MesuresPi `json:"pi,omitempty"`
 	// SauvegardeLe : « nas » seule, dernière sauvegarde réussie.
 	SauvegardeLe *time.Time `json:"sauvegardeLe,omitempty"`
+	// EnAttente et Base : « historique » seule (E06 AD-104).
+	EnAttente *int           `json:"enAttente,omitempty"`
+	Base      *PlaceDeLaBase `json:"base,omitempty"`
+}
+
+// PlaceDeLaBase : la place prise dans MongoDB, comme la compte l'offre gratuite
+// (données non compressées et index).
+type PlaceDeLaBase struct {
+	UtiliseOctets int64     `json:"utiliseOctets"`
+	OffertsOctets int64     `json:"offertsOctets"`
+	ReleveLe      time.Time `json:"releveLe"`
 }
 
 // MesuresPi : dernier relevé du Raspberry Pi ; une mesure illisible est

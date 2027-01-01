@@ -76,6 +76,28 @@ function resumeSain(m: MesureTechnique, equipements: Equipement[]): string {
   }
 }
 
+/** La place prise dans MongoDB, écrite en Mo comme chez Atlas (E06 AD-104). */
+export function placeDeLaBase(base: NonNullable<MesureTechnique['base']>) {
+  const mo = (octets: number) => (octets / 2 ** 20).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+  const part = base.offertsOctets ? Math.min(1, base.utiliseOctets / base.offertsOctets) : 0;
+  return {
+    utilise: `${mo(base.utiliseOctets)} Mo`,
+    offerts: `${mo(base.offertsOctets)} Mo`,
+    part,
+    pourcent: `${(part * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`,
+  };
+}
+
+/** Ce que le détail de l'historique ajoute : le dernier envoi et ce qui attend. */
+export function envoisDe(m: MesureTechnique, heure: (iso: string) => string): string[] {
+  if (m.cle !== 'historique') return [];
+  const n = m.enAttente;
+  let attente = '';
+  if (n === 0) attente = 'Aucune mesure en attente';
+  else if (n !== undefined) attente = `${nombre(n, 'mesure')} en attente d'envoi`;
+  return [m.misAJour ? `Dernier envoi : ${heure(m.misAJour)}` : '', attente].filter(Boolean);
+}
+
 /** Ce qu'un équipement qui répond dit de lui ; vide pour un bouton. */
 function valeurLue(e: Equipement): string {
   const { temperature, humidite, ouvert, consigne, regime } = e.etat;

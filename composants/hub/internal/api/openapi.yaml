@@ -2418,6 +2418,16 @@ components:
         depuis: { type: string, format: date-time }
         misAJour: { type: string, format: date-time }
         sauvegardeLe: { type: string, format: date-time, description: "nas seule : dernière sauvegarde réussie" }
+        enAttente: { type: integer, minimum: 0, description: "historique seule : points pas encore confirmés par la base" }
+        base:
+          type: object
+          description: "historique seule : place prise dans MongoDB (E06 AD-104), relevée au plus une fois par heure ; absente avant le premier relevé"
+          required: [utiliseOctets, offertsOctets, releveLe]
+          additionalProperties: false
+          properties:
+            utiliseOctets: { type: integer, format: int64, minimum: 0, description: "Données non compressées et index" }
+            offertsOctets: { type: integer, format: int64, minimum: 0, description: "Place de l'offre gratuite d'Atlas" }
+            releveLe: { type: string, format: date-time }
         pi:
           type: object
           description: "raspberry_pi seule : dernier relevé ; une mesure illisible est absente"
