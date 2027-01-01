@@ -65,6 +65,7 @@ Un onglet de plus, « État » ; sa place est fixée avec celle des autres ongle
 - La carte dit « liens relevés », jamais « chemin suivi » : le hub ne connaît pas le trajet des messages.
 - Un capteur à pile peut n'avoir aucun lien relevé tout en marchant. C'est écrit « Aucun lien relevé », sans couleur de panne.
 - Sur téléphone, pas d'onglet Alertes : la liste et ses filtres sont sous le plan, et le bilan compte toutes les alertes, NAS et Raspberry Pi compris (E06 AD-91). À distance sur tablette, interrupteur coupé, une panne du NAS ou du Raspberry Pi se lit dans Alertes. Une passerelle en panne reste visible dans la vue Maison.
+- Une fenêtre ouverte maison vide et restée ouverte fait une ligne et un point : « ouverte maison vide, restée ouverte », depuis l'heure de l'ouverture, avec « Laisser ouvert » dans la liste des alertes (E06 AD-105).
 - Écran large : plan ou schéma aux deux tiers à gauche, détail à droite, comme l'accueil.
 - Maison injoignable : même voile et même panneau que l'accueil, avec les dernières valeurs lues.
 - TalkBack lit le plan et le schéma comme une liste : « Chambre A, 1 panne, 1 à surveiller, bouton », « NAS, injoignable depuis 21 h 35, bouton ».
