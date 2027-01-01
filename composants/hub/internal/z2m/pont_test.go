@@ -47,6 +47,7 @@ func nouveauBancPont(t *testing.T, avant func(mqtt.Client)) bancPont {
 	if avant != nil {
 		avant(pont)
 	}
+	attendreRangement(t, pont)
 	a, err := Nouveau(Options{Broker: broker, ClientID: "hub-" + t.Name(), DelaiAccuse: time.Second}, []modele.Equipement{lampe, porte, bouton}, muet)
 	if err != nil {
 		t.Fatal(err)
@@ -57,6 +58,16 @@ func nouveauBancPont(t *testing.T, avant func(mqtt.Client)) bancPont {
 	a.SurAppui(func(id, appui string) { mu.Lock(); recus = append(recus, id+":"+appui); mu.Unlock() })
 	attendreQue(t, "Zigbee2MQTT en service", func() bool { return a.Repond(context.Background()) == nil })
 	return bancPont{a, pont, func() []string { mu.Lock(); defer mu.Unlock(); return slices.Clone(recus) }}
+}
+
+// attendreRangement attend que le broker ait fini de traiter ce que c a publié.
+// Il traite les paquets d'un client dans l'ordre : l'abonnement confirmé, les
+// messages retenus sont rangés, et un abonné suivant ne les reçoit pas en direct.
+func attendreRangement(t *testing.T, c mqtt.Client) {
+	t.Helper()
+	if tok := c.Subscribe("nestor-ia/tests/rangement", 0, nil); !tok.WaitTimeout(5*time.Second) || tok.Error() != nil {
+		t.Fatalf("messages retenus non rangés : %v", tok.Error())
+	}
 }
 
 func (b bancPont) publier(sujet string, retenu bool, charge string) {

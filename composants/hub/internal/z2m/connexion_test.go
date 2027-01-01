@@ -150,6 +150,7 @@ func TestEtatAnterieurSansAccuse(t *testing.T) {
 	defer b.Close()
 	c, recues := equipementReel(t, adresse, false)
 	c.Publish(Racine+"/lampe", 0, true, `{"state":"ON"}`).Wait()
+	attendreRangement(t, c)
 	a, err := Nouveau(Options{Broker: "tcp://" + adresse, ClientID: "hub", DelaiAccuse: 300 * time.Millisecond}, []modele.Equipement{lampe}, muet)
 	if err != nil {
 		t.Fatal(err)
