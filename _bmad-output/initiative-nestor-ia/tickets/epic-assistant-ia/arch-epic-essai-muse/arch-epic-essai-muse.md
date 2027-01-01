@@ -1,7 +1,7 @@
 ---
 title: "Conception technique de l'essai de Muse en lecture seule (E09, story 4)"
 template: arch-epic
-status: proposed
+status: accepted
 created: "2027-01-01"
 updated: "2027-01-01"
 sources:
@@ -13,7 +13,7 @@ sources:
 
 # Conception technique de l'essai de Muse en lecture seule (E09, story 4)
 
-> **Conception à valider par VinZ & Caro.** Aucun code écrit. Décisions AD-13 à AD-20, [ADR-0030](../../../../../docs/architecture/adr/0030-muse-par-un-mcp-en-lecture-seule.md).
+> **Conception validée par VinZ & Caro le 01/01/2027**, avec moins de données que proposé : volets, ouvertures et alertes de la maison. Décisions AD-13 à AD-20, [ADR-0030](../../../../../docs/architecture/adr/0030-muse-par-un-mcp-en-lecture-seule.md).
 
 **En bref.** Vous posez une question à Muse dans WhatsApp. Muse interroge NestorIA par une nouvelle porte dans AWS, qui ne sait que lire. Chaque adulte la connecte une fois avec son compte Google. Le hub n'est pas modifié et rien ne peut bouger dans la maison. L'essai dure une semaine et ne coûte rien de plus.
 
@@ -34,7 +34,7 @@ flowchart LR
   W[WhatsApp] <--> M[Muse<br/>serveurs de Meta]
   M -->|HTTPS, jeton de la personne| G[API Gateway<br/>contrôle du jeton]
   subgraph AWS
-    G --> F[Fonction nestor-ia-mcp<br/>2 lectures, filtre]
+    G --> F[Fonction nestor-ia-mcp<br/>1 lecture, filtre]
     C[Cognito<br/>client réservé à Muse]
   end
   F <-->|IoT Core, canal existant| H[Hub<br/>inchangé]
@@ -54,7 +54,7 @@ sequenceDiagram
   A->>H: GET /api/v1/maison
   H-->>A: état de la maison
   A->>A: garde seulement les champs admis
-  A-->>M: pièces et équipements
+  A-->>M: volets, ouvertures, alertes
   M-->>P: « Oui, celle de la chambre A »
 ```
 
@@ -75,17 +75,18 @@ sequenceDiagram
 - **Rule:** Il faut être dans le groupe des adultes et avoir un profil dans le hub. Un invité n'a pas de compte, donc pas d'accès.
 - **Rule:** La connexion dure 30 jours. Le jeton de renouvellement n'est pas changé à chaque usage, pour éviter les déconnexions constatées par d'autres.
 
-### AD-15 — Deux outils, en lecture
+### AD-15 — Un outil, en lecture
 - **Binds:** E09-REQ-14, 15, INV-4
 - **Prevents:** une action par erreur, par ruse ou par un message piégé.
 
 | Outil | Ce qu'il rend | Lecture du hub |
 | --- | --- | --- |
-| `lire_maison` | Pour chaque pièce : lumières, volets, températures, humidité, ouvertures, chauffage ; équipements injoignables | `/api/v1/maison` |
-| `lire_electricite` | kWh et euros d'un jour, d'une semaine, d'un mois ou d'une année ; rien pour la journée en cours | `/api/v1/energie` |
+| `lire_maison`, sans argument | Volets (position, mouvement), fenêtres et porte (ouvertes ou fermées), alertes en cours de la maison | `/api/v1/maison` |
 
-- **Rule:** Ces deux chemins sont écrits dans la fonction, avec la seule méthode `GET`. Muse ne peut en fournir aucun autre.
-- **Rule:** Les outils sont annoncés « lecture seule » à Muse, mais c'est NestorIA qui l'impose.
+- **Rule:** Ce chemin est écrit dans la fonction, avec la seule méthode `GET`. Muse ne peut en fournir aucun autre.
+- **Rule:** Trois alertes sont transmises : ouverture oubliée, équipement qui ne répond plus, pile faible. La fonction écrit elle-même la phrase, avec le nom de l'équipement.
+- **Change :** VinZ & Caro ont retiré l'électricité et les états techniques (01/01/2027). Lumières, températures et chauffage, qu'ils n'ont pas cités, attendent leur demande.
+- **Rule:** L'outil est annoncé « lecture seule » à Muse, mais c'est NestorIA qui l'impose.
 
 ### AD-16 — Ce que Meta voit
 - **Binds:** E09-REQ-17
@@ -94,9 +95,10 @@ sequenceDiagram
 
 | Transmis | Jamais transmis |
 | --- | --- |
-| Noms des pièces et des équipements, valeurs du tableau ci-dessus, heure de la dernière mesure | Présence, mode, alertes, journal, invités, profils, courriels, identifiants, état du Pi, du NAS et de la Freebox |
+| Noms des pièces et des équipements, valeurs du tableau ci-dessus, heure de la dernière mesure | Électricité, lumières, températures, chauffage ; présence, mode, journal, invités, comptes, identifiants ; état du Pi, du NAS, de la Freebox et des passerelles |
 
-- **À savoir :** une lumière allumée, une porte ouverte ou la consommation laissent deviner si quelqu'un est là. Seul le retrait de l'outil l'évite.
+- **Rule:** L'alerte d'ouverture « maison vide » n'est pas transmise : elle dirait à Meta que personne n'est là. Elle arrive toujours sur vos téléphones.
+- **À savoir :** une porte ou un volet ouvert laisse parfois deviner si quelqu'un est là.
 - **À savoir :** Meta garde vos échanges avec Muse. L'entraînement sur ces échanges est actif par défaut ; coupez-le avant l'essai.
 
 ### AD-17 — Chaque lecture laisse une trace
@@ -148,9 +150,9 @@ Ajoutez le connecteur depuis le site de Muse, dans un navigateur : Google refuse
 ## Tests
 
 - **Droits :** sans jeton, jeton de l'application sur `/mcp`, jeton de Muse sur `/api/v1`, compte hors du groupe, compte sans profil.
-- **Lecture seule :** liste exacte des deux outils ; aucune autre méthode ni autre chemin envoyés au hub, quels que soient les arguments.
-- **Filtre :** une réponse complète du hub ressort sans présence, mode, alerte, identifiant ni courriel ; un champ inconnu est retiré.
-- **Pannes :** hub absent, réponse lente, base d'électricité injoignable.
+- **Lecture seule :** un seul outil listé ; aucune autre méthode ni autre chemin envoyés au hub, quels que soient les arguments.
+- **Filtre :** une réponse complète du hub ressort sans présence, mode, lumière, température, alerte technique ni identifiant ; un champ inconnu est retiré.
+- **Pannes :** hub absent, réponse lente ou illisible.
 - **Protocole :** le client du SDK officiel liste et appelle les outils à travers la fonction.
 - **Modèle AWS :** contrôle avec l'interrupteur à `oui` et vide.
 - **Recette réelle :** connexion de chaque adulte, puis les questions de la semaine.
@@ -161,7 +163,7 @@ Ajoutez le connecteur depuis le site de Muse, dans un navigateur : Google refuse
 | --- | --- |
 | Muse n'accepte pas cette connexion, ou change d'adresse de retour | Vérifié en premier ; AD-20 |
 | Un connecteur personnel ne répond pas depuis WhatsApp | Vérifié le premier jour ; un guide dit que oui, aucun texte de Meta lu |
-| Un message piégé fait lire la maison à Muse et envoyer l'état ailleurs | Deux lectures seulement, sans présence ; approbation à garder dans Muse pour les envois |
+| Un message piégé fait lire la maison à Muse et envoyer l'état ailleurs | Une lecture seulement, sans présence ; approbation à garder dans Muse pour les envois |
 | Compte Meta volé | Lecture seule ; interrupteur |
 
 ## À vérifier au début du build

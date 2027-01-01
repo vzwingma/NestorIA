@@ -25,6 +25,6 @@ Chaque décision structurante de NestorIA est consignée ici (format : contexte,
 | [0027](0027-presence-par-les-telephones-appaires.md) | Présence par les téléphones appairés | Accepté | 2026-12-28 |
 | [0028](0028-agent-ia-dans-le-hub.md) | Agent IA dans le hub, par l'API Claude | Proposé, en repli | 2027-01-01 |
 | [0029](0029-signal-cli-sur-le-raspberry-pi.md) | signal-cli sur le Raspberry Pi (remplace l'hébergement de l'ADR-0003) | Proposé, en repli | 2027-01-01 |
-| [0030](0030-muse-par-un-mcp-en-lecture-seule.md) | Muse interroge la maison par un MCP en lecture seule, servi par l'accès distant | Proposé | 2027-01-01 |
+| [0030](0030-muse-par-un-mcp-en-lecture-seule.md) | Muse interroge la maison par un MCP en lecture seule, servi par l'accès distant | Accepté | 2027-01-01 |
 
 Référence : [architecture cible](../architecture.md).

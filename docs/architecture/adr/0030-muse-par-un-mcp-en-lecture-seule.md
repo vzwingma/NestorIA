@@ -1,6 +1,6 @@
 # ADR-0030 : Muse interroge la maison par un MCP en lecture seule, servi par l'accès distant
 
-- Statut : Proposé (à valider par VinZ & Caro)
+- Statut : Accepté (VinZ & Caro)
 - Date : 2027-01-01
 
 ## Contexte
@@ -13,7 +13,7 @@ Contraintes : aucun port ouvert à la maison ; chaque demande porte une identit�
 
 - Le serveur MCP est une fonction AWS à part, derrière l'API distante existante. Elle joint le hub par le canal IoT Core.
 - Chaque adulte connecte Muse avec son compte, par un client Cognito réservé à Muse, déclaré à l'avance.
-- Pendant l'essai, deux outils de lecture. La présence, le mode et les alertes ne sont jamais transmis.
+- Pendant l'essai, un seul outil de lecture : volets, ouvertures et alertes de la maison. La présence, le mode, l'électricité et les états techniques ne sont pas transmis.
 - Une variable GitHub crée ou supprime tout l'accès.
 
 Les ADR-0028 et 0029 restent proposés, en repli.
@@ -31,7 +31,7 @@ Les ADR-0028 et 0029 restent proposés, en repli.
 ## Conséquences
 
 - Positives : hub inchangé ; droits séparés de ceux de l'application ; arrêt complet par une variable.
-- Négatives : Meta reçoit l'état des équipements ; Muse peut changer sans prévenir ; l'IA n'est pas choisie par NestorIA.
+- Négatives : Meta reçoit l'état des volets et des ouvertures ; Muse peut changer sans prévenir ; l'IA n'est pas choisie par NestorIA.
 - NestorIA ne peut pas écrire de lui-même dans la conversation Muse : les alertes restent à Firebase.
 
 ## Références

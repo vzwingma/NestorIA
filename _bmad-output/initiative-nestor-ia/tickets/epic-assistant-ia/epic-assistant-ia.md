@@ -19,7 +19,7 @@ risk: high
 
 # Questionner et commander la maison en langage naturel
 
-> **Essai de Muse d'abord (story 4), conception à valider par VinZ & Caro.** Les stories 1 à 3, avec Signal et Claude Haiku, sont en repli.
+> **Essai de Muse d'abord (story 4), conception validée par VinZ & Caro le 01/01/2027.** Les stories 1 à 3, avec Signal et Claude Haiku, sont en repli.
 
 ## Description
 
@@ -47,10 +47,10 @@ Au moins 85 % des demandes sont comprises sans reformulation (OKR-6), pour 4 €
 
 Essai de Muse :
 
-- **E09-REQ-14 — Question par Muse :** WHEN une personne interroge la maison par Muse, NestorIA shall fournir à Muse l'état demandé, lu dans le hub.
+- **E09-REQ-14 — Question par Muse :** WHEN une personne interroge la maison par Muse, NestorIA shall fournir à Muse l'état des volets, des ouvertures et des alertes de la maison, lu dans le hub.
 - **E09-REQ-15 — Lecture seule :** NestorIA shall n'offrir à Muse aucun moyen d'agir sur la maison pendant l'essai.
 - **E09-REQ-16 — Identité :** IF une demande de Muse ne vient pas d'un adulte connecté avec son compte, THEN NestorIA shall la refuser.
-- **E09-REQ-17 — Données retenues :** NestorIA shall ne transmettre à Muse ni présence, ni mode, ni alerte, ni journal, ni donnée de compte.
+- **E09-REQ-17 — Données retenues :** NestorIA shall ne transmettre à Muse ni présence, ni mode, ni électricité, ni état technique, ni journal, ni donnée de compte.
 - **E09-REQ-18 — Trace des lectures :** NestorIA shall garder 30 jours la trace de chaque lecture de Muse, sans la question ni la réponse.
 - **E09-REQ-19 — Maison absente :** IF le hub ne répond pas, THEN NestorIA shall le dire à Muse, sans donner d'ancienne valeur.
 
