@@ -3,7 +3,7 @@ title: 'Voir la consommation et son coût en graphes'
 type: feature
 ticket: '2'
 created: '2026-12-31'
-status: built
+status: done
 baseline_revision: 'e807d48a4ba3ae79418e8339534ab87f5350d144'
 route: full
 route_source: auto
