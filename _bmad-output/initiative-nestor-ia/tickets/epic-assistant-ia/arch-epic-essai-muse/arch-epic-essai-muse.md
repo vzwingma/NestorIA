@@ -13,7 +13,7 @@ sources:
 
 # Conception technique de l'essai de Muse en lecture seule (E09, story 4)
 
-> **Conception validée par VinZ & Caro le 01/01/2027**, avec moins de données que proposé : volets, ouvertures et alertes de la maison. Décisions AD-13 à AD-20, [ADR-0030](../../../../../docs/architecture/adr/0030-muse-par-un-mcp-en-lecture-seule.md).
+> **Conception validée par VinZ & Caro le 01/01/2027**, avec moins de données que proposé : ni électricité, ni états techniques, ni alerte « maison vide ». Décisions AD-13 à AD-20, [ADR-0030](../../../../../docs/architecture/adr/0030-muse-par-un-mcp-en-lecture-seule.md).
 
 **En bref.** Vous posez une question à Muse dans WhatsApp. Muse interroge NestorIA par une nouvelle porte dans AWS, qui ne sait que lire. Chaque adulte la connecte une fois avec son compte Google. Le hub n'est pas modifié et rien ne peut bouger dans la maison. L'essai dure une semaine et ne coûte rien de plus.
 
@@ -54,7 +54,7 @@ sequenceDiagram
   A->>H: GET /api/v1/maison
   H-->>A: état de la maison
   A->>A: garde seulement les champs admis
-  A-->>M: volets, ouvertures, alertes
+  A-->>M: équipements et alertes de la maison
   M-->>P: « Oui, celle de la chambre A »
 ```
 
@@ -63,7 +63,7 @@ sequenceDiagram
 ### AD-13 — Une porte à part, dans l'accès distant existant
 - **Binds:** E09-REQ-14, 19, INV-2, ADR-0030
 - **Prevents:** un port ouvert à la maison, ou une panne de Muse qui toucherait l'application.
-- **Rule:** Une fonction `nestor-ia-mcp`, sur la route `/mcp` de l'API existante. Elle a son propre rôle : parler au hub et écrire ses logs, rien d'autre.
+- **Rule:** Une fonction `nestor-ia-mcp`, derrière une API réservée, sur la route `/mcp`. L'API de l'application n'est pas modifiée. La fonction a son propre rôle : parler au hub et écrire ses logs, rien d'autre.
 - **Rule:** SDK Go officiel, transport HTTP sans session, réponses JSON. La fonction ne garde rien.
 - **Rule:** Le hub répond sous 10 secondes, comme pour l'application. S'il est absent, Muse reçoit « la maison ne répond pas », jamais une ancienne valeur.
 
@@ -81,11 +81,11 @@ sequenceDiagram
 
 | Outil | Ce qu'il rend | Lecture du hub |
 | --- | --- | --- |
-| `lire_maison`, sans argument | Volets (position, mouvement), fenêtres et porte (ouvertes ou fermées), alertes en cours de la maison | `/api/v1/maison` |
+| `lire_maison`, sans argument | Lumières, volets, fenêtres et porte, températures, chauffage, alertes en cours de la maison | `/api/v1/maison` |
 
 - **Rule:** Ce chemin est écrit dans la fonction, avec la seule méthode `GET`. Muse ne peut en fournir aucun autre.
 - **Rule:** Trois alertes sont transmises : ouverture oubliée, équipement qui ne répond plus, pile faible. La fonction écrit elle-même la phrase, avec le nom de l'équipement.
-- **Change :** VinZ & Caro ont retiré l'électricité et les états techniques (01/01/2027). Lumières, températures et chauffage, qu'ils n'ont pas cités, attendent leur demande.
+- **Change :** VinZ & Caro ont retiré l'électricité et les états techniques (01/01/2027).
 - **Rule:** L'outil est annoncé « lecture seule » à Muse, mais c'est NestorIA qui l'impose.
 
 ### AD-16 — Ce que Meta voit
@@ -95,10 +95,10 @@ sequenceDiagram
 
 | Transmis | Jamais transmis |
 | --- | --- |
-| Noms des pièces et des équipements, valeurs du tableau ci-dessus, heure de la dernière mesure | Électricité, lumières, températures, chauffage ; présence, mode, journal, invités, comptes, identifiants ; état du Pi, du NAS, de la Freebox et des passerelles |
+| Noms des pièces et des équipements, valeurs du tableau ci-dessus, heure de la dernière mesure | Électricité, humidité ; présence, mode, journal, invités, comptes, identifiants ; état du Pi, du NAS, de la Freebox et des passerelles |
 
 - **Rule:** L'alerte d'ouverture « maison vide » n'est pas transmise : elle dirait à Meta que personne n'est là. Elle arrive toujours sur vos téléphones.
-- **À savoir :** une porte ou un volet ouvert laisse parfois deviner si quelqu'un est là.
+- **À savoir :** une lumière allumée ou une porte ouverte laisse parfois deviner si quelqu'un est là.
 - **À savoir :** Meta garde vos échanges avec Muse. L'entraînement sur ces échanges est actif par défaut ; coupez-le avant l'essai.
 
 ### AD-17 — Chaque lecture laisse une trace
@@ -111,7 +111,7 @@ sequenceDiagram
 - **Binds:** E09-REQ-15, 16
 - **Rule:** Une variable GitHub, `NESTOR_IA_MUSE`, vaut `oui` ou rien. Sans elle, ni route, ni fonction, ni client n'existent.
 - **Rule:** La vider puis relancer le workflow Hub supprime tout l'accès. Retirer le connecteur dans Muse suffit pour un arrêt ordinaire.
-- **Rule:** 2 demandes par seconde au plus sur `/mcp`, pour ne pas gêner l'application.
+- **Rule:** 2 demandes par seconde au plus, pour ne pas charger le hub.
 
 ### AD-19 — Une semaine, puis un choix
 - **Binds:** OKR-6
@@ -151,7 +151,7 @@ Ajoutez le connecteur depuis le site de Muse, dans un navigateur : Google refuse
 
 - **Droits :** sans jeton, jeton de l'application sur `/mcp`, jeton de Muse sur `/api/v1`, compte hors du groupe, compte sans profil.
 - **Lecture seule :** un seul outil listé ; aucune autre méthode ni autre chemin envoyés au hub, quels que soient les arguments.
-- **Filtre :** une réponse complète du hub ressort sans présence, mode, lumière, température, alerte technique ni identifiant ; un champ inconnu est retiré.
+- **Filtre :** une réponse complète du hub ressort sans présence, mode, alerte technique ni identifiant ; un champ inconnu est retiré.
 - **Pannes :** hub absent, réponse lente ou illisible.
 - **Protocole :** le client du SDK officiel liste et appelle les outils à travers la fonction.
 - **Modèle AWS :** contrôle avec l'interrupteur à `oui` et vide.
@@ -169,7 +169,7 @@ Ajoutez le connecteur depuis le site de Muse, dans un navigateur : Google refuse
 ## À vérifier au début du build
 
 - Cognito, avec sa page de connexion actuelle, accepte le paramètre `resource` envoyé par les clients MCP.
-- Le refus 401 d'API Gateway suffit à Muse ; sinon, la fonction publie aussi la fiche de découverte OAuth.
+- La fiche de découverte OAuth, publique et sans donnée de la maison, suffit à Muse pour trouver la page de connexion.
 - La connexion Google du nouveau client passe par le portier sans changement.
 
 ## Vérification de conception

@@ -47,7 +47,7 @@ Au moins 85 % des demandes sont comprises sans reformulation (OKR-6), pour 4 €
 
 Essai de Muse :
 
-- **E09-REQ-14 — Question par Muse :** WHEN une personne interroge la maison par Muse, NestorIA shall fournir à Muse l'état des volets, des ouvertures et des alertes de la maison, lu dans le hub.
+- **E09-REQ-14 — Question par Muse :** WHEN une personne interroge la maison par Muse, NestorIA shall fournir à Muse l'état des équipements et des alertes de la maison, lu dans le hub.
 - **E09-REQ-15 — Lecture seule :** NestorIA shall n'offrir à Muse aucun moyen d'agir sur la maison pendant l'essai.
 - **E09-REQ-16 — Identité :** IF une demande de Muse ne vient pas d'un adulte connecté avec son compte, THEN NestorIA shall la refuser.
 - **E09-REQ-17 — Données retenues :** NestorIA shall ne transmettre à Muse ni présence, ni mode, ni électricité, ni état technique, ni journal, ni donnée de compte.

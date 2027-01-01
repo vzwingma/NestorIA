@@ -5,7 +5,7 @@
 id = 4
 type = "story"
 title = "Essayer Muse en lecture seule"
-description = "Chaque adulte connecte Muse à NestorIA avec son compte Google et pose ses questions dans WhatsApp. Une fonction AWS donne une seule lecture : volets, ouvertures et alertes de la maison. Rien ne peut être commandé."
+description = "Chaque adulte connecte Muse à NestorIA avec son compte Google et pose ses questions dans WhatsApp. Une fonction AWS donne une seule lecture : lumières, volets, ouvertures, températures, chauffage et alertes de la maison. Rien ne peut être commandé."
 verify = "Pendant une semaine, 85 % de 20 questions reçoivent une réponse juste dans WhatsApp, sur les deux téléphones."
 covers = ["E09-REQ-14", "E09-REQ-15", "E09-REQ-16", "E09-REQ-17", "E09-REQ-18", "E09-REQ-19"]
 okrs = ["OKR-6"]
