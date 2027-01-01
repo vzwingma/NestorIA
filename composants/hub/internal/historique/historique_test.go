@@ -36,11 +36,21 @@ var paris = func() *time.Location {
 
 // memoire est une base simulée ; panne la rend injoignable.
 type memoire struct {
-	mu     sync.Mutex
-	points map[string]map[int64]float64
-	ecrits int
-	panne  error
-	lente  bool
+	mu        sync.Mutex
+	points    map[string]map[int64]float64
+	ecrits    int
+	panne     error
+	lente     bool
+	taille    int64
+	tailleLue int
+	illisible error
+}
+
+func (m *memoire) Taille(context.Context) (int64, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.tailleLue++
+	return m.taille, m.illisible
 }
 
 func (m *memoire) Ecrire(_ context.Context, points []Point) error {
@@ -403,6 +413,42 @@ func TestMesureEtAlerte(t *testing.T) {
 	attendre(normale, false)
 	if m.s.Mesures()[0].MisAJour == nil {
 		t.Fatal("date d'envoi absente")
+	}
+}
+
+// E06-REQ-127, AD-104 : les points en attente à chaque lecture ; la place prise
+// au plus une fois par heure, gardée si elle devient illisible.
+func TestPlaceDeLaBase(t *testing.T) {
+	m := nouvelle(t, "")
+	if x := Nouveau(m.o).Mesures()[0]; x.EnAttente != nil { // fichier pas encore repris
+		t.Fatalf("%+v", x)
+	}
+	m.poser(porte, modele.Ouvert, true)
+	m.s.Relever()
+	if x := m.s.Mesures()[0]; x.Base != nil || *x.EnAttente != 1 {
+		t.Fatalf("%+v", x)
+	}
+	ctx := context.Background()
+	m.base.taille = 460_225
+	m.s.mesurerTaille(ctx)
+	m.base.taille = 900_000
+	m.date = m.date.Add(59 * time.Minute)
+	m.s.mesurerTaille(ctx)
+	if b := m.s.Mesures()[0].Base; m.base.tailleLue != 1 || b.UtiliseOctets != 460_225 || b.OffertsOctets != 512<<20 {
+		t.Fatalf("%d %+v", m.base.tailleLue, b)
+	}
+	lu := m.s.Mesures()[0].Base.ReleveLe
+	m.base.illisible = errors.New("refus")
+	m.date = m.date.Add(time.Minute)
+	m.s.mesurerTaille(ctx)
+	if x := m.s.Mesures()[0]; m.base.tailleLue != 2 || x.Base.UtiliseOctets != 460_225 || !x.Base.ReleveLe.Equal(lu) || x.Etat != normale {
+		t.Fatalf("%+v", x)
+	}
+	m.base.illisible = nil
+	m.date = m.date.Add(time.Hour)
+	m.s.mesurerTaille(ctx)
+	if b := m.s.Mesures()[0].Base; b.UtiliseOctets != 900_000 {
+		t.Fatalf("%+v", b)
 	}
 }
 

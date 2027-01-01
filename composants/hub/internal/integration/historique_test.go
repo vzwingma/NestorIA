@@ -88,6 +88,15 @@ func (b *baseMemoire) Premiere(_ context.Context, serie string) (time.Time, erro
 	return time.Time{}, nil
 }
 
+func (b *baseMemoire) Taille(ctx context.Context) (int64, error) {
+	if err := b.attendre(ctx); err != nil {
+		return 0, err
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return int64(len(b.points)) * 20, nil
+}
+
 func (b *baseMemoire) Fermer(context.Context) { /* rien à fermer */ }
 
 func demarrerHistorique(cfg *config.Config, pilote *pilotage.Multi, pi func() []modele.Mesure, registre *alertes.Registre, log *slog.Logger) *historique.Service {
@@ -149,6 +158,19 @@ func TestHistoriqueDUneLampe(t *testing.T) {
 	attendreSerie("allumage absent", func(s map[string]any) bool { return allumages(s) == avant+1 })
 	commander(t, lumiereSalon, "marche", false)
 	attendre(t, "/api/v1/mesures-techniques", mesureVaut("historique", "normale"))
+	attendre(t, "/api/v1/mesures-techniques", placeAnnoncee) // E06-REQ-127
+}
+
+// placeAnnoncee : la mesure « historique » donne la place prise et les points en attente.
+func placeAnnoncee(m map[string]any) bool {
+	for _, v := range m["mesures"].([]any) {
+		if v := v.(map[string]any); v["cle"] == "historique" {
+			base, lue := v["base"].(map[string]any)
+			_, attente := v["enAttente"].(float64)
+			return lue && attente && base["offertsOctets"] == float64(512<<20)
+		}
+	}
+	return false
 }
 
 // INV-1, E05-REQ-76 : base muette, la lecture renonce en 6 s et les commandes
@@ -256,6 +278,7 @@ func TestHistoriqueDansMongoDB(t *testing.T) {
 	if p, err := base.Premiere(ctx, "absente.temperature"); err != nil || !p.IsZero() {
 		t.Fatalf("%v %v", p, err)
 	}
+	verifierTaille(ctx, t, adresse, base)
 	verifierIndex(ctx, t, adresse)
 	refusee, err := historique.NouvelleMongo(strings.Replace(adresse, "essai@", "autre-secret@", 1))
 	if err != nil {
@@ -264,6 +287,28 @@ func TestHistoriqueDansMongoDB(t *testing.T) {
 	defer refusee.Fermer(ctx)
 	if err := refusee.Ecrire(ctx, points); err == nil || !strings.Contains(err.Error(), "refuse l'accès") || strings.Contains(err.Error(), "secret") {
 		t.Fatalf("%v", err)
+	}
+}
+
+// verifierTaille : la place prise compte les données en plus des index
+// (E06-REQ-127). Les index sont lus avant : la base ne fait que grossir.
+func verifierTaille(ctx context.Context, t *testing.T, adresse string, base *historique.Mongo) {
+	t.Helper()
+	client, err := mongo.Connect(options.Client().ApplyURI(adresse))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = client.Disconnect(ctx) }()
+	var s struct {
+		Donnees float64 `bson:"dataSize"`
+		Index   float64 `bson:"indexSize"`
+	}
+	if err := client.Database("nestor-ia").RunCommand(ctx, bson.D{{Key: "dbStats", Value: 1}}).Decode(&s); err != nil {
+		t.Fatal(err)
+	}
+	octets, err := base.Taille(ctx)
+	if err != nil || s.Donnees <= 0 || octets < int64(s.Donnees+s.Index) {
+		t.Fatalf("%d %v, données %.0f, index %.0f", octets, err, s.Donnees, s.Index)
 	}
 }
 

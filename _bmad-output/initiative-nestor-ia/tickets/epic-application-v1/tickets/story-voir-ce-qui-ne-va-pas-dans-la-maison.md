@@ -3,7 +3,7 @@ id: 2
 type: story
 title: "Voir ce qui ne va pas dans la maison"
 parent: epic-application-v1
-covers: [E06-REQ-19, E06-REQ-20, E06-REQ-21, E06-REQ-22, E06-REQ-47, E06-REQ-48, E06-REQ-49, E06-REQ-50, E06-REQ-51, E06-REQ-52]
+covers: [E06-REQ-19, E06-REQ-20, E06-REQ-21, E06-REQ-22, E06-REQ-47, E06-REQ-48, E06-REQ-49, E06-REQ-50, E06-REQ-51, E06-REQ-52, E06-REQ-127]
 okrs: [OKR-5]
 invariants: [INV-3]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-application-v1/epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/arch-epic-application-v1/arch-epic-application-v1.md, _bmad-output/initiative-nestor-ia/tickets/epic-application-v1/ux-epic-application-v1/EXPERIENCE.md, docs/hub/api.md]
@@ -33,6 +33,7 @@ Un administrateur ouvre l'onglet « État » et sait en un coup d'œil ce qui es
 - **E06-REQ-50 — Écrans techniques :** WHILE l'accès local ou l'accès distant technique est actif, la version web sur tablette ou ordinateur shall proposer à l'administrateur Technique, Zigbee et Configuration.
 - **E06-REQ-51 — Interrupteur :** WHERE l'accès distant aux écrans techniques est désactivé, le hub shall refuser à distance la carte Zigbee, le relevé du maillage et la configuration.
 - **E06-REQ-52 — Rien de sensible par AWS :** WHEN la carte Zigbee ou la configuration est lue à distance, le hub shall ne renvoyer ni adresse matérielle ni identifiant de compte.
+- **E06-REQ-127 — Place prise par l'historique :** WHEN un administrateur ouvre le composant « Historique », l'application shall montrer la place utilisée dans MongoDB et la place offerte, le dernier envoi et les mesures en attente.
 
 ## Invariants & Boundaries
 
@@ -56,6 +57,8 @@ Un administrateur ouvre l'onglet « État » et sait en un coup d'œil ce qui es
 | E06-REQ-50 | Téléphone ; web large à distance, interrupteur activé puis coupé ; web large en local | Maison seule ; trois vues et la configuration, puis Maison seule ; trois vues et la configuration. Aucune route fermée appelée | Playwright, test unitaire |
 | E06-REQ-51 | Les trois routes par le canal distant, variable `oui`, `non`, absente | Réponse, puis `hors_perimetre_distant` | Test d'intégration |
 | E06-REQ-52 | Carte et configuration à distance, puis en local | Aucune adresse ni `sujet` à distance ; réponses locales inchangées | Test d'intégration |
+| E06-REQ-127 | Mesure `historique` avec `base`, puis sans | Place, jauge, dernier envoi et attente affichés ; sans `base`, le détail d'aujourd'hui | Test unitaire, Playwright |
+| E06-REQ-127 | Vrai MongoDB des tests | `base` cohérente avec les documents écrits | Test d'intégration |
 
 Verify: un équipement simulé rendu muet et un NAS éteint apparaissent en panne sur leur synoptique, avec la même alerte que dans l'API locale ; un téléphone ne montre que la vue Maison.
 
@@ -76,3 +79,4 @@ Verify: un équipement simulé rendu muet et un NAS éteint apparaissent en pann
 - Decision: 2026-12-25 (VinZ & Caro) — vues techniques et configuration réservées à l'administrateur, contrôle par le hub ; profils conçus à part (AD-26).
 - Assumption (à confirmer) : interrupteur en variable Portainer, ouvert par défaut (AD-29) ; adresses et identifiants masqués à distance (AD-30).
 - Decision: 2026-12-28 (VinZ & Caro) — vue Technique : le détail de deCONZ et de la box Tydom liste leurs équipements avec leur statut (AD-24). Aucune route ni donnée de plus.
+- REPLAN: 2027-01-01 (demande de VinZ & Caro) — statistiques de MongoDB dans le détail « Historique » (REQ-127, AD-104). VinZ & Caro ont choisi la place utilisée seule, sans détail par collection ni rythme (carte, 01/01/2027).

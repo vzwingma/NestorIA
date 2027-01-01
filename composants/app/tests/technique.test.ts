@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { etatMaison } from '../src/domaine/etat.ts';
-import { DROITE, equipementsDe, etatTechnique, vuesTechniques } from '../src/domaine/technique.ts';
+import { DROITE, envoisDe, equipementsDe, placeDeLaBase, etatTechnique, vuesTechniques } from '../src/domaine/technique.ts';
 import type { Alerte, CarteZigbee, Equipement, MesureTechnique, Piece } from '../src/domaine/types.ts';
 import { controle, COORDINATEUR, inconnus, liens, liensTraces, meilleurLien, places, titreCarte } from '../src/domaine/zigbee.ts';
 
@@ -125,4 +125,20 @@ test('le Linky a sa place, et dit quand son relevé est à jour (E08 AD-7)', () 
   assert.equal(lire({ misAJour: '2027-01-01T08:40:00Z' }).composants.get('linky')?.resume, 'Relevé à jour');
   assert.deepEqual(lire().autres, []);
   assert.deepEqual(DROITE, ['nas', 'tydom', 'linky']);
+});
+
+test('E06-REQ-127 : la place prise dans MongoDB, en Mo et en part de l’offre', () => {
+  const base = { utiliseOctets: 460_225, offertsOctets: 512 * 2 ** 20, releveLe: '2027-01-01T21:05:00Z' };
+  assert.deepEqual(placeDeLaBase(base), { utilise: '0,44 Mo', offerts: '512 Mo', part: 460_225 / (512 * 2 ** 20), pourcent: '0,1 %' });
+  assert.equal(placeDeLaBase({ ...base, utiliseOctets: 600 * 2 ** 20 }).part, 1);
+});
+
+test('E06-REQ-127 : le dernier envoi et les mesures en attente, pour l’historique seul', () => {
+  const heure = () => 'à 22:05';
+  const h = (plus: Partial<MesureTechnique>) => envoisDe(mesure('historique', 'normale', plus), heure);
+  assert.deepEqual(h({ misAJour: '2027-01-01T21:05:00Z', enAttente: 0 }), ['Dernier envoi : à 22:05', 'Aucune mesure en attente']);
+  assert.deepEqual(h({ enAttente: 1 }), ['1 mesure en attente d\'envoi']);
+  assert.deepEqual(h({ enAttente: 12 }), ['12 mesures en attente d\'envoi']);
+  assert.deepEqual(h({}), []);
+  assert.deepEqual(envoisDe(mesure('linky', 'normale', { misAJour: '2027-01-01T21:05:00Z' }), heure), []);
 });
