@@ -1,6 +1,6 @@
 # ADR-0002 : Zigbee2MQTT, bascule en une fois sur la ConBee III
 
-- Statut : Accepté
+- Statut : Suspendu par l'[ADR-0031](0031-deconz-conserve-bascule-suspendue.md)
 - Date : 2026-12-18
 
 ## Contexte

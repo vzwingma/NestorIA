@@ -21,6 +21,8 @@ risk: high
 
 ## Description
 
+**Suspendu le 01/01/2027 : on reste sur deCONZ pour l'instant ([ADR-0031](../../../../docs/architecture/adr/0031-deconz-conserve-bascule-suspendue.md)).**
+
 Les 17 équipements Zigbee passent de deCONZ à Zigbee2MQTT, en une fois, sur la clé ConBee III actuelle ([ADR-0002](../../../../docs/architecture/adr/0002-zigbee2mqtt-bascule-unique.md)). Le hub garde les mêmes équipements, groupes et scénarios, et reprend les appuis du bouton de la veilleuse. Ensuite, un équipement d'un type déjà géré s'ajoute sans deCONZ. Découpage et conception proposés le 23/12/2026, à valider par VinZ & Caro avant tout code.
 
 ## Outcome
@@ -119,3 +121,4 @@ Ajout d'un équipement (story 2, à concevoir) :
 - Assumption: découpage en 2 stories. Un seul jour de bascule impose de livrer ensemble commandes, bouton et supervision ; l'ajout d'un équipement ne sert qu'après.
 - Decision: 2026-12-23 (VinZ & Caro) — une répétition, puis le jour J une fois la story 3.4 en service et l'application 6.1 sur les téléphones.
 - Open question: ajout d'un équipement par PR de configuration ; voir l'arch-epic, Open questions.
+- Decision: 2027-01-01 (VinZ & Caro) — « on reste sur deCONZ pour l'instant » : bascule Zigbee2MQTT suspendue (ADR-0031), lots 2 et 3 compris. Le lot 1 reste dans le hub. La story 2 est à revoir.

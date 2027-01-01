@@ -189,28 +189,15 @@
       ]
     },
     {
-      "id": "mosquitto",
-      "type": "messagebus",
-      "label": "Mosquitto",
-      "sublabel": "broker MQTT local",
-      "tag": "E04",
+      "id": "deconz",
+      "type": "external",
+      "label": "deCONZ",
+      "sublabel": "clé ConBee III",
+      "tag": "E01",
       "sources": [
         {
           "path": "docs/architecture/architecture.md",
           "line": 84
-        }
-      ]
-    },
-    {
-      "id": "z2m",
-      "type": "external",
-      "label": "Zigbee2MQTT",
-      "sublabel": "clé ConBee III",
-      "tag": "E04",
-      "sources": [
-        {
-          "path": "docs/architecture/architecture.md",
-          "line": 85
         }
       ]
     },
@@ -291,8 +278,7 @@
       "label": "Maison, en local",
       "wraps": [
         "hub",
-        "mosquitto",
-        "z2m",
+        "deconz",
         "tydom",
         "freebox",
         "nas"
@@ -303,8 +289,7 @@
       "label": "Raspberry Pi 3",
       "wraps": [
         "hub",
-        "mosquitto",
-        "z2m"
+        "deconz"
       ]
     }
   ],
@@ -499,9 +484,9 @@
       "variant": "emphasis"
     },
     {
-      "id": "hub-mqtt",
+      "id": "hub-deconz",
       "from": "hub",
-      "to": "mosquitto",
+      "to": "deconz",
       "label": "Commandes",
       "citations": [
         {
@@ -511,38 +496,14 @@
       ]
     },
     {
-      "id": "mqtt-hub",
-      "from": "mosquitto",
+      "id": "deconz-hub",
+      "from": "deconz",
       "to": "hub",
-      "label": "États",
-      "citations": [
-        {
-          "path": "docs/architecture/architecture.md",
-          "line": 102
-        }
-      ]
-    },
-    {
-      "id": "mqtt-z2m",
-      "from": "mosquitto",
-      "to": "z2m",
-      "label": "Commandes",
-      "citations": [
-        {
-          "path": "docs/architecture/architecture.md",
-          "line": 103
-        }
-      ]
-    },
-    {
-      "id": "z2m-mqtt",
-      "from": "z2m",
-      "to": "mosquitto",
       "label": "États Zigbee",
       "citations": [
         {
           "path": "docs/architecture/architecture.md",
-          "line": 103
+          "line": 102
         }
       ]
     },
@@ -621,14 +582,14 @@
       "title": "Cible et transition",
       "items": [
         "Le schéma montre la cible (§4 de docs/architecture/architecture.md), pas encore tout ce qui tourne.",
-        "Aujourd'hui, le hub pilote le Zigbee par deCONZ, jusqu'à la bascule Zigbee2MQTT (E04) ; le hub joue déjà l'éclairage, les volets et le chauffage, et Domoticz reste en service jusqu'à son arrêt (E12)."
+        "Le Zigbee reste piloté par deCONZ : la bascule Zigbee2MQTT (E04) est suspendue (ADR-0031). Le hub joue déjà l'éclairage, les volets et le chauffage, et Domoticz reste en service jusqu'à son arrêt (E12)."
       ]
     },
     {
       "dot": "violet",
       "title": "Quel epic livre quoi",
       "items": [
-        "E01 : hub, Freebox, NAS. E02 : Tydom. E04 : Zigbee2MQTT et Mosquitto.",
+        "E01 : hub, deCONZ, Freebox, NAS. E02 : Tydom.",
         "E05 : API, IoT Core, historique. E06 : application et web. E07 : pass invité.",
         "E08 : Linky. E09 : agent IA. E11 : Signal."
       ]

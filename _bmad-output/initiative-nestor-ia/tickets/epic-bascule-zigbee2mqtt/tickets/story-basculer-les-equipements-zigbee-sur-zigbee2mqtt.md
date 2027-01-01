@@ -84,3 +84,4 @@ Verify: deCONZ et internet coupés, chaque lumière répond depuis le hub, chaqu
 - Decision: 2026-12-23 (VinZ & Caro) — la story 3.4 passe avant la bascule ; Domoticz reste ensuite allumé pour le Linky et l'ancien historique, sans lire les capteurs Zigbee (AD-12).
 - Assumption: réinitialisation des lampes Hue et retour de la clé à deCONZ jamais essayés ; la répétition les vérifie.
 - Assumption: le moteur de scénarios (story 3.2), déjà en service sur le Pi, porte les appuis du bouton.
+- Decision: 2027-01-01 (VinZ & Caro) — « on reste sur deCONZ pour l'instant » : bascule Zigbee2MQTT suspendue (ADR-0031), lots 2 et 3 compris. Le lot 1 reste dans le hub. La story 2 est à revoir.

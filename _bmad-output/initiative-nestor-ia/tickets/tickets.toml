@@ -31,7 +31,7 @@ after = [{ epic = 1, needs = "la présence Freebox et les groupes natifs" }, { e
 id = 4
 slug = "epic-bascule-zigbee2mqtt"
 title = "Bascule Zigbee2MQTT"
-description = "Tous les équipements Zigbee réappairés et pilotés par le hub (jour J) ; après la bascule, un nouvel équipement Zigbee (d'un type déjà géré) s'appaire et s'ajoute au hub sans deCONZ, par auto-découverte Zigbee2MQTT et/ou un écran d'administration. À reprendre avant de retirer deCONZ : les appuis de l'interrupteur de la veilleuse bébé (simple : veilleuse ; double : veilleuse et lampe bébé, allumées ou éteintes)."
+description = "Suspendu le 01/01/2027 : on reste sur deCONZ pour l'instant (ADR-0031). Tous les équipements Zigbee réappairés et pilotés par le hub (jour J) ; après la bascule, un nouvel équipement Zigbee (d'un type déjà géré) s'appaire et s'ajoute au hub sans deCONZ, par auto-découverte Zigbee2MQTT et/ou un écran d'administration. À reprendre avant de retirer deCONZ : les appuis de l'interrupteur de la veilleuse bébé (simple : veilleuse ; double : veilleuse et lampe bébé, allumées ou éteintes)."
 covers = ["E04", "CAP-1", "CAP-2", "CAP-5"]
 okrs = ["OKR-1", "OKR-5"]
 after = [{ epic = 1, needs = "le hub testé et la mémoire du Raspberry Pi mesurée" }]
@@ -104,4 +104,4 @@ title = "Exploitation et arrêt de Domoticz"
 description = "Déploiement signé, sauvegardes, supervision ; journal déplacé hors de la carte SD (base de données ou cloud) pour limiter les écritures ; niveau de log du hub (INFO, DEBUG) modifiable à chaud ; Domoticz arrêté."
 covers = ["E12", "CAP-5", "CAP-11"]
 okrs = ["OKR-2", "OKR-4"]
-after = [{ epic = 1, needs = "la signature et les sauvegardes" }, { epic = 2, needs = "Tydom natif" }, { epic = 3, needs = "les scénarios" }, { epic = 4, needs = "la bascule Zigbee faite" }]
+after = [{ epic = 1, needs = "la signature et les sauvegardes" }, { epic = 2, needs = "Tydom natif" }, { epic = 3, needs = "les scénarios" }]
