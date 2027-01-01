@@ -485,6 +485,8 @@ jobs:
       # Facultatifs : sans eux, la pile se déploie sans Google (E05 AD-16).
       GOOGLE_CLIENT: ${{ vars.NESTOR_IA_GOOGLE_CLIENT }}
       GOOGLE_SECRET: ${{ secrets.NESTOR_IA_GOOGLE_SECRET }}
+      # Essai de Muse (E09 AD-18) : « oui » le crée, toute autre valeur le retire.
+      MUSE: ${{ vars.NESTOR_IA_MUSE == 'oui' && 'oui' || 'non' }}
       ROLE: ${{ secrets.AWS_ROLE_DEPLOIEMENT }}
       FORCER: ${{ inputs.forcer }}
     steps:
@@ -511,7 +513,7 @@ jobs:
         if: steps.amorce.outputs.pret == 'oui'
         run: |
           empreinte=$({ git ls-files -z composants/cloud deploy/aws/distant.yaml | xargs -0 sha256sum
-            printf '%s\n' "$HUB_ID" "$DEMANDE_CERTIFICAT" "$COURRIEL_ALERTES" "$GOOGLE_CLIENT" "$GOOGLE_SECRET"; } | sha256sum | cut -d' ' -f1)
+            printf '%s\n' "$HUB_ID" "$DEMANDE_CERTIFICAT" "$COURRIEL_ALERTES" "$GOOGLE_CLIENT" "$GOOGLE_SECRET" "$MUSE"; } | sha256sum | cut -d' ' -f1)
           deployee=$(aws cloudformation describe-stacks --stack-name "$PILE" \
             --query "Stacks[0].Outputs[?OutputKey=='Empreinte'].OutputValue" --output text 2> /dev/null) || deployee=
           echo "valeur=$empreinte" >> "$GITHUB_OUTPUT"
@@ -533,6 +535,7 @@ jobs:
           export GOOS=linux GOARCH=arm64 CGO_ENABLED=0
           go build -trimpath -tags lambda.norpc -ldflags "-s -w" -o build/bootstrap ./cmd/api-distante
           go build -trimpath -tags lambda.norpc -ldflags "-s -w" -o build-portier/bootstrap ./cmd/portier
+          go build -trimpath -tags lambda.norpc -ldflags "-s -w" -o build-mcp/bootstrap ./cmd/mcp
       - name: Déploiement
         if: steps.empreinte.outputs.deployer == 'oui'
         env:
@@ -547,5 +550,10 @@ jobs:
             --tags projet=nestor-ia \
             --parameter-overrides "HubId=$HUB_ID" "EndpointIoT=$endpoint" "DemandeCertificat=$DEMANDE_CERTIFICAT" \
               "CourrielAlertes=$COURRIEL_ALERTES" "Empreinte=$EMPREINTE" \
-              "GoogleClient=${GOOGLE_CLIENT:-aucun}" "GoogleSecret=${GOOGLE_SECRET:-aucun}"
+              "GoogleClient=${GOOGLE_CLIENT:-aucun}" "GoogleSecret=${GOOGLE_SECRET:-aucun}" "Muse=$MUSE"
           echo "Partie AWS déployée." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$MUSE" = oui ]; then
+            aws cloudformation describe-stacks --stack-name "$PILE" \
+              --query "Stacks[0].Outputs[?OutputKey=='AdresseMuse' || OutputKey=='ClientMuse'].[OutputKey, OutputValue]" \
+              --output text | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY"
+          fi

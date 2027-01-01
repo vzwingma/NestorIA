@@ -1,0 +1,252 @@
+{
+  "version": "SECRET",
+  "statuts": [
+    {
+      "cle": "presence",
+      "valeur": "SECRET"
+    }
+  ],
+  "champNouveau": "SECRET",
+  "pieces": [
+    {
+      "id": "01a2-p1",
+      "nom": "Salon",
+      "mesure": {
+        "humidite": "SECRET"
+      }
+    },
+    {
+      "id": "01a2-p2",
+      "nom": "Chambre"
+    }
+  ],
+  "equipements": [
+    {
+      "id": "01a2-e1",
+      "alias": "SECRET",
+      "nom": "Lumière Salon",
+      "pieceId": "01a2-p1",
+      "type": "lumiere",
+      "protocole": "SECRET",
+      "capacites": [
+        "SECRET"
+      ],
+      "disponibilite": "disponible",
+      "etat": {
+        "marche": true,
+        "niveau": 40,
+        "couleur": "SECRET"
+      },
+      "misAJour": "2027-01-01T20:00:00Z"
+    },
+    {
+      "id": "01a2-e2",
+      "alias": "SECRET",
+      "nom": "Lumière Chambre",
+      "pieceId": "01a2-p2",
+      "type": "lumiere",
+      "protocole": "SECRET",
+      "capacites": [
+        "SECRET"
+      ],
+      "disponibilite": "injoignable",
+      "etat": {},
+      "misAJour": "2027-01-01T20:00:00Z"
+    },
+    {
+      "id": "01a2-e3",
+      "alias": "SECRET",
+      "nom": "Volet Salon",
+      "pieceId": "01a2-p1",
+      "type": "volet",
+      "protocole": "SECRET",
+      "capacites": [
+        "SECRET"
+      ],
+      "disponibilite": "disponible",
+      "etat": {
+        "position": 10
+      },
+      "misAJour": "2027-01-01T20:00:00Z",
+      "mouvement": {
+        "cible": 100,
+        "depuis": "2027-01-01T20:00:00Z"
+      },
+      "demande": {
+        "valeur": "SECRET"
+      }
+    },
+    {
+      "id": "01a2-e4",
+      "alias": "SECRET",
+      "nom": "Fenêtre",
+      "pieceId": "01a2-p2",
+      "type": "capteur_ouverture",
+      "protocole": "SECRET",
+      "capacites": [
+        "SECRET"
+      ],
+      "disponibilite": "disponible",
+      "etat": {
+        "ouvert": true
+      },
+      "misAJour": "2027-01-01T20:00:00Z"
+    },
+    {
+      "id": "01a2-e5",
+      "alias": "SECRET",
+      "nom": "Climat Salon",
+      "pieceId": "01a2-p1",
+      "type": "capteur_climat",
+      "protocole": "SECRET",
+      "capacites": [
+        "SECRET"
+      ],
+      "disponibilite": "disponible",
+      "etat": {
+        "temperature": 20.5,
+        "humidite": "SECRET"
+      },
+      "misAJour": "2027-01-01T20:00:00Z"
+    },
+    {
+      "id": "01a2-e6",
+      "alias": "SECRET",
+      "nom": "Chauffage",
+      "pieceId": "01a2-p1",
+      "type": "thermostat",
+      "protocole": "SECRET",
+      "capacites": [
+        "SECRET"
+      ],
+      "disponibilite": "disponible",
+      "etat": {
+        "consigne": 20,
+        "temperature": 19.5,
+        "regime": "normal"
+      },
+      "misAJour": "2027-01-01T20:00:00Z",
+      "limites": {
+        "min": "SECRET"
+      }
+    },
+    {
+      "id": "01a2-e7",
+      "alias": "SECRET",
+      "nom": "SECRET bouton",
+      "pieceId": "01a2-p1",
+      "type": "bouton",
+      "protocole": "SECRET",
+      "capacites": [
+        "SECRET"
+      ],
+      "disponibilite": "disponible",
+      "etat": {},
+      "misAJour": "2027-01-01T20:00:00Z"
+    }
+  ],
+  "groupes": [
+    {
+      "nom": "SECRET"
+    }
+  ],
+  "coupeesAuMur": [
+    "01a2-e2"
+  ],
+  "techniqueADistance": true,
+  "alertes": [
+    {
+      "id": "01a2-a1",
+      "type": "pile_faible",
+      "etat": "ouverte",
+      "message": "SECRET",
+      "gravite": "SECRET",
+      "ouverteLe": "2027-01-01T20:00:00Z",
+      "cible": {
+        "genre": "equipement",
+        "id": "01a2-e5"
+      }
+    },
+    {
+      "id": "01a2-a2",
+      "type": "ouverture_oubliee",
+      "etat": "ouverte",
+      "message": "SECRET",
+      "gravite": "SECRET",
+      "ouverteLe": "2027-01-01T20:00:00Z",
+      "cible": {
+        "genre": "equipement",
+        "id": "01a2-e4"
+      },
+      "depuis": "2027-01-01T19:30:00Z"
+    },
+    {
+      "id": "01a2-a3",
+      "type": "ouverture_maison_vide",
+      "etat": "ouverte",
+      "message": "SECRET",
+      "gravite": "SECRET",
+      "ouverteLe": "2027-01-01T20:00:00Z",
+      "cible": {
+        "genre": "equipement",
+        "id": "01a2-e4"
+      }
+    },
+    {
+      "id": "01a2-a4",
+      "type": "equipement_injoignable",
+      "etat": "resolue",
+      "message": "SECRET",
+      "gravite": "SECRET",
+      "ouverteLe": "2027-01-01T20:00:00Z",
+      "cible": {
+        "genre": "equipement",
+        "id": "01a2-e3"
+      }
+    },
+    {
+      "id": "01a2-a5",
+      "type": "nas_injoignable",
+      "etat": "ouverte",
+      "message": "SECRET",
+      "gravite": "SECRET",
+      "ouverteLe": "2027-01-01T20:00:00Z",
+      "cible": {
+        "genre": "mesure",
+        "id": "nas"
+      }
+    },
+    {
+      "id": "01a2-a6",
+      "type": "lien_faible",
+      "etat": "ouverte",
+      "message": "SECRET",
+      "gravite": "SECRET",
+      "ouverteLe": "2027-01-01T20:00:00Z",
+      "cible": {
+        "genre": "equipement",
+        "id": "01a2-e1"
+      }
+    },
+    {
+      "id": "01a2-a7",
+      "type": "internet_coupe",
+      "etat": "ouverte",
+      "message": "SECRET",
+      "gravite": "SECRET",
+      "ouverteLe": "2027-01-01T20:00:00Z"
+    },
+    {
+      "id": "01a2-a8",
+      "type": "equipement_muet",
+      "etat": "ouverte",
+      "message": "SECRET",
+      "gravite": "SECRET",
+      "ouverteLe": "2027-01-01T20:00:00Z",
+      "cible": {
+        "genre": "equipement",
+        "id": "01a2-inconnu"
+      }
+    }
+  ]
+}
