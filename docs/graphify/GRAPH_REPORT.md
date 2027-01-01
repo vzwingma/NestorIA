@@ -1,7 +1,7 @@
 # Graph Report - nestoria  (2027-01-01)
 
 ## Corpus Check
-- 597 files · ~570,192 words
+- 597 files · ~570,190 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 113 file(s) not represented in the graph (top: .bru 91, (none) 9, .toml 9)
 
@@ -11,7 +11,7 @@
 - Token cost: 415,041 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6a9b4383`
+- Built from commit: `b84783a9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1800,16 +1800,16 @@ Nodes (3): Gravite(), TestGravite(), vuesAlertes()
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Code Map` connect `appeler` to `etat.tsx`, `Adaptateur`, `Capacite`, `story-fiabiliser-la-confirmation-des-commandes-deconz-plan.md`?**
-  _High betweenness centrality (0.092) - this node is a cross-community bridge._
+  _High betweenness centrality (0.066) - this node is a cross-community bridge._
 - **What connects `github.com/vzwingma/NestorIA/composants/cloud`, `github.com/vzwingma/NestorIA/composants/hub`, `expo/tsconfig.base` to the rest of the system?**
   _4 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `go_pkg_errors` be split into smaller, more focused modules?**
   _Cohesion score 0.07609649122807018 - nodes in this community are weakly interconnected._
-- **Why does `Niveau` connect `etat.tsx` to `types.ts`, `appeler`?**
-  _High betweenness centrality (0.071) - this node is a cross-community bridge._
+- **Why does `Conception technique de l'epic E05 : accès distant` connect `Conception technique de l'epic E05 : accès distant` to `Story 3 : consulter et piloter toute la maison à distance`, `story-connaitre-la-phase-de-la-journee-et-le-mode-du-domicile-plan.md`, `Story 2 : se connecter avec son compte Google`, `adr/README.md`, `Invariants and decisions`, `Story 4 : appairer un téléphone au hub, en local et en HTTPS`, `Story 5 : révoquer un téléphone perdu, même à distance`, `Story 6 : conserver l'historique des mesures`?**
+  _High betweenness centrality (0.054) - this node is a cross-community bridge._
 - **Should `.apres` be split into smaller, more focused modules?**
   _Cohesion score 0.10631229235880399 - nodes in this community are weakly interconnected._
-- **Why does `Disposition()` connect `configuration.ts` to `index.tsx`, `types.ts`, `etat.tsx`, `.reserver`, `story-voir-la-configuration-du-hub-en-images-plan.md`?**
-  _High betweenness centrality (0.059) - this node is a cross-community bridge._
+- **Why does `Niveau` connect `etat.tsx` to `types.ts`, `appeler`?**
+  _High betweenness centrality (0.051) - this node is a cross-community bridge._
 - **Should `Client` be split into smaller, more focused modules?**
   _Cohesion score 0.13230769230769232 - nodes in this community are weakly interconnected._

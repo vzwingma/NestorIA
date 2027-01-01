@@ -33,7 +33,7 @@ function Place({ base, couleur }: Readonly<{ base: NonNullable<Composant['mesure
       <View style={[st.cadre, d.place]}>
         <Text style={s.doux}><Text style={s.titre}>{p.utilise}</Text>{` utilisés sur ${p.offerts}`}</Text>
         <View style={d.jauge}><View style={[d.rempli, { width: `${p.part * 100}%`, backgroundColor: couleur }]} /></View>
-        <Text style={s.doux}>{`${p.pourcent} de l'offre gratuite, index compris`}</Text>
+        <Text style={s.doux}>{`${p.pourcent} du cluster, index compris`}</Text>
         <Text style={s.doux}>{`Relevé le ${jourEtHeure(base.releveLe)}`}</Text>
       </View>
     </View>

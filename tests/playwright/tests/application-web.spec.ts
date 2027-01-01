@@ -404,7 +404,7 @@ test('sur une tablette, le détail de l’historique montre la place prise dans 
   await expect(place).toHaveCount(0);
   await page.getByTestId('composant-historique').click();
   await expect(place).toContainText('0,44 Mo utilisés sur 512 Mo');
-  await expect(place).toContainText('0,1 % de l\'offre gratuite, index compris');
+  await expect(place).toContainText('0,1 % du cluster, index compris');
   await expect(page.getByTestId('soucis-techniques')).toContainText('Aucune mesure en attente');
   if (process.env.CAPTURE) await page.screenshot({ path: process.env.CAPTURE + '/mongodb.png' });
 });
