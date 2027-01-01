@@ -174,7 +174,7 @@ Ajoutez le connecteur depuis le site de Muse, dans un navigateur : Google refuse
 
 ## Vérification de conception
 
-- Archify, à modifier après validation : `architecture-globale` (Muse et la fonction `nestor-ia-mcp`). `architecture-hub` et `erd-modele` ne changent pas.
-- Contrôle d'écart non lancé : aucun code n'est modifié.
+- Archify : `architecture-globale` recevra Muse et la fonction `nestor-ia-mcp` si l'essai est concluant, puisque tout peut disparaître avant. `architecture-hub` et `erd-modele` ne changent pas.
+- Le contrôle d'écart porte sur `composants/hub`, que l'essai ne modifie pas.
 
 Sources lues le 01/01/2027 : [client déclaré pour Muse (Kody)](https://kody.codes/docs/muse-chat), [adresse de retour (Nansen)](https://docs.nansen.ai/mcp/connectors/muse), [ajout depuis WhatsApp (AnythingMCP)](https://anythingmcp.com/guides/clients/muse), [réglage lecture seule (SealGate)](https://sealgate.ai/docs/connect-clients/muse), [autorisation MCP](https://modelcontextprotocol.io/specification/latest/basic/authorization), [contrôle des jetons par API Gateway](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html), [SDK Go de MCP](https://github.com/modelcontextprotocol/go-sdk). Les guides sur Muse viennent d'éditeurs, pas de Meta.

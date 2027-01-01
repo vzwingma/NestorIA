@@ -1,0 +1,70 @@
+{
+  "lumieres": [
+    {
+      "nom": "Lumière Salon",
+      "piece": "Salon",
+      "joignable": true,
+      "mesureeLe": "2027-01-01T20:00:00Z",
+      "allumee": true,
+      "intensite": 40
+    },
+    {
+      "nom": "Lumière Chambre",
+      "piece": "Chambre",
+      "joignable": false,
+      "mesureeLe": "2027-01-01T20:00:00Z",
+      "coupeeAuMur": true
+    }
+  ],
+  "volets": [
+    {
+      "nom": "Volet Salon",
+      "piece": "Salon",
+      "joignable": true,
+      "mesureeLe": "2027-01-01T20:00:00Z",
+      "position": 10,
+      "vaVers": 100
+    }
+  ],
+  "ouvertures": [
+    {
+      "nom": "Fenêtre",
+      "piece": "Chambre",
+      "joignable": true,
+      "mesureeLe": "2027-01-01T20:00:00Z",
+      "ouverte": true
+    }
+  ],
+  "temperatures": [
+    {
+      "nom": "Climat Salon",
+      "piece": "Salon",
+      "joignable": true,
+      "mesureeLe": "2027-01-01T20:00:00Z",
+      "degres": 20.5
+    }
+  ],
+  "chauffage": [
+    {
+      "nom": "Chauffage",
+      "piece": "Salon",
+      "joignable": true,
+      "mesureeLe": "2027-01-01T20:00:00Z",
+      "consigne": 20,
+      "degres": 19.5,
+      "regime": "normal"
+    }
+  ],
+  "alertes": [
+    {
+      "equipement": "Fenêtre",
+      "message": "Fenêtre est restée ouverte.",
+      "depuis": "2027-01-01T19:30:00Z"
+    },
+    {
+      "equipement": "Climat Salon",
+      "message": "Climat Salon a une pile faible.",
+      "depuis": "2027-01-01T20:00:00Z"
+    }
+  ]
+}

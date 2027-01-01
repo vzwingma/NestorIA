@@ -45,5 +45,6 @@ docs/.archify/analyse-code.config.json
 # Fonction AWS construite par la CI
 composants/cloud/build/
 composants/cloud/build-portier/
+composants/cloud/build-mcp/
 tests/bruno-distant/environments/aws.bru
 tests/bruno-distant/environments/aws - vz.bru

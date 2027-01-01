@@ -262,3 +262,37 @@ func entetes(contenu string) map[string]string {
 func millisecondes(d time.Duration) float64 {
 	return math.Round(float64(d.Microseconds())/100) / 10
 }
+
+// Admis rend le sujet d'un compte du groupe ; faux pour tout autre appelant.
+func (h *Handler) Admis(req events.APIGatewayV2HTTPRequest) (string, bool) {
+	sujet, groupes := auteur(req)
+	return sujet, sujet != "" && slices.Contains(groupes, h.Groupe)
+}
+
+// Lire fait une lecture de l'API locale au nom d'un compte admis, pour une
+// autre fonction que le relais (E09 AD-13). Un refus est rendu en erreur, avec
+// son motif.
+func (h *Handler) Lire(ctx context.Context, sujet, chemin string) (json.RawMessage, error) {
+	attente := h.Attente
+	if attente == 0 {
+		attente = Attente
+	}
+	ctx, annuler := context.WithTimeout(ctx, attente)
+	defer annuler()
+	rep, _, r := h.demander(ctx, messages.Commande{
+		Auteur: messages.Auteur{Sujet: sujet, Role: roleCompte}, Methode: http.MethodGet, Chemin: chemin,
+	})
+	if r != nil {
+		return nil, errors.New(r.motif)
+	}
+	if rep.Statut != http.StatusOK {
+		var p struct {
+			Motif string `json:"motif"`
+		}
+		if json.Unmarshal(rep.Corps, &p) != nil || p.Motif == "" {
+			p.Motif = http.StatusText(rep.Statut)
+		}
+		return nil, errors.New(p.Motif)
+	}
+	return rep.Corps, nil
+}
