@@ -1,0 +1,44 @@
+# Stories de l'epic E09, assistant IA. Ordre des tables = ordre de construction.
+# Conception des stories 1 et 2 proposée le 01/01/2027, à valider par VinZ & Caro.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Questionner la maison par Signal"
+description = "Une question en langage naturel reçoit une réponse tirée des données du hub : états, températures, alertes, historique, électricité. Le hub compte chaque dépense et coupe l'assistant au plafond du mois."
+verify = "Dix questions réelles reçoivent une réponse juste ; au plafond simulé, l'assistant se coupe et le reste du hub continue."
+covers = ["E09-REQ-01", "E09-REQ-08", "E09-REQ-09", "E09-REQ-10", "E09-REQ-11", "E09-REQ-12"]
+okrs = ["OKR-6"]
+invariants = ["INV-1", "INV-3", "INV-4"]
+after = ["11.1"]
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Commander la maison par Signal"
+description = "Les lumières partent tout de suite ; volets, chauffage et modes attendent un « oui » pendant 15 minutes. Chaque action va au journal et l'autre adulte en est informé."
+verify = "« Éteins tout et ferme les volets » éteint les lumières, puis ferme les volets après « oui » ; sans réponse, rien ne bouge ; l'autre adulte reçoit chaque action."
+covers = ["E09-REQ-02", "E09-REQ-03", "E09-REQ-04", "E09-REQ-05", "E09-REQ-06", "E09-REQ-07"]
+okrs = ["OKR-6"]
+invariants = ["INV-4", "INV-5", "INV-6", "INV-11"]
+after = [1]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Parler à l'assistant dans l'application"
+description = "La même conversation, avec les mêmes règles, dans l'application Android et le site. À concevoir après l'usage par Signal."
+verify = "À définir à la conception."
+covers = ["E09-REQ-13"]
+okrs = ["OKR-6"]
+invariants = ["INV-3"]
+after = [2]
+hitl = true
+risk = "medium"
+refine = false

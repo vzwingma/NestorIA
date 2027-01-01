@@ -74,10 +74,10 @@ after = [{ epic = 5, needs = "l'historique dans le cloud" }]
 id = 9
 slug = "epic-assistant-ia"
 title = "Assistant IA"
-description = "Questions et commandes directes en langage naturel exécutées par le hub ; toute décision prise par l'IA seule attend la confirmation d'un administrateur."
+description = "Questions et commandes directes en langage naturel exécutées par le hub ; volets, chauffage et modes attendent une confirmation ; tout est tracé et annoncé. D'abord par Signal, puis dans l'application."
 covers = ["E09", "CAP-9"]
 okrs = ["OKR-6"]
-after = [{ epic = 5, needs = "le canal distant vers les outils du hub" }, { epic = 6, needs = "l'application" }]
+after = [{ epic = 11, needs = "la conversation par Signal" }]
 
 [[epic]]
 id = 10
@@ -92,10 +92,10 @@ after = [{ epic = 3, needs = "le moteur de règles" }, { epic = 9, needs = "l'ag
 id = 11
 slug = "epic-signal"
 title = "Signal"
-description = "Notifications, commandes et conversation IA par Signal."
+description = "La maison a son compte Signal : chaque adulte lui écrit et reçoit une réponse. L'assistant IA s'y branche ensuite."
 covers = ["E11", "CAP-10"]
 okrs = ["OKR-6"]
-after = [{ epic = 9, needs = "l'agent IA" }]
+after = [{ epic = 1, needs = "le modèle d'équipement et le journal" }]
 
 [[epic]]
 id = 12
