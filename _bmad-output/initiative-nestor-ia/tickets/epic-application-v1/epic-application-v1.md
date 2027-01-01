@@ -161,6 +161,7 @@ Chauffage et historique :
 - **E06-REQ-119 — Plein écran :** WHEN une personne agrandit un graphe, l'application shall l'afficher seul en plein écran, et permettre de revenir.
 - **E06-REQ-120 — Valeurs au curseur :** WHEN une personne pointe un graphe, l'application shall écrire les valeurs dans une infobulle près du curseur ; en comparaison, shall nommer chaque pièce avec sa couleur, sa valeur et sa moyenne.
 - **E06-REQ-126 — Boutons de l'historique :** L'application shall donner une même largeur aux boutons d'une même rangée (sujets, périodes), colorer « Chauffage » et « Électricité » pour les distinguer des pièces, et placer sous les groupes les boutons d'historique de l'onglet « Maison ».
+- **E06-REQ-127 — Place prise par l'historique :** WHEN un administrateur ouvre le composant « Historique », l'application shall montrer la place utilisée dans MongoDB et la place offerte, le dernier envoi et les mesures en attente.
 - **E06-REQ-111 — Chaque volet sur la tuile :** WHERE une tuile représente un groupe de volets, l'application shall montrer l'icône d'état de chacun de ses volets.
 - **E06-REQ-112 — Groupe mixte écrit :** WHILE les membres disponibles d'un groupe diffèrent (ouverture, position ou allumage), l'application shall écrire « Mixte » sur sa tuile.
 - **E06-REQ-113 — Piloter un groupe comme une unité :** WHEN une personne fait un appui long sur un groupe, l'application shall ouvrir son panneau et envoyer la valeur choisie à tout le groupe.
@@ -199,7 +200,7 @@ Configuration :
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
 | **S1** | Voir et piloter la maison depuis son téléphone, sur le Wi-Fi | E06-REQ-01 à 18, 35, 40, 43, 44, 45, 117 | INV-1, INV-3, INV-6 | OKR-3, OKR-4 |
-| **S2** | Voir ce qui ne va pas : synoptiques, cartes Zigbee, configuration | E06-REQ-19 à 22, 47 à 52, 128 | INV-3 | OKR-5 |
+| **S2** | Voir ce qui ne va pas : synoptiques, cartes Zigbee, configuration | E06-REQ-19 à 22, 47 à 52, 127, 128 | INV-3 | OKR-5 |
 | **S3** | Piloter la maison de l'extérieur, sur téléphone et sur le web | E06-REQ-23 à 25, 41, 42, 46 | INV-2, INV-3, INV-6 | OKR-3 |
 | **S4** | Appairer son téléphone et voir les téléphones autorisés | E06-REQ-26, 27 (liste), 36, 37 | INV-1, INV-3 | — |
 | **S11** | Révoquer un téléphone perdu et fermer l'accès provisoire (après la story 5.5) | E06-REQ-27 (révocation) | INV-1, INV-3 | — |

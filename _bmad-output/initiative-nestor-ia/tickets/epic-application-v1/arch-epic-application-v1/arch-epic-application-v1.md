@@ -546,6 +546,16 @@ flowchart LR
 - Contrôle d'écart non lancé : aucun code n'est modifié.
 - Aucun ADR : le relais d'ADR-0015 ne change pas, seul le périmètre ouvert évolue (AD-26, AD-29, AD-30). ADR-0016 reste libre.
 
+### AD-104 — La place prise dans MongoDB, lue par le hub (REPLAN du 01/01/2027)
+- **Binds:** E06-REQ-127, E05 AD-71, AD-77
+- **Prevents:** un accès à Atlas depuis l'application, ou une base pleine sans que personne ne le voie.
+- **Rule:** Le hub lit `dbStats` par sa connexion existante, après un envoi réussi, au plus une fois par heure, et garde le résultat en mémoire. Un échec est noté au journal technique sans changer l'état de la mesure ni ouvrir d'alerte ; le dernier relevé reste, avec son heure.
+- **Rule:** La mesure `historique` de `GET /mesures-techniques` porte `enAttente` (points pas encore confirmés) et `base` (`utiliseOctets`, `offertsOctets`, `releveLe`). Aucune route, aucun droit et aucun réglage de plus.
+- **Rule:** La place utilisée est celle que compte l'offre gratuite, données non compressées et index ; la place offerte, 512 Mo, est une constante du hub.
+- **Rule:** VinZ & Caro ont choisi la place seule (01/01/2027) : ni détail par collection, ni rythme de croissance.
+
+![Détail « Historique »](../ux-epic-application-v1/mockups/etat-technique-mongodb.png)
+
 ## Story 3 : l'application hors de la maison et sur le web
 
 > **Conception validée par VinZ & Caro le 24/12/2026**, mise à jour du hub pendant l'absence comprise. Décisions AD-15 à AD-20. Fiche : [Piloter la maison de l'extérieur, sur téléphone et sur le web](../tickets/story-piloter-la-maison-de-l-exterieur-sur-telephone-et-sur-le-web.md), E06-REQ-23 à 25, 41, 42 et 46. Elle s'appuie sur la [story 3 d'E05](../../epic-acces-distant/arch-epic-acces-distant/arch-epic-acces-distant.md#story-3--consulter-et-piloter-toute-la-maison-à-distance), qui fixe aussi les étapes A, B et C.
