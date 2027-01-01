@@ -4,6 +4,7 @@ import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { filtrer, jourEtHeure, type Filtre } from '../domaine/affichage';
+import type { AlerteAffichee } from '../domaine/alertes';
 import type { Alerte } from '../domaine/types';
 import { useMaison } from '../donnees/maison';
 import { accents, c } from '../theme';
@@ -28,9 +29,9 @@ export function ListeAlertes({ appelee, texte, precision }: Readonly<{ appelee?:
   // Les alertes terminées ne sont demandées que quand l'onglet est à l'écran.
   const visible = useIsFocused();
   const resolues = useQuery({ queryKey: ['resolues', m.voie], queryFn: m.lireResolues, enabled: m.actif && !m.injoignable && visible, refetchInterval: m.periode, retry: false });
-  const alertes = [...(m.maison?.alertes ?? []), ...(resolues.data ?? [])];
+  const alertes: AlerteAffichee[] = [...(m.maison?.alertes ?? []), ...(resolues.data ?? [])];
   const accent = accents[m.couleur];
-  const trouvee = alertes.find((a) => a.id === appelee);
+  const trouvee = alertes.find((a) => a.id === appelee || (!!appelee && a.reunie === appelee));
   useEffect(() => {
     if (appelee) setCoches(['erreurs', 'alertes']);
   }, [appelee]);

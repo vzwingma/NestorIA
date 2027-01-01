@@ -34,7 +34,7 @@ sources:
 - [Tests et recette](#tests-et-recette)
 - [Stack](#stack)
 - [Vérification de conception](#vérification-de-conception)
-- [Story 2 : voir ce qui ne va pas](#story-2--voir-ce-qui-ne-va-pas) : AD-21 à AD-28, ajustées le 25/12/2026
+- [Story 2 : voir ce qui ne va pas](#story-2--voir-ce-qui-ne-va-pas) : AD-21 à AD-28, ajustées le 25/12/2026, et AD-105
 - [Story 3 : l'application hors de la maison et sur le web](#story-3--lapplication-hors-de-la-maison-et-sur-le-web) : AD-15 à AD-20
 - [Story 5 : être prévenu d'une alerte sur son téléphone](#story-5--être-prévenu-dune-alerte-sur-son-téléphone) : AD-41 à AD-50
 - [Story 6 : régler le chauffage et faire taire une ouverture oubliée](#story-6--régler-le-chauffage-et-faire-taire-une-ouverture-oubliée) : AD-51 à AD-57
@@ -508,6 +508,14 @@ flowchart LR
 
 - **Rule:** L'application n'appelle jamais à distance une route fermée : chaque refus s'écrirait sur la carte SD du Pi.
 - **Rule:** Ces lectures ne sont pas gardées sur l'appareil. Maison injoignable avant toute lecture : « Pas encore lu ».
+
+### AD-105 — Une ouverture, un seul point (REPLAN du 01/01/2027)
+- **Binds:** E06-REQ-47, 128, E03 AD-42, AD-47
+- **Prevents:** « 2 points à surveiller » pour une seule fenêtre, avec deux heures différentes.
+- **Rule:** À la lecture de la maison, l'application réunit `ouverture_maison_vide` et `ouverture_oubliee` en cours pour la même cible. Tous les écrans et tous les comptes lisent cette liste. La fermeture résout les deux : elles parlent donc de la même ouverture.
+- **Rule:** L'alerte réunie garde l'identifiant et les rappels de l'ouverture oubliée, donc « Laisser ouvert ». Elle dit « ouverte maison vide, restée ouverte », depuis la plus ancienne des deux heures. La notification de l'une ou de l'autre la met en évidence.
+- **Rule:** Exception à AD-22 : ce message est écrit par l'application, à partir des types du hub. « État » donne l'heure de l'ouverture (`depuis`), comme la liste des alertes.
+- **Limite:** le hub garde deux alertes : deux notifications, et deux lignes une fois terminées.
 
 ### AD-28 — Deux livraisons
 - **Binds:** AD-19, INV-1

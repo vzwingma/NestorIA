@@ -11,6 +11,7 @@ import {
   aDemander, appareilDeJeton, echecDAppairage, echecDAssociation, estTelephone, nomDeModele, PHRASE_CERTIFICAT, PHRASE_HORS_WIFI, PHRASE_SANS_AUTORITE,
 } from '../domaine/appairage';
 import { attendUnGeste, causeDe, choisirVoie, INACTIVITE, rythme, type Cause, type Distant, type Voie } from '../domaine/acces';
+import { reunirOuvertures } from '../domaine/alertes';
 import { echecDEchange } from '../domaine/invites';
 import type { ListeScenarios } from '../domaine/scenarios';
 import { lireRole, type Role, suffit } from '../domaine/role';
@@ -374,7 +375,7 @@ export function FournisseurMaison({ children }: Readonly<{ children: ReactNode }
     setCause(null);
     setVersionHub(r.corps.version);
     const { pieces, equipements, groupes, statuts, alertes } = r.corps;
-    return { pieces, equipements, groupes, statuts, alertes, coupeesAuMur: r.corps.coupeesAuMur ?? [],
+    return { pieces, equipements, groupes, statuts, alertes: reunirOuvertures(alertes, equipements), coupeesAuMur: r.corps.coupeesAuMur ?? [],
       techniqueADistance: r.corps.techniqueADistance === true };
   }, [requete, voie]);
 
