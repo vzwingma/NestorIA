@@ -36,8 +36,11 @@ func nomJour(j time.Weekday) string { return "nestor-ia-" + jours[j] + ".sauvega
 // nomMois : une archive par mois, remplacée un an plus tard.
 func nomMois(m time.Month) string { return fmt.Sprintf("nestor-ia-mois-%02d.sauvegarde", int(m)) }
 
-// ErrSansZigbee : la sauvegarde est faite, sans l'archive de Zigbee2MQTT.
-var ErrSansZigbee = errors.New("sauvegarde faite sans le réseau Zigbee")
+// Sauvegarde faite, mais sans un réseau Zigbee. Le texte sert à l'alerte.
+var (
+	ErrSansZigbee = errors.New("Zigbee2MQTT n'a pas donné son archive")
+	ErrSansDeconz = errors.New("la base de deCONZ est illisible")
+)
 
 // Options d'une sauvegarde.
 type Options struct {
@@ -47,7 +50,9 @@ type Options struct {
 	Config  map[string]string // fichiers de configuration en service
 	Heure   time.Duration     // heure UTC quotidienne, depuis minuit
 	// Zigbee donne l'archive de Zigbee2MQTT ; nil : aucun équipement n'en dépend.
-	Zigbee  func(context.Context) ([]byte, error)
+	Zigbee func(context.Context) ([]byte, error)
+	// Deconz donne la base des appairages de deCONZ ; nil : pas de dossier (AD-53).
+	Deconz  func(context.Context) ([]byte, error)
 	Alertes *alertes.Registre
 	Depot   *etats.Depot
 	Log     *slog.Logger
@@ -120,8 +125,10 @@ func (s *Sauvegarde) Controler(ctx context.Context, maintenant time.Time) {
 				return
 			}
 			s.o.Log.Warn("sauvegarde impossible ou incomplète, nouvel essai dans une heure", "erreur", err)
-			if errors.Is(err, ErrSansZigbee) {
-				s.o.Alertes.Ouvrir(alertes.SauvegardeEnEchec, nil, "Sauvegarde faite sans le réseau Zigbee : Zigbee2MQTT n'a pas donné son archive.")
+			for _, sans := range []error{ErrSansZigbee, ErrSansDeconz} {
+				if errors.Is(err, sans) {
+					s.o.Alertes.Ouvrir(alertes.SauvegardeEnEchec, nil, "Sauvegarde faite sans le réseau Zigbee : "+sans.Error()+".")
+				}
 			}
 		} else {
 			reussi = true
@@ -150,9 +157,9 @@ func (s *Sauvegarde) Controler(ctx context.Context, maintenant time.Time) {
 
 // Envoyer écrit l'archive sous un nom provisoire, la relit, la compare puis la
 // renomme ; la première du mois est aussi gardée sous le nom du mois. Le hub
-// ne supprime rien. Sans l'archive de Zigbee2MQTT, le reste est déposé pour le
-// jour seulement, celle du mois garde le réseau Zigbee, et l'erreur est
-// ErrSansZigbee (E04 AD-10).
+// ne supprime rien. S'il manque un réseau Zigbee, le reste est déposé pour le
+// jour seulement, celle du mois garde le réseau, et l'erreur est ErrSansZigbee
+// (E04 AD-10) ou ErrSansDeconz (AD-53).
 func (s *Sauvegarde) Envoyer(ctx context.Context, maintenant time.Time) error {
 	if s.o.NAS == nil {
 		return errors.New("réglages du NAS absents (NESTOR_IA_SAUVEGARDE_URL, _UTILISATEUR, _MOT_DE_PASSE)")
@@ -160,15 +167,8 @@ func (s *Sauvegarde) Envoyer(ctx context.Context, maintenant time.Time) error {
 	if s.o.Cle == nil {
 		return errors.New("NESTOR_IA_CHIFFREMENT_CLE absente : aucune sauvegarde sans chiffrement")
 	}
-	var zigbee []byte
-	var manque error
-	if s.o.Zigbee != nil {
-		var err error
-		if zigbee, err = s.o.Zigbee(ctx); err != nil {
-			zigbee, manque = nil, fmt.Errorf("%w : %w", ErrSansZigbee, err)
-		}
-	}
-	data, err := archiver(s.o.Cle, s.o.Donnees, s.o.Config, zigbee, maintenant)
+	reseaux, manque := s.lireReseaux(ctx)
+	data, err := archiver(s.o.Cle, s.o.Donnees, s.o.Config, reseaux, maintenant)
 	if err != nil {
 		return fmt.Errorf("archive : %w", err)
 	}
@@ -185,8 +185,34 @@ func (s *Sauvegarde) Envoyer(ctx context.Context, maintenant time.Time) error {
 			return err
 		}
 	}
-	s.o.Log.Info("sauvegarde envoyée sur le NAS", "archives", noms, "octets", len(data), "zigbee", len(zigbee) > 0)
+	s.o.Log.Info("sauvegarde envoyée sur le NAS", "archives", noms, "octets", len(data), "zigbee", len(reseaux) > 0)
 	return manque
+}
+
+// lireReseaux demande à chaque passerelle son réseau Zigbee ; l'erreur réunit
+// ceux qui manquent.
+func (s *Sauvegarde) lireReseaux(ctx context.Context) (map[string][]byte, error) {
+	reseaux := map[string][]byte{}
+	var manque error
+	for _, r := range []struct {
+		fichier string
+		lire    func(context.Context) ([]byte, error)
+		sans    error
+	}{
+		{fichierZigbee, s.o.Zigbee, ErrSansZigbee},
+		{fichierDeconz, s.o.Deconz, ErrSansDeconz},
+	} {
+		if r.lire == nil {
+			continue
+		}
+		data, err := r.lire(ctx)
+		if err != nil {
+			manque = errors.Join(manque, fmt.Errorf("%w : %w", r.sans, err))
+			continue
+		}
+		reseaux[r.fichier] = data
+	}
+	return reseaux, manque
 }
 
 func (s *Sauvegarde) deposer(ctx context.Context, nom string, data []byte) error {

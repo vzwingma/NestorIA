@@ -441,14 +441,14 @@ Relevé chaque minute, sans privilège. Une mesure illisible est absente et ne c
 
 ## Sauvegarde sur le NAS
 
-Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée, puis toutes les heures après un échec), le hub envoie une archive `tar.gz` chiffrée (AES-256-GCM) : `config/*.yaml`, `etats.json`, `journal.jsonl`, `freebox.jeton`, `tydom.acces`, `invites.json`, `autorite.cle`, `comptes.json`, et `zigbee2mqtt.zip` si un équipement utilise Zigbee2MQTT (base, réseau et configuration, clé réseau comprise). Sans cette dernière, le reste est déposé pour le jour (jamais à la place de l'archive du mois), `sauvegarde_en_echec` s'ouvre et le hub réessaie une heure plus tard. Elle est déposée sous `nestor-ia-en-cours.tmp`, relue, comparée puis renommée.
+Chaque jour à `sauvegarde.heureUtc` (au démarrage si l'heure a été manquée, puis toutes les heures après un échec), le hub envoie une archive `tar.gz` chiffrée (AES-256-GCM) : `config/*.yaml`, `etats.json`, `journal.jsonl`, `freebox.jeton`, `tydom.acces`, `invites.json`, `autorite.cle`, `comptes.json`, `zigbee2mqtt.zip` si un équipement utilise Zigbee2MQTT (base, réseau et configuration, clé réseau comprise), et `deconz-zll.db` si un équipement utilise deCONZ et que `NESTOR_IA_DECONZ_DOSSIER` est donné (équipements appairés, clés d'accès et clé réseau). S'il manque l'un de ces deux derniers, le reste est déposé pour le jour (jamais à la place de l'archive du mois), `sauvegarde_en_echec` s'ouvre et le hub réessaie une heure plus tard. Elle est déposée sous `nestor-ia-en-cours.tmp`, relue, comparée puis renommée.
 
 | Fichier sur le NAS | Conservation |
 | --- | --- |
 | `nestor-ia-<jour>.sauvegarde` (`lundi` à `dimanche`) | une semaine |
 | `nestor-ia-mois-<01 à 12>.sauvegarde` (première réussite du mois) | un an |
 
-`sauvegarde restaurer` écrit dans le volume les fichiers de l'archive la plus récente, jamais les YAML : la configuration en service reste celle de l'image, les écarts sont signalés. Si la plus récente n'a pas `zigbee2mqtt.zip`, il vient de la dernière archive qui l'a. Il est à remettre à la main dans le volume de Zigbee2MQTT, puis à supprimer du volume du hub.
+`sauvegarde restaurer` écrit dans le volume les fichiers de l'archive la plus récente, jamais les YAML : la configuration en service reste celle de l'image, les écarts sont signalés. Si la plus récente n'a pas `zigbee2mqtt.zip` ou `deconz-zll.db`, il vient de la dernière archive qui l'a. Chacun est à remettre à la main, passerelle arrêtée, puis à supprimer du volume du hub : le premier dans le volume de Zigbee2MQTT, le second dans le dossier de deCONZ sous le nom `zll.db`.
 
 ## Fichiers du volume de données
 

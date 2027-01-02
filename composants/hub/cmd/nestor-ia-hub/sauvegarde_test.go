@@ -128,6 +128,32 @@ func TestSauvegarderLeReseauZigbee(t *testing.T) {
 	}
 }
 
+// E01-REQ-90, 91 : avec le dossier de deCONZ, l'essai emporte sa base ; sans
+// base lisible, il dépose le reste et le dit.
+func TestSauvegarderLaBaseDeconz(t *testing.T) {
+	reglerNAS(t)
+	config, donnees := volume(t)
+	dossier, cible := t.TempDir(), t.TempDir()
+	tester := []string{"sauvegarde", "tester", "--config", config, "--donnees", donnees, "--deconz-dossier", dossier}
+	if err := executer(tester, io.Discard, io.Discard); err == nil || !strings.Contains(err.Error(), "deCONZ") {
+		t.Errorf("base absente : %v", err)
+	}
+	base := make([]byte, 4096)
+	copy(base, "SQLite format 3\x00")
+	if err := os.WriteFile(filepath.Join(dossier, "zll.db"), base, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := executer(tester, io.Discard, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	if err := executer([]string{"sauvegarde", "restaurer", "--config", config, "--donnees", cible}, io.Discard, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(filepath.Join(cible, "deconz-zll.db")); err != nil || !bytes.Equal(got, base) {
+		t.Errorf("%d octets, %v", len(got), err)
+	}
+}
+
 // Chaque réglage manquant ou refusé arrête la commande en le disant.
 func TestCommandesSauvegardeRefusees(t *testing.T) {
 	nas := reglerNAS(t)

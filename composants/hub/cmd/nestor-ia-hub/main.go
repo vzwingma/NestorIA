@@ -94,6 +94,7 @@ func env(nom, defaut string) string {
 
 type options struct {
 	config, donnees, ecoute, broker, hubID, deconzURL string
+	deconzDossier                                     string // dossier de deCONZ, pour la sauvegarde (AD-53)
 	// HTTPS (E05 AD-53) : adresse du hub sur le Wi-Fi (vide : pas de HTTPS).
 	httpsAdresse, httpsEcoute string
 	freeboxURL, tydomHote     string
@@ -139,6 +140,7 @@ func drapeaux(nom string, sortie io.Writer) (*flag.FlagSet, *options) {
 	fs.StringVar(&o.httpsAdresse, "https-adresse", env("NESTOR_IA_HTTPS_ADRESSE", ""), "adresse du hub sur le Wi-Fi (192.168.x.x), inscrite dans le certificat HTTPS ; vide : pas de HTTPS")
 	fs.StringVar(&o.httpsEcoute, "https-ecoute", env("NESTOR_IA_HTTPS_ECOUTE", ":8443"), "adresse d'écoute de l'API locale en HTTPS")
 	fs.StringVar(&o.broker, "broker", env("NESTOR_IA_BROKER", "tcp://127.0.0.1:1883"), "broker MQTT local")
+	fs.StringVar(&o.deconzDossier, "deconz-dossier", env("NESTOR_IA_DECONZ_DOSSIER", ""), "dossier de données de deCONZ, monté en lecture seule ; vide : ses appairages ne sont pas sauvegardés")
 	fs.StringVar(&o.deconzURL, "deconz-url", env("NESTOR_IA_DECONZ_URL", ""), "API REST de deCONZ, obligatoire si un équipement deconz est déclaré (la clé vient de NESTOR_IA_DECONZ_CLE ; valeur du Pi dans deploy/pi/docker-compose.yml)")
 	fs.StringVar(&o.hubID, "hub-id", env("NESTOR_IA_HUB_ID", "hub-maison"), "identifiant du hub (émetteur des jetons)")
 	fs.StringVar(&o.freeboxURL, "freebox-url", env("NESTOR_IA_FREEBOX_URL", freebox.URLDefaut), "adresse de la Freebox (la clé vient de NESTOR_IA_CHIFFREMENT_CLE)")

@@ -125,3 +125,17 @@ after = []
 hitl = false
 risk = "medium"
 refine = false
+
+[[entry]]
+id = 10
+type = "story"
+title = "Intégrer deCONZ à la pile NestorIA"
+description = "Sur le Raspberry Pi, deCONZ quitte la pile de Domoticz et rejoint celle de NestorIA, avec les mêmes équipements appairés, sauvegardés chaque jour sur le NAS ; Domoticz continue à l'utiliser jusqu'à son arrêt. Une personne fait la bascule dans Portainer."
+verify = "Après la bascule, une lumière répond depuis NestorIA et depuis Domoticz, les 17 équipements Zigbee sont présents, et les deux conteneurs repartent après un redémarrage du Pi."
+covers = ["E01-REQ-85", "E01-REQ-86", "E01-REQ-87", "E01-REQ-88", "E01-REQ-89", "E01-REQ-90", "E01-REQ-91"]
+okrs = ["OKR-5"]
+invariants = ["INV-1", "INV-2", "INV-9"]
+after = [5]
+hitl = true
+risk = "medium"
+refine = true
