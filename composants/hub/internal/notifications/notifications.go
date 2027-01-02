@@ -188,6 +188,47 @@ func (s *Service) Essayer(ctx context.Context, id string) error {
 	return nil
 }
 
+// Annonce est un texte envoyé tout de suite, hors des alertes.
+type Annonce struct {
+	// Etiquette : une annonce remplace la précédente de même étiquette.
+	Titre, Corps, Etiquette string
+	Sonore                  bool
+	Pour                    func(sujet string) bool
+}
+
+// Annoncer envoie un texte aux téléphones actifs des personnes visées, et rend
+// le nombre d'envois acceptés. Un échec n'est pas retenté.
+func (s *Service) Annoncer(ctx context.Context, a Annonce) int {
+	if s.fb == nil {
+		return 0
+	}
+	m := message{Titre: a.Titre, Corps: a.Corps, Etiquette: a.Etiquette, Canal: CanalASurveiller, Silencieux: true}
+	if a.Sonore {
+		m.Canal, m.Silencieux = CanalOuvertures, false
+	}
+	adresses := map[string]string{}
+	s.mu.Lock()
+	for _, t := range s.c.Telephones {
+		if t.Actives && a.Pour(t.Sujet) && (s.o.Admis == nil || s.o.Admis(t.Sujet)) {
+			adresses[t.ID] = t.Adresse
+		}
+	}
+	s.mu.Unlock()
+	envoyees := 0
+	for id, adresse := range adresses {
+		m.Adresse = adresse
+		err := s.fb.envoyer(ctx, m)
+		s.noter("annonce", err)
+		if errors.Is(err, errInconnu) {
+			s.retirer(id, "inconnu de Firebase")
+		}
+		if err == nil {
+			envoyees++
+		}
+	}
+	return envoyees
+}
+
 // Mesures donne l'état du canal ; vide sans clé Firebase (AD-50).
 func (s *Service) Mesures() []modele.Mesure {
 	if s.fb == nil {

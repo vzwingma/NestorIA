@@ -82,6 +82,7 @@ type Notifications interface {
 	Inscrire(id, adresse string, actives bool, sujet string) (notifications.Appareil, error)
 	Essayer(ctx context.Context, id string) error
 	Mesures() []modele.Mesure
+	Annoncer(ctx context.Context, a notifications.Annonce) int
 }
 
 // Historique des mesures (historique.Service).
@@ -131,8 +132,13 @@ type Serveur struct {
 	// carte Zigbee, maillage et configuration (E06 AD-29).
 	TechniqueADistance bool
 
+	// DureeDemandes : temps laissé pour confirmer un volet ; zéro : 15 minutes.
+	DureeDemandes time.Duration
+	demandes      demandes
+
 	routesDistantes sync.Once
 	distantes       http.Handler
+	assistants      http.Handler
 }
 
 // Route de l'API : méthode, chemin au format OpenAPI et ServeMux.
@@ -157,6 +163,8 @@ const (
 	SelonReglage
 	// Seulement : ouverte à distance et fermée en local (E05 AD-55).
 	Seulement
+	// Assistant : pour un assistant seul, jamais pour l'application (E09 AD-29).
+	Assistant
 )
 
 // Routes renvoie la table des routes ; elle sert à l'enregistrement et aux
@@ -206,6 +214,8 @@ func (s *Serveur) Routes() []Route {
 		{"PUT", "/api/v1/invites/{id}/etat", Ouverte, modele.Administrateur, s.retirerInvite},
 		{"POST", cheminEchange, Ouverte, modele.Invite, s.echangerCode},
 		{"GET", cheminCle, Ouverte, modele.Invite, s.lireCle},
+		{"POST", "/api/v1/assistant/volets", Assistant, modele.Utilisateur, s.demanderVolets},
+		{"POST", "/api/v1/assistant/volets/confirmation", Assistant, modele.Utilisateur, s.confirmerVolets},
 		{"GET", "/api/v1/journal", SelonReglage, modele.Administrateur, s.lireJournal},
 		{"GET", "/api/v1/openapi.yaml", Fermee, modele.Administrateur, s.lireOpenAPI},
 	}
@@ -216,6 +226,9 @@ func (s *Serveur) Handler() http.Handler {
 	mux := http.NewServeMux()
 	methodes := map[string][]string{}
 	for _, r := range s.Routes() {
+		if r.Distante == Assistant {
+			r.h = assistantSeulement
+		}
 		if r.Distante == Seulement {
 			mux.Handle(r.Methode+" "+r.Chemin, s.authentifier(distanceSeulement))
 		} else if r.Chemin == cheminAppairage {
@@ -275,7 +288,7 @@ func (s *Serveur) reserver(route Route) func(http.ResponseWriter, *http.Request,
 			recu, _ := r.Context().Value(cleRecu{}).(time.Time)
 			s.journaliser(journal.Entree{
 				Heure: recu, Type: "securite", Auteur: &journal.Auteur{Sujet: rev.Subject, Role: rev.Role},
-				Origine: origine(r, rev), Nature: journal.NatureHumain, Action: "requete_refusee " + r.Method + " " + r.URL.Path,
+				Origine: origine(r, rev), Nature: nature(r), Action: "requete_refusee " + r.Method + " " + r.URL.Path,
 				CommandeID: commandeDe(r), Resultat: journal.ResultatRefus, Motif: "role_insuffisant",
 			})
 		}
@@ -326,8 +339,8 @@ func (s *Serveur) authentifier(h func(http.ResponseWriter, *http.Request, *jeton
 }
 
 func origine(r *http.Request, rev *jeton.Revendications) journal.Origine {
-	if distanteDe(r) != nil {
-		return journal.Origine{Canal: canalDistant}
+	if d := distanteDe(r); d != nil {
+		return journal.Origine{Canal: d.canal()}
 	}
 	o := journal.Origine{Canal: "locale"}
 	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
@@ -539,7 +552,7 @@ func (s *Serveur) commander(w http.ResponseWriter, r *http.Request, rev *jeton.R
 	id := r.PathValue("id")
 	entree := journal.Entree{
 		Heure: recu, Type: "commande", Auteur: &journal.Auteur{Sujet: rev.Subject, Role: rev.Role},
-		Origine: origine(r, rev), Nature: journal.NatureHumain, Action: "commande", EquipementID: id,
+		Origine: origine(r, rev), Nature: nature(r), Action: "commande", EquipementID: id,
 		CommandeID: commandeDe(r),
 	}
 	e, ok := s.trouver(id)

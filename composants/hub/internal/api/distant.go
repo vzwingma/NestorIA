@@ -32,16 +32,42 @@ type Distante struct {
 	CommandeID      string
 	Recu            time.Time
 	Pass            string
+	// Assistant : venue du sujet réservé, avec les droits que la personne a
+	// accordés (E09 AD-21, AD-25).
+	Assistant bool
+	Droits    []string
 	// Compte du fournisseur d'identité, avant traduction ; posé par le hub.
 	Compte string
 }
 
 type cleDistante struct{}
 
+func (d Distante) canal() string {
+	if d.Assistant {
+		return canalIA
+	}
+	return canalDistant
+}
+
+func (d Distante) nature() string {
+	if d.Assistant {
+		return journal.NatureIA
+	}
+	return journal.NatureHumain
+}
+
+// nature d'une demande : d'une personne, ou d'un assistant en son nom.
+func nature(r *http.Request) string {
+	if d := distanteDe(r); d != nil {
+		return d.nature()
+	}
+	return journal.NatureHumain
+}
+
 // ServirDistante fait traiter la requête par les routes locales et rend leur
 // statut et leur corps, sans les transformer.
 func (s *Serveur) ServirDistante(ctx context.Context, d Distante) (int, []byte) {
-	s.routesDistantes.Do(func() { s.distantes = s.handlerDistant() })
+	s.routesDistantes.Do(func() { s.distantes, s.assistants = s.handlerDistant(false), s.handlerDistant(true) })
 	if d.Role == jeton.RoleInvite {
 		d.Sujet = s.Invites.Identifier(d.Pass)
 	}
@@ -74,16 +100,30 @@ func (s *Serveur) ServirDistante(ctx context.Context, d Distante) (int, []byte) 
 		s.refuserDistante(rep, d)
 		return rep.statut, rep.corps.Bytes()
 	}
-	s.distantes.ServeHTTP(rep, r)
+	if d.Assistant {
+		s.assistants.ServeHTTP(rep, r)
+	} else {
+		s.distantes.ServeHTTP(rep, r)
+	}
 	return rep.statut, rep.corps.Bytes()
 }
 
 // handlerDistant n'ouvre que les routes marquées ; tout le reste est refusé,
-// routes ajoutées un jour comprises (AD-20).
-func (s *Serveur) handlerDistant() http.Handler {
+// routes ajoutées un jour comprises (AD-20). Un assistant n'a que les siennes
+// (E09 AD-26).
+func (s *Serveur) handlerDistant(assistant bool) http.Handler {
 	mux := http.NewServeMux()
 	fermee := func(w http.ResponseWriter, req *http.Request) { s.refuserDistante(w, *distanteDe(req)) }
+	permises := s.routesAssistant()
 	for _, r := range s.Routes() {
+		switch {
+		case r.Distante == Assistant && !assistant:
+			r.h = assistantSeulement
+		case r.Distante != Assistant && assistant:
+			if r.h = permises[r.Methode+" "+r.Chemin]; r.h == nil {
+				r.Distante = Fermee
+			}
+		}
 		if r.Distante == Fermee || (r.Distante == SelonReglage && !s.TechniqueADistance) {
 			mux.HandleFunc(r.Methode+" "+r.Chemin, fermee)
 			continue
@@ -107,8 +147,8 @@ func (s *Serveur) handlerDistant() http.Handler {
 func (s *Serveur) refuserDistante(w http.ResponseWriter, d Distante) {
 	chemin, _, _ := strings.Cut(d.Chemin, "?")
 	s.journaliser(journal.Entree{
-		Heure: d.Recu, Type: "securite", Auteur: &journal.Auteur{Sujet: d.Sujet, Role: s.RoleApplique(d.Sujet, d.Role)}, Origine: journal.Origine{Canal: canalDistant},
-		Nature: journal.NatureHumain, Action: "requete_refusee " + d.Methode + " " + chemin,
+		Heure: d.Recu, Type: "securite", Auteur: &journal.Auteur{Sujet: d.Sujet, Role: s.RoleApplique(d.Sujet, d.Role)}, Origine: journal.Origine{Canal: d.canal()},
+		Nature: d.nature(), Action: "requete_refusee " + d.Methode + " " + chemin,
 		CommandeID: d.CommandeID, Resultat: journal.ResultatRefus, Motif: "hors_perimetre_distant",
 	})
 	probleme(w, http.StatusForbidden, "hors_perimetre_distant", "Cette route n'est pas ouverte à distance.")
@@ -137,7 +177,7 @@ func (s *Serveur) refuserSansProfil(w http.ResponseWriter, d Distante) {
 	} else {
 		s.journaliser(journal.Entree{
 			Heure: d.Recu, Type: "securite", Auteur: &journal.Auteur{Sujet: d.Sujet, Role: jeton.RoleInvite},
-			Origine: journal.Origine{Canal: canalDistant}, Nature: journal.NatureHumain,
+			Origine: journal.Origine{Canal: d.canal()}, Nature: d.nature(),
 			Action: "requete_refusee " + d.Methode + " " + chemin, CommandeID: d.CommandeID,
 			Resultat: journal.ResultatRefus, Motif: CompteSansProfil,
 		})

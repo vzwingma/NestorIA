@@ -28,6 +28,11 @@ export interface Contexte {
 
 const MOTIFS: Record<string, string> = {
   annulee: 'interrompu',
+  code_faux: 'code faux',
+  demande_absente: 'aucune demande en attente',
+  expiree: 'délai dépassé',
+  notification_impossible: 'code non envoyé',
+  trop_de_commandes: 'trop de commandes',
   code_invalide: 'code déjà utilisé ou terminé',
   capacite_absente: 'commande impossible pour cet équipement',
   conditions_non_remplies: 'conditions non remplies',
@@ -85,6 +90,10 @@ function sujetDe(e: EntreeJournal, c: Contexte): { quoi: string; demande: string
     case 'commande':
     case 'commande_groupe':
       return { quoi: e.groupeId ? nomDe(c.groupes, e.groupeId) : nomDe(c.equipements, e.equipementId), demande: valeurDe(e) };
+    case 'demande_volets': {
+      const volets = e.groupeId ? nomDe(c.groupes, e.groupeId) : e.equipementId ? nomDe(c.equipements, e.equipementId) : 'Volets';
+      return { quoi: volets, demande: [valeurDe(e), 'à confirmer par code'].filter(Boolean).join(', ') };
+    }
     case 'execution':
       return { quoi: scenario, demande: 'exécuté' };
     case 'etat_scenario':
