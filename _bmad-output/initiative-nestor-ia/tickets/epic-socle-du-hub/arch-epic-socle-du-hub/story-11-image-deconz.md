@@ -1,5 +1,5 @@
 ---
-title: "Conception : image deCONZ construite dans NestorIA (E01, story 11)"
+title: "Conception : image deCONZ construite dans NestorIA, plugin dans le fork (E01, story 11)"
 status: draft
 created: "2027-01-02"
 updated: "2027-01-02"
@@ -7,7 +7,7 @@ updated: "2027-01-02"
 
 # Story 11 : image deCONZ construite dans NestorIA
 
-Story : [Construire l'image deCONZ dans NestorIA](../tickets/story-construire-l-image-deconz-dans-nestor-ia.md), E01-REQ-92 à 97. À valider par VinZ & Caro. Elle suit la story 10, qui fixe l'image par son empreinte (AD-51) et laissait sa construction à plus tard.
+Story : [Construire l'image deCONZ dans NestorIA](../tickets/story-construire-l-image-deconz-dans-nestor-ia.md), E01-REQ-92 à 97. Validée par VinZ & Caro le 02/01/2027 avec l'option B, « Garder le fork ». Elle suit la story 10, qui fixe l'image par son empreinte (AD-51) et laissait sa construction à plus tard.
 
 ## Constats du 02/01/2027
 
@@ -28,40 +28,41 @@ Limite : la compilation complète n'a pas pu être refaite ici, le réseau de la
 
 ## Options
 
-| | A. Tout dans NestorIA (recommandée) | B. Garder le fork |
+| | A. Tout dans NestorIA (proposée, écartée) | B. Garder le fork (choisie) |
 | --- | --- | --- |
-| Principe | NestorIA prend le code d'origine à l'étiquette stable et y applique le correctif `/topology` | Une branche du fork par version stable, compilée là, puis reprise par NestorIA |
-| Nouvelle version | Une PR change un numéro ; la CI dit si le correctif s'applique | Nouvelle branche, rejeu, PR dans le fork, puis PR dans NestorIA |
+| Principe | NestorIA prend le code d'origine à l'étiquette stable et y applique le correctif `/topology` | Le plugin est compilé et essayé dans le fork, puis repris par NestorIA |
+| Nouvelle version | Une PR change un numéro ; la CI dit si le correctif s'applique | PR dans le fork, puis PR dans NestorIA |
 | À entretenir | Un Dockerfile, un correctif, un workflow | Le fork, sa règle, sa synchronisation, son jeton, et l'image dans NestorIA |
 | Renovate sur le fork | Devient inutile | Reste utile pour les actions GitHub |
 | Fork | Gardé en l'état, non utilisé, archivable | Source du plugin |
 
-## Décisions (option A)
+## Décisions
 
-### AD-54 — Code d'origine et un correctif
+### AD-54 — Une seule branche, l'arbre stable et nos ajouts
 
 - **Binds:** E01-REQ-92
-- **Rule:** `composants/deconz/` contient le `Dockerfile` et `topology.patch`. La construction part de l'étiquette `v<version>` de `dresden-elektronik/deconz-rest-plugin`, applique le correctif et s'arrête s'il ne s'applique pas.
-- **Rule:** Le commit de l'étiquette, `deconz-lib` et `actor_model` sont figés. Le plugin se lie à la bibliothèque SQLite livrée par deCONZ, comme aujourd'hui.
-- **Rule:** L'auteur du correctif et la licence BSD d'origine sont cités dans son en-tête.
-- **Prevents:** du code non publié sur le Pi ; une image différente à chaque construction.
+- **Rule:** La branche `deploy` du fork contient l'arbre d'une version stable, plus `/topology`, `nestor-ia/` et nos workflows. `nestor-ia/versions.env` donne la version et les commits figés de `deconz-lib` et d'`actor_model`.
+- **Rule:** Une montée de version applique nos ajouts à l'arbre de la nouvelle version. Ce n'est pas une fusion Git : elle ne ramènerait pas les changements d'origine déjà fusionnés puis retirés. Le bouton « Sync fork » ne sert plus.
+- **Écart avec l'option présentée:** une seule branche au lieu d'une par version ; ni la branche par défaut, ni la règle GitHub, ni Renovate ne changent à chaque version.
 
-### AD-55 — Image
+### AD-55 — Plugin publié par le fork, image par NestorIA
 
 - **Binds:** E01-REQ-92, E01-REQ-95, E01-REQ-96
-- **Rule:** `docker.io/vzwingmann/nestor-ia-deconz:<version>-<date>-<commit>`, ARM64. Base `deconzcommunity/deconz:<version>` fixée par empreinte, paquets Debian mis à jour, plugin remplacé. Étiquette, signature cosign, provenance et SBOM comme le hub (INV-7).
+- **Rule:** Après fusion, le fork publie le plugin ARM64 dans une release `v<version>-nestor-ia.<n>`.
+- **Rule:** `composants/deconz/Dockerfile` part de `deconzcommunity/deconz:<version>` fixée par empreinte, met à jour les paquets Debian et y copie ce plugin, fixé par son SHA-256.
+- **Rule:** L'image est `docker.io/vzwingmann/nestor-ia-deconz:<version>-<date>-<commit>`, ARM64. Signature cosign, provenance et SBOM comme le hub (INV-7).
 
 ### AD-56 — Essai dans la CI
 
 - **Binds:** E01-REQ-94
-- **Rule:** Un workflow `deconz.yml` à part, lancé seulement si `composants/deconz/` change : construction sur une machine ARM64, analyse Trivy, démarrage sans ConBee, version lue dans `/config`, clé créée, `/topology` en 200 avec une liste `links`.
+- **Rule:** Chaque PR du fork compile le plugin sur une machine ARM64 et démarre deCONZ sans ConBee : version lue dans `/config`, clé créée, `/topology` en 200 avec une liste `links`. NestorIA refait cet essai sur l'image, avec l'analyse Trivy, seulement si `composants/deconz/` change.
 - **Limite:** la CI n'a pas de réseau Zigbee : ni appairage, ni commande réelle, ni contenu de la carte. D'où AD-58.
 
 ### AD-57 — Nouvelles versions et correctifs Debian
 
 - **Binds:** E01-REQ-93, E01-REQ-95
-- **Rule:** Chaque lundi, le workflow lit les étiquettes d'origine sans suffixe. Une version plus récente ouvre une PR qui change la version et les commits figés. Dependabot ignore `composants/deconz/`, à cause des bêtas.
-- **Rule:** Sans nouvelle version, l'image est reconstruite ; elle n'est publiée que si la liste des paquets a changé.
+- **Rule:** Chaque lundi, le fork lit les étiquettes d'origine sans suffixe ; une version stable plus récente ouvre une PR, et une issue si nos ajouts ne s'appliquent plus.
+- **Rule:** Chaque lundi aussi, NestorIA ouvre une PR si le fork a publié une release plus récente. Sinon, l'image est reconstruite ; elle n'est publiée que si la liste des paquets a changé. Dependabot ignore `composants/deconz/`, à cause des bêtas.
 
 ### AD-58 — Installation décidée par VinZ & Caro
 
@@ -75,10 +76,11 @@ Limite : la compilation complète n'a pas pu être refaite ici, le réseau de la
 
 ## Ordre
 
-1. Story 10 : bascule de pile avec l'image actuelle. Un seul changement à la fois.
-2. Story 11 : construction et essais, sans effet sur le Pi.
-3. Installation de la nouvelle image, avec VinZ & Caro sur place.
+1. Fork : version stable, essais et montée de version.
+2. NestorIA : construction et essais de l'image, sans effet sur le Pi.
+3. Story 10 : bascule de pile avec l'image actuelle. Un seul changement à la fois.
+4. Installation de la nouvelle image, avec VinZ & Caro sur place.
 
 ## Vérification de conception
 
-Aucun code du hub, route, test Bruno ou Playwright modifié. Diagramme global : la source de l'image deCONZ change, à reporter après validation. Un ADR n'est pas nécessaire ; une note s'ajoute à l'[ADR-0031](../../../../../docs/architecture/adr/0031-deconz-conserve-bascule-suspendue.md) : le coût d'entretien du fork disparaît.
+Aucun code du hub, route, test Bruno ou Playwright modifié. Diagramme global : la source de l'image deCONZ change, à reporter après validation. Un ADR n'est pas nécessaire : l'[ADR-0031](../../../../../docs/architecture/adr/0031-deconz-conserve-bascule-suspendue.md) garde le fork, dont l'entretien est désormais automatisé.

@@ -17,7 +17,7 @@ risk: medium
 
 ## Description
 
-L'image deCONZ du Raspberry Pi est fabriquée, testée et signée par la CI de NestorIA. Elle contient la dernière version stable de deCONZ et la carte du réseau Zigbee (`GET /topology`), rien d'autre. Chaque nouvelle version stable est proposée seule ; VinZ & Caro décident de son installation.
+L'image deCONZ du Raspberry Pi est fabriquée, testée et signée par la CI de NestorIA, avec le plugin compilé dans le fork. Elle contient la dernière version stable de deCONZ et la carte du réseau Zigbee (`GET /topology`), rien d'autre. Chaque nouvelle version stable est proposée seule ; VinZ & Caro décident de son installation.
 
 ## Requirements
 
@@ -55,4 +55,5 @@ Verify: sur le Pi, après la première installation, les 17 équipements Zigbee 
 ## Notes
 
 - Decision: 2027-01-02 (VinZ & Caro) — suivre les nouvelles versions de deCONZ, pas seulement les correctifs de sécurité ; mêmes règles de validation et de fusion que NestorIA.
-- Conception proposée le 02/01/2027, à valider avant tout code. Story à inscrire dans `epic-socle-du-hub.md` et `tickets.toml` après la fusion de la story 10, qui modifie ces fichiers.
+- Decision: 2027-01-02 (VinZ & Caro, carte) — « Garder le fork » ; code dès maintenant, sans effet sur le Pi ; accord demandé avant chaque changement d'image sur le Pi.
+- Story à inscrire dans `epic-socle-du-hub.md` et `tickets.toml` après la fusion de la story 10, qui modifie ces fichiers.
