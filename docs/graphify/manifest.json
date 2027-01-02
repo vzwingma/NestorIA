@@ -2292,9 +2292,9 @@
     "semantic_hash": ""
   },
   "composants/hub/internal/tydom/liaison.go": {
-    "mtime": 1798714025.1155415,
-    "seen": 1798883563.1328187,
-    "ast_hash": "bdc77163c543b4a564711f5a670458b8",
+    "mtime": 1798885551.2803278,
+    "seen": 1798885584.3524046,
+    "ast_hash": "4fbeada10d9777a44405517b24fd8456",
     "semantic_hash": ""
   },
   "composants/hub/internal/tydom/relais.go": {
@@ -4053,6 +4053,12 @@
     "mtime": 1798883518.9440234,
     "seen": 1798883563.1323543,
     "ast_hash": "76d4eabdde96a00490f6ce6c39b766f4",
+    "semantic_hash": ""
+  },
+  "composants/hub/internal/tydom/annulee_test.go": {
+    "mtime": 1798885547.8012774,
+    "seen": 1798885584.3523986,
+    "ast_hash": "24eb50cb59d26ed41147404ca555409a",
     "semantic_hash": ""
   },
   "composants/app/package-lock.json": {
