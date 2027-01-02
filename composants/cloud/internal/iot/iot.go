@@ -31,6 +31,8 @@ type Canal struct {
 	HubID    string
 	Identite aws.CredentialsProvider
 	Envoi    *iotdataplane.Client
+	// Sujet où partent les demandes : celui des commandes, sauf pour Muse.
+	Sujet string
 }
 
 // Nouveau prépare le canal. Le message direct n'est jamais retenté : une
@@ -38,6 +40,7 @@ type Canal struct {
 func Nouveau(cfg aws.Config, endpoint, hubID string) *Canal {
 	return &Canal{
 		Endpoint: endpoint, Region: cfg.Region, HubID: hubID, Identite: cfg.Credentials,
+		Sujet: messages.SujetCommandes(hubID),
 		Envoi: iotdataplane.NewFromConfig(cfg, func(o *iotdataplane.Options) {
 			o.BaseEndpoint = aws.String(endpoint)
 			o.Retryer = aws.NopRetryer{}
@@ -53,7 +56,7 @@ func (c *Canal) Commander(ctx context.Context, commandeID string, commande []byt
 	}
 	defer client.Disconnect(50)
 	_, err = c.Envoi.SendDirectMessage(ctx, &iotdataplane.SendDirectMessageInput{
-		ClientId: aws.String(c.HubID), Topic: aws.String(messages.SujetCommandes(c.HubID)),
+		ClientId: aws.String(c.HubID), Topic: aws.String(c.Sujet),
 		Payload: commande, Confirmation: false,
 	})
 	if err != nil {

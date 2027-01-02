@@ -14,6 +14,7 @@ import (
 	"github.com/vzwingma/NestorIA/composants/cloud/internal/annuaire"
 	"github.com/vzwingma/NestorIA/composants/cloud/internal/api"
 	"github.com/vzwingma/NestorIA/composants/cloud/internal/iot"
+	"github.com/vzwingma/NestorIA/composants/cloud/internal/messages"
 	"github.com/vzwingma/NestorIA/composants/cloud/internal/muse"
 )
 
@@ -31,9 +32,12 @@ func main() {
 			os.Exit(1)
 		}
 	}
+	// Muse n'écrit que sur son propre sujet, seul permis par son rôle (E09 AD-21).
+	canal := iot.Nouveau(cfg, "https://"+reglages["IOT_ENDPOINT"], reglages["HUB_ID"])
+	canal.Sujet = messages.SujetAssistant(reglages["HUB_ID"])
 	p := &muse.Porte{
 		Hub: &api.Handler{
-			Canal: iot.Nouveau(cfg, "https://"+reglages["IOT_ENDPOINT"], reglages["HUB_ID"]),
+			Canal: canal,
 			Log:   log,
 		},
 		Comptes: &annuaire.Groupe{
