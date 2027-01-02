@@ -3,7 +3,7 @@ title: "Conception technique de l'epic E01 : socle du hub (story deCONZ d'abord)
 template: arch-epic
 status: draft
 created: "2026-12-19"
-updated: "2026-12-23"
+updated: "2027-01-02"
 sources:
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-piloter-les-vrais-equipements-zigbee-par-deconz.md
@@ -13,6 +13,7 @@ sources:
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-connaitre-la-presence-et-la-connexion-par-la-freebox.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-superviser-les-equipements-la-carte-zigbee-et-le-raspberry-pi.md
   - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-lire-les-logs-du-hub-a-l-oeil.md
+  - _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/tickets/story-integrer-deconz-a-la-pile-nestor-ia.md
   - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Zigbee_health.lua
   - https://github.com/vzwingma/domotique/blob/master/domoticz/scripts/dzVents/Zigbee_map.lua
   - https://github.com/vzwingma/deCONZ-rest-plugin/blob/deploy/rest_topology.cpp
@@ -51,6 +52,7 @@ sources:
 - [Story 2 : piloter des groupes](#story-2--piloter-des-groupes) : modèle, API, journal, AD-18 à AD-22
 - [Story 3 : présence, Freebox et alertes](#story-3--présence-freebox-et-alertes) : relevé, modèle, API, déploiement, AD-23 à AD-31
 - [Story 4 : supervision, cartes Zigbee, Raspberry Pi et NAS](#story-4--supervision-cartes-zigbee-raspberry-pi-et-nas) : règles d'alerte, API, sauvegarde, AD-32 à AD-42
+- [Story 10 : deCONZ dans la pile du Pi](#story-10--deconz-dans-la-pile-du-pi) : service, bascule, AD-49 à AD-52
 - [Stack](#stack) : dépendance WebSocket
 - [Spine impact and deferred](#spine-impact-and-deferred) : ce qui reste aux autres stories
 - [Assumptions](#assumptions)
@@ -225,6 +227,7 @@ La reprise ne prend en compte que des observations retenues par les règles de f
 ### AD-8 — Pile du Pi réduite au hub [ADOPTED]
 - **Binds:** INV-1, INV-2
 - **Prevents:** des conteneurs inutiles sur un Pi 3 à 1 Go.
+- **Remplacement proposé:** AD-49 (story 10, 02/01/2027).
 - **Rule:** Jusqu'à E04, la pile `nestor-ia` du Pi contient seulement le hub (validé par VinZ & Caro le 19/12/2026). Mosquitto et le simulateur restent dans la surcharge e2e. Le hub joint deCONZ par `NESTOR_IA_DECONZ_URL`, valeur par défaut `http://192.168.1.83:9102`.
 
 ### AD-9 — Faux deCONZ dans le simulateur [ADOPTED]
@@ -1207,6 +1210,112 @@ La dernière partie est inventée.
 - Wiki : les textes cités restent valides ; ajouter à Exploitation un paragraphe « Lire les logs ».
 - Aucun ADR nécessaire.
 
+## Story 10 : deCONZ dans la pile du Pi
+
+Story : [Intégrer deCONZ à la pile NestorIA](../tickets/story-integrer-deconz-a-la-pile-nestor-ia.md), exigences E01-REQ-85 à 89. Conception proposée le 02/01/2027, à valider par VinZ & Caro. Elle remplace AD-8 : la pile du Pi contient le hub et deCONZ.
+
+### Constats
+
+| Constat | Source | Conséquence |
+| --- | --- | --- |
+| La pile Domoticz du Pi ne contient que `deconz` | `_docker/envs/pi/domotique-compose.yml` (dépôt domotique) | Une fois deCONZ déplacé, cette pile est vide et peut être supprimée |
+| Les données (appairages, clés) sont dans un dossier du Pi, `/home/pi/appli/deCONZ` | même fichier | Le nouveau conteneur reprend le même dossier : ni copie, ni réappairage, ni nouvelle clé (AD-50) |
+| Domoticz, sur le NAS, lit deCONZ par `192.168.1.83:9102` et `9143` | même fichier, plugin deCONZ | Ces ports restent publiés tant que Domoticz tourne |
+| Le port VNC 5900 est publié, mais VNC est éteint | même fichier, variables commentées | Il n'est pas repris |
+| L'image suit `latest`, reconstruite chaque lundi | `build-deconz.yml` (dépôt domotique) | Version fixée par son empreinte (AD-51) |
+| « Stop » sur une pile Portainer retire ses conteneurs et garde sa définition | code de Portainer, `stack_stop.go` | L'ancienne pile reste prête pour un retour arrière |
+
+### Service ajouté à `deploy/pi/docker-compose.yml`
+
+```yaml
+  deconz:
+    image: docker.io/vzwingmadomatic/deconz:2.33.2-topology@sha256:ecd3683eb9193f1f0493678e512d4dd0aef339ac81d167a90c7db5dd45dfbd99
+    container_name: deconz # même nom que l'ancien : les deux ne peuvent pas coexister
+    restart: unless-stopped
+    environment:
+      DECONZ_WEB_PORT: "9102"
+      DECONZ_WS_PORT: "9143"
+      DECONZ_DEVICE: /dev/ttyUSB0
+      DECONZ_BAUDRATE: "115200" # ConBee III
+      DECONZ_UPNP: "0"
+    devices:
+      - /dev/serial/by-id/usb-dresden_elektronik_ConBee_III_DE03475794-if00-port0:/dev/ttyUSB0
+    group_add: [dialout]
+    volumes:
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /home/pi/appli/deCONZ:/opt/deCONZ
+    ports: # Phoscon et Domoticz, réseau de la maison seulement
+      - "192.168.1.83:9102:9102"
+      - "192.168.1.83:9143:9143"
+    security_opt: ["no-new-privileges:true"]
+    networks: [nestor-ia]
+```
+
+La surcharge de tests remet à zéro nom, ports, clé USB, groupe, volumes et variables de ce service, pour garder le faux deCONZ. La fusion des deux fichiers a été vérifiée avec `docker compose config` le 02/01/2027.
+
+### Décisions
+
+#### AD-49 — La pile du Pi contient le hub et deCONZ
+
+- **Binds:** E01-REQ-85, E01-REQ-87, INV-1, INV-2 ; remplace AD-8
+- **Prevents:** deux deCONZ qui se disputent la ConBee ; un hub arrêté parce que deCONZ ne démarre pas.
+- **Rule:** Le conteneur garde le nom `deconz` et les ports 9102 et 9143. Docker refuse donc le second tant que le premier existe.
+- **Rule:** Le hub n'a pas de `depends_on` vers deCONZ : sans la clé USB, les volets et le chauffage restent pilotables.
+- **Rule:** Le hub garde l'adresse `http://192.168.1.83:9102`, valable avec l'ancienne comme avec la nouvelle pile. Elle deviendra `http://deconz:9102` à l'arrêt de Domoticz, quand les ports se fermeront.
+
+#### AD-50 — Mêmes données, même dossier
+
+- **Binds:** E01-REQ-86
+- **Prevents:** la perte des appairages, et un retour arrière qui demande une restauration.
+- **Rule:** Le service monte `/home/pi/appli/deCONZ`, sans copie ni volume Docker. Ce n'est pas un montage depuis le dépôt : Portainer Community suffit.
+- **Alternative écartée:** un volume Docker, plus homogène avec `nestor-ia-donnees`, mais qui demande une copie et laisse deux jeux de données divergents après un retour arrière.
+
+#### AD-51 — Version de deCONZ fixée, mise à jour volontaire
+
+- **Binds:** E01-REQ-88, INV-9
+- **Prevents:** un deCONZ changé sans qu'on le sache, alors que la CI ne peut pas essayer la vraie clé.
+- **Rule:** L'image est fixée par version et empreinte. Dependabot propose les nouvelles versions dans une PR à part, jamais fusionnée automatiquement.
+- **Limite:** l'image reste construite par le dépôt domotique, sans signature cosign. L'empreinte garantit que le Pi lance l'image choisie. La construction signée dans NestorIA reste à faire avant l'arrêt de ce dépôt (E12).
+
+#### AD-52 — Durcissement limité
+
+- **Binds:** INV-2
+- **Rule:** `no-new-privileges` est gardé. Lecture seule et `cap_drop` ne s'appliquent pas : le script de démarrage de l'image change des droits et des groupes en root, puis passe à l'utilisateur `deconz`.
+
+### Bascule
+
+Coupure prévue : une à deux minutes pour les lumières et les capteurs Zigbee ; volets et chauffage non touchés par deCONZ, mais indisponibles quelques secondes pendant que le hub redémarre.
+
+1. Phoscon : télécharger une sauvegarde (*Gateway* → *Backup*).
+2. Portainer, pile `nestor-ia` : désactiver *GitOps updates*.
+3. Fusionner la PR, attendre la publication sur `deploy`.
+4. Portainer, pile Domoticz du Pi : *Stop*. Vérifier que le conteneur `deconz` a disparu ; sinon, le supprimer (les données sont dans le dossier du Pi).
+5. Pile `nestor-ia` : *Pull and redeploy*.
+6. Vérifier (recette), puis réactiver *GitOps updates*.
+
+Retour arrière : supprimer le conteneur `deconz`, puis *Start* sur l'ancienne pile. Le hub se reconnecte seul. Garder *GitOps updates* désactivé jusqu'au revert sur `main`.
+
+Oubli de l'étape 2 : Docker refuse le second `deconz`, le déploiement échoue et l'ancien deCONZ continue.
+
+### Recette sur le Pi
+
+| Vérification | Attendu |
+| --- | --- |
+| Conteneurs de la pile `nestor-ia` | `nestor-ia-hub` et `deconz` en marche |
+| Logs du hub | « connecté au flux deCONZ » |
+| Une lumière commandée depuis NestorIA, puis depuis Domoticz | Elle répond ; l'état est juste des deux côtés |
+| Équipements dans NestorIA | Les 17 équipements Zigbee ; seules les lumières coupées au mur sont injoignables |
+| Redémarrage du Pi | Les deux conteneurs repartent seuls |
+| Après une semaine | Ancienne pile supprimée, service retiré du dépôt domotique |
+
+### Vérification de conception
+
+- Aucun code Go, route, test Bruno ou Playwright modifié. Changent : la pile, sa surcharge de tests, `dependabot.yml`, `dependances.yml`, la documentation et le wiki.
+- Diagrammes : deCONZ passe dans la pile NestorIA, à reporter dans `architecture-globale` et `architecture-hub` après validation.
+- ADR : aucun nouveau. L'[ADR-0031](../../../../../docs/architecture/adr/0031-deconz-conserve-bascule-suspendue.md) conserve deCONZ ; cette story ne change que l'endroit où il est déclaré.
+- Hors périmètre : sauvegarde des données deCONZ sur le NAS par le hub.
+
 ## Stack
 
 | Nom | Version |
@@ -1229,6 +1338,8 @@ Supervision, `/topology` et cartes Zigbee : voir la [story 4](#story-4--supervis
 - Les 5 lumières Hue sont variables (`lumiere`), Lumière TV G. comprise (confirmé par VinZ & Caro le 21/12/2026).
 
 ## Open questions
+
+Story 10 : conception d'ensemble à valider (AD-49 à AD-52).
 
 Story 8 : conception d'ensemble à valider (AD-44 à AD-48).
 

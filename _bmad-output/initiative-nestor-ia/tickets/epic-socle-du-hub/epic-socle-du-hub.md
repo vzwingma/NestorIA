@@ -150,6 +150,14 @@ Logs du hub :
 - **E01-REQ-83 — Commandes dans les logs :** WHEN le hub journalise une commande ou un scénario, le hub shall écrire une ligne de log : cible, valeur, canal et résultat.
 - **E01-REQ-84 — Texte étranger sûr :** IF un texte reçu d'un équipement ou d'un client contient un saut de ligne ou un caractère de contrôle, THEN le hub shall l'échapper dans les logs.
 
+deCONZ dans la pile du Raspberry Pi :
+
+- **E01-REQ-85 — deCONZ dans la pile :** La pile NestorIA du Raspberry Pi shall contenir le hub et deCONZ.
+- **E01-REQ-86 — Appairages conservés :** WHEN deCONZ change de pile, le déploiement shall conserver ses équipements appairés et ses clés d'accès.
+- **E01-REQ-87 — Hub indépendant :** IF deCONZ ne démarre pas, THEN le hub shall continuer à piloter les volets et le chauffage.
+- **E01-REQ-88 — Version voulue :** La pile shall fixer la version de deCONZ par son empreinte, changée seulement après une relecture humaine.
+- **E01-REQ-89 — Domoticz servi :** WHILE Domoticz fonctionne, deCONZ shall rester joignable sur le réseau de la maison aux mêmes adresses.
+
 Industrialisation :
 
 - **E01-REQ-32 — Version signée :** WHEN une modification arrive sur main, la CI shall construire, tester et signer les images Docker ARM64 du hub.
@@ -168,6 +176,7 @@ Industrialisation :
 | **S3** | Déduire la présence et l'état de la connexion depuis la Freebox, avec alertes et redémarrage | E01-REQ-16 à 24, 49, 50, 54 | INV-1, INV-2, INV-11 | OKR-1, OKR-5 |
 | **S4** | Superviser les équipements, la carte Zigbee et le Raspberry Pi, et mesurer sa mémoire sur 24 h | E01-REQ-25 à 31, 37, 40 à 43, 50, 53, 55, 56, 77, 78 | INV-1, INV-7 | OKR-5 |
 | **S8** | Lire les logs du hub à l'œil : pannes d'abord, puis vie de la maison | E01-REQ-79 à 84 | INV-1, INV-6 | OKR-5 |
+| **S10** | Intégrer deCONZ à la pile NestorIA du Raspberry Pi, sans réappairage | E01-REQ-85 à 89 | INV-1, INV-2, INV-9 | OKR-5 |
 
 ## Done when
 
@@ -234,3 +243,4 @@ Industrialisation :
 - Decision: 2026-12-21 (VinZ & Caro) — groupes (S2) : lumière murale coupée signalée sans échec ; « Lumières Bébé » ajouté ; les prises qui alimentent une lumière sont des `lumiere_switch` ; conception arch-epic AD-18 à AD-22 validée.
 - Decision: 2026-12-21 (VinZ & Caro) — le Player Freebox remplace la TV comme mesure technique : la TV est éteinte la plupart du temps (E01-REQ-20, 49 ; AD-30). Le PRD parle encore de la TV.
 - Decision: 2026-12-23 (VinZ & Caro) — logs du hub à rendre lisibles : format façon Logback, pannes et alertes d'abord, puis vie de la maison ; story 8 ajoutée (E01-REQ-79 à 84). Le niveau à chaud, la collecte sur le NAS et l'harmonisation des logs AWS restent à E12. Conception proposée (AD-44 à AD-48), à valider.
+- Decision: 2027-01-02 (VinZ & Caro) — deCONZ rejoint la pile NestorIA du Pi ; story 10 ajoutée (E01-REQ-85 à 89). Conception proposée (AD-49 à AD-52, qui remplacent AD-8), à valider.
