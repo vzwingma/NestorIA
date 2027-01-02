@@ -44,6 +44,8 @@ type Requete struct {
 	Corps      json.RawMessage `json:"corps,omitempty"`
 	// Pass d'un invité, vérifié par l'API locale ; jamais journalisé.
 	Pass string `json:"pass,omitempty"`
+	// Droits accordés à un assistant par la personne (E09 AD-25).
+	Droits []string `json:"droits,omitempty"`
 	// Assistant : déduit du sujet d'arrivée, jamais lu dans le message.
 	Assistant bool `json:"-"`
 }

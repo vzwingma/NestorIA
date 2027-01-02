@@ -1,0 +1,24 @@
+meta {
+  name: Code d'un assistant refusé en local
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/assistant/volets/confirmation
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jeton}}
+}
+
+body:json {
+  { "code": "0000" }
+}
+
+assert {
+  res.status: eq 403
+  res.body.motif: eq assistant_seulement
+}

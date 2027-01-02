@@ -506,6 +506,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant/volets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Demander un mouvement de volets, sans rien bouger (E09-REQ-25)
+         * @description Pour un assistant seul. Le hub envoie un code sur les téléphones de la
+         *     personne ; il n'est ni dans la réponse, ni au journal. La demande dure
+         *     15 minutes et remplace la précédente de la même personne.
+         */
+        post: operations["demanderVolets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/volets/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exécuter la demande de volets en attente (E09-REQ-25)
+         * @description Le code ne sert qu'une fois ; trois codes faux annulent la demande.
+         */
+        post: operations["confirmerVolets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/comptes/association": {
         parameters: {
             query?: never;
@@ -1246,7 +1288,7 @@ export interface components {
              * @description hors_perimetre_distant, expiree et reponse_trop_grande n'existent qu'à distance
              * @enum {string}
              */
-            motif: "non_authentifie" | "requete_invalide" | "introuvable" | "capacite_absente" | "valeur_invalide" | "injoignable" | "sans_accuse" | "annulee" | "remplacee" | "methode_non_prevue" | "corps_trop_grand" | "journal_indisponible" | "releve_en_cours" | "role_insuffisant" | "hors_perimetre_distant" | "expiree" | "reponse_trop_grande" | "alerte_resolue" | "sans_rappel" | "erreur_interne" | "notifications_non_reglees" | "envoi_refuse" | "code_invalide" | "pass_termine" | "trop_d_invites" | "horloge_non_synchronisee" | "serie_inconnue" | "historique_injoignable" | "https_obligatoire" | "trop_d_appareils" | "a_distance_seulement" | "compte_sans_profil" | "compte_deja_rattache";
+            motif: "non_authentifie" | "requete_invalide" | "introuvable" | "capacite_absente" | "valeur_invalide" | "injoignable" | "sans_accuse" | "annulee" | "remplacee" | "methode_non_prevue" | "corps_trop_grand" | "journal_indisponible" | "releve_en_cours" | "role_insuffisant" | "hors_perimetre_distant" | "expiree" | "reponse_trop_grande" | "alerte_resolue" | "sans_rappel" | "erreur_interne" | "notifications_non_reglees" | "envoi_refuse" | "code_invalide" | "pass_termine" | "trop_d_invites" | "horloge_non_synchronisee" | "serie_inconnue" | "historique_injoignable" | "https_obligatoire" | "trop_d_appareils" | "a_distance_seulement" | "compte_sans_profil" | "compte_deja_rattache" | "assistant_seulement" | "code_faux" | "demande_absente" | "notification_impossible" | "trop_de_commandes";
             detail: string;
         };
         /**
@@ -2664,6 +2706,168 @@ export interface operations {
                 };
             };
             /** @description Rien ne change (motifs journal_indisponible, horloge_non_synchronisee) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    demanderVolets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cibleId: components["schemas"]["Uuid"];
+                    position: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Demande en attente de son code */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: components["schemas"]["Uuid"];
+                        /** Format: date-time */
+                        expireLe: string;
+                        volets: {
+                            equipementId: components["schemas"]["Uuid"];
+                            nom: string;
+                            /** @description position actuelle, absente si elle est inconnue */
+                            position?: number;
+                            demandee: number;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["Probleme"];
+            /** @description Appel sans assistant, droit absent ou autre équipement qu'un volet (motifs assistant_seulement, hors_perimetre_distant, role_insuffisant) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Volet ou groupe inconnu (motif introuvable) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Position refusée (motif valeur_invalide) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Plus de 20 commandes en 10 minutes (motif trop_de_commandes) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Code impossible à envoyer, ou journal indisponible (motifs notification_impossible, journal_indisponible) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+        };
+    };
+    confirmerVolets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Volets en mouvement, ou déjà en place */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: components["schemas"]["Uuid"];
+                        resultats: Record<string, never>[];
+                    };
+                };
+            };
+            /** @description Un volet au moins n'a pas suivi */
+            207: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: components["schemas"]["Uuid"];
+                        resultats: Record<string, never>[];
+                    };
+                };
+            };
+            400: components["responses"]["Probleme"];
+            /** @description Appel sans assistant, ou droit absent (motifs assistant_seulement, hors_perimetre_distant, role_insuffisant) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Aucune demande en attente (motif demande_absente) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Code faux (motif code_faux) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Probleme"];
+                };
+            };
+            /** @description Volet injoignable, ou journal indisponible */
             503: {
                 headers: {
                     [name: string]: unknown;

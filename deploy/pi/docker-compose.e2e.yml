@@ -25,6 +25,8 @@ services:
       NESTOR_IA_BROKER: tcp://mosquitto:1883
       NESTOR_IA_DECONZ_URL: http://deconz:9102
       NESTOR_IA_DECONZ_CLE: cle-e2e
+      # Pas de vrai deCONZ : sa base d'essai est dans tests/parcours.sh.
+      NESTOR_IA_DECONZ_DOSSIER: ""
       NESTOR_IA_FREEBOX_URL: http://freebox:9103
       # Un relevé par seconde au lieu de 10 s (AD-24) : tests plus rapides.
       NESTOR_IA_FREEBOX_PERIODE: 1s
@@ -46,6 +48,8 @@ services:
       NESTOR_IA_HISTORIQUE_URL: mongodb://hub:${NESTOR_IA_E2E_MONGODB:-essai}@mongodb:27017/
       NESTOR_IA_HISTORIQUE_PERIODE: 1s
     ports: !reset []
+    volumes: !override
+      - nestor-ia-donnees:/donnees
     networks:
       nestor-ia:
         ipv4_address: 192.168.77.200

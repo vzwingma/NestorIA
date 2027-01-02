@@ -67,12 +67,16 @@ NESTOR_IA_SAUVEGARDE_EMPREINTE="$(grep -oE 'EMPREINTE=[0-9a-f]{64}' <<< "$sortie
   exit 1
 }
 export NESTOR_IA_SAUVEGARDE_EMPREINTE
-"$NESTOR_IA_BIN/nestor-ia-hub" sauvegarde tester --config tests/config
+# Base de deCONZ : un en-tête SQLite suffit (E01-REQ-90).
+base_deconz="$(mktemp -d)"
+{ printf 'SQLite format 3\0'; head -c 4080 /dev/zero; } > "$base_deconz/zll.db"
+NESTOR_IA_DECONZ_DOSSIER="$base_deconz" "$NESTOR_IA_BIN/nestor-ia-hub" sauvegarde tester --config tests/config
 restauration="$(mktemp -d)"
 "$NESTOR_IA_BIN/nestor-ia-hub" sauvegarde restaurer --config tests/config --donnees "$restauration"
 cmp "$restauration/freebox.jeton" "$NESTOR_IA_DONNEES/freebox.jeton"
 cmp "$restauration/tydom.acces" "$NESTOR_IA_DONNEES/tydom.acces"
 cmp "$restauration/autorite.cle" "$NESTOR_IA_DONNEES/autorite.cle"
+cmp "$restauration/deconz-zll.db" "$base_deconz/zll.db"
 # Archive de Zigbee2MQTT, un zip (E04-REQ-16).
 [[ "$(head -c 2 "$restauration/zigbee2mqtt.zip")" == PK ]] || { echo "archive de Zigbee2MQTT absente" >&2; exit 1; }
 if [[ -e "$restauration/cle-jetons.pem" ]]; then

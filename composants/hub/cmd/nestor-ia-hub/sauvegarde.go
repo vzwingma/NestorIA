@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/vzwingma/NestorIA/composants/hub/internal/alertes"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/config"
+	"github.com/vzwingma/NestorIA/composants/hub/internal/deconz"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/etats"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/modele"
 	"github.com/vzwingma/NestorIA/composants/hub/internal/sauvegarde"
@@ -50,10 +52,14 @@ func configurerSauvegarde(log *slog.Logger) (*sauvegarde.NAS, error) {
 }
 
 func optionsSauvegarde(o *options, cfg *config.Config, cle secrets.Cle, nas *sauvegarde.NAS, registre *alertes.Registre, depot *etats.Depot, log *slog.Logger) sauvegarde.Options {
-	return sauvegarde.Options{
+	opts := sauvegarde.Options{
 		NAS: nas, Cle: cle, Donnees: o.donnees, Config: fichiersConfig(cfg), Heure: cfg.Supervision.HeureSauvegarde,
 		Alertes: registre, Depot: depot, Log: log,
 	}
+	if o.deconzDossier != "" && slices.ContainsFunc(cfg.Equipements, func(e modele.Equipement) bool { return e.Protocole == deconz.Protocole }) {
+		opts.Deconz = func(ctx context.Context) ([]byte, error) { return deconz.CopierBase(ctx, o.deconzDossier) }
+	}
+	return opts
 }
 
 func fichiersConfig(cfg *config.Config) map[string]string {
@@ -135,8 +141,8 @@ func restaurerSauvegarde(args []string, sortie, erreurs io.Writer) error {
 	}
 	fmt.Fprintf(sortie, "archive %s du %s restaurée dans %s : %s\n", b.Archive, b.Le.UTC().Format(time.RFC3339),
 		filepath.Clean(o.donnees), strings.Join(b.Fichiers, ", "))
-	if b.ArchiveZigbee != "" {
-		fmt.Fprintf(sortie, "attention : réseau Zigbee repris d'une archive plus ancienne, %s\n", b.ArchiveZigbee)
+	for _, f := range slices.Sorted(maps.Keys(b.Anciens)) {
+		fmt.Fprintf(sortie, "attention : %s repris d'une archive plus ancienne, %s\n", f, b.Anciens[f])
 	}
 	if len(b.Ecarts) > 0 {
 		fmt.Fprintf(sortie, "attention : configuration différente de celle de l'image pour %s (l'image fait foi)\n", strings.Join(b.Ecarts, ", "))

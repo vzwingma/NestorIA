@@ -40,6 +40,7 @@ func (p *pilote) Commander(_ context.Context, id string, c modele.Capacite, v an
 	p.recus = append(p.recus, id)
 	return modele.Etat{c: v}, nil
 }
+func (p *pilote) nombre() int                      { return len(p.recus) }
 func (p *pilote) HorsInventaire() []modele.Inconnu { return nil }
 
 func monter(t *testing.T) (*api.Serveur, *pilote) {
@@ -84,7 +85,7 @@ func TestRoutesOuvertesADistance(t *testing.T) {
 		t.Fatal(err)
 	}
 	fermees, reglage := map[string]bool{}, map[string]bool{}
-	marques := map[api.Ouverture]any{api.Fermee: nil, api.Ouverte: true, api.SelonReglage: "reglage", api.Seulement: "seulement"}
+	marques := map[api.Ouverture]any{api.Fermee: nil, api.Ouverte: true, api.SelonReglage: "reglage", api.Seulement: "seulement", api.Assistant: "assistant"}
 	for _, r := range (&api.Serveur{}).Routes() {
 		if marque := doc.Paths.Value(r.Chemin).GetOperation(r.Methode).Extensions["x-distante"]; marque != marques[r.Distante] {
 			t.Errorf("%s %s : %v dans openapi.yaml, %v attendu", r.Methode, r.Chemin, marque, marques[r.Distante])

@@ -28,16 +28,22 @@ const prefixeConfig = "config/"
 // Un fichier nouveau n'y entre que par décision ; la clé des jetons jamais.
 var fichiersDonnees = []string{"etats.json", "journal.jsonl", "freebox.jeton", "tydom.acces", "invites.json", "autorite.cle", "comptes.json"}
 
-// fichierZigbee : archive de Zigbee2MQTT (E04 AD-10). Elle vient de la
-// passerelle, jamais du volume, où une restauration a pu laisser une ancienne.
-const fichierZigbee = "zigbee2mqtt.zip"
+// Réseaux Zigbee : archive de Zigbee2MQTT (E04 AD-10) et base de deCONZ
+// (AD-53). Ils viennent des passerelles, jamais du volume, où une restauration
+// a pu laisser des anciens.
+const (
+	fichierZigbee = "zigbee2mqtt.zip"
+	fichierDeconz = "deconz-zll.db"
+)
+
+var fichiersReseaux = []string{fichierZigbee, fichierDeconz}
 
 // restaurables : fichiers de l'archive écrits dans le volume.
-var restaurables = append(slices.Clone(fichiersDonnees), fichierZigbee)
+var restaurables = slices.Concat(fichiersDonnees, fichiersReseaux)
 
 // archiver assemble les fichiers de configuration et ceux du volume, puis
-// chiffre le tout. zigbee vide : aucune archive de Zigbee2MQTT.
-func archiver(cle secrets.Cle, donnees string, config map[string]string, zigbee []byte, le time.Time) ([]byte, error) {
+// chiffre le tout. reseaux : contenu par fichier de fichiersReseaux.
+func archiver(cle secrets.Cle, donnees string, config map[string]string, reseaux map[string][]byte, le time.Time) ([]byte, error) {
 	var clair bytes.Buffer
 	gz := gzip.NewWriter(&clair)
 	t := tar.NewWriter(gz)
@@ -70,8 +76,11 @@ func archiver(cle secrets.Cle, donnees string, config map[string]string, zigbee 
 			return nil, err
 		}
 	}
-	if len(zigbee) > 0 {
-		if err := ajouter(fichierZigbee, zigbee); err != nil {
+	for _, nom := range fichiersReseaux {
+		if len(reseaux[nom]) == 0 {
+			continue
+		}
+		if err := ajouter(nom, reseaux[nom]); err != nil {
 			return nil, err
 		}
 	}
