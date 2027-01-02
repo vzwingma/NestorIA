@@ -159,6 +159,12 @@ deCONZ dans la pile du Raspberry Pi :
 - **E01-REQ-89 — Domoticz servi :** WHILE Domoticz fonctionne, deCONZ shall rester joignable sur le réseau de la maison aux mêmes adresses.
 - **E01-REQ-90 — Appairages sauvegardés :** WHEN le hub fait sa sauvegarde quotidienne, le hub shall y joindre la base des équipements appairés de deCONZ.
 - **E01-REQ-91 — Base illisible :** IF la base de deCONZ est illisible, THEN le hub shall sauvegarder le reste et ouvrir l'alerte `sauvegarde_en_echec`.
+- **E01-REQ-92 — Version stable :** L'image deCONZ shall contenir une version stable publiée de deCONZ, avec `GET /topology` pour seul ajout au code.
+- **E01-REQ-93 — Nouvelle version proposée :** WHEN une nouvelle version stable de deCONZ paraît, la CI shall ouvrir une PR de montée de version en une semaine au plus.
+- **E01-REQ-94 — Essai avant fusion :** La CI shall refuser une PR dont l'image ne se construit pas, ne démarre pas ou ne répond pas à `GET /topology`.
+- **E01-REQ-95 — Correctifs du système :** WHEN Debian corrige un paquet de l'image, la CI shall proposer une image à jour en une semaine au plus.
+- **E01-REQ-96 — Image signée :** La CI shall signer l'image deCONZ avant de proposer son empreinte à la pile.
+- **E01-REQ-97 — Installation décidée :** Le Raspberry Pi shall changer d'image deCONZ seulement après la fusion, par décision humaine, de la PR qui change l'empreinte.
 
 Industrialisation :
 
@@ -179,6 +185,7 @@ Industrialisation :
 | **S4** | Superviser les équipements, la carte Zigbee et le Raspberry Pi, et mesurer sa mémoire sur 24 h | E01-REQ-25 à 31, 37, 40 à 43, 50, 53, 55, 56, 77, 78 | INV-1, INV-7 | OKR-5 |
 | **S8** | Lire les logs du hub à l'œil : pannes d'abord, puis vie de la maison | E01-REQ-79 à 84 | INV-1, INV-6 | OKR-5 |
 | **S10** | Intégrer deCONZ à la pile NestorIA du Raspberry Pi, sans réappairage | E01-REQ-85 à 91 | INV-1, INV-2, INV-9 | OKR-5 |
+| **S11** | Construire l'image deCONZ dans NestorIA, signée et à jour | E01-REQ-92 à 97 | INV-7, INV-9 | OKR-5 |
 
 ## Done when
 
@@ -246,3 +253,4 @@ Industrialisation :
 - Decision: 2026-12-21 (VinZ & Caro) — le Player Freebox remplace la TV comme mesure technique : la TV est éteinte la plupart du temps (E01-REQ-20, 49 ; AD-30). Le PRD parle encore de la TV.
 - Decision: 2026-12-23 (VinZ & Caro) — logs du hub à rendre lisibles : format façon Logback, pannes et alertes d'abord, puis vie de la maison ; story 8 ajoutée (E01-REQ-79 à 84). Le niveau à chaud, la collecte sur le NAS et l'harmonisation des logs AWS restent à E12. Conception proposée (AD-44 à AD-48), à valider.
 - Decision: 2027-01-02 (VinZ & Caro) — deCONZ rejoint la pile NestorIA du Pi ; story 10 ajoutée (E01-REQ-85 à 91), avec la sauvegarde des appairages sur le NAS. Conception validée le 02/01/2027 (AD-49 à AD-53, qui remplacent AD-8) : sauvegarde d'abord, bascule à leur retour.
+- Decision: 2027-01-02 (VinZ & Caro) — suivre les versions stables de deCONZ en gardant le fork du plugin ; story 11 ajoutée (E01-REQ-92 à 97, AD-54 à AD-59). Le plugin est compilé et essayé dans le fork, l'image est construite et signée dans NestorIA.

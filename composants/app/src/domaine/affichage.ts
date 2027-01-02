@@ -39,20 +39,26 @@ export const estVolets = (g: Groupe) => g.famille === 'volets';
 export const joignables = (g: Groupe, equipements: Equipement[]) =>
   equipements.filter((e) => g.equipementIds.includes(e.id) && !g.indisponibles.includes(e.id));
 
-/** Lumières : l'une allumée, l'autre éteinte. Volets : pas tous à la même position. */
-export const estMixte = (g: Groupe) =>
-  estVolets(g) ? !!(g.etat.ouvert?.mixte || g.etat.position?.mixte) : !!g.etat.marche?.mixte;
+/** Des volets à 1 % près sont à la même position : leurs moteurs ne s'arrêtent pas tous au même cran. */
+const ECART_TOLERE = 1;
+const memePosition = (p: Groupe['etat']['position']) => !!p?.mixte && p.max! - p.min! <= ECART_TOLERE;
+
+/** Lumières : l'une allumée, l'autre éteinte. Volets : pas tous à la même position, à 1 % près. */
+export const estMixte = (g: Groupe) => {
+  if (!estVolets(g)) return !!g.etat.marche?.mixte;
+  return !memePosition(g.etat.position) && !!(g.etat.ouvert?.mixte || g.etat.position?.mixte);
+};
 
 export function etatGroupe(g: Groupe, equipements: Equipement[]): string {
   const membres = joignables(g, equipements);
   if (estVolets(g)) {
     if (!g.etat.ouvert) return 'Inconnu';
-    if (g.etat.ouvert.mixte) {
+    if (estMixte(g) && g.etat.ouvert.mixte) {
       const n = membres.filter((e) => e.etat.ouvert).length;
       return `Mixte : ${n} ${n > 1 ? 'ouverts' : 'ouvert'} sur ${membres.length}`;
     }
     const p = g.etat.position;
-    if (p?.mixte) return `Mixte : de ${p.min} à ${p.max} %`;
+    if (estMixte(g) && p?.mixte) return `Mixte : de ${p.min} à ${p.max} %`;
     return g.etat.ouvert.valeur ? 'Ouverts' : 'Fermés';
   }
   if (!g.etat.marche) return 'Inconnu';
