@@ -45,6 +45,8 @@ type Commande struct {
 	Corps      json.RawMessage `json:"corps,omitempty"`
 	// Pass d'un invité, contrôlé aussi par le hub (E07 AD-3).
 	Pass string `json:"pass,omitempty"`
+	// Droits accordés à Muse par la personne ; par son seul sujet (E09 AD-25).
+	Droits []string `json:"droits,omitempty"`
 }
 
 // Reponse du hub : statut et corps de son API locale.

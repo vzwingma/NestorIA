@@ -42,9 +42,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/hub.yml": {
-    "mtime": 1798885436.1118739,
-    "seen": 1798887523.9300523,
-    "ast_hash": "a74192cfc151eba40ad806b8fdaccb5b",
+    "mtime": 1798888702.8071158,
+    "seen": 1798888715.91866,
+    "ast_hash": "47ac20de80f7e3eed231454e9a5aa18e",
     "semantic_hash": ""
   },
   ".github/workflows/release.yml": {
@@ -174,8 +174,8 @@
     "semantic_hash": ""
   },
   "composants/app/src/api/schema.d.ts": {
-    "mtime": 1798885451.0398743,
-    "seen": 1798887523.9300737,
+    "mtime": 1798887529.9866788,
+    "seen": 1798888715.9186873,
     "ast_hash": "eb80409a7307829d1750bfd55f47abc9",
     "semantic_hash": ""
   },
@@ -786,9 +786,9 @@
     "semantic_hash": ""
   },
   "composants/cloud/internal/api/api.go": {
-    "mtime": 1798881657.5038297,
-    "seen": 1798887523.930166,
-    "ast_hash": "043c9aebe6ccc4693cf4244d60c63dbe",
+    "mtime": 1798888702.8006988,
+    "seen": 1798888715.9187832,
+    "ast_hash": "2c077f190a30cd668cb6ac450b788202",
     "semantic_hash": ""
   },
   "composants/cloud/internal/api/api_test.go": {
@@ -828,9 +828,9 @@
     "semantic_hash": ""
   },
   "composants/cloud/internal/messages/messages.go": {
-    "mtime": 1798882797.8364751,
-    "seen": 1798887523.9301727,
-    "ast_hash": "ca26a0c5306a30b9ed82379f4c41c854",
+    "mtime": 1798888702.8000705,
+    "seen": 1798888715.9187894,
+    "ast_hash": "57a81418121c46ff4ca889f723faa909",
     "semantic_hash": ""
   },
   "composants/cloud/internal/messages/messages_test.go": {
@@ -2442,9 +2442,9 @@
     "semantic_hash": ""
   },
   "deploy/aws/distant.yaml": {
-    "mtime": 1798882797.8389747,
-    "seen": 1798887523.930423,
-    "ast_hash": "d8cb5981cbaae71e647b4cfec3513d71",
+    "mtime": 1798888702.80589,
+    "seen": 1798888715.9190834,
+    "ast_hash": "22fd8a9c6100a98249ae621b0c7bbe09",
     "semantic_hash": ""
   },
   "deploy/pi/docker-compose.e2e.yml": {
@@ -3582,9 +3582,9 @@
     "semantic_hash": ""
   },
   "docs/exploitation/deploiement.md": {
-    "mtime": 1798885436.1118739,
-    "seen": 1798887523.930666,
-    "ast_hash": "755433a0a0069be318afa671b1f59079",
+    "mtime": 1798888702.8073916,
+    "seen": 1798888715.9192774,
+    "ast_hash": "b6013bc6bbb21bd6da945dd29d5fbe01",
     "semantic_hash": ""
   },
   "docs/hub/api.md": {
@@ -3942,21 +3942,21 @@
     "semantic_hash": ""
   },
   "composants/cloud/cmd/mcp/main.go": {
-    "mtime": 1798882797.8377995,
-    "seen": 1798887523.930162,
-    "ast_hash": "767022eec699c7bd2601534139cb97a4",
+    "mtime": 1798888702.8042073,
+    "seen": 1798888715.9187787,
+    "ast_hash": "b8b71c39d22b3d7e87f0ee1e90217611",
     "semantic_hash": ""
   },
   "composants/cloud/internal/muse/maison.go": {
-    "mtime": 1798841379.3470976,
-    "seen": 1798887523.9301744,
-    "ast_hash": "460c6612052dbec49c62e7482bf4bf30",
+    "mtime": 1798888702.802803,
+    "seen": 1798888715.9187937,
+    "ast_hash": "27c09a98b98a9adf99e7be2bd6284b2b",
     "semantic_hash": ""
   },
   "composants/cloud/internal/muse/muse.go": {
-    "mtime": 1798881662.2721715,
-    "seen": 1798887523.9301758,
-    "ast_hash": "7fe64a9863e232fa7a0e710d16c637ef",
+    "mtime": 1798888702.8038213,
+    "seen": 1798888715.918795,
+    "ast_hash": "07c82e577161a19c626148169ffa4948",
     "semantic_hash": ""
   },
   "composants/cloud/internal/muse/muse_test.go": {
@@ -4092,9 +4092,9 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-assistant-ia/tickets/story-commander-les-lumieres-et-les-volets-par-muse-plan.md": {
-    "mtime": 1798885512.6122665,
-    "seen": 1798887523.9305694,
-    "ast_hash": "3b3c96fd113914313c2c82724c999530",
+    "mtime": 1798888712.320192,
+    "seen": 1798888715.91919,
+    "ast_hash": "8f6b454aa6fe46792e7d17e88e074119",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-assistant-ia/tickets/story-commander-les-lumieres-et-les-volets-par-muse.md": {
@@ -4107,6 +4107,18 @@
     "mtime": 1798885370.9959042,
     "seen": 1798887523.9306633,
     "ast_hash": "707b52405de3c2e511da6e871edfe73d",
+    "semantic_hash": ""
+  },
+  "composants/cloud/internal/muse/commandes.go": {
+    "mtime": 1798888702.8110087,
+    "seen": 1798888715.918792,
+    "ast_hash": "940781c7c4afe26a70d766f1863fe2a4",
+    "semantic_hash": ""
+  },
+  "composants/cloud/internal/muse/commandes_test.go": {
+    "mtime": 1798888702.8199036,
+    "seen": 1798888715.918793,
+    "ast_hash": "543f5291a0cd11242484f2166f16e3f0",
     "semantic_hash": ""
   },
   "composants/app/package-lock.json": {

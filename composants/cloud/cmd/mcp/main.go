@@ -1,5 +1,5 @@
-// Commande mcp : la fonction AWS Lambda qui laisse Muse lire la maison
-// (E09 AD-13). Elle n'existe que si l'essai est activé (AD-18).
+// Commande mcp : la fonction AWS Lambda qui laisse Muse lire et, si c'est
+// activé, commander la maison (E09 AD-13, AD-25). Elle n'existe que si l'essai est activé (AD-18).
 package main
 
 import (
@@ -44,6 +44,7 @@ func main() {
 			Client: cognito.NewFromConfig(cfg), AnnuaireID: reglages["ANNUAIRE_ID"], Nom: reglages["GROUPE"],
 		},
 		Log: log, Emetteur: reglages["EMETTEUR"], Droit: reglages["DROIT"],
+		Commandes: os.Getenv("COMMANDES") == "oui",
 	}
 	lambda.Start(p.Traiter)
 }
