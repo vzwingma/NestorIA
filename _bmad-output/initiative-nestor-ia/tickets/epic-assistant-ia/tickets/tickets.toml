@@ -56,3 +56,17 @@ after = [2]
 hitl = true
 risk = "medium"
 refine = false
+
+[[entry]]
+id = 5
+type = "story"
+title = "Commander les lumières et les volets par Muse"
+description = "Les lumières partent tout de suite ; les volets bougent après un code reçu en notification et tapé dans Muse. Chaque action est journalisée et annoncée aux deux adultes."
+verify = "Par Muse, une lumière s'allume tout de suite ; un volet ne bouge qu'avec le code reçu sur le téléphone ; les deux adultes sont prévenus."
+covers = ["E09-REQ-21", "E09-REQ-22", "E09-REQ-23", "E09-REQ-24", "E09-REQ-25", "E09-REQ-26", "E09-REQ-27"]
+okrs = ["OKR-6"]
+invariants = ["INV-3", "INV-4", "INV-5", "INV-6"]
+after = [4]
+hitl = true
+risk = "high"
+refine = true

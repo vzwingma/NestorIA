@@ -68,6 +68,7 @@ func (r reglagesDistant) demarrer(o *options, cfg *config.Config, pilote *pilota
 			return srv.ServirDistante(ctx, api.Distante{
 				Methode: q.Methode, Chemin: q.Chemin, Corps: q.Corps,
 				Sujet: q.Auteur.Sujet, Role: q.Auteur.Role, CommandeID: q.CommandeID, Recu: recu, Pass: q.Pass,
+				Assistant: q.Assistant, Droits: q.Droits,
 			})
 		},
 	})

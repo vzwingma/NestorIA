@@ -12,6 +12,7 @@ sources:
 companions:
   - arch-epic-assistant-ia/arch-epic-assistant-ia.md
   - arch-epic-essai-muse/arch-epic-essai-muse.md
+  - arch-epic-commandes-muse/arch-epic-commandes-muse.md
 after: []
 refined: true
 risk: high
@@ -56,11 +57,21 @@ Essai de Muse :
 - **E09-REQ-20 — Droits plafonnés :** NestorIA shall traiter toute demande de Muse avec au plus le rôle « utilisateur », quel que soit le compte, et le hub shall l'appliquer lui-même.
 - **E09-REQ-21 — Droits par famille :** WHERE Muse peut commander, NestorIA shall exiger un droit propre à la famille commandée.
 
+Commandes par Muse (conception validée le 02/01/2027) :
+
+- **E09-REQ-22 — Familles :** WHEN Muse demande une commande, le hub shall vérifier que la cible et la capacité appartiennent à la famille du droit accordé.
+- **E09-REQ-23 — Cibles :** NestorIA shall désigner à Muse les lumières, les volets et leurs groupes par leur identifiant.
+- **E09-REQ-24 — Lumières par Muse :** WHEN une personne demande par Muse d'agir sur des lumières, le hub shall exécuter la demande sans confirmation et rendre l'état obtenu.
+- **E09-REQ-25 — Volets par Muse :** WHEN une personne demande par Muse d'agir sur des volets, le hub shall ne rien bouger avant qu'elle donne, sous 15 minutes, le code que NestorIA a envoyé sur son téléphone.
+- **E09-REQ-26 — Annonce :** WHEN Muse a fait agir la maison, NestorIA shall le notifier aux deux adultes.
+- **E09-REQ-27 — Arrêt des commandes :** WHERE les commandes par Muse sont coupées, NestorIA shall ne garder que la lecture.
+
 ## Story Coverage Matrix
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
 | **S4** (d'abord) | Essayer Muse en lecture seule | E09-REQ-14 à 19 | INV-2, INV-3, INV-4, INV-6 | OKR-6 |
+| **S5** | Commander les lumières et les volets par Muse | E09-REQ-21 à 27 | INV-3, INV-4, INV-5, INV-6 | OKR-6 |
 | **S1** | Questionner la maison par Signal | E09-REQ-01, 08 à 12 | INV-1, INV-3, INV-4 | OKR-6 |
 | **S2** | Commander la maison par Signal | E09-REQ-02 à 07 | INV-4, INV-5, INV-6, INV-11 | OKR-6 |
 | **S3** | Parler à l'assistant dans l'application (à concevoir ensuite) | E09-REQ-13 | INV-3 | OKR-6 |
@@ -88,4 +99,6 @@ Essai de Muse :
 - Decision: 2027-01-01 (VinZ & Caro) — 4 € par mois au plus ; lumières sans confirmation, confirmation pour les volets, le chauffage et les modes ; tout est tracé et annoncé, par Signal ou Firebase.
 - Decision: 2027-01-01 (VinZ & Caro) — commencer par l'IA et la communication par Signal ; l'application vient ensuite.
 - Replan: 2027-01-01 (VinZ & Caro) — essayer Muse dans WhatsApp, en lecture seule, avant de construire Signal et Claude Haiku.
+- Replan: 2027-01-02 (VinZ & Caro) — concevoir tout de suite les commandes par Muse, sans attendre la fin de la semaine d'essai : lumières sans confirmation, volets confirmés dans NestorIA, chambre A incluse.
+- Decision: 2027-01-02 (VinZ & Caro) — confirmer les volets par un code notifié sur le téléphone et tapé dans Muse, à la place d'un écran de l'application ; lumières et volets livrés ensemble (S6 réunie à S5).
 - Replan: si Signal et Claude Haiku sont repris, la confirmation des volets, du chauffage et des modes remplace « une commande directe vaut confirmation » (PRD, INV-5, OQ-12 et UJ-7).
