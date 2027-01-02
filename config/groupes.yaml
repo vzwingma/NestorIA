@@ -45,7 +45,7 @@ groupes:
       - 01a29b0c-8aa2-7e56-8a0f-7cd807a31be9 # Volet Nous
   - id: 01a29b0c-8aae-79c5-8eee-acca855c4ca9
     alias: tous-volets
-    nom: Tous Volets
+    nom: Tous les volets
     famille: volets
     membres:
       - 01a29b0c-8aa7-7764-86f8-3018f0d44320 # groupe Volets Salon

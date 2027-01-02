@@ -67,7 +67,7 @@ export function Tuile({
       {coupee && <Hachures />}
       {attente && <ActivityIndicator color={encre} />}
       {!attente && volet && <IconeVolet couleur={encre} {...volet} />}
-      {!attente && volets && <View style={s.volets}>{volets.map(({ id, ...v }) => <IconeVolet key={id} couleur={encre} {...v} />)}</View>}
+      {!attente && volets && <View style={s.volets}>{volets.map(({ id, ...v }) => <IconeVolet key={id} couleur={encre} petit={volets.length > 3} {...v} />)}</View>}
       {!attente && !volet && !volets && <Icone name={icone} size={24} color={encre} />}
       <Text numberOfLines={2} style={[s.nom, { color: encre }]}>{nom}</Text>
       <Text numberOfLines={2} style={[s.etat, { color: encre }]}>{etat}</Text>
@@ -77,7 +77,8 @@ export function Tuile({
 
 const s = StyleSheet.create({
   // Même largeur et même hauteur pour toutes (nom sur deux lignes au plus).
-  volets: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  // Au-delà de trois volets, de petites icônes tiennent sur une ligne, à la même hauteur.
+  volets: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', minHeight: 24, gap: 6 },
   tuile: { width: '31.5%', minHeight: 136, borderRadius: 14, padding: 10, gap: 4 },
   visee: { borderWidth: 2, padding: 9, elevation: 8 },
   nom: { fontSize: 14, lineHeight: 18, fontWeight: '600', minHeight: 36 },

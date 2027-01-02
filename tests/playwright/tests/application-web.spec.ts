@@ -28,6 +28,7 @@ async function commander(page: Page, id: string, capacite: string, valeur: boole
 const VOLETS = '01a29b0c-9000-7000-8000-000000000001';
 const VOLET_CHAMBRE = '01a29b0c-9000-7000-8000-000000000002';
 const VOLETS_CHAMBRE = '01a29b0c-9000-7000-8000-000000000011';
+const TOUS_VOLETS = '01a29b0c-9000-7000-8000-000000000012';
 const SALON = '01a28e1d-9f6a-7b74-b2cd-02d7616c5602';
 const SALON_DECONZ = '01a29939-7590-79cd-85d3-3df55c013a10';
 
@@ -151,6 +152,27 @@ test('un appui long pilote le groupe de volets comme une unité (E06-REQ-111, 11
   await page.getByRole('button', { name: 'Tout fermer' }).click();
   expect((await envoi).postDataJSON()).toEqual({ capacite: 'position', valeur: 0 });
   await expect(groupe).toHaveAccessibleName(/Fermés/, { timeout: 25000 });
+});
+
+test('« Tous les volets » pilote toute la maison, sa fermeture se confirme', async ({ page }) => {
+  await relier(page);
+  await commander(page, VOLETS, 'position', 100);
+  await commander(page, VOLET_CHAMBRE, 'position', 100);
+  const groupe = page.getByTestId('groupes').getByRole('button', { name: /^Tous les volets,/ });
+  await expect(groupe).toHaveAccessibleName('Tous les volets, Ouverts', { timeout: 25000 });
+  await expect(groupe.getByTestId('volet-lattes-0')).toHaveCount(2);
+
+  const envoyees: string[] = [];
+  page.on('request', (r) => r.url().endsWith('/commandes') && envoyees.push(r.url()));
+  await groupe.click();
+  await expect(page.getByText('Fermer tous les volets ?')).toBeVisible();
+  expect(envoyees).toEqual([]);
+  await page.getByRole('button', { name: 'Fermer', exact: true }).click();
+  await expect(groupe).toHaveAccessibleName('Tous les volets, Fermés', { timeout: 25000 });
+  expect(envoyees).toEqual([expect.stringContaining(`/groupes/${TOUS_VOLETS}/commandes`)]);
+
+  await groupe.click({ delay: 800 });
+  await expect(page.getByTestId('membres')).toContainText('2 volets pilotés');
 });
 
 test('une commande refusée laisse l’ancien état et dit la cause', async ({ page }) => {
