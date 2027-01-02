@@ -134,7 +134,7 @@ sequenceDiagram
 
 ## Rôle plafonné de Muse (AD-21 à AD-24)
 
-> **Proposé le 02/01/2027, à valider avant tout code.** VinZ & Caro ont fixé : rôle « utilisateur », le même pour leurs deux Muse, commandes accordées par famille, obligatoire avant l'implémentation complète. [ADR-0032](../../../../../docs/architecture/adr/0032-muse-a-des-droits-plafonnes-par-le-hub.md).
+> **Validé par VinZ & Caro le 02/01/2027.** VinZ & Caro ont fixé : rôle « utilisateur », le même pour leurs deux Muse, commandes accordées par famille, obligatoire avant l'implémentation complète. [ADR-0032](../../../../../docs/architecture/adr/0032-muse-a-des-droits-plafonnes-par-le-hub.md).
 
 **En bref.** Muse parle au hub par un sujet MQTT à lui. Tout ce qui arrive par ce sujet est traité comme un assistant : au plus « utilisateur », et seulement ce qui lui est accordé. Tablette, téléphone et web gardent leurs droits.
 
@@ -154,7 +154,7 @@ flowchart LR
 - **Binds:** E09-REQ-20
 - **Rule:** Le rôle appliqué est le plus bas entre « utilisateur » et celui du profil de la personne.
 - **Rule:** Le hub tient la liste des routes ouvertes à l'assistant. Aujourd'hui : `GET /api/v1/maison`, et rien d'autre, quoi que la fonction demande.
-- **Rule:** Le journal note la personne, le rôle appliqué et le canal « assistant ».
+- **Rule:** Le journal note la personne, le rôle appliqué et le canal « ia », déjà connu du journal.
 
 ### AD-23 — Un droit par famille de commandes
 - **Binds:** E09-REQ-21, INV-4

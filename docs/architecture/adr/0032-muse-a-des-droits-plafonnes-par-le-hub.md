@@ -1,6 +1,6 @@
 # ADR-0032 : Muse a des droits plafonnés, appliqués par le hub
 
-- **Statut :** proposé (02/01/2027)
+- **Statut :** accepté (02/01/2027)
 - **Complète :** [ADR-0030](0030-muse-par-un-mcp-en-lecture-seule.md), [ADR-0021](0021-role-porte-par-le-profil.md)
 
 ## Contexte

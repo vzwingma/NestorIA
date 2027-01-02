@@ -27,11 +27,14 @@ const (
 	compteSansProfil  = "compte_sans_profil"
 	rolePortier       = "portier"
 	cheminTicket      = "/api/v1/comptes/association"
+	// cheminAssistant est la seule route ouverte à un assistant (E09 AD-22).
+	cheminAssistant   = "/api/v1/maison"
 	echeanceMax       = 30 * time.Second // AD-3
 	tailleMaxCommande = 4096
 	tailleMaxRequete  = 32 << 10   // corps de 4096 octets et chemin de 512, une fois échappés en JSON
 	tailleMaxReponse  = 100 * 1000 // AWS IoT Core refuse au-delà de 128 ko
 	canalDistant      = "distante"
+	canalIA           = "ia"
 )
 
 // decoder lit un seul objet JSON, sans champ inconnu ni reste.
@@ -61,7 +64,7 @@ func horsEcheance(expire, recu time.Time) bool {
 //
 // Rien d'ici ne doit arrêter le hub (AD-24) : « executer » répond à une panique
 // de l'API locale, celle du reste laisse le message sans réponse.
-func (l *Liaison) traiter(ctx context.Context, brut []byte) (commandeID string, reponse any) {
+func (l *Liaison) traiter(ctx context.Context, brut []byte, assistant bool) (commandeID string, reponse any) {
 	recu := time.Now()
 	defer func() {
 		if p := recover(); p != nil {
@@ -74,9 +77,14 @@ func (l *Liaison) traiter(ctx context.Context, brut []byte) (commandeID string, 
 		CommandeID string `json:"commandeId"`
 	}
 	if json.Unmarshal(brut, &entete) == nil && entete.Version == VersionMessages {
-		if rep := l.relayer(ctx, brut, recu); rep != nil {
+		if rep := l.relayer(ctx, brut, recu, assistant); rep != nil {
 			return rep.CommandeID, rep
 		}
+		return "", nil
+	}
+	// Un assistant n'envoie que des requêtes de version 2.
+	if assistant {
+		l.o.Log.Warn("message d'assistant illisible, ignoré", "octets", len(brut))
 		return "", nil
 	}
 	if rep := l.commander(ctx, brut, recu); rep != nil {
@@ -86,9 +94,10 @@ func (l *Liaison) traiter(ctx context.Context, brut []byte) (commandeID string, 
 }
 
 // relayer fait traiter une requête de version 2 par l'API locale (AD-19).
-func (l *Liaison) relayer(ctx context.Context, brut []byte, recu time.Time) *ReponseRequete {
+func (l *Liaison) relayer(ctx context.Context, brut []byte, recu time.Time, assistant bool) *ReponseRequete {
 	var q Requete
 	erreur := decoder(brut, &q)
+	q.Assistant = assistant
 	if len(brut) > tailleMaxRequete || !estID(q.CommandeID) {
 		l.o.Log.Warn("message distant illisible, ignoré", "octets", len(brut))
 		return nil
@@ -99,7 +108,7 @@ func (l *Liaison) relayer(ctx context.Context, brut []byte, recu time.Time) *Rep
 		return rep.finir(statut, probleme(statut, motif, detail), recu)
 	}
 	// Jamais au journal : n'importe quelle tentative de connexion la provoque.
-	if q.Auteur.Role == rolePortier {
+	if q.Auteur.Role == rolePortier && !assistant {
 		statut := http.StatusNotFound
 		if erreur == nil && !horsEcheance(q.ExpireLe, recu) {
 			statut = l.repondreAuPortier(q)
@@ -116,6 +125,13 @@ func (l *Liaison) relayer(ctx context.Context, brut []byte, recu time.Time) *Rep
 	// ou contrôle le pass d'un invité (E07 AD-3).
 	case q.Auteur.Role != jeton.RoleAdmin && q.Auteur.Role != jeton.RoleInvite:
 		return refuser(http.StatusForbidden, RoleInsuffisant, "Ce compte n'est pas admis à distance.")
+	}
+	if assistant {
+		// Ni invité, ni autre route que la lecture de la maison (E09 AD-22).
+		if q.Auteur.Role != jeton.RoleAdmin || q.Methode != http.MethodGet || q.Chemin != cheminAssistant {
+			return refuser(http.StatusForbidden, HorsPerimetre, "Cette demande n'est pas accordée à l'assistant.")
+		}
+		q.Auteur.Role = string(modele.Utilisateur)
 	}
 	statut, corps := l.executer(ctx, q, recu)
 	if len(corps) > tailleMaxReponse {
@@ -162,9 +178,13 @@ func (l *Liaison) refuserRequete(q Requete, recu time.Time, motif, detail string
 		Valeur   any    `json:"valeur"`
 	}
 	_ = json.Unmarshal(q.Corps, &demande)
+	auteur, canal := q.Auteur, canalDistant
+	if q.Assistant {
+		auteur.Role, canal = string(modele.PlusBas(modele.Role(auteur.Role), modele.Utilisateur)), canalIA
+	}
 	l.o.Commandes.Refuser(&journal.Entree{
-		Heure: recu, Type: "commande", Auteur: l.auteur(q.Auteur),
-		Origine: journal.Origine{Canal: canalDistant}, Nature: journal.NatureHumain,
+		Heure: recu, Type: "commande", Auteur: l.auteur(auteur),
+		Origine: journal.Origine{Canal: canal}, Nature: journal.NatureHumain,
 		Action: "requete_refusee " + q.Methode + " " + chemin, CommandeID: q.CommandeID,
 		Capacite: demande.Capacite, Valeur: demande.Valeur,
 	}, motif, detail)

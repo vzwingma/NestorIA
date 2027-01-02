@@ -209,7 +209,8 @@ func (l *Liaison) connecter() (mqtt.Client, <-chan error, error) {
 }
 
 func (l *Liaison) recevoir(client mqtt.Client, m mqtt.Message) {
-	if m.Topic() != SujetCommandes(l.o.HubID) || m.Retained() {
+	assistant := m.Topic() == SujetAssistant(l.o.HubID)
+	if (!assistant && m.Topic() != SujetCommandes(l.o.HubID)) || m.Retained() {
 		return
 	}
 	l.mu.Lock()
@@ -222,7 +223,7 @@ func (l *Liaison) recevoir(client mqtt.Client, m mqtt.Message) {
 	defer l.encours.Done()
 	// La commande va jusqu'au bout même si la liaison tombe (AD-4) : le délai
 	// d'accusé de la passerelle la borne.
-	commandeID, rep := l.traiter(context.Background(), m.Payload())
+	commandeID, rep := l.traiter(context.Background(), m.Payload(), assistant)
 	if rep == nil {
 		return
 	}
