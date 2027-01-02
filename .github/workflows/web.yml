@@ -36,7 +36,11 @@ jobs:
           cache: npm
           cache-dependency-path: composants/app/package-lock.json
       - run: npm ci
-      - run: npm run web
+      - name: Version web
+        run: |
+          NESTOR_IA_VERSION=$(cd ../.. && .github/scripts/version-courante.sh)
+          export NESTOR_IA_VERSION
+          npm run web
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nestor-ia-web
