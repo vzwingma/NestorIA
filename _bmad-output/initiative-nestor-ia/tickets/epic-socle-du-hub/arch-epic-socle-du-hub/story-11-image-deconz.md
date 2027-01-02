@@ -51,6 +51,7 @@ Limite : la compilation complète n'a pas pu être refaite ici, le réseau de la
 - **Rule:** Après fusion, le fork publie le plugin ARM64 dans une release `v<version>-nestor-ia.<n>`.
 - **Rule:** `composants/deconz/Dockerfile` part de `deconzcommunity/deconz:<version>` fixée par empreinte, met à jour les paquets Debian et y copie ce plugin, fixé par son SHA-256.
 - **Rule:** L'image est `docker.io/vzwingmann/nestor-ia-deconz:<version>-<date>-<commit>`, ARM64. Signature cosign, provenance et SBOM comme le hub (INV-7).
+- **Rule:** L'image démarre sans root (`NON_ROOT=1`, utilisateur 1000), ce qu'AD-52 croyait impossible. Essayé le 02/01/2027 sur un dossier neuf, sans clé Zigbee. L'accès à la ConBee passe par `group_add: dialout`, à vérifier sur le Pi.
 
 ### AD-56 — Essai dans la CI
 
