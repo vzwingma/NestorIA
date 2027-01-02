@@ -42,3 +42,9 @@
 - Un état deCONZ concordant peut venir de Domoticz ou d'une autre action : AD-13 ne fournit pas d'identifiant causal (`composants/hub/internal/deconz/deconz.go:506`). Revoir seulement si la passerelle fournit un moyen de corrélation ; ne pas confondre cette limite avec l'acceptation d'un état reçu avant l'envoi.
 - REPLAN à préparer avec Sofia : ne plus publier une grandeur dont la ressource a disparu de l'inventaire relu, sans l'effacer sur une simple coupure (`composants/hub/internal/deconz/deconz.go:381`). Orientation retenue en revue ; validation de conception avant code.
 - REPLAN à préparer avec Sofia : rendre `503 injoignable` lorsqu'un événement deCONZ `reachable: false` arrive pendant l'attente d'une commande (`composants/hub/internal/deconz/deconz.go:512`). Orientation retenue en revue ; validation de conception avant code.
+
+## Deferred from: code review of story-piloter-les-vrais-equipements-zigbee-par-deconz-plan (2027-01-02, sous-lot livraison)
+
+- Compléter l'essai ARM64 de l'image exacte (action de S1) par une topologie de production sans broker, avec un faux deCONZ et une commande confirmée. Le test de démarrage sans MQTT du processus Go ne couvre pas le conteneur publié.
+- Dans l'essai de `outils/mesure_latence_hub.py` déjà consigné en S1, vérifier aussi que le défaut cible l'équipement de recette et que le résultat reprend `delaiMs`, au moyen d'un double local.
+- En revue de S6, reprendre le filtre de `TestBrunoParRoute` sur l'assertion 405 : `contrat_test.go:51`, introduit par `45bd9309`, ne reconnaît pas la fin de ligne CRLF observée sous Windows.

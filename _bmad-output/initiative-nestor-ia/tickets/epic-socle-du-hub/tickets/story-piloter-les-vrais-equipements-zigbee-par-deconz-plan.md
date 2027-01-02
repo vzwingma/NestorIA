@@ -152,6 +152,12 @@ config.EnregistrerProtocole(config.Protocole{Nom: "deconz", CleAdresse: "uniquei
 - Archify (`a81de2f`) : 0 erreur, 0 arête non déclarée, 8 modules non cartographiés, dont `cmd/nestor-ia-hub` et `internal/deconz/faux`. Le faux est prévu par AD-9 et AD-10 ; la base `e8836062` contient le hub, mais ni l'outil ni le diagramme de référence. Le delta n'est donc pas mesurable ; aucun diagramme n'a été modifié.
 - Modèle : pas de changement de schéma ni de configuration dans ce sous-lot. Le rattachement MAC + endpoint, les conversions climat et l'exclusion de la pression restent conformes ; la péremption d'une grandeur après retrait d'une ressource soulève une décision, pas une modification de l'ERD.
 
+Sous-lot API, inventaire et livraison (`2027-01-02`, `a81de2f`) :
+
+- Graphify : aucun changement de topologie à la mise à jour ; le câblage reste dans `cmd`, l'API appelle l'aiguilleur et l'application consomme la projection de mesure.
+- Archify : même arborescence de code et même référence qu'au premier sous-lot (0 erreur, 0 arête non déclarée, 8 modules non cartographiés) ; pas de diagramme sur la base pour comparer le delta.
+- ERD : les UUID d'équipement, la référence UUID de pièce, le protocole et l'adresse objet correspondent à l'inventaire YAML. `mesure` et `hors-inventaire` sont des projections de l'API ; aucun écart de modèle constaté.
+
 ## Code Review
 
 ### 2027-01-02 — Adaptateur deCONZ, faux et aiguilleur
@@ -173,3 +179,26 @@ Revue complète du sous-lot #35 (`e8836062..4641846`, 12 fichiers, +2 499 lignes
 **Vérification :** intégration deCONZ ciblée verte avec les faux locaux. Windows a refusé l'exécution des binaires de test `deconz` et `pilotage` ; le [run Hub de `a81de2f`](https://github.com/vzwingma/NestorIA/actions/runs/53273939553) confirme les suites Go et le contrat OpenAPI. Aucun appel ni changement sur le Pi.
 
 Les trois correctifs restent ouverts dans ce plan : aucun n'est appliqué pendant la revue.
+
+### 2027-01-02 — API, inventaire et livraison deCONZ
+
+Revue complète des changements complémentaires de #35, #36 et #43 (52 fichiers distincts, +1 355 / −253 lignes) : **0 décision, 8 correctifs, 3 reports, 15 constats non retenus** sur `a81de2f`.
+
+- [ ] [Review][Patch] Annoncer le port réellement alloué quand le faux deCONZ écoute sur `:0`, et le vérifier dans sa réponse `/config` [`composants/hub/cmd/nestor-ia-sim/main.go:134`].
+- [ ] [Review][Patch] Attendre la fin de l'arrêt HTTP du faux dans le délai déjà prévu ; aujourd'hui le processus peut sortir juste après la fermeture du listener [`composants/hub/cmd/nestor-ia-sim/main.go:143`].
+- [ ] [Review][Patch] Sortir avec succès pour `--help` et `deconz --help` ; `flag.ErrHelp` passe actuellement par le traitement générique des erreurs [`composants/hub/cmd/nestor-ia-sim/main.go:77`].
+- [ ] [Review][Patch] Vérifier sur une référence d'inventaire validée les associations critiques adresse–libellé–pièce et les marquages muraux, plutôt que les seuls effectifs [`composants/hub/internal/deconz/isolation_test.go:81`].
+- [ ] [Review][Patch] Vérifier que la mesure d'une pièce vient du second capteur si le premier est silencieux, sans mélange des grandeurs [`composants/hub/internal/api/api.go:426`].
+- [ ] [Review][Patch] Vérifier hors ligne que les variables Bruno `pi` désignent les cibles de production attendues ; la CI n'utilise que `local` [`tests/bruno/environments/pi.bru:7`, `composants/hub/internal/integration/contrat_test.go:55`].
+- [ ] [Review][Patch] Prouver sur le faux qu'une ressource publiée hors inventaire ne peut être commandée et qu'aucun PUT deCONZ n'est émis ; le parcours actuel n'exerce que la liste [`tests/playwright/tests/piloter-equipement-simule.spec.ts:96`].
+- [ ] [Review][Patch] Vérifier l'identité et la forme de la mesure de pièce dans Bruno, qui ne vérifie que le statut 200 [`tests/bruno/equipements/lister-pieces.bru:17`].
+
+- [x] [Review][Defer] Essayer une topologie deCONZ sans MQTT avec l'image de production exacte [`.github/workflows/hub.yml:297`] — `TestDemarrageDeconzSansMQTT` couvre déjà le processus Go ; compléter l'essai ARM64 consigné dans le plan de S1, sans créer un second contrôle parallèle.
+- [x] [Review][Defer] Éprouver le défaut Pi et le `delaiMs` de l'outil de latence [`outils/mesure_latence_hub.py:52`] — regrouper avec l'action S1 concernant la validation des états confirmés, dans le même essai sur un double local.
+- [x] [Review][Defer] `TestBrunoParRoute` rejette à tort la requête 405 en CRLF sous Windows [`composants/hub/internal/integration/contrat_test.go:51`] — filtre introduit par `45bd9309`, à traiter dans la revue de S6.
+
+**Non retenus sur la cible :** les dépendances et l'enregistrement du harnais sont dans le premier sous-lot. AD-1 exige un équipement déclaré pour activer la passerelle. Les tests attendent maintenant les deux mesures MQTT, vérifient les UUID sans doublons et exigent deux commandes distinctes au journal, avec identité et origine. Les rôles de commande suivent le contrat partagé, sans restriction deCONZ propre. La coupure en vol et les événements d'activité sont couverts ; l'image de production n'embarque que `config/`. Le défaut de l'outil vise volontairement la prise du Pi, pas la simulation. La recette Pi historique reste la preuve du délai logiciel et du suivi d'un changement Domoticz, sans mesure de l'action physique.
+
+**Vérification :** configuration et tests ciblés d'API sur faux locaux ; deux contrôles de fichiers ont échoué dans l'arborescence Windows : `TestBrunoParRoute` avec les fins de ligne CRLF, et `TestContratUnique` qui parcourt aussi les copies ignorées de `.local-checks/`. La [CI de `a81de2f`](https://github.com/vzwingma/NestorIA/actions/runs/53273939553) a validé le contrat, Bruno et Playwright. Aucun appel au Pi.
+
+Les huit correctifs de ce sous-lot restent ouverts dans ce plan : aucun n'est appliqué pendant la revue.
