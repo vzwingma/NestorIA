@@ -52,7 +52,7 @@ sources:
 - [Story 2 : piloter des groupes](#story-2--piloter-des-groupes) : modèle, API, journal, AD-18 à AD-22
 - [Story 3 : présence, Freebox et alertes](#story-3--présence-freebox-et-alertes) : relevé, modèle, API, déploiement, AD-23 à AD-31
 - [Story 4 : supervision, cartes Zigbee, Raspberry Pi et NAS](#story-4--supervision-cartes-zigbee-raspberry-pi-et-nas) : règles d'alerte, API, sauvegarde, AD-32 à AD-42
-- [Story 10 : deCONZ dans la pile du Pi](#story-10--deconz-dans-la-pile-du-pi) : service, bascule, AD-49 à AD-52
+- [Story 10 : deCONZ dans la pile du Pi](#story-10--deconz-dans-la-pile-du-pi) : service, bascule, sauvegarde, AD-49 à AD-53
 - [Stack](#stack) : dépendance WebSocket
 - [Spine impact and deferred](#spine-impact-and-deferred) : ce qui reste aux autres stories
 - [Assumptions](#assumptions)
@@ -1212,7 +1212,7 @@ La dernière partie est inventée.
 
 ## Story 10 : deCONZ dans la pile du Pi
 
-Story : [Intégrer deCONZ à la pile NestorIA](../tickets/story-integrer-deconz-a-la-pile-nestor-ia.md), exigences E01-REQ-85 à 89. Conception proposée le 02/01/2027, à valider par VinZ & Caro. Elle remplace AD-8 : la pile du Pi contient le hub et deCONZ.
+Story : [Intégrer deCONZ à la pile NestorIA](../tickets/story-integrer-deconz-a-la-pile-nestor-ia.md), exigences E01-REQ-85 à 91. Conception proposée le 02/01/2027, à valider par VinZ & Caro. Elle remplace AD-8 : la pile du Pi contient le hub et deCONZ.
 
 ### Constats
 
@@ -1283,11 +1283,28 @@ La surcharge de tests remet à zéro nom, ports, clé USB, groupe, volumes et va
 - **Binds:** INV-2
 - **Rule:** `no-new-privileges` est gardé. Lecture seule et `cap_drop` ne s'appliquent pas : le script de démarrage de l'image change des droits et des groupes en root, puis passe à l'utilisateur `deconz`.
 
+#### AD-53 — La base de deCONZ dans la sauvegarde quotidienne
+
+- **Binds:** E01-REQ-90, E01-REQ-91, AD-5, AD-10, AD-38
+- **Prevents:** la perte des appairages avec la carte SD.
+- **Rule:** Le hub monte `/home/pi/appli/deCONZ` en lecture seule sur `/deconz` et lit `zll.db`. `NESTOR_IA_DECONZ_DOSSIER` donne ce dossier ; vide, rien n'est lu.
+- **Rule:** La copie est retenue si aucun journal SQLite (`zll.db-journal`) n'existe et si le fichier n'a changé ni de taille ni de date pendant la lecture. Sinon, le hub réessaie quelques secondes plus tard, trois fois au plus.
+- **Rule:** Sans copie valable, le reste est déposé pour le jour seulement et l'alerte `sauvegarde_en_echec` s'ouvre, comme pour Zigbee2MQTT.
+- **Rule:** La base entre dans la liste fermée d'AD-38 sous le nom `deconz-zll.db`, dans l'archive déjà chiffrée. La restauration l'écrit dans le volume du hub ; une personne la replace dans le dossier de deCONZ arrêté.
+- **Limite:** la base suffit pour une carte SD remplacée avec la même clé ConBee. Pour une clé ConBee remplacée, il faut la sauvegarde de Phoscon, faite une fois à la main avant la bascule.
+- **Alternative écartée:** la sauvegarde de deCONZ par son API (`POST /config/export`). Plus complète, mais deCONZ sert ensuite le fichier sans clé d'accès à tout le Wi-Fi (essayé le 02/01/2027 avec deCONZ 2.33.2), et le hub devrait écrire dans deCONZ (AD-5).
+
+### Livraison en deux PR
+
+1. **Sauvegarde** : code du hub et montage en lecture seule. Ne touche pas à deCONZ ; seul le hub redémarre. Peut être publiée à distance.
+2. **Pile** : service `deconz`. Fusionnée seulement avec VinZ & Caro sur place, selon la bascule ci-dessous.
+
 ### Bascule
 
 Coupure prévue : une à deux minutes pour les lumières et les capteurs Zigbee ; volets et chauffage non touchés par deCONZ, mais indisponibles quelques secondes pendant que le hub redémarre.
 
-1. Phoscon : télécharger une sauvegarde (*Gateway* → *Backup*).
+- Avant : être à la maison, et vérifier que la sauvegarde de la veille contient la base de deCONZ.
+1. Phoscon : télécharger une sauvegarde (*Gateway* → *Backup*) et la ranger hors du Pi. Supprimer ensuite `deCONZ.tar.gz` du dossier de deCONZ : il est lisible par tout le Wi-Fi.
 2. Portainer, pile `nestor-ia` : désactiver *GitOps updates*.
 3. Fusionner la PR, attendre la publication sur `deploy`.
 4. Portainer, pile Domoticz du Pi : *Stop*. Vérifier que le conteneur `deconz` a disparu ; sinon, le supprimer (les données sont dans le dossier du Pi).
@@ -1311,10 +1328,9 @@ Oubli de l'étape 2 : Docker refuse le second `deconz`, le déploiement échoue 
 
 ### Vérification de conception
 
-- Aucun code Go, route, test Bruno ou Playwright modifié. Changent : la pile, sa surcharge de tests, `dependabot.yml`, `dependances.yml`, la documentation et le wiki.
+- Aucune route, aucun test Bruno ou Playwright modifié. Dans le hub, seuls changent `sauvegarde`, une fonction de lecture dans `deconz` et leur branchement dans `cmd/nestor-ia-hub` ; aucun lien nouveau entre modules. Changent aussi : la pile, sa surcharge de tests, `dependabot.yml`, `dependances.yml`, la documentation et le wiki.
 - Diagrammes : deCONZ passe dans la pile NestorIA, à reporter dans `architecture-globale` et `architecture-hub` après validation.
 - ADR : aucun nouveau. L'[ADR-0031](../../../../../docs/architecture/adr/0031-deconz-conserve-bascule-suspendue.md) conserve deCONZ ; cette story ne change que l'endroit où il est déclaré.
-- Hors périmètre : sauvegarde des données deCONZ sur le NAS par le hub.
 
 ## Stack
 
@@ -1339,7 +1355,7 @@ Supervision, `/topology` et cartes Zigbee : voir la [story 4](#story-4--supervis
 
 ## Open questions
 
-Story 10 : conception d'ensemble à valider (AD-49 à AD-52).
+Story 10 : conception d'ensemble à valider (AD-49 à AD-53).
 
 Story 8 : conception d'ensemble à valider (AD-44 à AD-48).
 
