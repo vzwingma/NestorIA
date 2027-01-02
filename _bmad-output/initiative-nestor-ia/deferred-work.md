@@ -21,7 +21,7 @@
 ## Deferred from: code review of story-piloter-en-local-un-equipement-simule-plan (2027-01-02)
 
 - Reprendre à la reprise de la bascule Zigbee2MQTT le choix de la confirmation conjointe de l'allumage et du niveau, dans une trame ou par plusieurs mesures fraîches (`composants/hub/internal/z2m/z2m.go:386`) ; le pilotage réel reste sur l'API REST de deCONZ.
-- Mesurer, avec un client de test contrôlé, si la publication Paho bloquée excède le délai d'accusé dans `composants/hub/internal/z2m/z2m.go:450` ; dépassement non confirmé sur la version actuelle.
+- Mesurer, avec un client de test contrôlé, si la publication Paho bloquée excède le délai d'accusé dans `composants/hub/internal/z2m/z2m.go:450`. La revue de S6 a confirmé dans le code de Paho 1.5.2 le délai par défaut de 30 s pour l'entrée dans la file avant l'attente du token ; durée effective non mesurée. Faire cet essai avec le correctif S6, sans ouvrir une deuxième action.
 
 ## Deferred from: code review of story-piloter-en-local-un-equipement-simule-plan (2027-01-02, sous-lot API)
 
@@ -48,3 +48,10 @@
 - Compléter l'essai ARM64 de l'image exacte (action de S1) par une topologie de production sans broker, avec un faux deCONZ et une commande confirmée. Le test de démarrage sans MQTT du processus Go ne couvre pas le conteneur publié.
 - Dans l'essai de `outils/mesure_latence_hub.py` déjà consigné en S1, vérifier aussi que le défaut cible l'équipement de recette et que le résultat reprend `delaiMs`, au moyen d'un double local.
 - En revue de S6, reprendre le filtre de `TestBrunoParRoute` sur l'assertion 405 : `contrat_test.go:51`, introduit par `45bd9309`, ne reconnaît pas la fin de ligne CRLF observée sous Windows.
+
+## Deferred from: code review of story-fiabiliser-le-pilotage-local-du-hub-plan (2027-01-02, sous-lot arrêt et MQTT)
+
+- REPLAN à préparer avec Sofia pour AD-11 : fermer l'admission des commandes au signal, annuler puis attendre les commandes déjà admises avant de fermer le journal, dans un budget compatible avec Docker (`composants/hub/cmd/nestor-ia-hub/main.go:405`). Orientation retenue par VinZ ; conception à valider par VinZ & Caro avant code.
+- Renvoi S1 : vérifier l'ordre et l'horodatage des callbacks dans la même session MQTT, notamment un état reçu avant l'envoi mais consommé après (`composants/hub/internal/z2m/z2m.go:305`). La protection entre sessions est suivie séparément dans le plan S6.
+- Renvoi S1/S5/S7 : le seuil posé avant l'envoi MQTT est déjà à corriger en S1 (`composants/hub/internal/z2m/z2m.go:441`). Pour deCONZ, garder le suivi existant de la fenêtre jusqu'au transport et de la limite causale AD-13, sans rouvrir le contrat.
+- Renvoi S5/S1 : lors du suivi de la mesure deCONZ, relever le p95 du hub à partir de `delaiMs` en plus du p95 client. La série E2E de S6 utilise le simulateur MQTT ; elle ne mesure ni deCONZ ni le basculement physique.

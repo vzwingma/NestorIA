@@ -98,6 +98,12 @@ context:
 - Modèle de données : aucune structure ajoutée ; `config/` ne change pas ; deux contrôles de démarrage de plus (nom unique, au moins un équipement), décrits dans `docs/hub/modele-donnees.md`.
 - Aucun écart de conception. `meta.repository.revision` du diagramme du hub mis à jour, son contenu inchangé.
 
+### Contre-vérification de la campagne — 2027-01-02
+
+- Graphify : le graphe courant a servi à suivre les appelants de l'arrêt HTTP, des callbacks Zigbee2MQTT et du simulateur. Aucune modification de code ni de diagramme dans ce sous-lot.
+- Archify : comparaison de la base de conception `733ac24` et de la livraison `0a11ef3` avec le même outil. Les archives sans `.git` sont détectées avec la racine `.` et ne raccordent aucune source du diagramme. En rétablissant le préfixe `composants/hub` dans les deux graphes analysés, on retrouve 9 composants raccordés sur 13, **0 erreur, les mêmes 7 liens non déclarés** (`api → config`, `deconz → modele`, `pilotage → modele`, `sim → config/deconz/z2m`, `z2m → modele`) et **les mêmes 3 modules non cartographiés** (`cmd/nestor-ia-hub`, `internal/deconz/faux`, `internal/simulateur`). Pas de nouveau lien ni module à inscrire au diagramme.
+- Référence de la campagne `a81de2f` : 0 erreur, 0 lien non déclaré, 8 modules non cartographiés. Il s'agit d'un état ultérieur, pas d'un delta imputable à S6. Pas de structure de données ajoutée dans ce sous-lot ; le risque sur l'ordre d'arrêt relève du contrat AD-11, indépendamment de la carte des dépendances.
+
 ## Plan Change Log
 
 ## Review Triage Log
@@ -121,3 +127,31 @@ context:
 - `cd composants/hub && gofmt -l . && go vet ./... && go test -race -count=1 ./...` -- expected: aucune sortie de gofmt, tests verts
 - `cd composants/hub && go run ./cmd/nestor-ia-hub config verifier --config ../../config` (et `../../tests/config`) -- expected: valide
 - Pile Docker sans internet (`docs/exploitation/deploiement.md#tests-de-bout-en-bout`), exécutée par la CI -- expected: verte
+
+## Code Review
+
+### 2027-01-02
+
+Sous-lot arrêt, MQTT, accusés, délai CLI et simulateur de la PR 48 (`0a11ef3^1..0a11ef3`, 9 fichiers). Les quatre lentilles ont répondu ; constats revérifiés sur `a81de2f`. **1 décision rendue, 9 correctifs proposés, 4 reports ou renvois (dont le REPLAN), 2 constats écartés.** Le journal, les jetons, l'API et les contrats ont un sous-lot distinct.
+
+Le [run Hub à `a81de2f`](https://github.com/vzwingma/NestorIA/actions/runs/53273939553) confirme les tests Go d'intégration et de contrat, ainsi que les trois lots Docker sans internet. La relance locale ciblée s'est arrêtée avant les assertions : Windows a refusé l'exécution des binaires de test (`Access is denied`), même avec `GOTMPDIR=C:\Temp`. Le test local de SIGTERM est de toute façon ignoré sous Windows. Aucun essai sur le Pi.
+
+- [x] [Review][Decision] Préserver la trace des commandes admises à l'arrêt (élevé) — VinZ a retenu l'option 1 : arrêter l'admission au signal et annuler puis attendre les commandes admises avant de fermer le journal, dans un budget compatible avec Docker. AD-11 prévoit une grâce de `delaiAccuse + 3 s` (5 s par défaut), alors que la lecture HTTP peut durer 10 s. Après `Close`, le hub attend les goroutines d'arrêt du serveur, pas les handlers ; une commande admise peut donc se terminer sans que son résultat soit inscrit dans le journal (`composants/hub/cmd/nestor-ia-hub/main.go:317–323,405–453`, `composants/hub/internal/api/commandes.go:144–171`).
+- [ ] [Review][Patch] Lier l'envoi MQTT à la session qui a confirmé l'abonnement : Paho peut rouvrir le transport avant le nouveau SUBACK, et une commande invalidée entre le contrôle et `Publish` peut partir sur la nouvelle liaison (élevé ; ce n'est pas un rejeu par le broker) [composants/hub/internal/z2m/z2m.go:426]
+- [ ] [Review][Patch] Empêcher les callbacks d'une session MQTT révolue de modifier l'état, la disponibilité ou un accusé après reconnexion, même si Paho les a déjà planifiés (élevé) [composants/hub/internal/z2m/z2m.go:305]
+- [ ] [Review][Patch] Invalider les attentes et remettre l'état injoignable à la fermeture explicite, sans qu'un abonnement tardif les réactive [composants/hub/internal/z2m/z2m.go:182]
+- [ ] [Review][Patch] Donner au drapeau `--delai-accuse` valide la même priorité sur une variable d'environnement illisible que sur une variable hors bornes ; vérifier le refus sans surcharge [composants/hub/cmd/nestor-ia-hub/main.go:122]
+- [ ] [Review][Patch] Inclure l'attente de la file interne de `Publish` et de son token dans le budget de commande et terminer sur coupure : Paho 1.5.2 utilise 30 s par défaut pour l'entrée dans la file si `WriteTimeout` n'est pas réglé. La borne vient du code de Paho ; mesurer le délai effectif avec le double prévu en S1 [composants/hub/internal/z2m/z2m.go:448]
+- [ ] [Review][Patch] Prouver que SIGTERM laisse aboutir et journaliser un accusé valide au-delà de l'ancienne grâce, dans une pile au budget d'arrêt cohérent, sans essai sur le Pi [composants/hub/cmd/nestor-ia-hub/main_test.go:243]
+- [ ] [Review][Patch] Partir d'un vrai état `offline` dans le test de reconnexion et vérifier le retour à `inconnue` au SUBACK puis à `disponible` au premier état sans annonce `online` [composants/hub/internal/z2m/connexion_test.go:81]
+- [ ] [Review][Patch] Observer la reprise avec un abonné prêt et des charges distinctes ; vérifier le refus HTTP pendant la coupure et l'absence de publication de la commande refusée [composants/hub/internal/z2m/connexion_test.go:109]
+- [ ] [Review][Patch] Prouver que le premier arrêt coupe réellement un simulateur connecté et que le second le laisse à l'arrêt [composants/hub/internal/simulateur/simulateur_test.go:10]
+- [x] [Review][Defer] Faire cadrer la nouvelle garantie d'arrêt par Sofia [composants/hub/cmd/nestor-ia-hub/main.go:405] — le REPLAN doit préciser la frontière d'admission, l'annulation et l'attente des commandes admises, ainsi que le budget Docker. Validation de conception par VinZ & Caro avant toute implémentation ; l'orientation n'est pas l'autorisation de coder.
+- [x] [Review][Defer] Ordre et horodatage des callbacks MQTT au sein d'une même session [composants/hub/internal/z2m/z2m.go:305] — déjà ouvert dans le [plan S1](story-piloter-en-local-un-equipement-simule-plan.md#code-review) ; vérifier aussi le cas d'un callback d'état ancien exécuté après le début de l'envoi. Distinct des callbacks qui traversent une reconnexion.
+- [x] [Review][Defer] Écart entre le seuil local d'accusé et l'envoi effectif [composants/hub/internal/z2m/z2m.go:441] — déjà ouvert pour MQTT dans le plan S1 ; pour deCONZ la fenêtre transport et la limite d'attribution AD-13 sont déjà suivies par S5/S7. Pas de nouvel écart de contrat.
+- [x] [Review][Defer] Mesure du p95 spécifique à deCONZ [tests/playwright/tests/deconz/piloter-equipement-deconz.spec.ts:21] — la série E2E de S6 porte sur le simulateur MQTT. Rattacher la mesure logicielle et la vérification de `delaiMs` au suivi S5/S1, sans en déduire un délai de basculement physique.
+
+#### Rejected
+
+- Accusé deCONZ faussé par un événement attendu derrière une relecture REST : faux sur `a81de2f`, la lecture WebSocket est séparée et horodatée ; `TestRelectureNeBloquePasLeFlux` vérifie cette séparation.
+- Confirmation de commande par un instantané REST retardé après une coupure : faux sur `a81de2f`, la relecture ne sert pas d'accusé ; `TestReprisePendantCommandeSansAccuse` vérifie cette barrière.
