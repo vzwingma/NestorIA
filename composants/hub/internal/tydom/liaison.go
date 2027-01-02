@@ -157,6 +157,10 @@ func (l *liaison) demander(ctx context.Context, delai time.Duration, methode, ch
 }
 
 func (l *liaison) envoyer(ctx context.Context, methode, chemin, corps string, repondu func(int, []byte)) error {
+	// Écrire avec un contexte déjà annulé fermerait la liaison, partagée par tous.
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	l.mu.Lock()
 	l.numero = max(l.numero+1, time.Now().UnixMilli())
 	numero := strconv.FormatInt(l.numero, 10)
