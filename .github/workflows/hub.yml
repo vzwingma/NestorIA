@@ -393,7 +393,9 @@ jobs:
           username: ${{ secrets.DOCKERHUB_UTILISATEUR }}
           password: ${{ secrets.DOCKERHUB_JETON }}
       - name: Version
-        run: echo "VERSION=$(cat composants/hub/VERSION)-$(date -u +%Y%m%d)-${GITHUB_SHA::8}" >> "$GITHUB_ENV"
+        run: |
+          version=$(.github/scripts/version-courante.sh)
+          echo "VERSION=$version-$(date -u +%Y%m%d)-${GITHUB_SHA::8}" >> "$GITHUB_ENV"
       # ARM64 seulement (Raspberry Pi), par compilation croisée : sans QEMU.
       - name: Image du hub
         id: hub

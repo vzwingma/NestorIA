@@ -12,7 +12,8 @@ const config: ExpoConfig = {
   // Celui du projet Expo (VinZ & Caro) : EAS refuse une autre valeur.
   slug: 'nestorai',
   scheme: 'nestor-ia',
-  version,
+  // « X.Y.0-dev » entre deux versions (.github/scripts/version-courante.sh).
+  version: process.env.NESTOR_IA_VERSION || version,
   orientation: 'portrait',
   backgroundColor: '#0B1326',
   icon: './assets/icone-jaune.png',
