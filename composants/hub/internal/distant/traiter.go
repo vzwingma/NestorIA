@@ -27,8 +27,6 @@ const (
 	compteSansProfil  = "compte_sans_profil"
 	rolePortier       = "portier"
 	cheminTicket      = "/api/v1/comptes/association"
-	// cheminAssistant est la seule route ouverte à un assistant (E09 AD-22).
-	cheminAssistant   = "/api/v1/maison"
 	echeanceMax       = 30 * time.Second // AD-3
 	tailleMaxCommande = 4096
 	tailleMaxRequete  = 32 << 10   // corps de 4096 octets et chemin de 512, une fois échappés en JSON
@@ -116,7 +114,7 @@ func (l *Liaison) relayer(ctx context.Context, brut []byte, recu time.Time, assi
 		return rep.finir(statut, nil, recu)
 	}
 	switch {
-	case erreur != nil || q.Nature != journal.NatureHumain || (q.Auteur.Sujet == "") != (q.Auteur.Role == jeton.RoleInvite) ||
+	case erreur != nil || (len(q.Droits) > 0 && !assistant) || q.Nature != journal.NatureHumain || (q.Auteur.Sujet == "") != (q.Auteur.Role == jeton.RoleInvite) ||
 		(q.Methode != http.MethodGet && q.Methode != http.MethodPost && q.Methode != http.MethodPut):
 		return refuser(http.StatusBadRequest, commandes.RequeteInvalide, "Requête distante illisible.")
 	case horsEcheance(q.ExpireLe, recu):
@@ -127,8 +125,8 @@ func (l *Liaison) relayer(ctx context.Context, brut []byte, recu time.Time, assi
 		return refuser(http.StatusForbidden, RoleInsuffisant, "Ce compte n'est pas admis à distance.")
 	}
 	if assistant {
-		// Ni invité, ni autre route que la lecture de la maison (E09 AD-22).
-		if q.Auteur.Role != jeton.RoleAdmin || q.Methode != http.MethodGet || q.Chemin != cheminAssistant {
+		// Jamais un invité ; l'API locale n'ouvre que ses routes (E09 AD-26).
+		if q.Auteur.Role != jeton.RoleAdmin {
 			return refuser(http.StatusForbidden, HorsPerimetre, "Cette demande n'est pas accordée à l'assistant.")
 		}
 		q.Auteur.Role = string(modele.Utilisateur)
@@ -178,13 +176,14 @@ func (l *Liaison) refuserRequete(q Requete, recu time.Time, motif, detail string
 		Valeur   any    `json:"valeur"`
 	}
 	_ = json.Unmarshal(q.Corps, &demande)
-	auteur, canal := q.Auteur, canalDistant
+	auteur, canal, nature := q.Auteur, canalDistant, journal.NatureHumain
 	if q.Assistant {
-		auteur.Role, canal = string(modele.PlusBas(modele.Role(auteur.Role), modele.Utilisateur)), canalIA
+		auteur.Role = string(modele.PlusBas(modele.Role(auteur.Role), modele.Utilisateur))
+		canal, nature = canalIA, journal.NatureIA
 	}
 	l.o.Commandes.Refuser(&journal.Entree{
 		Heure: recu, Type: "commande", Auteur: l.auteur(auteur),
-		Origine: journal.Origine{Canal: canal}, Nature: journal.NatureHumain,
+		Origine: journal.Origine{Canal: canal}, Nature: nature,
 		Action: "requete_refusee " + q.Methode + " " + chemin, CommandeID: q.CommandeID,
 		Capacite: demande.Capacite, Valeur: demande.Valeur,
 	}, motif, detail)

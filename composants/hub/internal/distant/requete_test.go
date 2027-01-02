@@ -205,38 +205,38 @@ func TestCommandeSelonLeCompte(t *testing.T) {
 	}
 }
 
-// E09 AD-21, AD-22 : par le sujet de l'assistant, même un compte administrateur
-// n'est qu'« utilisateur » et ne peut que lire la maison.
+// E09 AD-21, AD-22, AD-25 : par le sujet de l'assistant, même un compte
+// administrateur n'est qu'« utilisateur » ; l'API locale reçoit ses droits.
 func TestAssistantPlafonne(t *testing.T) {
 	b, s := monterRequetes(t)
 	sujet := distant.SujetAssistant(hubID)
-	if r := b.demanderSur(t, sujet, func(map[string]any) {}); r.Statut != http.StatusOK {
+	if r := b.demanderSur(t, sujet, func(m map[string]any) { m["droits"] = []string{"lumieres"} }); r.Statut != http.StatusOK {
 		t.Fatalf("lecture : %d", r.Statut)
 	}
-	if q := <-s.recues; q.Auteur.Role != "utilisateur" || !q.Assistant {
+	if q := <-s.recues; q.Auteur.Role != "utilisateur" || !q.Assistant || len(q.Droits) != 1 {
 		t.Errorf("requête : %+v", q)
 	}
 	for nom, modifier := range map[string]func(map[string]any){
-		"autre route":  func(m map[string]any) { m["chemin"] = "/api/v1/journal" },
-		"paramètre":    func(m map[string]any) { m["chemin"] = "/api/v1/maison?x=1" },
-		"commande":     func(m map[string]any) { m["methode"], m["chemin"] = "POST", "/api/v1/groupes/g/commandes" },
-		"écriture":     func(m map[string]any) { m["methode"] = "PUT" },
-		"autre rôle":   func(m map[string]any) { m["auteur"] = map[string]any{"sujet": "s", "role": "utilisateur"} },
-		"rôle portier": func(m map[string]any) { m["auteur"] = map[string]any{"sujet": "", "role": "portier"} },
+		"écriture illisible": func(m map[string]any) { m["methode"] = "DELETE" },
+		"autre rôle":         func(m map[string]any) { m["auteur"] = map[string]any{"sujet": "s", "role": "utilisateur"} },
+		"invité":             func(m map[string]any) { m["auteur"] = map[string]any{"sujet": "", "role": "invite"} },
+		"rôle portier":       func(m map[string]any) { m["auteur"] = map[string]any{"sujet": "", "role": "portier"} },
 	} {
 		if r := b.demanderSur(t, sujet, modifier); r.Statut < 400 {
 			t.Errorf("%s : %d", nom, r.Statut)
 		}
 	}
-	// « assistant » ne se déclare pas dans le message.
-	if r := b.demander(t, func(m map[string]any) { m["assistant"] = true }); r.Statut != http.StatusBadRequest {
-		t.Errorf("champ assistant : %d", r.Statut)
+	// Ni « assistant » ni ses droits ne se déclarent par l'autre sujet.
+	for champ, valeur := range map[string]any{"assistant": true, "droits": []string{"volets"}} {
+		if r := b.demander(t, func(m map[string]any) { m[champ] = valeur }); r.Statut != http.StatusBadRequest {
+			t.Errorf("champ %s : %d", champ, r.Statut)
+		}
 	}
 	if len(s.recues) != 0 {
 		t.Error("demande refusée partie à l'API locale")
 	}
 	for _, l := range b.journal.Dernieres(10) {
-		if l.Origine.Canal == "ia" && l.Auteur != nil && l.Auteur.Role == "admin" {
+		if l.Origine.Canal == "ia" && (l.Nature != "ia" || l.Auteur.Role == "admin") {
 			t.Errorf("journal : %+v", l)
 		}
 	}
