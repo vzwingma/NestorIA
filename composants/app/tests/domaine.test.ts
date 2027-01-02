@@ -57,12 +57,12 @@ test('volet en route : cible et dernière position reçue', () => {
   assert.equal(etatEquipement(volet, false), 'Vers 40 %');
 });
 
-test('groupes de la pièce et autres groupes, sans les deux globaux', () => {
+test('groupes de la pièce et autres groupes, « Tous les volets » toujours dans la maison', () => {
   const equipements = [{ id: 'a', pieceId: 'salon' }, { id: 'b', pieceId: 'bebe' }, { id: 'c', pieceId: 'nous' }] as never;
   const g = (alias: string, ...equipementIds: string[]) => ({ alias, equipementIds });
   const groupes = [g('lumieres-salon', 'a'), g('volets-chambres', 'b', 'c'), g('toutes-lumieres', 'a', 'b'), g('tous-volets', 'a', 'b')] as never;
   const { ici, autres } = groupesDe(groupes, equipements, 'bebe');
-  assert.deepEqual([ici.map((x) => x.alias), autres.map((x) => x.alias)], [['volets-chambres'], ['lumieres-salon']]);
+  assert.deepEqual([ici.map((x) => x.alias), autres.map((x) => x.alias)], [['volets-chambres'], ['lumieres-salon', 'tous-volets']]);
 });
 
 test('case du plan : les pannes ne sont pas écrites', () => {
