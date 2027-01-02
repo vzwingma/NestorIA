@@ -225,6 +225,7 @@ Les noms des pièces, équipements et groupes viennent du hub, sans être modifi
 | Tuile de lumière | Un appui allume ou éteint. Un appui long ouvre le réglage, avec l'ampoule à régler seulement si la lumière a un `niveau`. |
 | Tuile de volet | Un appui ouvre un volet fermé, ou ferme un volet ouvert. Pendant un mouvement, un appui ouvre le réglage. |
 | Tuile de groupe | Même règle que son type, avec une icône par volet. Un groupe mixte est écrit « Mixte » et un appui ouvre son panneau sans rien commander. |
+| Tuile « Tous les volets » | Groupe `tous-volets`, toujours parmi les groupes de la maison, jamais dans une pièce (VinZ & Caro, 02/01/2027). Un appui qui ferme pose la question de « Fermer les volets ». « Toutes lumières » n'a pas de tuile. |
 | Panneau de groupe | Appui long. Nombre de membres pilotés et état de chacun, puis la commande d'un équipement seul appliquée au groupe, et « Tout fermer », « Tout entrouvrir », « Tout ouvrir » ou « Tout éteindre », « Tout allumer ». Sans confirmation (E06 AD-92 à 95). |
 | Tout éteindre | Commande le groupe `toutes-lumieres`. Pas de confirmation. Sans lumière allumée, un appui ne fait rien. |
 | Fermer les volets | Commande le groupe `tous-volets`. Demande confirmation : « Fermer tous les volets ? », « 2 volets sont ouverts. Vérifiez que personne n'est sur le balcon. », Annuler, Fermer. Volets tous fermés : aucune question, aucune commande. |

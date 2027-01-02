@@ -63,16 +63,17 @@ export function etatGroupe(g: Groupe, equipements: Equipement[]): string {
   return g.etat.marche.valeur ? 'Allumées' : 'Éteintes';
 }
 
-/** Toute la maison : commandés par les raccourcis du bandeau, sans tuile. */
-const GLOBAUX = new Set(['toutes-lumieres', 'tous-volets']);
+/** Tous les volets de la maison : une tuile, et le raccourci « Fermer les volets ». */
+export const TOUS_VOLETS = 'tous-volets';
 
-/** Groupes de la pièce (au moins un membre ici), puis les autres. */
+/** Groupes de la pièce (au moins un membre ici), puis les autres. « Toutes
+ *  lumières » n'a que son raccourci ; « Tous les volets » n'est d'aucune pièce. */
 export function groupesDe(groupes: Groupe[], equipements: Equipement[], pieceId: string): { ici: Groupe[]; autres: Groupe[] } {
   const ici: Groupe[] = [];
   const autres: Groupe[] = [];
   for (const g of groupes) {
-    if (GLOBAUX.has(g.alias ?? '')) continue;
-    const present = g.equipementIds.some((id) => equipements.find((e) => e.id === id)?.pieceId === pieceId);
+    if (g.alias === 'toutes-lumieres') continue;
+    const present = g.alias !== TOUS_VOLETS && g.equipementIds.some((id) => equipements.find((e) => e.id === id)?.pieceId === pieceId);
     (present ? ici : autres).push(g);
   }
   return { ici, autres };

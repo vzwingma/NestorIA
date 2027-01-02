@@ -62,7 +62,7 @@ scenarios:
     quand: [ { phase: journee } ]
     rejeu: [journee]
     actions:
-      - groupeId: 01a29b0c-8aae-79c5-8eee-acca855c4ca9 # Tous Volets
+      - groupeId: 01a29b0c-8aae-79c5-8eee-acca855c4ca9 # Tous les volets
         position: 100
         variantes: # la première qui convient l'emporte
           - { si: { ete: actif }, position: 10 }
@@ -73,7 +73,7 @@ scenarios:
     quand: [ { phase: soiree } ]
     rejeu: [soiree]
     actions:
-      - groupeId: 01a29b0c-8aae-79c5-8eee-acca855c4ca9 # Tous Volets
+      - groupeId: 01a29b0c-8aae-79c5-8eee-acca855c4ca9 # Tous les volets
         position: 0
         sansRouvrir: true
         variantes:
