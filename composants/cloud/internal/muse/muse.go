@@ -9,7 +9,9 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -52,7 +54,7 @@ func (p *Porte) Traiter(ctx context.Context, req events.APIGatewayV2HTTPRequest)
 	}
 	sujet, admis := p.Hub.Admis(req)
 	if !admis {
-		p.Log.Info("refus", "motif", "role_insuffisant")
+		p.Log.Info("refus", append([]any{"motif", "role_insuffisant", "compte", sujet}, jeton(req)...)...)
 		return texte(http.StatusForbidden, "Ce compte ne peut pas lire la maison."), nil
 	}
 	corps := []byte(req.Body)
@@ -79,6 +81,20 @@ func (p *Porte) Traiter(ctx context.Context, req events.APIGatewayV2HTTPRequest)
 	mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return serveur },
 		&mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true}).ServeHTTP(rep, r)
 	return rep.lambda(), nil
+}
+
+// jeton décrit le jeton refusé, pour comprendre le refus : les noms de ses
+// champs, et la valeur de ceux qui ne désignent personne.
+func jeton(req events.APIGatewayV2HTTPRequest) []any {
+	a := req.RequestContext.Authorizer
+	if a == nil || a.JWT == nil {
+		return []any{"jeton", "absent"}
+	}
+	c := a.JWT.Claims
+	return []any{
+		"champs", slices.Sorted(maps.Keys(c)),
+		"groupes", c["cognito:groups"], "droits", c["scope"], "audience", c["aud"], "usage", c["token_use"],
+	}
 }
 
 // serveur d'une requête : il ne connaît que son auteur et un outil.
