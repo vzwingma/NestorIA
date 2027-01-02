@@ -3,7 +3,7 @@ title: "Conception technique de l'essai de Muse en lecture seule (E09, story 4)"
 template: arch-epic
 status: accepted
 created: "2027-01-01"
-updated: "2027-01-01"
+updated: "2027-01-02"
 sources:
   - _bmad-output/initiative-nestor-ia/tickets/epic-assistant-ia/epic-assistant-ia.md
   - docs/architecture/adr/0030-muse-par-un-mcp-en-lecture-seule.md
@@ -131,6 +131,44 @@ sequenceDiagram
 - **Binds:** E09-REQ-16
 - **Rule:** Le premier essai réel porte sur la connexion seule. En cas d'échec, on revient vers vous avant tout autre choix.
 - **Repli possible :** l'inscription automatique des clients par Cognito, ou une clé par personne saisie dans le coffre de Muse. Les deux sont moins strictes.
+
+## Rôle plafonné de Muse (AD-21 à AD-24)
+
+> **Proposé le 02/01/2027, à valider avant tout code.** VinZ & Caro ont fixé : rôle « utilisateur », le même pour leurs deux Muse, commandes accordées par famille, obligatoire avant l'implémentation complète. [ADR-0032](../../../../../docs/architecture/adr/0032-muse-a-des-droits-plafonnes-par-le-hub.md).
+
+**En bref.** Muse parle au hub par un sujet MQTT à lui. Tout ce qui arrive par ce sujet est traité comme un assistant : au plus « utilisateur », et seulement ce qui lui est accordé. Tablette, téléphone et web gardent leurs droits.
+
+```mermaid
+flowchart LR
+  A[Application et web] --> F1[nestor-ia-api-distante] -->|sujet commandes| H[Hub<br/>rôle de la personne]
+  M[Muse] --> F2[nestor-ia-mcp] -->|sujet assistant| H2[Hub<br/>plafond et droits accordés]
+```
+
+### AD-21 — Muse a son propre sujet
+- **Binds:** E09-REQ-20, INV-3
+- **Prevents:** qu'une erreur ou une faille de la fonction de Muse lui donne les droits de l'application.
+- **Rule:** La fonction `nestor-ia-mcp` publie sur `nestor-ia/{hub}/assistant`. IAM lui interdit le sujet `commandes`.
+- **Rule:** Le hub déduit « assistant » du sujet d'arrivée, jamais d'un champ du message.
+
+### AD-22 — Le hub plafonne et n'ouvre que l'accordé
+- **Binds:** E09-REQ-20
+- **Rule:** Le rôle appliqué est le plus bas entre « utilisateur » et celui du profil de la personne.
+- **Rule:** Le hub tient la liste des routes ouvertes à l'assistant. Aujourd'hui : `GET /api/v1/maison`, et rien d'autre, quoi que la fonction demande.
+- **Rule:** Le journal note la personne, le rôle appliqué et le canal « assistant ».
+
+### AD-23 — Un droit par famille de commandes
+- **Binds:** E09-REQ-21, INV-4
+- **Rule:** `nestor-ia/lire` aujourd'hui. Puis `nestor-ia/lumieres`, `volets`, `chauffage`, `modes`, ajoutés chacun avec sa propre conception validée.
+- **Rule:** Un droit se vérifie trois fois : Cognito le met dans le jeton, la fonction ne propose que les outils du jeton, le hub n'ouvre que les routes des droits transmis.
+- **Rule:** Ajouter une famille demande de reconnecter Muse, donc un accord explicite de la personne.
+
+### AD-24 — Livraison en deux fusions
+- **Rule:** D'abord le hub, qui apprend le nouveau sujet. Puis AWS, une fois le hub à jour sur le Pi. Muse continue de lire entre les deux.
+- **Rule:** La règle IoT du hub autorise le nouveau sujet ; aucune mise à jour de la pile d'amorçage.
+
+**Limite :** le hub rend toute la maison à la fonction AWS, qui filtre (AD-16). Filtrer aussi dans le hub reste possible plus tard.
+
+**Tests :** un compte administrateur par le sujet assistant reste « utilisateur » ; toute autre route ou méthode est refusée ; l'application n'est pas touchée ; IAM de la fonction limité au sujet assistant.
 
 ## Livraison et étapes humaines
 

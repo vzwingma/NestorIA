@@ -53,6 +53,8 @@ Essai de Muse :
 - **E09-REQ-17 — Données retenues :** NestorIA shall ne transmettre à Muse ni présence, ni mode, ni électricité, ni état technique, ni journal, ni donnée de compte.
 - **E09-REQ-18 — Trace des lectures :** NestorIA shall garder 30 jours la trace de chaque lecture de Muse, sans la question ni la réponse.
 - **E09-REQ-19 — Maison absente :** IF le hub ne répond pas, THEN NestorIA shall le dire à Muse, sans donner d'ancienne valeur.
+- **E09-REQ-20 — Droits plafonnés :** NestorIA shall traiter toute demande de Muse avec au plus le rôle « utilisateur », quel que soit le compte, et le hub shall l'appliquer lui-même.
+- **E09-REQ-21 — Droits par famille :** WHERE Muse peut commander, NestorIA shall exiger un droit propre à la famille commandée.
 
 ## Story Coverage Matrix
 
