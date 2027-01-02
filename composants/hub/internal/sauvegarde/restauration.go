@@ -16,10 +16,10 @@ import (
 
 // Bilan d'une restauration.
 type Bilan struct {
-	Archive       string
-	Le            time.Time
-	ArchiveZigbee string   // archive plus ancienne d'où vient le réseau Zigbee ; vide sinon
-	Fichiers      []string // fichiers écrits dans le volume
+	Archive  string
+	Le       time.Time
+	Anciens  map[string]string // réseau Zigbee repris d'une archive plus ancienne : fichier, archive
+	Fichiers []string          // fichiers écrits dans le volume
 	// Ecarts : fichiers de configuration différents de ceux de l'image. La
 	// configuration en service reste celle de l'image signée (INV-7).
 	Ecarts []string
@@ -65,6 +65,31 @@ func ouvrir(ctx context.Context, n *NAS, cle secrets.Cle, nom string) (map[strin
 	return extraire(cle, data)
 }
 
+// completerReseaux ajoute aux fichiers les réseaux Zigbee absents de la
+// dernière archive, pris dans la plus récente qui les a ; une ancienne archive
+// illisible est sautée.
+func completerReseaux(ctx context.Context, n *NAS, cle secrets.Cle, anciennes []archive, fichiers map[string][]byte) map[string]string {
+	anciens := map[string]string{}
+	manquants := slices.DeleteFunc(slices.Clone(fichiersReseaux), func(f string) bool { return fichiers[f] != nil })
+	for _, a := range anciennes {
+		if len(manquants) == 0 {
+			break
+		}
+		contenu, err := ouvrir(ctx, n, cle, a.nom)
+		if err != nil {
+			continue
+		}
+		manquants = slices.DeleteFunc(manquants, func(f string) bool {
+			if contenu[f] == nil {
+				return false
+			}
+			fichiers[f], anciens[f] = contenu[f], a.nom
+			return true
+		})
+	}
+	return anciens
+}
+
 // Restaurer écrit dans donnees les fichiers de l'archive la plus récente. Un
 // volume déjà rempli n'est écrasé qu'avec remplacer (AD-38).
 func Restaurer(ctx context.Context, n *NAS, cle secrets.Cle, donnees string, config map[string]string, remplacer bool) (Bilan, error) {
@@ -92,16 +117,7 @@ func Restaurer(ctx context.Context, n *NAS, cle secrets.Cle, donnees string, con
 	if err != nil {
 		return b, err
 	}
-	// Archive faite sans Zigbee2MQTT : le réseau Zigbee vient de la dernière qui
-	// l'a ; une ancienne archive illisible est sautée.
-	for _, a := range liste[1:] {
-		if fichiers[fichierZigbee] != nil {
-			break
-		}
-		if ancienne, err := ouvrir(ctx, n, cle, a.nom); err == nil && ancienne[fichierZigbee] != nil {
-			fichiers[fichierZigbee], b.ArchiveZigbee = ancienne[fichierZigbee], a.nom
-		}
-	}
+	b.Anciens = completerReseaux(ctx, n, cle, liste[1:], fichiers)
 	for _, f := range restaurables {
 		contenu, ok := fichiers[f]
 		if !ok {

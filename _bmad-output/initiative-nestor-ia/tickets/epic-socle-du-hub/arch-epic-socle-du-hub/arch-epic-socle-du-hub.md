@@ -227,7 +227,7 @@ La reprise ne prend en compte que des observations retenues par les règles de f
 ### AD-8 — Pile du Pi réduite au hub [ADOPTED]
 - **Binds:** INV-1, INV-2
 - **Prevents:** des conteneurs inutiles sur un Pi 3 à 1 Go.
-- **Remplacement proposé:** AD-49 (story 10, 02/01/2027).
+- **Remplacement validé:** AD-49 (story 10, 02/01/2027), effectif à la bascule de la pile.
 - **Rule:** Jusqu'à E04, la pile `nestor-ia` du Pi contient seulement le hub (validé par VinZ & Caro le 19/12/2026). Mosquitto et le simulateur restent dans la surcharge e2e. Le hub joint deCONZ par `NESTOR_IA_DECONZ_URL`, valeur par défaut `http://192.168.1.83:9102`.
 
 ### AD-9 — Faux deCONZ dans le simulateur [ADOPTED]
@@ -1212,7 +1212,7 @@ La dernière partie est inventée.
 
 ## Story 10 : deCONZ dans la pile du Pi
 
-Story : [Intégrer deCONZ à la pile NestorIA](../tickets/story-integrer-deconz-a-la-pile-nestor-ia.md), exigences E01-REQ-85 à 91. Conception proposée le 02/01/2027, à valider par VinZ & Caro. Elle remplace AD-8 : la pile du Pi contient le hub et deCONZ.
+Story : [Intégrer deCONZ à la pile NestorIA](../tickets/story-integrer-deconz-a-la-pile-nestor-ia.md), exigences E01-REQ-85 à 91. Conception validée par VinZ & Caro le 02/01/2027 : sauvegarde tout de suite, bascule à leur retour. Elle remplace AD-8 : la pile du Pi contient le hub et deCONZ.
 
 ### Constats
 
@@ -1355,7 +1355,7 @@ Supervision, `/topology` et cartes Zigbee : voir la [story 4](#story-4--supervis
 
 ## Open questions
 
-Story 10 : conception d'ensemble à valider (AD-49 à AD-53).
+Story 10 : aucune pour la sauvegarde (AD-53). Domoticz n'est plus utilisé (VinZ & Caro, 02/01/2027) : AD-49 et E01-REQ-89 sont à alléger avant la bascule, avec leur accord.
 
 Story 8 : conception d'ensemble à valider (AD-44 à AD-48).
 

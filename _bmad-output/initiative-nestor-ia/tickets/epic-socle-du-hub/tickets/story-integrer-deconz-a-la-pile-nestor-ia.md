@@ -57,7 +57,9 @@ Verify: après la bascule, commander une lumière depuis NestorIA puis depuis Do
 
 ## Notes
 
-- Decision: 2027-01-02 (VinZ & Caro) — intégrer deCONZ à la pile NestorIA du Pi. Conception proposée, à valider avant le code.
+- Decision: 2027-01-02 (VinZ & Caro) — intégrer deCONZ à la pile NestorIA du Pi. Conception proposée le même jour.
 - Decision: 2027-01-02 (VinZ & Caro, carte) — ajouter la sauvegarde des appairages sur le NAS.
 - Decision: 2027-01-02 (VinZ & Caro) — absents de la maison, Portainer seulement : la bascule attend leur retour. Deux PR : la sauvegarde d'abord, la pile ensuite, fusionnée avec eux.
+- Decision: 2027-01-02 (VinZ & Caro, carte) — conception validée : « Sauvegarde maintenant, bascule au retour ».
+- 2027-01-02 (VinZ & Caro) — Domoticz n'est plus utilisé. E01-REQ-89 est à revoir avec eux avant la bascule ; la sauvegarde n'en dépend pas.
 - Une personne fait la bascule dans Portainer ; les étapes sont dans la conception.

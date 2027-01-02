@@ -211,8 +211,43 @@ func TestSauvegardeZigbee(t *testing.T) {
 	b.nas.Dater(func() time.Time { return time.Now().Add(24 * time.Hour) })
 	s.Controler(context.Background(), t0.Add(26*time.Hour))
 	bilan, err := Restaurer(context.Background(), opts.NAS, b.cle, t.TempDir(), opts.Config, false)
-	if err != nil || bilan.Archive != "nestor-ia-mercredi.sauvegarde" || bilan.ArchiveZigbee == "" || !slices.Contains(bilan.Fichiers, fichierZigbee) {
+	if err != nil || bilan.Archive != "nestor-ia-mercredi.sauvegarde" || bilan.Anciens[fichierZigbee] == "" || !slices.Contains(bilan.Fichiers, fichierZigbee) {
 		t.Fatalf("%+v, %v", bilan, err)
+	}
+}
+
+// E01-REQ-90, 91 : la base de deCONZ est sauvegardée et restaurée. Illisible,
+// le reste est déposé et l'alerte le dit ; à la restauration, elle vient alors
+// de la dernière archive qui l'a.
+func TestSauvegardeDeconz(t *testing.T) {
+	b := nouveauBanc(t)
+	var erreur error
+	opts := b.options(t)
+	opts.Deconz = func(context.Context) ([]byte, error) { return []byte("base"), erreur }
+	b.nas.Dater(func() time.Time { return t0 })
+	s := Creer(opts)
+	s.Controler(context.Background(), t0)
+	if b.enAlerte() || len(b.noms()) != 2 {
+		t.Fatalf("alerte %v, %v", b.enAlerte(), b.noms())
+	}
+	erreur = errors.New("occupée")
+	b.nas.Dater(func() time.Time { return t0.Add(24 * time.Hour) })
+	s.Controler(context.Background(), t0.Add(24*time.Hour))
+	if a := b.registre.Lister(alertes.Ouverte, 10); len(a) != 1 || !strings.Contains(a[0].Message, "deCONZ") {
+		t.Fatalf("alertes %+v", a)
+	}
+	vide := t.TempDir()
+	bilan, err := Restaurer(context.Background(), opts.NAS, b.cle, vide, opts.Config, false)
+	if err != nil || bilan.Archive != "nestor-ia-mercredi.sauvegarde" || !strings.HasPrefix(bilan.Anciens[fichierDeconz], "nestor-ia-m") {
+		t.Fatalf("%+v, %v", bilan, err)
+	}
+	if data, err := os.ReadFile(filepath.Join(vide, fichierDeconz)); err != nil || string(data) != "base" {
+		t.Fatal(string(data), err)
+	}
+	erreur = nil
+	s.Controler(context.Background(), t0.Add(26*time.Hour))
+	if b.enAlerte() {
+		t.Fatal("alerte non résolue par une sauvegarde complète")
 	}
 }
 
