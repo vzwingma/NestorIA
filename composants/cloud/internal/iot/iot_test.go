@@ -23,6 +23,7 @@ import (
 
 	"github.com/vzwingma/NestorIA/composants/cloud/internal/api"
 	"github.com/vzwingma/NestorIA/composants/cloud/internal/iot"
+	"github.com/vzwingma/NestorIA/composants/cloud/internal/messages"
 )
 
 // faux joue le plan de données d'IoT Core sur une seule adresse : WebSocket sur
@@ -153,5 +154,19 @@ func TestIoTInjoignable(t *testing.T) {
 	f.endpoint = "http://127.0.0.1:1"
 	if _, err := commander(t, f, time.Second); !errors.Is(err, api.ErrNonEnvoyee) {
 		t.Fatal(err)
+	}
+}
+
+func TestSujetDeLAssistant(t *testing.T) { // E09 AD-21
+	f := demarrer(t)
+	c := f.canal()
+	c.Sujet = messages.SujetAssistant("hub")
+	ctx, annuler := context.WithTimeout(context.Background(), 3*time.Second)
+	defer annuler()
+	if _, err := c.Commander(ctx, "c1", []byte("commande c1")); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.envois) != 1 || f.envois[0] != "/connections/hub/messages nestor-ia/hub/assistant" {
+		t.Errorf("envois : %q", f.envois)
 	}
 }

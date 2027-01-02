@@ -74,7 +74,10 @@ Resources:
             Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:client/${HubId}
           - Effect: Allow
             Action: iot:Receive
-            Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topic/nestor-ia/${HubId}/commandes
+            Resource:
+              - !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topic/nestor-ia/${HubId}/commandes
+              # Les demandes de Muse, plafonnées par le hub (E09 AD-21).
+              - !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topic/nestor-ia/${HubId}/assistant
           - Effect: Allow
             Action: iot:Publish
             Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topic/nestor-ia/${HubId}/reponses/*
@@ -506,7 +509,7 @@ Resources:
                 Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:client/${HubId}
                 Condition:
                   StringEquals:
-                    iot:Topic: !Sub nestor-ia/${HubId}/commandes
+                    iot:Topic: !Sub nestor-ia/${HubId}/assistant
 
   FonctionMuse:
     Type: AWS::Serverless::Function
