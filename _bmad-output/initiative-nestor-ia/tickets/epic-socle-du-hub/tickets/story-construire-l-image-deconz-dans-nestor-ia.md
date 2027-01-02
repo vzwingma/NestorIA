@@ -7,7 +7,7 @@ covers: [E01-REQ-92, E01-REQ-93, E01-REQ-94, E01-REQ-95, E01-REQ-96, E01-REQ-97]
 okrs: [OKR-5]
 invariants: [INV-7, INV-9]
 context: [_bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/epic-socle-du-hub.md, _bmad-output/initiative-nestor-ia/tickets/epic-socle-du-hub/arch-epic-socle-du-hub/story-11-image-deconz.md]
-after: [10]
+after: [5]
 refined: false
 hitl: true
 risk: medium
@@ -56,4 +56,4 @@ Verify: sur le Pi, après la première installation, les 17 équipements Zigbee 
 
 - Decision: 2027-01-02 (VinZ & Caro) — suivre les nouvelles versions de deCONZ, pas seulement les correctifs de sécurité ; mêmes règles de validation et de fusion que NestorIA.
 - Decision: 2027-01-02 (VinZ & Caro, carte) — « Garder le fork » ; code dès maintenant, sans effet sur le Pi ; accord demandé avant chaque changement d'image sur le Pi.
-- Story à inscrire dans `epic-socle-du-hub.md` et `tickets.toml` après la fusion de la story 10, qui modifie ces fichiers.
+- La construction n'attend pas la bascule (story 10) ; l'installation sur le Pi, si.

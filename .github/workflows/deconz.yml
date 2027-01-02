@@ -1,0 +1,171 @@
+name: deCONZ
+
+# Image deCONZ du Raspberry Pi (composants/deconz, E01 story 11) : construite et
+# essayée sans clé Zigbee à chaque PR, publiée et signée depuis main. Elle
+# n'arrive sur le Pi que par une PR qui change son empreinte dans la pile.
+on:
+  pull_request:
+    paths: [composants/deconz/**, .github/workflows/deconz.yml]
+  push:
+    branches: [main]
+    paths: [composants/deconz/**, .github/workflows/deconz.yml]
+  schedule:
+    - cron: "30 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # pipefail
+
+concurrency:
+  group: deconz-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  IMAGE: docker.io/vzwingmann/nestor-ia-deconz
+
+jobs:
+  image:
+    name: Construire et essayer l'image deCONZ
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    outputs:
+      publier: ${{ steps.paquets.outputs.publier }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Image
+        run: docker buildx build --load --pull -t nestor-ia-deconz:essai composants/deconz
+      - name: Essai sans clé Zigbee
+        run: composants/deconz/essai-image.sh nestor-ia-deconz:essai | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Vulnérabilités de l'image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: nestor-ia-deconz:essai
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      # Le lundi, on ne publie que si un paquet a changé depuis l'image publiée.
+      - name: Faut-il publier ?
+        id: paquets
+        if: github.ref == 'refs/heads/main'
+        run: |
+          paquets() { docker run --rm --entrypoint dpkg-query "$1" -W; }
+          publier=true
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && docker pull -q "$IMAGE:latest" > /dev/null \
+            && [ "$(paquets "$IMAGE:latest")" = "$(paquets nestor-ia-deconz:essai)" ]; then
+            publier=false
+          fi
+          echo "publier=$publier" >> "$GITHUB_OUTPUT"
+          echo "Publier : $publier" >> "$GITHUB_STEP_SUMMARY"
+
+  publication:
+    name: Image signée, PR d'empreinte
+    runs-on: ubuntu-24.04-arm
+    needs: image
+    if: github.ref == 'refs/heads/main' && needs.image.outputs.publier == 'true'
+    permissions:
+      contents: write # branche de la PR d'empreinte
+      pull-requests: write
+      actions: write # une PR ouverte par ce jeton ne lance pas la CI : on la lance
+      id-token: write # signature cosign sans clé (identité OIDC du workflow)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_UTILISATEUR }}
+          password: ${{ secrets.DOCKERHUB_JETON }}
+      - name: Version
+        run: |
+          version=$(sed -nE 's/^ARG DECONZ_VERSION=(.+)$/\1/p' composants/deconz/Dockerfile)
+          echo "VERSION=$version-$(date -u +%Y%m%d)-${GITHUB_SHA::8}" >> "$GITHUB_ENV"
+      - name: Publication
+        id: image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: composants/deconz
+          platforms: linux/arm64
+          tags: ${{ env.IMAGE }}:${{ env.VERSION }},${{ env.IMAGE }}:latest
+          push: true
+          provenance: true
+          sbom: true
+      # INV-7 : pas d'image déployable sans signature (même contrôle que hub.yml).
+      - name: Signature
+        env:
+          DECONZ: ${{ env.IMAGE }}@${{ steps.image.outputs.digest }}
+        run: |
+          cosign sign --yes "$DECONZ"
+          ID="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/deconz.yml@refs/heads/main"
+          for essai in 1 2 3 4 5 6; do
+            cosign verify "$DECONZ" --certificate-identity "$ID" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null && break
+            if [ "$essai" = 6 ]; then exit 1; fi
+            sleep $((essai * 5))
+          done
+          echo "Image signée : $IMAGE:$VERSION@${DECONZ#*@}" >> "$GITHUB_STEP_SUMMARY"
+      # AD-58 : VinZ & Caro décident de l'installation. Avant la bascule de la
+      # story 10, la pile n'utilise pas cette image : rien à proposer.
+      - name: PR d'empreinte
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PILE: deploy/pi/docker-compose.yml
+          REFERENCE: ${{ env.IMAGE }}:${{ env.VERSION }}@${{ steps.image.outputs.digest }}
+        run: |
+          if ! grep -qE "image: $IMAGE[:@]" "$PILE"; then
+            echo "La pile n'utilise pas encore cette image : pas de PR." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          sed -i -E "s#image: $IMAGE[:@].*#image: $REFERENCE#" "$PILE"
+          branche="deconz/image-$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -q -c "$branche"
+          git commit -qam "deps: image deCONZ $VERSION"
+          git push -q origin "$branche"
+          gh workflow run hub.yml --ref "$branche"
+          gh pr create --base main --head "$branche" --title "Installer l'image deCONZ $VERSION" \
+            --body "Nouvelle image signée, construite et essayée sans clé Zigbee. La fusion redémarre deCONZ : Zigbee coupé une à deux minutes. **À fusionner seulement avec l'accord de VinZ & Caro.** Retour arrière : annuler cette PR."
+
+  version:
+    name: Chercher une nouvelle release du plugin
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule'
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FORK: vzwingma/deCONZ-rest-plugin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: PR de montée de version
+        run: |
+          fichier=composants/deconz/Dockerfile
+          release=$(gh api "repos/$FORK/releases/latest" --jq .tag_name)
+          [[ "$release" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-nestor-ia\.[0-9]+$ ]] || { echo "Release inattendue : $release"; exit 1; }
+          version=${BASH_REMATCH[1]}
+          branche="deconz/$release"
+          if grep -q "^ARG PLUGIN_RELEASE=$release$" "$fichier" \
+            || git ls-remote --exit-code origin "refs/heads/$branche" > /dev/null; then
+            echo "Rien de nouveau ($release)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          sha=$(curl -fsSL "https://github.com/$FORK/releases/download/$release/libde_rest_plugin.so" | sha256sum | cut -d' ' -f1)
+          base=$(docker buildx imagetools inspect "docker.io/deconzcommunity/deconz:$version" --format '{{json .Manifest}}' | jq -re .digest)
+          sed -i -E -e "s/^(ARG DECONZ_VERSION=).*/\1$version/" -e "s/^(ARG DECONZ_EMPREINTE=).*/\1$base/" \
+            -e "s/^(ARG PLUGIN_RELEASE=).*/\1$release/" -e "s/^(ARG PLUGIN_SHA256=).*/\1$sha/" "$fichier"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -q -c "$branche"
+          git commit -qam "deps: deCONZ $version, plugin $release"
+          git push -q origin "$branche"
+          gh workflow run deconz.yml --ref "$branche"
+          gh workflow run hub.yml --ref "$branche"
+          gh pr create --base main --head "$branche" --title "deps: deCONZ $version, plugin $release" \
+            --body "Plugin [$release](https://github.com/$FORK/releases/tag/$release). Cette fusion publie une image mais ne change rien sur le Raspberry Pi."
