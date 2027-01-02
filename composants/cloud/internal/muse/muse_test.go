@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -44,14 +45,24 @@ func (c *canal) Commander(_ context.Context, id string, brut []byte) ([]byte, er
 	return json.Marshal(messages.Reponse{Version: messages.Version, CommandeID: id, Statut: c.statut, Corps: json.RawMessage(c.corps)})
 }
 
+// annuaireEssai : le nom d'utilisateur du jeton d'essai dit ses groupes.
+type annuaireEssai struct{}
+
+func (annuaireEssai) Membre(_ context.Context, utilisateur string) (bool, error) {
+	if utilisateur == "panne" {
+		return false, errors.New("AccessDeniedException")
+	}
+	return strings.Contains(utilisateur, "administrateurs"), nil
+}
+
 // porte sert la fonction par HTTP, comme le ferait API Gateway.
 func porte(t *testing.T, c *canal, groupes string) (string, *bytes.Buffer) {
 	t.Helper()
 	traces := &bytes.Buffer{}
 	log := slog.New(slog.NewJSONHandler(traces, nil))
 	p := &muse.Porte{
-		Hub: &api.Handler{Canal: c, Groupe: "administrateurs", Log: slog.New(slog.DiscardHandler), Attente: time.Second},
-		Log: log, Emetteur: "https://comptes.test/annuaire", Droit: "nestor-ia/lire",
+		Hub:     &api.Handler{Canal: c, Groupe: "administrateurs", Log: slog.New(slog.DiscardHandler), Attente: time.Second},
+		Comptes: annuaireEssai{}, Log: log, Emetteur: "https://comptes.test/annuaire", Droit: "nestor-ia/lire",
 	}
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		corps, _ := io.ReadAll(r.Body)
@@ -80,7 +91,7 @@ func requete(groupes, methode, chemin, corps string) events.APIGatewayV2HTTPRequ
 			DomainName: "muse.test", HTTP: events.APIGatewayV2HTTPRequestContextHTTPDescription{Method: methode},
 			Authorizer: &events.APIGatewayV2HTTPRequestContextAuthorizerDescription{
 				JWT: &events.APIGatewayV2HTTPRequestContextAuthorizerJWTDescription{
-					Claims: map[string]string{"sub": compte, "cognito:groups": groupes}}}},
+					Claims: map[string]string{"sub": compte, "username": groupes}}}},
 	}
 }
 
@@ -175,7 +186,7 @@ func TestSeuleLaLectureDeLaMaisonPart(t *testing.T) { // E09-REQ-15
 func TestCompteHorsDuGroupe(t *testing.T) { // E09-REQ-16
 	c := &canal{statut: 200, corps: `{}`}
 	for _, groupes := range []string{"", "[enfants]"} {
-		adresse, _ := porte(t, c, groupes)
+		adresse, traces := porte(t, c, groupes)
 		r, err := http.Post(adresse+muse.Chemin, "application/json", strings.NewReader(`{}`))
 		if err != nil {
 			t.Fatal(err)
@@ -184,6 +195,19 @@ func TestCompteHorsDuGroupe(t *testing.T) { // E09-REQ-16
 		if r.StatusCode != http.StatusForbidden {
 			t.Errorf("%q : %d", groupes, r.StatusCode)
 		}
+		if trace := traces.String(); !strings.Contains(trace, "role_insuffisant") {
+			t.Errorf("trace du refus : %s", trace)
+		}
+	}
+	// Annuaire muet : ni lecture, ni refus de rôle.
+	adresse, _ := porte(t, c, "panne")
+	r, err := http.Post(adresse+muse.Chemin, "application/json", strings.NewReader(`{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = r.Body.Close()
+	if r.StatusCode != http.StatusServiceUnavailable {
+		t.Errorf("annuaire en panne : %d", r.StatusCode)
 	}
 	if len(c.recus) != 0 {
 		t.Error("requête partie au hub")
@@ -246,7 +270,7 @@ func TestFicheDeDecouverte(t *testing.T) { // E09 AD-14
 }
 
 func TestCorpsRefuses(t *testing.T) {
-	p := &muse.Porte{Hub: &api.Handler{Groupe: "administrateurs"}, Log: slog.New(slog.DiscardHandler)}
+	p := &muse.Porte{Hub: &api.Handler{}, Comptes: annuaireEssai{}, Log: slog.New(slog.DiscardHandler)}
 	illisible := requete("[administrateurs]", http.MethodPost, muse.Chemin, "é")
 	illisible.IsBase64Encoded = true
 	trop := requete("[administrateurs]", http.MethodPost, muse.Chemin, base64.StdEncoding.EncodeToString(make([]byte, 65<<10)))

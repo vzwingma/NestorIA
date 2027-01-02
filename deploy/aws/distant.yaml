@@ -485,6 +485,10 @@ Resources:
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
+              # Le jeton de Muse ne porte pas les groupes (E09 AD-14).
+              - Effect: Allow
+                Action: cognito-idp:AdminListGroupsForUser
+                Resource: !GetAtt Comptes.Arn
               - Effect: Allow
                 Action: ["logs:CreateLogStream", "logs:PutLogEvents"]
                 Resource: !GetAtt JournauxMuse.Arn
@@ -523,6 +527,7 @@ Resources:
           HUB_ID: !Ref HubId
           IOT_ENDPOINT: !Ref EndpointIoT
           GROUPE: !Ref Administrateurs
+          ANNUAIRE_ID: !Ref Comptes
           EMETTEUR: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${Comptes}
           DROIT: nestor-ia/lire
       Tags:

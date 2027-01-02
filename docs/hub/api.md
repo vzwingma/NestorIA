@@ -325,6 +325,8 @@ Motifs propres au canal distant :
 
 Le hub et la fonction échangent par IoT Core : `nestor-ia/{hubId}/commandes` (message direct, jamais mis en attente) et `nestor-ia/{hubId}/reponses/{commandeId}`. Exemples de messages : [`composants/cloud/testdata/messages`](../../composants/cloud/testdata/messages).
 
+Un assistant (Muse) écrit sur `nestor-ia/{hubId}/assistant`. Le hub y applique au plus le rôle `utilisateur` et n'accepte que `GET /api/v1/maison` ; le journal note le canal `ia` (E09 AD-21, AD-22).
+
 Ouvert à distance (`x-distante: true` dans `openapi.yaml`, comparé par un test à la table du hub ; une route sans cette marque est fermée) :
 
 | Ouvert | Fermé |

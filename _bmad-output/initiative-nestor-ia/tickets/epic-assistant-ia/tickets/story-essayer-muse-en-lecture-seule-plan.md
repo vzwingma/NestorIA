@@ -69,3 +69,7 @@ context:
 - `go test -race ./...` dans `composants/cloud`, avec le client du SDK MCP officiel.
 - `cfn-lint` sur `distant.yaml` et traduction SAM.
 - Reste à prouver en réel : la connexion de Muse à Cognito, et la réponse dans WhatsApp.
+
+### Rôle plafonné, côté hub (02/01/2027)
+
+Contrôle d'écart Archify sur `composants/hub` : 0 arête non déclarée, aucun module ajouté (8 modules non cartographiés, tous antérieurs).
