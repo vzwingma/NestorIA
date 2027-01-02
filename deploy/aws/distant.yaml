@@ -45,9 +45,15 @@ Parameters:
     Default: non
     AllowedValues: [oui, non]
     Description: Essai de Muse, lecture seule de la maison (E09 AD-18).
+  MuseCommandes:
+    Type: String
+    Default: non
+    AllowedValues: [oui, non]
+    Description: Muse commande aussi les lumieres et les volets (E09 AD-31).
 
 Conditions:
   MuseActif: !Equals [!Ref Muse, oui]
+  MuseCommande: !And [!Condition MuseActif, !Equals [!Ref MuseCommandes, oui]]
   # Sans les deux valeurs, la connexion reste celle par mot de passe (AD-16).
   GoogleActif: !And
     - !Not [!Equals [!Ref GoogleClient, aucun]]
@@ -141,6 +147,8 @@ Resources:
         - {ScopeName: commander, ScopeDescription: Commander la maison}
         # Toujours déclaré : sans le client de Muse, personne ne peut le demander.
         - {ScopeName: lire, ScopeDescription: Lire la maison sans la commander}
+        - {ScopeName: lumieres, ScopeDescription: Allumer et eteindre les lumieres}
+        - {ScopeName: volets, ScopeDescription: Commander les volets avec un code}
 
   # Google, pour l'identifiant et l'adresse seulement (AD-12).
   Google:
@@ -431,7 +439,7 @@ Resources:
       GenerateSecret: false
       AllowedOAuthFlowsUserPoolClient: true
       AllowedOAuthFlows: [code]
-      AllowedOAuthScopes: [nestor-ia/lire]
+      AllowedOAuthScopes: !If [MuseCommande, [nestor-ia/lire, nestor-ia/lumieres, nestor-ia/volets], [nestor-ia/lire]]
       SupportedIdentityProviders: !If [GoogleActif, [!Ref Google], [COGNITO]]
       CallbackURLs:
         - https://muse.ai/api/hatch/oauth/callback
@@ -533,6 +541,7 @@ Resources:
           ANNUAIRE_ID: !Ref Comptes
           EMETTEUR: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${Comptes}
           DROIT: nestor-ia/lire
+          COMMANDES: !If [MuseCommande, oui, non]
       Tags:
         projet: nestor-ia
       Events:

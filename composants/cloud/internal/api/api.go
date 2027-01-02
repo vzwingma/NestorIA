@@ -267,26 +267,37 @@ func millisecondes(d time.Duration) float64 {
 // autre fonction que le relais (E09 AD-13). Un refus est rendu en erreur, avec
 // son motif.
 func (h *Handler) Lire(ctx context.Context, sujet, chemin string) (json.RawMessage, error) {
+	statut, corps, err := h.Demander(ctx, messages.Commande{
+		Auteur: messages.Auteur{Sujet: sujet}, Methode: http.MethodGet, Chemin: chemin,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if statut != http.StatusOK {
+		var p struct {
+			Motif string `json:"motif"`
+		}
+		if json.Unmarshal(corps, &p) != nil || p.Motif == "" {
+			p.Motif = http.StatusText(statut)
+		}
+		return nil, errors.New(p.Motif)
+	}
+	return corps, nil
+}
+
+// Demander porte au hub une requête d'un compte déjà admis et rend sa réponse.
+// Une requête qui n'a pas de réponse est rendue en erreur, avec son motif.
+func (h *Handler) Demander(ctx context.Context, c messages.Commande) (int, json.RawMessage, error) {
 	attente := h.Attente
 	if attente == 0 {
 		attente = Attente
 	}
 	ctx, annuler := context.WithTimeout(ctx, attente)
 	defer annuler()
-	rep, _, r := h.demander(ctx, messages.Commande{
-		Auteur: messages.Auteur{Sujet: sujet, Role: roleCompte}, Methode: http.MethodGet, Chemin: chemin,
-	})
+	c.Auteur.Role = roleCompte
+	rep, _, r := h.demander(ctx, c)
 	if r != nil {
-		return nil, errors.New(r.motif)
+		return 0, nil, errors.New(r.motif)
 	}
-	if rep.Statut != http.StatusOK {
-		var p struct {
-			Motif string `json:"motif"`
-		}
-		if json.Unmarshal(rep.Corps, &p) != nil || p.Motif == "" {
-			p.Motif = http.StatusText(rep.Statut)
-		}
-		return nil, errors.New(p.Motif)
-	}
-	return rep.Corps, nil
+	return rep.Statut, rep.Corps, nil
 }
