@@ -17,6 +17,10 @@ const (
 // SujetCommandes et SujetReponses : sujets MQTT du hub.
 func SujetCommandes(hubID string) string { return "nestor-ia/" + hubID + "/commandes" }
 
+// SujetAssistant : les demandes d'un assistant (Muse), sur un sujet à part
+// que seule sa fonction AWS peut écrire (E09 AD-21).
+func SujetAssistant(hubID string) string { return "nestor-ia/" + hubID + "/assistant" }
+
 // SujetReponses est le préfixe des réponses du hub.
 func SujetReponses(hubID string) string { return "nestor-ia/" + hubID + "/reponses/" }
 
@@ -40,6 +44,8 @@ type Requete struct {
 	Corps      json.RawMessage `json:"corps,omitempty"`
 	// Pass d'un invité, vérifié par l'API locale ; jamais journalisé.
 	Pass string `json:"pass,omitempty"`
+	// Assistant : déduit du sujet d'arrivée, jamais lu dans le message.
+	Assistant bool `json:"-"`
 }
 
 // ReponseRequete, version 2 : statut et corps de l'API locale, tels quels.

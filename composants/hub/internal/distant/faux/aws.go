@@ -111,6 +111,11 @@ func (a *AWS) Envoyer(hubID, sujet string, corps []byte) error {
 
 // Commander envoie une commande et attend la réponse portant ce commandeId.
 func (a *AWS) Commander(hubID, commandeID string, corps []byte, delai time.Duration) ([]byte, error) {
+	return a.CommanderSur("nestor-ia/"+hubID+"/commandes", hubID, commandeID, corps, delai)
+}
+
+// CommanderSur fait comme Commander, sur le sujet donné (celui de l'assistant).
+func (a *AWS) CommanderSur(sujet, hubID, commandeID string, corps []byte, delai time.Duration) ([]byte, error) {
 	c := make(chan []byte, 1)
 	a.mu.Lock()
 	a.attentes[commandeID] = c
@@ -120,7 +125,7 @@ func (a *AWS) Commander(hubID, commandeID string, corps []byte, delai time.Durat
 		delete(a.attentes, commandeID)
 		a.mu.Unlock()
 	}()
-	if err := a.Envoyer(hubID, "nestor-ia/"+hubID+"/commandes", corps); err != nil {
+	if err := a.Envoyer(hubID, sujet, corps); err != nil {
 		return nil, err
 	}
 	select {
