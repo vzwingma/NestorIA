@@ -28,5 +28,6 @@ Chaque décision structurante de NestorIA est consignée ici (format : contexte,
 | [0030](0030-muse-par-un-mcp-en-lecture-seule.md) | Muse interroge la maison par un MCP en lecture seule, servi par l'accès distant | Accepté | 2027-01-01 |
 | [0031](0031-deconz-conserve-bascule-suspendue.md) | deCONZ conservé, bascule Zigbee2MQTT suspendue | Accepté | 2027-01-01 |
 | [0032](0032-muse-a-des-droits-plafonnes-par-le-hub.md) | Muse a des droits plafonnés, appliqués par le hub | Accepté | 2027-01-02 |
+| [0033](0033-muse-commande-lumieres-et-volets.md) | Muse commande les lumières, et les volets avec un code | Accepté | 2027-01-02 |
 
 Référence : [architecture cible](../architecture.md).

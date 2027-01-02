@@ -5,7 +5,7 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   aUneTuile, estLumiere, estMixte, estVolets, etatEquipement, etatGroupe, groupesDe,
-  nomPhase, pluriel, resumeVolets, statut,
+  nomPhase, pluriel, resumeVolets, statut, TOUS_VOLETS,
 } from '../src/domaine/affichage';
 import { etatChauffage, releve } from '../src/domaine/chauffage';
 import { aBandes } from '../src/domaine/bandes';
@@ -95,7 +95,7 @@ export default function EcranMaison() {
   const lumieres = maison.equipements.filter((e) => estLumiere(e) && e.etat.marche && e.disponibilite !== 'injoignable');
   const voletsOuverts = maison.equipements.filter((e) => e.type === 'volet' && e.etat.ouvert);
   const toutes = maison.groupes.find((g) => g.alias === 'toutes-lumieres');
-  const tousVolets = maison.groupes.find((g) => g.alias === 'tous-volets');
+  const tousVolets = maison.groupes.find((g) => g.alias === TOUS_VOLETS);
 
   const choisir = (id: string) => setChoisie((avant) => (avant === id ? '' : id));
   const regler = (id: string) => {
@@ -164,6 +164,8 @@ export default function EcranMaison() {
         onPress={() => {
           // Un groupe mixte ou en mouvement n'est pas commandé au hasard (E06 AD-93).
           if (estMixte(g) || (volets && enCours)) regler(g.id);
+          // Fermer toute la maison se confirme, comme par le raccourci.
+          else if (g.alias === TOUS_VOLETS && actif) setConfirmation(true);
           else void m.commanderGroupe(g, volets ? 'ouvert' : 'marche', !actif);
         }}
         onLongPress={() => regler(g.id)}

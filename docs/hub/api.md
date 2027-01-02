@@ -178,6 +178,21 @@ Un téléphone appairé a son propre jeton, que le hub connaît, liste et renouv
 - HTTPS : le hub crée son autorité (10 ans, limitée à `192.168.0.0/16`) et un certificat de service pour `NESTOR_IA_HTTPS_ADRESSE` (1 an, renouvelé seul). Il faut `NESTOR_IA_CHIFFREMENT_CLE`. Le certificat public de l'autorité est écrit dans les logs à sa création et dans `/donnees/autorite.pem`.
 - Code créé, appareil relié, jeton renouvelé et refus s'écrivent au journal (`appareil_code`, `appareil_relie`, `appareil_jeton`), jamais le code ni le jeton.
 
+## Assistant
+
+Muse agit au nom d'un adulte, avec au plus le rôle `utilisateur` et les droits `lumieres` et `volets` que la personne lui a accordés ([ADR-0033](../architecture/adr/0033-muse-commande-lumieres-et-volets.md)). Il n'a que ces routes, à distance ; tout le reste répond `hors_perimetre_distant`.
+
+| Méthode | Route | Usage |
+|---|---|---|
+| GET | `/api/v1/maison` | Lecture |
+| POST | `/api/v1/equipements/{id}/commandes`, `/api/v1/groupes/{id}/commandes` | Lumières seulement, droit `lumieres`, exécutées tout de suite |
+| POST | `/api/v1/assistant/volets` | `{ "cibleId": "…", "position": 0 }` → 202 `{ "id", "expireLe", "volets" }` ; rien ne bouge, un code part sur les téléphones de la personne |
+| POST | `/api/v1/assistant/volets/confirmation` | `{ "code": "…" }` → 202, ou 207 si un volet n'a pas suivi |
+
+- Le code a 4 chiffres et vaut 15 minutes, une fois, pour la personne qui a demandé. Il n'est ni dans la réponse, ni au journal, ni dans les logs.
+- Une demande par personne : la nouvelle remplace l'ancienne. Un redémarrage du hub l'annule.
+- Chaque action est annoncée sur les téléphones des adultes. Au journal, `origine.canal` et `nature` valent `ia` ; une demande a l'action `demande_volets` et le même `commandeId` que la commande qui la suit.
+
 ## Erreurs
 
 | Statut | `motif` | Cas |
@@ -198,6 +213,11 @@ Un téléphone appairé a son propre jeton, que le hub connaît, liste et renouv
 | 409 | `compte_deja_rattache` | le compte est déjà celui d'une personne (`config/profils.yaml`) |
 | 409 | `releve_en_cours` | un relevé du maillage est déjà en cours |
 | 409 | `remplacee` | une commande plus récente sur le même équipement a remplacé celle-ci |
+| 403 | `assistant_seulement` | route d'assistant appelée par un appareil ou l'application |
+| 404 | `demande_absente` | aucune demande de volets en attente : expirée, annulée ou déjà exécutée |
+| 422 | `code_faux` | code d'une demande de volets faux ; le troisième l'annule |
+| 429 | `trop_de_commandes` | plus de 20 commandes d'assistant en 10 minutes |
+| 503 | `notification_impossible` | aucun téléphone de la personne n'a reçu le code |
 | 413 | `corps_trop_grand` | corps de commande ou de réglage de plus de 4 096 octets |
 | 422 | `capacite_absente` | l'équipement n'a pas cette capacité, ou elle est en lecture seule |
 | 422 | `valeur_invalide` | valeur hors de ses valeurs possibles |

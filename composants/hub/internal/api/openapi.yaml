@@ -54,6 +54,7 @@ tags:
   - name: scenarios
   - name: invites
   - name: appareils
+  - name: assistant
   - name: contrat
 paths:
   /api/v1/hub:
@@ -985,6 +986,131 @@ paths:
               schema: { $ref: "#/components/schemas/Probleme" }
         "503":
           description: Rien ne change (motifs journal_indisponible, horloge_non_synchronisee)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/assistant/volets:
+    post:
+      tags: [assistant]
+      operationId: demanderVolets
+      x-role-minimal: utilisateur
+      x-distante: assistant
+      summary: Demander un mouvement de volets, sans rien bouger (E09-REQ-25)
+      description: |
+        Pour un assistant seul. Le hub envoie un code sur les téléphones de la
+        personne ; il n'est ni dans la réponse, ni au journal. La demande dure
+        15 minutes et remplace la précédente de la même personne.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cibleId, position]
+              additionalProperties: false
+              properties:
+                cibleId: { $ref: "#/components/schemas/Uuid" }
+                position: { type: integer, minimum: 0, maximum: 100 }
+      responses:
+        "202":
+          description: Demande en attente de son code
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, expireLe, volets]
+                additionalProperties: false
+                properties:
+                  id: { $ref: "#/components/schemas/Uuid" }
+                  expireLe: { type: string, format: date-time }
+                  volets:
+                    type: array
+                    items:
+                      type: object
+                      required: [equipementId, nom, demandee]
+                      additionalProperties: false
+                      properties:
+                        equipementId: { $ref: "#/components/schemas/Uuid" }
+                        nom: { type: string }
+                        position: { type: integer, description: "position actuelle, absente si elle est inconnue" }
+                        demandee: { type: integer }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "403":
+          description: Appel sans assistant, droit absent ou autre équipement qu'un volet (motifs assistant_seulement, hors_perimetre_distant, role_insuffisant)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "404":
+          description: Volet ou groupe inconnu (motif introuvable)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "422":
+          description: Position refusée (motif valeur_invalide)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "429":
+          description: Plus de 20 commandes en 10 minutes (motif trop_de_commandes)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Code impossible à envoyer, ou journal indisponible (motifs notification_impossible, journal_indisponible)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+  /api/v1/assistant/volets/confirmation:
+    post:
+      tags: [assistant]
+      operationId: confirmerVolets
+      x-role-minimal: utilisateur
+      x-distante: assistant
+      summary: Exécuter la demande de volets en attente (E09-REQ-25)
+      description: Le code ne sert qu'une fois ; trois codes faux annulent la demande.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              additionalProperties: false
+              properties:
+                code: { type: string }
+      responses:
+        "202":
+          description: Volets en mouvement, ou déjà en place
+          content: &confirmation
+            application/json:
+              schema:
+                type: object
+                required: [id, resultats]
+                additionalProperties: false
+                properties:
+                  id: { $ref: "#/components/schemas/Uuid" }
+                  resultats: { type: array, items: { type: object } }
+        "207":
+          description: Un volet au moins n'a pas suivi
+          content: *confirmation
+        "400": { $ref: "#/components/responses/Probleme" }
+        "403":
+          description: Appel sans assistant, ou droit absent (motifs assistant_seulement, hors_perimetre_distant, role_insuffisant)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "404":
+          description: Aucune demande en attente (motif demande_absente)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "422":
+          description: Code faux (motif code_faux)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Probleme" }
+        "503":
+          description: Volet injoignable, ou journal indisponible
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Probleme" }
@@ -2199,7 +2325,8 @@ components:
         motif:
           type: string
           enum: [non_authentifie, requete_invalide, introuvable, capacite_absente, valeur_invalide, injoignable, sans_accuse, annulee, remplacee, methode_non_prevue, corps_trop_grand, journal_indisponible, releve_en_cours, role_insuffisant, hors_perimetre_distant, expiree, reponse_trop_grande, alerte_resolue, sans_rappel, erreur_interne, notifications_non_reglees, envoi_refuse, code_invalide, pass_termine, trop_d_invites, horloge_non_synchronisee, serie_inconnue, historique_injoignable, https_obligatoire, trop_d_appareils,
-            a_distance_seulement, compte_sans_profil, compte_deja_rattache]
+            a_distance_seulement, compte_sans_profil, compte_deja_rattache,
+            assistant_seulement, code_faux, demande_absente, notification_impossible, trop_de_commandes]
           description: hors_perimetre_distant, expiree et reponse_trop_grande n'existent qu'à distance
         detail: { type: string }
     Statut:

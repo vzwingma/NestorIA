@@ -66,7 +66,7 @@ func (s *Serveur) commanderGroupe(w http.ResponseWriter, r *http.Request, rev *j
 	id := r.PathValue("id")
 	entree := journal.Entree{
 		Heure: recu, Type: "commande", Auteur: &journal.Auteur{Sujet: rev.Subject, Role: rev.Role},
-		Origine: origine(r, rev), Nature: journal.NatureHumain, Action: "commande_groupe", GroupeID: id,
+		Origine: origine(r, rev), Nature: nature(r), Action: "commande_groupe", GroupeID: id,
 		CommandeID: commandeDe(r),
 	}
 	g, ok := s.trouverGroupe(id)
