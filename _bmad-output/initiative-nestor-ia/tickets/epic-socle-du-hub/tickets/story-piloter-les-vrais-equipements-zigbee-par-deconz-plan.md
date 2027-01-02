@@ -145,3 +145,31 @@ config.EnregistrerProtocole(config.Protocole{Nom: "deconz", CleAdresse: "uniquei
 - OKR-3 sur la Prise Veilleuse Bébé, 100 commandes, 0 échec : client p95 18,2 ms (médiane 16,7, max 202,1) ; hub p95 7,8 ms (médiane 7,2, max 9,1). Cible ≤ 160 ms déclarée tenue par VinZ & Caro.
 - Limite de la mesure : `delaiMs` s'arrête à la confirmation de deCONZ, qui précède très probablement le basculement physique de la prise. La comparaison avec Domoticz reste valable (sa mesure s'arrêtait à l'état rapporté par le logiciel).
 - E01-REQ-36 : un changement fait dans Domoticz est vu par le hub en moins de 2 s (confirmé par VinZ & Caro). Story passée à `done`.
+
+## Vérification de conception
+
+- Graphify (`2027-01-02`, `a81de2f`) : mise à jour sans changement de topologie. La version du CLI ne propose pas `callers`/`importers` ; la requête et les imports Go montrent les points de câblage hors du sous-lot : commandes du hub et du simulateur. `pilotage.Multi` conserve l'interface de passerelle ; l'API lit la mesure via `Pilote.Etat`.
+- Archify (`a81de2f`) : 0 erreur, 0 arête non déclarée, 8 modules non cartographiés, dont `cmd/nestor-ia-hub` et `internal/deconz/faux`. Le faux est prévu par AD-9 et AD-10 ; la base `e8836062` contient le hub, mais ni l'outil ni le diagramme de référence. Le delta n'est donc pas mesurable ; aucun diagramme n'a été modifié.
+- Modèle : pas de changement de schéma ni de configuration dans ce sous-lot. Le rattachement MAC + endpoint, les conversions climat et l'exclusion de la pression restent conformes ; la péremption d'une grandeur après retrait d'une ressource soulève une décision, pas une modification de l'ERD.
+
+## Code Review
+
+### 2027-01-02 — Adaptateur deCONZ, faux et aiguilleur
+
+Revue complète du sous-lot #35 (`e8836062..4641846`, 12 fichiers, +2 499 lignes, hors relevés bruts), constats vérifiés sur `a81de2f` : **3 décisions rendues (2 REPLAN à préparer, 1 comportement conservé), 3 correctifs, 1 limite de protocole reportée, 19 constats non retenus sur la cible**. Le câblage, l'inventaire de production, les contrats et la livraison restent au sous-lot suivant.
+
+- [x] [Review][Decision] Mesure d'un cluster retiré conservée avec une mesure récente (`composants/hub/internal/deconz/deconz.go:381`, `composants/hub/internal/api/api.go:426`) — choix retenu : ne plus publier la grandeur dont la source a disparu de l'inventaire relu, sans effacer les valeurs lors d'une simple coupure ni toucher au niveau mémorisé. REPLAN avec Sofia et validation de conception avant mise en œuvre.
+- [x] [Review][Decision] Reprises identiques à 504 après la perte d'un événement (`composants/hub/internal/deconz/deconz.go:532`, `:869`) — choix retenu : garder le comportement prudent actuel. Sans nouvelle preuve, le même `PUT` peut ne produire aucun événement et rendre à nouveau `504 sans_accuse` ; aucune relecture automatique ajoutée.
+- [x] [Review][Decision] Disponibilité perdue pendant une commande (`composants/hub/internal/deconz/deconz.go:512`, `:754`) — choix retenu : terminer la commande par `503 injoignable` lorsque deCONZ signale `reachable: false`, sans attendre le délai de `504`. REPLAN avec Sofia et validation de conception avant mise en œuvre.
+
+- [ ] [Review][Patch] Préserver l'encodage de zone IPv6 dans les URL REST et WebSocket ; vérifier une URL IPv6 avec zone [`composants/hub/internal/deconz/deconz.go:121`, `:242`].
+- [ ] [Review][Patch] Valider complètement `on` et `bri` avant toute mutation du faux ; une valeur de type inattendu peut faire paniquer la comparaison alors que le verrou est tenu [`composants/hub/internal/deconz/faux/faux.go:299`].
+- [ ] [Review][Patch] Isoler les émissions différées du faux par session et réinitialisation ; une ancienne émission peut atteindre de nouveaux abonnés ou polluer l'état réinitialisé [`composants/hub/internal/deconz/faux/faux.go:96`, `:348`].
+
+- [x] [Review][Defer] Un événement concordant n'identifie pas le client qui a causé l'état [`composants/hub/internal/deconz/deconz.go:506`] — deferred: limite documentée par AD-13, distincte d'un accusé fondé sur un état antérieur à l'envoi ; aucune modification de contrat dans cette revue.
+
+**Non retenus sur la cible :** les PUT sont sérialisés côté hub par équipement ; le remplacement et la coupure du flux invalident la commande même pendant le PUT ; une relecture ne confirme plus la commande en cours ; le client refuse les redirections et les réponses REST 200 sans succès valide. Le test asynchrone est borné et rend les erreurs à la goroutine de test ; le relevé vérifie l'effet d'un événement d'activité sans état. Les cinq lacunes de preuve historiques sont désormais couvertes : refus REST 200, port WebSocket distinct, mesure relue après reconnexion, ajout et retrait hors inventaire, délai incluant l'accusé et égal au journal. La recette Pi ci-dessus établit le p95 **logiciel**, pas le délai physique ; elle n'a pas été rejouée.
+
+**Vérification :** intégration deCONZ ciblée verte avec les faux locaux. Windows a refusé l'exécution des binaires de test `deconz` et `pilotage` ; le [run Hub de `a81de2f`](https://github.com/vzwingma/NestorIA/actions/runs/53273939553) confirme les suites Go et le contrat OpenAPI. Aucun appel ni changement sur le Pi.
+
+Les trois correctifs restent ouverts dans ce plan : aucun n'est appliqué pendant la revue.

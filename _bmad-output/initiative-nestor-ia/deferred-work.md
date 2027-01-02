@@ -17,3 +17,28 @@
 - source_plan: `_bmad-output/initiative-nestor-ia/tickets/epic-acces-distant/tickets/story-conserver-l-historique-des-mesures-dans-le-cloud-plan.md`
   summary: Une commande Tydom annulée par le client peut être dite « équipement injoignable » au lieu d'« annulée », et sans doute couper la liaison avec la box ; `TestSansAccuseEtRemplacee` échoue alors parfois en CI.
   evidence: `Adaptateur.Commander` choisit au hasard entre `at.annule` et `ctx.Done()` quand les deux sont prêts ; hypothèse non reproduite (90 essais) : l'écriture WebSocket avec un contexte annulé ferme la liaison. Vu une fois, PR 173.
+
+## Deferred from: code review of story-piloter-en-local-un-equipement-simule-plan (2027-01-02)
+
+- Reprendre à la reprise de la bascule Zigbee2MQTT le choix de la confirmation conjointe de l'allumage et du niveau, dans une trame ou par plusieurs mesures fraîches (`composants/hub/internal/z2m/z2m.go:386`) ; le pilotage réel reste sur l'API REST de deCONZ.
+- Mesurer, avec un client de test contrôlé, si la publication Paho bloquée excède le délai d'accusé dans `composants/hub/internal/z2m/z2m.go:450` ; dépassement non confirmé sur la version actuelle.
+
+## Deferred from: code review of story-piloter-en-local-un-equipement-simule-plan (2027-01-02, sous-lot API)
+
+- Reprendre après la campagne le choix de la représentation de l'état confirmé (`composants/hub/internal/api/api.go:558`) ; poursuivre la revue avant de changer le contrat des pilotes.
+- Réexaminer en E05 la rotation du journal, append-only dans `composants/hub/internal/journal/journal.go:177` ; l'epic du socle la reporte explicitement.
+- Identifier un producteur d'entrées dépassant la limite de rejeu de 1 Mio dans `composants/hub/internal/journal/journal.go:186` malgré les bornes actuelles ; comportement non confirmé.
+- Vérifier les permissions effectives d'un journal préexistant sur un volume de production ou restauré (`composants/hub/internal/journal/journal.go:107`) ; aucune exposition constatée.
+
+## Deferred from: code review of story-piloter-en-local-un-equipement-simule-plan (2027-01-02, sous-lot déploiement)
+
+- Avant de reprendre une comparaison avec Domoticz, vérifier la transition réelle lorsque l'essai précédent échoue et respecter le délai de chaque mesure (`outils/mesure_latence_domoticz.py:55` et `:59`) ; ces deux points sont préexistants à la story.
+- Lors d'une nouvelle mesure comparative, utiliser le même rang de p95 pour Domoticz et le Hub (`outils/mesure_latence_domoticz.py:74`, `outils/mesure_latence_hub.py:42`).
+- Consigner le p95 du hub en plus du p95 client lors d'une prochaine recette hors ligne sur le Pi (`outils/mesure_latence_hub.py:77`).
+- Contrôler la topologie réseau et le pare-feu du Pi pour déterminer la portée du port HTTP publié par Docker (`deploy/pi/docker-compose.yml:81`) ; aucune exposition hors LAN constatée dans cette revue.
+
+## Deferred from: code review of story-piloter-les-vrais-equipements-zigbee-par-deconz-plan (2027-01-02, sous-lot adaptateur)
+
+- Un état deCONZ concordant peut venir de Domoticz ou d'une autre action : AD-13 ne fournit pas d'identifiant causal (`composants/hub/internal/deconz/deconz.go:506`). Revoir seulement si la passerelle fournit un moyen de corrélation ; ne pas confondre cette limite avec l'acceptation d'un état reçu avant l'envoi.
+- REPLAN à préparer avec Sofia : ne plus publier une grandeur dont la ressource a disparu de l'inventaire relu, sans l'effacer sur une simple coupure (`composants/hub/internal/deconz/deconz.go:381`). Orientation retenue en revue ; validation de conception avant code.
+- REPLAN à préparer avec Sofia : rendre `503 injoignable` lorsqu'un événement deCONZ `reachable: false` arrive pendant l'attente d'une commande (`composants/hub/internal/deconz/deconz.go:512`). Orientation retenue en revue ; validation de conception avant code.

@@ -131,3 +131,134 @@ Passe 1 (quick) : high 0, medium 6, low 4, false 1, rejeté 2.
 
 **Manual checks (if no CLI):**
 - Sur le Pi : installation, `scripts/mesure_latence_hub.py --runs 100` câble internet débranché, p95 ≤ 160 ms.
+
+## Vérification de conception
+
+- Graphify actualisé sur `a81de2f` ; cette version du CLI ne propose pas `callers` ni `importers`. La requête du graphe et les références Go identifient notamment `commandes.Service`, l'appairage et la sauvegarde comme consommateurs hors du diff historique.
+- Archify sur `a81de2f` : 0 erreur, 0 arête non déclarée, 8 modules non cartographiés. La base `6fd6fb0` ne contient ni hub ni diagramme Archify : comparaison automatique non applicable ; `internal/tydom/faux`, absent du relevé du 31 décembre, n'appartient pas à cette story.
+- ERD : aucun écart relevé sur les pièces et équipements examinés (UUID, alias facultatif, référence `pieceId` par UUID).
+
+Sous-lot API, identité et journal :
+
+- Graphify : aucun changement de topologie ; la requête pointe vers l'application, le service de commandes et le harnais de contrat. `callers` et `importers` ne sont pas disponibles dans cette version.
+- Archify sur `a81de2f` : 0 erreur, 0 arête non déclarée, 8 modules non cartographiés, comme lors de la première passe. La base `6fd6fb0` ne contient ni hub ni diagramme.
+- Contrat : l'ERD et OpenAPI exigent déjà un UUID d'équipement ; le défaut de la réponse du journal est un écart d'implémentation, pas une modification du modèle.
+
+Sous-lot CI et déploiement :
+
+- Graphify : aucun changement de topologie ; la requête relie le workflow Hub, les deux fichiers Compose, le service `tests` et les outils de mesure.
+- Archify sur `a81de2f` : 0 erreur, 0 arête non déclarée, 8 modules non cartographiés, comme pour les deux premiers sous-lots. Pas de comparaison avec `6fd6fb0`, antérieur au hub.
+- Modèle de données : ni configuration de la maison ni schéma modifié par ce sous-lot.
+
+## Code Review
+
+### 2027-01-02
+
+Sous-lot configuration, modèle, simulateur, MQTT et CLI de la PR 4 ; constats revérifiés sur `a81de2f`. **2 décisions traitées : 9 correctifs proposés, 3 reports, 15 constats écartés.** L'API et le déploiement ne sont pas couverts par cette passe.
+
+- [ ] [Review][Patch] Préserver l'ordre de livraison des callbacks MQTT après avoir vérifié qu'ils ne bloquent pas le client [composants/hub/internal/z2m/z2m.go:128]
+- [ ] [Review][Patch] Sérialiser l'envoi et le remplacement pour empêcher l'ancienne commande de partir en dernier [composants/hub/internal/z2m/z2m.go:444]
+- [ ] [Review][Patch] Écarter les états reçus avant le début de l'envoi MQTT de la commande [composants/hub/internal/z2m/z2m.go:441]
+- [ ] [Review][Patch] Refuser un deuxième document YAML au lieu de l'ignorer silencieusement [composants/hub/internal/config/config.go:354]
+- [ ] [Review][Patch] Respecter un contexte déjà annulé avant d'envoyer ou de remplacer une commande [composants/hub/internal/z2m/z2m.go:450]
+- [ ] [Review][Patch] Attendre l'abonnement du simulateur à `/set` avant d'annoncer les équipements disponibles [composants/hub/internal/simulateur/simulateur.go:129]
+- [ ] [Review][Patch] Vérifier le statut de sortie et le diagnostic de `serve` sur une référence de pièce invalide [composants/hub/cmd/nestor-ia-hub/main.go:276]
+- [ ] [Review][Patch] Vérifier qu'un hub qui s'abonne tard reçoit une disponibilité retenue hors ligne [composants/hub/internal/integration/api_test.go:246]
+- [ ] [Review][Patch] Vérifier que le simulateur publie une deuxième mesure après le démarrage [composants/hub/internal/simulateur/simulateur.go:280]
+- [x] [Review][Defer] Confirmer l'allumage et le niveau sur Zigbee2MQTT [composants/hub/internal/z2m/z2m.go:386] — décision reportée : le pilotage réel reste sur l'API REST de deCONZ. Reprendre le choix entre confirmation dans une trame et agrégation de mesures fraîches à la reprise de la bascule.
+- [x] [Review][Defer] Vérifier la réponse HTTP si une commande atteint le délai sans nouvel accusé malgré une valeur en cache identique [composants/hub/internal/z2m/connexion_test.go:147] — repris comme action dans le sous-lot API ; le pilote est couvert.
+- [x] [Review][Defer] Durée de blocage de la publication MQTT en sus du délai d'accusé [composants/hub/internal/z2m/z2m.go:450] — non vérifiée sur le client Paho courant ; mesurer avec un client de test contrôlé.
+
+#### Rejected
+
+- R1, arrêt HTTP prématuré : le serveur attend maintenant la fin des requêtes, et un test couvre cet arrêt.
+- R4, message retenu pris pour un accusé : le filtre `!retenu` l'interdit.
+- R7, arrêt du simulateur laissant les équipements joignables : le pont annonce son arrêt et prévaut sur l'état individuel.
+- R9, authentification du simulateur : aucune pile de test actuelle ne la demande ; coût non justifié.
+- R13, arbre HTTP fermé trop tôt après SIGTERM : résolu par l'attente de `Shutdown`.
+- R14, commande avant l'abonnement du hub : la session bloque les commandes avant le `SUBACK`.
+- R16, reconnexion sans annonce de disponibilité : un état reçu en direct restaure la disponibilité depuis `Inconnue`.
+- R17, accusé sur rejeu retenu : filtre présent dans le pilote actuel.
+- R19, arrêt normal laissant les équipements joignables : `bridge/state` passe hors ligne à l'arrêt.
+- R27, coupure MQTT et journal pendant le drainage : arrêt HTTP bloquant vérifié par un test.
+- R28, recette Pi/API/CI absente du diff : elle relève des sous-lots API et déploiement.
+- R29, cinq équipements au lieu de quatre : les quatre rôles requis existent et le cinquième couvre l'interrupteur.
+- R30, capacité absente non filtrée dans le pilote : le service la bloque avant publication et un test le vérifie.
+- R32, périmètre des images signées : hors du sous-lot ; à examiner avec le déploiement.
+- R33, module `internal/tydom/faux` non cartographié : hors du diff de cette story.
+
+Tests : `internal/config` et `internal/z2m` passent ; Windows a refusé l'exécution des binaires de test de `internal/simulateur`, `cmd/nestor-ia-hub` et `internal/integration`, y compris avec `GOTMPDIR` hors du profil.
+
+### 2027-01-02 — API, identité et journal
+
+Sous-lot de la PR 4 ; constats revérifiés sur `a81de2f`. **1 décision traitée : 7 correctifs proposés, 4 reports, 20 constats écartés.** Le déploiement n'est pas couvert par cette passe.
+- [ ] [Review][Patch] Respecter le contrat UUID du journal même lorsqu'une commande vise un identifiant mal formé [composants/hub/internal/api/api.go:542]
+- [ ] [Review][Patch] Distinguer un filtre de pièce mal formé de l'absence de filtre [composants/hub/internal/api/api.go:470]
+- [ ] [Review][Patch] Remonter l'erreur du worker du test de remplacement et borner l'attente [composants/hub/internal/integration/api_test.go:200]
+- [ ] [Review][Patch] Vérifier le SUBACK de l'observateur MQTT avant les tests de non-publication [composants/hub/internal/integration/harnais_test.go:437]
+- [ ] [Review][Patch] Vérifier le `504 sans_accuse` et son entrée de journal quand le cache correspond mais qu'aucun accusé frais n'arrive [composants/hub/internal/integration/robustesse_test.go:98]
+- [ ] [Review][Patch] Vérifier au journal un refus d'identité sur une route de lecture [composants/hub/internal/integration/api_test.go:329]
+- [ ] [Review][Patch] Comparer le contrat OpenAPI servi par HTTP au contrat que le harnais valide [composants/hub/internal/integration/api_test.go:377]
+- [x] [Review][Defer] Garder l'état confirmé et son heure cohérents [composants/hub/internal/api/api.go:558] — poursuivre la campagne de revue avant de changer le contrat des pilotes. Reprendre le choix entre instantané cohérent remonté par le pilote (REPLAN) et omission de l'heure si les clients la tolèrent.
+- [x] [Review][Defer] Rotation du journal [composants/hub/internal/journal/journal.go:177] — reportée à E05 par l'epic, à réexaminer dans la revue de l'accès distant.
+- [x] [Review][Defer] Taille d'une entrée de journal supérieure à la limite de rejeu [composants/hub/internal/journal/journal.go:186] — non vérifiée sur `main` ; identifier un producteur d'entrées qui franchit la limite malgré les bornes sur les données actuelles.
+- [x] [Review][Defer] Permissions d'un fichier de journal préexistant [composants/hub/internal/journal/journal.go:107] — exposition non vérifiée ; contrôler la visibilité effective d'un volume de production ou restauré avant de conclure.
+
+#### Rejected
+
+- R1, première entrée perdue après reprise : la ligne reprise est séparée par un saut de ligne.
+- R4, aucune vérification d'écriture avant commande : le service appelle `Pret` et conserve les échecs d'écriture en attente, conformément à AD-14.
+- R5, permissions de clé sous Windows natif : l'exploitation visée est Linux sur Raspberry Pi.
+- R6, fichier de clé incomplet au chemin définitif : publication seulement après écriture, synchronisation et fermeture.
+- R7, corps JSON partiellement lu : lecture bornée de tout le corps et EOF vérifiée avant l'envoi.
+- R12, reprise d'un journal tronqué : le premier ajout ouvre une ligne neuve.
+- R14, échec créant une clé au chemin définitif : la création atomique évite ce cas.
+- R15, relecture de clé sous Windows natif : hors périmètre d'exploitation.
+- R17, données après le corps JSON : explicitement refusées.
+- R22, ancienne commande publiée en dernier : déjà suivie dans le sous-lot MQTT.
+- R23, temps d'attente additionnel de Paho : déjà reporté comme non vérifié dans le sous-lot MQTT.
+- R24, annulation traitée après publication : déjà suivie dans le sous-lot MQTT.
+- R26, absence d'épreuve du délai réel : `TestDeconzDelaiInclutAccuse` injecte 250 ms et compare la réponse au journal sur `main`.
+- R30, entrée perdue après une ligne partielle : reprise sur une ligne neuve dans le journal actuel.
+- R31, rôle administrateur non contrôlé en E01 : le contrôle par rôle n'était pas exigé dans ce périmètre et existe désormais.
+- R32, absence d'authentification sur URL inexistante : le `404` ne donne accès à aucune opération.
+- R34, recette matérielle absente du diff : à contrôler dans le sous-lot déploiement.
+- R35, preuve d'exécution Bruno hors du diff : à examiner dans le sous-lot CI et déploiement.
+- R36, trace de parité non répétée dans Playwright : le test Go du même comportement cite le script.
+- R37, modules hors carte : aucun de plus que dans la première passe sur `a81de2f`.
+
+Tests : Windows a refusé l'exécution des binaires de `internal/api`, `internal/jeton` et `internal/journal` ; aucun résultat de test n'est déduit de cette passe.
+
+### 2027-01-02 — CI et déploiement
+
+Sous-lot de la PR 4 ; constats revérifiés sur `a81de2f`. **1 décision traitée : 6 correctifs proposés, 5 reports, 13 constats écartés.**
+
+- [ ] [Review][Patch] Démarrer l'image à promouvoir sur un runner ARM64 natif [.github/workflows/hub.yml:399]
+- [ ] [Review][Patch] Isoler le nom de projet, le conteneur du hub et le volume E2E de ceux de production [deploy/pi/docker-compose.e2e.yml:16]
+- [ ] [Review][Patch] Ne compter une mesure Hub que si la réponse confirme l'état demandé [outils/mesure_latence_hub.py:65]
+- [ ] [Review][Patch] Contrôler les réseaux du hub et du simulateur, et pas seulement la sortie du conteneur de tests [tests/parcours.sh:9]
+- [ ] [Review][Patch] Vérifier qu'un rejet de signature empêche toute mise à jour de la référence de déploiement [.github/workflows/hub.yml:411]
+- [ ] [Review][Patch] Contrôler la règle d'un parcours Playwright par opération déclarée [docs/hub/api.md:13]
+- [x] [Review][Defer] Étalon Domoticz : non-transition après un échec comptée comme confirmation [outils/mesure_latence_domoticz.py:55] — préexistant ; à corriger si une nouvelle comparaison est nécessaire.
+- [x] [Review][Defer] Étalon Domoticz : mesure hors délai comptée comme valide [outils/mesure_latence_domoticz.py:59] — préexistant ; à reprendre avec le même outil.
+- [x] [Review][Defer] Calcul du p95 Domoticz et Hub sur des rangs différents [outils/mesure_latence_domoticz.py:74] — harmoniser avant une nouvelle comparaison, sans réécrire la référence historique.
+- [x] [Review][Defer] Recette sur le Pi : p95 du hub non consigné dans la story [outils/mesure_latence_hub.py:77] — la preuve physique historique indique un p95 client ; consigner les deux mesures lors d'une prochaine recette.
+- [x] [Review][Defer] Port HTTP publié sur toutes les interfaces du Pi [deploy/pi/docker-compose.yml:81] — exposition hors LAN non vérifiée ; vérifier la topologie et le pare-feu avant de conclure.
+
+#### Rejected
+
+- R2, utilisation de `latest` avant signature : la voie Portainer prise en charge suit `deploy`, où l'image est épinglée par empreinte après vérification.
+- R3, rollback annulé par la publication suivante : la procédure actuelle rétablit les sources via un revert sur `main`, pas un ancien commit de digest.
+- R4, push concurrent refusé sur `main` : l'ancienne cible a été remplacée par `deploy`, avec nouvelle tentative et garde sur les changements de code.
+- R11, `latest` pris par Portainer : exclu du chemin de déploiement pris en charge, voir R2.
+- R12, mauvais espace Docker Hub : workflow et pile utilisent `vzwingmann`.
+- R13, absence de nouvelle tentative après un push rejeté : présente sur la branche `deploy`.
+- R17, compilation native sur Windows ou macOS : l'exemple Bash et la CI ciblent Linux.
+- R25, premier déploiement pris sur `main` : la documentation actuelle demande `deploy`.
+- R26, déploiement d'un digest non signé : la tentative d'écriture est en aval de la vérification et la pile de `deploy` est épinglée.
+- R27, passage d'un nouveau commit sur `main` : le dernier déploiement validé reste en service jusqu'à ce qu'un run plus récent réussisse.
+- R29, artefacts de CI et de publication non identiques : explicitement reporté ; démarrage ARM64 suivi séparément.
+- R31, fixture à cinq équipements et citation de la parité : déjà examinés dans les sous-lots précédents.
+- R32, nouvel écart architecture ou données : pas de nouveau constat dans la comparaison du même commit.
+
+Vérifications : le [run Hub de `a81de2f`](https://github.com/vzwingma/NestorIA/actions/runs/53273939553) confirme le succès des trois lots E2E, des tests Go d'intégration et de la publication signée. Localement, la syntaxe Python est valide et un test sans réseau reproduit le faux positif de mesure. Docker absent du poste ; aucune pile lancée et aucun déploiement déclenché par cette revue.
