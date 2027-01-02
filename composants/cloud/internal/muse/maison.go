@@ -9,6 +9,12 @@ import (
 // cheminMaison : la seule lecture faite au hub (E09 AD-15).
 const cheminMaison = "/api/v1/maison"
 
+// Droits de commande, un par famille (E09 AD-25).
+const (
+	droitLumieres = "lumieres"
+	droitVolets   = "volets"
+)
+
 // etatHub : les seuls champs lus dans la réponse du hub. Tout le reste, champ
 // ajouté plus tard compris, est ignoré (E09 AD-16).
 type etatHub struct {
@@ -36,6 +42,11 @@ type etatHub struct {
 			Cible int `json:"cible"`
 		} `json:"mouvement"`
 	} `json:"equipements"`
+	Groupes []struct {
+		ID      string `json:"id"`
+		Nom     string `json:"nom"`
+		Famille string `json:"famille"`
+	} `json:"groupes"`
 	CoupeesAuMur []string `json:"coupeesAuMur"`
 	Alertes      []struct {
 		Type  string `json:"type"`
@@ -57,10 +68,19 @@ type Maison struct {
 	Temperatures []Temperature `json:"temperatures"`
 	Chauffage    []Chauffage   `json:"chauffage"`
 	Alertes      []Alerte      `json:"alertes" jsonschema:"alertes en cours ; vide s'il n'y en a aucune"`
+	Groupes      []Groupe      `json:"groupes,omitempty" jsonschema:"groupes que vous pouvez commander d'un coup"`
+}
+
+// Groupe de lumières ou de volets.
+type Groupe struct {
+	ID      string `json:"groupeId"`
+	Nom     string `json:"nom"`
+	Famille string `json:"famille" jsonschema:"lumieres ou volets"`
 }
 
 // Commun à tous les équipements transmis.
 type Commun struct {
+	ID        string     `json:"equipementId,omitempty" jsonschema:"seulement pour ce qui peut être commandé"`
 	Nom       string     `json:"nom"`
 	Piece     string     `json:"piece"`
 	Joignable bool       `json:"joignable" jsonschema:"faux : la valeur est peut-être ancienne"`
@@ -118,8 +138,9 @@ var phrases = map[string]string{
 	"pile_faible":            "a une pile faible",
 }
 
-// filtrer garde les équipements et les alertes admis.
-func filtrer(corps json.RawMessage) (Maison, error) {
+// filtrer garde les équipements et les alertes admis. Les identifiants ne sont
+// donnés que pour les familles accordées (E09 AD-27).
+func filtrer(corps json.RawMessage, droits []string) (Maison, error) {
 	var h etatHub
 	if err := json.Unmarshal(corps, &h); err != nil {
 		return Maison{}, err
@@ -135,7 +156,7 @@ func filtrer(corps json.RawMessage) (Maison, error) {
 	}
 	for _, e := range h.Equipements {
 		noms[e.ID] = e.Nom
-		c := Commun{Nom: e.Nom, Piece: pieces[e.PieceID], Joignable: e.Disponibilite == "disponible", MesureeLe: e.MisAJour}
+		c := Commun{ID: identifiant(e.ID, e.Type, droits), Nom: e.Nom, Piece: pieces[e.PieceID], Joignable: e.Disponibilite == "disponible", MesureeLe: e.MisAJour}
 		switch e.Type {
 		case "lumiere", "lumiere_switch":
 			m.Lumieres = append(m.Lumieres, Lumiere{c, e.Etat.Marche, e.Etat.Niveau, slices.Contains(h.CoupeesAuMur, e.ID)})
@@ -153,8 +174,21 @@ func filtrer(corps json.RawMessage) (Maison, error) {
 			m.Chauffage = append(m.Chauffage, Chauffage{c, e.Etat.Consigne, e.Etat.Temperature, e.Etat.Regime})
 		}
 	}
+	for _, g := range h.Groupes {
+		if slices.Contains(droits, g.Famille) && (g.Famille == droitLumieres || g.Famille == droitVolets) {
+			m.Groupes = append(m.Groupes, Groupe{g.ID, g.Nom, g.Famille})
+		}
+	}
 	m.Alertes = append(m.Alertes, h.alertes(noms)...)
 	return m, nil
+}
+
+func identifiant(id, type_ string, droits []string) string {
+	famille := map[string]string{"lumiere": droitLumieres, "lumiere_switch": droitLumieres, "volet": droitVolets}[type_]
+	if famille != "" && slices.Contains(droits, famille) {
+		return id
+	}
+	return ""
 }
 
 // alertes en cours admises, la plus ancienne d'abord.
