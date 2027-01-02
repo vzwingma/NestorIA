@@ -1706,6 +1706,7 @@ Aucune arête nouvelle attendue dans `architecture-hub` ; `erd-modele` : `auteur
 ### AD-93 — Un groupe mixte n'est jamais commandé par un appui simple
 - **Binds:** E06-REQ-112, 116
 - **Rule:** Volets mixtes : pas tous ouverts ou fermés, ou positions différentes. Lumières mixtes : allumées et éteintes. L'appui simple ouvre le panneau.
+- **Précision (VinZ & Caro, 02/01/2027) :** des volets dont les positions diffèrent de 1 % au plus ne sont pas mixtes. Calculé dans l'application ; le hub publie toujours l'état exact.
 - **Écarté :** deviner l'action d'après la phase de la journée.
 - **Remplace :** « État mixte : un appui éteint ou ferme » (EXPERIENCE.md).
 

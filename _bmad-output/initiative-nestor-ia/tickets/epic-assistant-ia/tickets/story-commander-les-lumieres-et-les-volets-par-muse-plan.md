@@ -41,14 +41,16 @@ context:
 - `composants/hub/internal/api/distant.go` -- routes ouvertes à l'assistant, canal et nature `ia`
 - `composants/hub/internal/distant/` -- champ `droits`, admis par le seul sujet de l'assistant
 - `composants/hub/internal/notifications/notifications.go` -- `Annoncer`, envoi immédiat hors alertes
+- `composants/cloud/internal/muse/commandes.go` -- outils de commande selon les droits du jeton
+- `deploy/aws/distant.yaml`, `.github/workflows/hub.yml` -- scopes et interrupteur
 
 ## Tasks & Acceptance
 
 **Execution:**
 - [x] Hub : droits, lumières, volets avec code, annonces, tests
 - [x] OpenAPI, Bruno, intégration, Playwright, `docs/hub/api.md`
-- [ ] Version du hub vérifiée sur le Pi
-- [ ] AWS : droits Cognito, outils de Muse, interrupteur `NESTOR_IA_MUSE_COMMANDES`
+- [ ] Version du hub vérifiée sur le Pi avant la fusion AWS
+- [x] AWS : droits Cognito, outils de Muse, interrupteur `NESTOR_IA_MUSE_COMMANDES`
 - [ ] Activation par VinZ & Caro, puis essai réel
 
 ## Implementation Notes
