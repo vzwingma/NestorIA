@@ -15,6 +15,10 @@ const Version = 2
 // SujetCommandes est le sujet des commandes vers le hub.
 func SujetCommandes(hubID string) string { return "nestor-ia/" + hubID + "/commandes" }
 
+// SujetAssistant est le sujet des demandes de Muse : le hub y applique au plus
+// le rôle « utilisateur » (E09 AD-21).
+func SujetAssistant(hubID string) string { return "nestor-ia/" + hubID + "/assistant" }
+
 // SujetReponse est le sujet de la réponse à une commande.
 func SujetReponse(hubID, commandeID string) string {
 	return "nestor-ia/" + hubID + "/reponses/" + commandeID
