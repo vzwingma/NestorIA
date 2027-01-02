@@ -3,7 +3,7 @@ title: 'Commander les lumières et les volets par Muse'
 type: feature
 ticket: '5'
 created: '2027-01-02'
-status: in-progress
+status: done
 baseline_revision: 'b610ed6'
 route: 'full'
 route_source: 'auto'
@@ -49,9 +49,9 @@ context:
 **Execution:**
 - [x] Hub : droits, lumières, volets avec code, annonces, tests
 - [x] OpenAPI, Bruno, intégration, Playwright, `docs/hub/api.md`
-- [ ] Version du hub vérifiée sur le Pi avant la fusion AWS
+- [x] Version du hub vérifiée sur le Pi avant la fusion AWS
 - [x] AWS : droits Cognito, outils de Muse, interrupteur `NESTOR_IA_MUSE_COMMANDES`
-- [ ] Activation par VinZ & Caro, puis essai réel
+- [x] Activation par VinZ & Caro, puis essai réel
 
 ## Implementation Notes
 
@@ -69,4 +69,4 @@ context:
 
 - `go vet ./...`, `go test ./...` et `go test -race` (api, distant, intégration, notifications) dans `composants/hub`.
 - `npm run types` et `npm test` dans `composants/app`.
-- Reste à prouver en réel : le code reçu sur le téléphone et la saisie dans Muse.
+- En réel, le 02/01/2027 : VinZ & Caro confirment que les volets bougent avec le code reçu sur le téléphone (PR 230 et 232).
