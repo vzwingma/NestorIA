@@ -97,9 +97,10 @@ Resources:
           - Effect: Allow
             Action: ["iot:Connect", "iot:Subscribe", "iot:Receive", "iot:SendDirectMessage"]
             Resource: !Sub arn:aws:iot:${AWS::Region}:${AWS::AccountId}:*
-          # L'API distante admet au groupe un compte associé (E05 AD-55).
+          # L'API distante admet au groupe un compte associé (E05 AD-55), et la
+          # porte de Muse vérifie qu'un compte y est (E09 AD-14).
           - Effect: Allow
-            Action: cognito-idp:AdminAddUserToGroup
+            Action: ["cognito-idp:AdminAddUserToGroup", "cognito-idp:AdminListGroupsForUser"]
             Resource: !Sub arn:aws:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*
 
   Deploiement:

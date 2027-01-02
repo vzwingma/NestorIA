@@ -780,15 +780,15 @@
     "semantic_hash": ""
   },
   "composants/cloud/internal/annuaire/annuaire.go": {
-    "mtime": 1798841134.5527043,
-    "seen": 1798841383.9415362,
-    "ast_hash": "6fb6dcb5c14a7b7336c8141defa1d90a",
+    "mtime": 1798881657.5044682,
+    "seen": 1798881674.677145,
+    "ast_hash": "28f170b9398bc600d1dfc8c94d9db442",
     "semantic_hash": ""
   },
   "composants/cloud/internal/api/api.go": {
-    "mtime": 1798841379.3430977,
-    "seen": 1798841383.9415374,
-    "ast_hash": "8a2ebbb9a611f11c82fc70371c424c10",
+    "mtime": 1798881657.5038297,
+    "seen": 1798881674.6771462,
+    "ast_hash": "043c9aebe6ccc4693cf4244d60c63dbe",
     "semantic_hash": ""
   },
   "composants/cloud/internal/api/api_test.go": {
@@ -2436,15 +2436,15 @@
     "semantic_hash": ""
   },
   "deploy/aws/amorce.yaml": {
-    "mtime": 1798841134.571956,
-    "seen": 1798841383.9418314,
-    "ast_hash": "e2053c95c0bd5f62f6444913c3b0b4c1",
+    "mtime": 1798881657.507334,
+    "seen": 1798881674.6774158,
+    "ast_hash": "132d84efc14f62a256c5fa5655d0b9ac",
     "semantic_hash": ""
   },
   "deploy/aws/distant.yaml": {
-    "mtime": 1798841379.3510976,
-    "seen": 1798841383.9418325,
-    "ast_hash": "ba34a6dafe880ab105bcd97936ef7732",
+    "mtime": 1798881657.507051,
+    "seen": 1798881674.6774173,
+    "ast_hash": "1bdcc963c666311e07612498e1d34eb6",
     "semantic_hash": ""
   },
   "deploy/pi/docker-compose.e2e.yml": {
@@ -3582,9 +3582,9 @@
     "semantic_hash": ""
   },
   "docs/exploitation/deploiement.md": {
-    "mtime": 1798841379.3510976,
-    "seen": 1798841383.9420671,
-    "ast_hash": "98cd4b0c58b993148c15541d49422bc3",
+    "mtime": 1798881657.5078685,
+    "seen": 1798881674.6776423,
+    "ast_hash": "c3783ed039fa4dbf139d29bd631b56a6",
     "semantic_hash": ""
   },
   "docs/hub/api.md": {
@@ -3942,9 +3942,9 @@
     "semantic_hash": ""
   },
   "composants/cloud/cmd/mcp/main.go": {
-    "mtime": 1798841379.3430977,
-    "seen": 1798841383.9415321,
-    "ast_hash": "ebec4eea2dafee03bf21efaf415f55ed",
+    "mtime": 1798881662.2681715,
+    "seen": 1798881674.6771407,
+    "ast_hash": "547a8104e223551ef789b5f362c75271",
     "semantic_hash": ""
   },
   "composants/cloud/internal/muse/maison.go": {
@@ -3954,15 +3954,15 @@
     "semantic_hash": ""
   },
   "composants/cloud/internal/muse/muse.go": {
-    "mtime": 1798880654.2320194,
-    "seen": 1798880673.8020365,
-    "ast_hash": "af4648f73e442550e92e6f607b648dbf",
+    "mtime": 1798881662.2721715,
+    "seen": 1798881674.6771564,
+    "ast_hash": "7fe64a9863e232fa7a0e710d16c637ef",
     "semantic_hash": ""
   },
   "composants/cloud/internal/muse/muse_test.go": {
-    "mtime": 1798880659.8407183,
-    "seen": 1798880673.8020394,
-    "ast_hash": "79fcdce3681ec8ce942b61ad9e2f0130",
+    "mtime": 1798881683.774385,
+    "seen": 1798881689.2214816,
+    "ast_hash": "26c1b1ef3ef792ca45eebafc74c67fe7",
     "semantic_hash": ""
   },
   "composants/cloud/internal/muse/testdata/maison.json": {
@@ -3984,9 +3984,9 @@
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-assistant-ia/arch-epic-essai-muse/arch-epic-essai-muse.md": {
-    "mtime": 1798841379.3430977,
-    "seen": 1798841383.9419608,
-    "ast_hash": "265f5f1cbed574d2b93ac328b2b3d0f3",
+    "mtime": 1798881657.5081828,
+    "seen": 1798881674.6775227,
+    "ast_hash": "30144bc82f1a24a813c290dcd17e306c",
     "semantic_hash": ""
   },
   "_bmad-output/initiative-nestor-ia/tickets/epic-assistant-ia/epic-assistant-ia.md": {

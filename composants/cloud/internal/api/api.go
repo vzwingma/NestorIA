@@ -263,12 +263,6 @@ func millisecondes(d time.Duration) float64 {
 	return math.Round(float64(d.Microseconds())/100) / 10
 }
 
-// Admis rend le sujet d'un compte du groupe ; faux pour tout autre appelant.
-func (h *Handler) Admis(req events.APIGatewayV2HTTPRequest) (string, bool) {
-	sujet, groupes := auteur(req)
-	return sujet, sujet != "" && slices.Contains(groupes, h.Groupe)
-}
-
 // Lire fait une lecture de l'API locale au nom d'un compte admis, pour une
 // autre fonction que le relais (E09 AD-13). Un refus est rendu en erreur, avec
 // son motif.

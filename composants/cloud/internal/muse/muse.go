@@ -9,9 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
-	"maps"
 	"net/http"
-	"slices"
 	"strings"
 	"time"
 
@@ -25,7 +23,9 @@ const (
 	cheminFiche = "/.well-known/oauth-protected-resource"
 
 	corpsMax = 64 << 10
-	outil    = "lire_maison"
+	// attenteAnnuaire laisse au hub le reste des 13 secondes de la fonction.
+	attenteAnnuaire = 2 * time.Second
+	outil           = "lire_maison"
 )
 
 var (
@@ -33,16 +33,22 @@ var (
 	errProfil = errors.New("Ce compte n'est associé à personne de la maison.")               //nolint:staticcheck // phrase lue par Muse
 )
 
+// Comptes dit si un compte est dans le groupe de la maison. L'annuaire est
+// interrogé à chaque requête : le jeton de Muse ne porte pas les groupes.
+type Comptes interface {
+	Membre(ctx context.Context, utilisateur string) (bool, error)
+}
+
 // Hub lit la maison au nom d'un compte admis.
 type Hub interface {
-	Admis(req events.APIGatewayV2HTTPRequest) (sujet string, admis bool)
 	Lire(ctx context.Context, sujet, chemin string) (json.RawMessage, error)
 }
 
 // Porte traite les requêtes d'API Gateway, qui a déjà vérifié le jeton.
 type Porte struct {
-	Hub Hub
-	Log *slog.Logger
+	Hub     Hub
+	Comptes Comptes
+	Log     *slog.Logger
 	// Emetteur des jetons, et Droit demandé : annoncés dans la fiche.
 	Emetteur, Droit string
 }
@@ -52,9 +58,14 @@ func (p *Porte) Traiter(ctx context.Context, req events.APIGatewayV2HTTPRequest)
 	if strings.HasPrefix(req.RawPath, cheminFiche) {
 		return p.fiche(req)
 	}
-	sujet, admis := p.Hub.Admis(req)
-	if !admis {
-		p.Log.Info("refus", append([]any{"motif", "role_insuffisant", "compte", sujet}, jeton(req)...)...)
+	sujet, utilisateur := auteur(req)
+	admis, err := p.membre(ctx, utilisateur)
+	if err != nil {
+		p.Log.Error("refus", "motif", "annuaire_injoignable", "compte", sujet, "erreur", err)
+		return texte(http.StatusServiceUnavailable, "Ce compte ne peut pas être vérifié pour le moment."), nil
+	}
+	if sujet == "" || !admis {
+		p.Log.Info("refus", "motif", "role_insuffisant", "compte", sujet)
 		return texte(http.StatusForbidden, "Ce compte ne peut pas lire la maison."), nil
 	}
 	corps := []byte(req.Body)
@@ -83,18 +94,22 @@ func (p *Porte) Traiter(ctx context.Context, req events.APIGatewayV2HTTPRequest)
 	return rep.lambda(), nil
 }
 
-// jeton décrit le jeton refusé, pour comprendre le refus : les noms de ses
-// champs, et la valeur de ceux qui ne désignent personne.
-func jeton(req events.APIGatewayV2HTTPRequest) []any {
+// auteur du jeton, déjà vérifié par API Gateway.
+func auteur(req events.APIGatewayV2HTTPRequest) (sujet, utilisateur string) {
 	a := req.RequestContext.Authorizer
 	if a == nil || a.JWT == nil {
-		return []any{"jeton", "absent"}
+		return "", ""
 	}
-	c := a.JWT.Claims
-	return []any{
-		"champs", slices.Sorted(maps.Keys(c)),
-		"groupes", c["cognito:groups"], "droits", c["scope"], "audience", c["aud"], "usage", c["token_use"],
+	return a.JWT.Claims["sub"], a.JWT.Claims["username"]
+}
+
+func (p *Porte) membre(ctx context.Context, utilisateur string) (bool, error) {
+	if utilisateur == "" {
+		return false, nil
 	}
+	ctx, annuler := context.WithTimeout(ctx, attenteAnnuaire)
+	defer annuler()
+	return p.Comptes.Membre(ctx, utilisateur)
 }
 
 // serveur d'une requête : il ne connaît que son auteur et un outil.

@@ -73,6 +73,7 @@ sequenceDiagram
 - **Rule:** Un client Cognito réservé à Muse, public, avec PKCE. Il n'accepte que les deux adresses de retour connues, `muse.ai` et `agent.meta.ai`. Aucun secret à recopier.
 - **Rule:** Il ne peut demander qu'un nouveau droit, `nestor-ia/lire`. Ce droit n'ouvre que `/mcp`, et le jeton de l'application n'ouvre pas `/mcp`.
 - **Rule:** Il faut être dans le groupe des adultes et avoir un profil dans le hub. Un invité n'a pas de compte, donc pas d'accès.
+- **Change :** le jeton de Muse ne porte pas les groupes. La fonction les demande à Cognito à chaque requête (VinZ & Caro, 02/01/2027).
 - **Rule:** La connexion dure 30 jours. Le jeton de renouvellement n'est pas changé à chaque usage, pour éviter les déconnexions constatées par d'autres.
 
 ### AD-15 — Un outil, en lecture
