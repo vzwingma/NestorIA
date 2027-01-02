@@ -25,6 +25,7 @@ Sur la vue Maison, la tuile d'un groupe montre ses volets et dit quand il est mi
 
 - **E06-REQ-111 — Chaque volet sur la tuile :** WHERE une tuile représente un groupe de volets, l'application shall montrer l'icône d'état de chacun de ses volets.
 - **E06-REQ-112 — Groupe mixte écrit :** WHILE les membres disponibles d'un groupe diffèrent (ouverture, position ou allumage), l'application shall écrire « Mixte » sur sa tuile.
+  Précision du 02/01/2027 : des positions de volets à 1 % près sont la même valeur.
 - **E06-REQ-113 — Piloter un groupe comme une unité :** WHEN une personne fait un appui long sur un groupe, l'application shall ouvrir son panneau et envoyer la valeur choisie à tout le groupe.
 - **E06-REQ-114 — Membres visibles :** WHILE le panneau d'un groupe est ouvert, l'application shall afficher au-dessus de la commande le nombre de membres pilotés et l'état de chacun.
 - **E06-REQ-115 — Actions sur tout le groupe :** Le panneau d'un groupe shall proposer « Tout fermer », « Tout entrouvrir » et « Tout ouvrir » pour des volets, « Tout éteindre » et « Tout allumer » pour des lumières.
