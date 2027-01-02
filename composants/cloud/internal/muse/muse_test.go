@@ -175,7 +175,7 @@ func TestSeuleLaLectureDeLaMaisonPart(t *testing.T) { // E09-REQ-15
 func TestCompteHorsDuGroupe(t *testing.T) { // E09-REQ-16
 	c := &canal{statut: 200, corps: `{}`}
 	for _, groupes := range []string{"", "[enfants]"} {
-		adresse, _ := porte(t, c, groupes)
+		adresse, traces := porte(t, c, groupes)
 		r, err := http.Post(adresse+muse.Chemin, "application/json", strings.NewReader(`{}`))
 		if err != nil {
 			t.Fatal(err)
@@ -183,6 +183,11 @@ func TestCompteHorsDuGroupe(t *testing.T) { // E09-REQ-16
 		_ = r.Body.Close()
 		if r.StatusCode != http.StatusForbidden {
 			t.Errorf("%q : %d", groupes, r.StatusCode)
+		}
+		// La trace dit ce que portait le jeton refusé.
+		if trace := traces.String(); !strings.Contains(trace, `"champs":["cognito:groups","sub"]`) ||
+			!strings.Contains(trace, `"compte":"`+compte+`"`) {
+			t.Errorf("trace du refus : %s", trace)
 		}
 	}
 	if len(c.recus) != 0 {

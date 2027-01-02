@@ -3954,15 +3954,15 @@
     "semantic_hash": ""
   },
   "composants/cloud/internal/muse/muse.go": {
-    "mtime": 1798841379.3470976,
-    "seen": 1798841383.9415488,
-    "ast_hash": "7f0414aa1e6bc86b77602dd4fe7d2514",
+    "mtime": 1798880654.2320194,
+    "seen": 1798880673.8020365,
+    "ast_hash": "af4648f73e442550e92e6f607b648dbf",
     "semantic_hash": ""
   },
   "composants/cloud/internal/muse/muse_test.go": {
-    "mtime": 1798841379.3470976,
-    "seen": 1798841383.9415514,
-    "ast_hash": "5092169d221eed9f923a1f0381b246ed",
+    "mtime": 1798880659.8407183,
+    "seen": 1798880673.8020394,
+    "ast_hash": "79fcdce3681ec8ce942b61ad9e2f0130",
     "semantic_hash": ""
   },
   "composants/cloud/internal/muse/testdata/maison.json": {
