@@ -112,4 +112,11 @@ test('groupe mixte écrit, avec ses seuls membres disponibles (E06-REQ-112, 114)
   ]);
   assert.deepEqual(cas.map(estMixte), [true, true, false, true, false]);
   assert.equal(joignables(cas[0], equipements).length, 2);
+
+  // À 1 % près, les volets sont à la même position (VinZ & Caro, 02/01/2027).
+  const volets = (ouvertMixte: boolean, min: number, max: number) =>
+    groupe('volets', { ouvert: { valeur: true, mixte: ouvertMixte }, position: { mixte: true, min, max } });
+  const proches = [volets(false, 19, 20), volets(true, 0, 1), volets(false, 18, 20)];
+  assert.deepEqual(proches.map((g) => etatGroupe(g, equipements)), ['Ouverts', 'Ouverts', 'Mixte : de 18 à 20 %']);
+  assert.deepEqual(proches.map(estMixte), [false, false, true]);
 });
